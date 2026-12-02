@@ -22,7 +22,7 @@ import {
 } from '../server/game/model.js';
 import { demoSteps, demoView } from './demo.js';
 import { glowOf } from './pieces.js';
-import { BoardView, STEP_MS } from './scene.js';
+import { BoardView } from './scene.js';
 import { Sounds } from './sound.js';
 
 const BANNER_MS = 1300;
@@ -46,6 +46,11 @@ const bannerEl = document.getElementById('banner') as HTMLElement;
 const toastEl = document.getElementById('toast') as HTMLElement;
 
 const board = new BoardView(canvas);
+let onBump = () => {};
+board.cue = (name) => {
+  sounds.play(`token-${name}`);
+  if (name === 'bump') onBump();
+};
 const sounds = new Sounds();
 
 let me = '';
@@ -176,19 +181,9 @@ async function play(last: Last, before: View, after: View) {
     }
     return;
   }
-  if (last.from < 0) sounds.play('token-leave');
-  else for (let i = 0; i < last.path.length; i++) sounds.play('token-step', i * STEP_MS + 150);
   const team = after.horses[last.seat] ?? [];
   const done = finishedCount(team) === HORSES;
-  if (last.kick) {
-    const delay = last.from < 0 ? 600 : (last.path.length - 1) * STEP_MS + 380;
-    sounds.play('token-bump', delay);
-    sounds.play('token-return', delay + 950);
-    window.setTimeout(
-      () => banner(mine ? 'Đá ngựa!' : `${who} đá ngựa!`, mine ? 'good' : 'bad'),
-      delay,
-    );
-  }
+  onBump = () => banner(mine ? 'Đá ngựa!' : `${who} đá ngựa!`, mine ? 'good' : 'bad');
   await board.move(last.seat, last);
   if (last.finish) {
     sounds.play('token-finish');

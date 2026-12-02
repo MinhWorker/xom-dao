@@ -68,7 +68,7 @@ const DRUM_TOP = 0.62;
 const DIE_CORNERS = [-1, 1].flatMap((x) =>
   [-1, 1].flatMap((y) => [-1, 1].map((z) => new Vector3(x, y, z).multiplyScalar(DIE * 0.42))),
 );
-export const STEP_MS = 230;
+const STEP_MS = 230;
 const LEAP_MS = 640;
 
 /** A cell's centre on the board (board space). */
@@ -115,7 +115,6 @@ export class BoardView {
   private colors: number[] = [];
   private readonly die: Mesh;
   private readonly dieMaterials: MeshStandardMaterial[];
-  private readonly dieGlow: Sprite;
   private readonly dieShadow: Mesh;
   private readonly key: DirectionalLight;
   private readonly spot: SpotLight;
@@ -132,6 +131,8 @@ export class BoardView {
   private dieValue = 3;
   private dieYaw = 0.4;
   private rolling = false;
+  /** Called when a horse lands, leaves the yard, kicks or lands back home, for its sound. */
+  cue: (name: 'step' | 'leave' | 'bump' | 'return') => void = () => {};
   private viewer = 0;
   private dieUp = false;
   private readonly dieHome = new Vector3(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
@@ -195,18 +196,6 @@ export class BoardView {
     this.die = die.mesh;
     this.dieMaterials = die.materials;
     this.scene.add(this.die);
-    this.dieGlow = new Sprite(
-      new SpriteMaterial({
-        map: this.glowMap,
-        color: GOLD,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        opacity: 0,
-      }),
-    );
-    this.dieGlow.scale.setScalar(3.2);
-    this.scene.add(this.dieGlow);
     this.shadowMap = glowTexture([
       [0, 'rgba(0,0,0,0.75)'],
       [0.6, 'rgba(0,0,0,0.3)'],
@@ -849,6 +838,7 @@ export class BoardView {
         const big = lastStep && !!kicked;
         await this.hop(h, to, big ? 1.4 : 0.42, big ? 380 : STEP_MS, tint);
         h.position = p;
+        if (!big) this.cue('step');
         this.flashTile(cellOf(color, p, h.index), tint);
         if (!big) this.fx.dust(this.worldOf(to), 4, 0.55);
       }
@@ -897,6 +887,7 @@ export class BoardView {
     h.look.group.position.copy(to);
     h.look.group.rotation.y = yaw1;
     const at = this.worldOf(to);
+    this.cue('leave');
     this.fx.ring(at, tint, 2.2, 600);
     this.fx.sparks(at, tint, 36, 3.5, { up: 1 });
     this.fx.dust(at, 10, 1);
@@ -938,6 +929,7 @@ export class BoardView {
   private async kick(mover: HorseView, victim: HorseView) {
     const at = this.worldOf(mover.look.group.position);
     const hurt = glowOf(victim.color);
+    this.cue('bump');
     this.shake(0.45, 420);
     this.fx.ring(at, '#fff0d0', 3.2, 520);
     this.fx.ring(at, hurt, 2.2, 700);
@@ -965,6 +957,7 @@ export class BoardView {
     victim.look.body.rotation.set(0, 0, 0);
     this.place(victim, STABLE);
     const land = this.worldOf(home);
+    this.cue('return');
     this.fx.dust(land, 12, 1.1);
     this.fx.ring(land, hurt, 1.4, 450);
     this.shake(0.15, 160);
@@ -1227,7 +1220,6 @@ export class BoardView {
       tile.heat *= Math.exp(-dt * 2.2);
     }
 
-    const glow = this.dieGlow.material as SpriteMaterial;
     if (!this.rolling) {
       const rest = DRUM_TOP + DIE / 2;
       const die = this.die.position;
@@ -1236,7 +1228,6 @@ export class BoardView {
         from.y += Math.sin(t * 3) * 0.1;
         die.lerp(from, Math.min(1, dt * 7));
         this.die.rotateOnWorldAxis(this.corner.set(toward.z, 0.5, -toward.x).normalize(), dt * 2.4);
-        glow.opacity += (0.95 - glow.opacity) * Math.min(1, dt * 6);
       } else {
         die.x += (this.dieHome.x - die.x) * Math.min(1, dt * 7);
         die.z += (this.dieHome.z - die.z) * Math.min(1, dt * 7);
@@ -1244,15 +1235,11 @@ export class BoardView {
           const bob = rest + 0.35 + Math.sin(t * 4) * 0.12;
           die.y += (bob - die.y) * Math.min(1, dt * 8);
           this.die.rotateOnWorldAxis(new Vector3(0, 1, 0), dt * 0.8);
-          glow.opacity += (0.6 + 0.25 * Math.sin(t * 4) - glow.opacity) * Math.min(1, dt * 6);
         } else {
           die.y += (rest - die.y) * Math.min(1, dt * 10);
-          glow.opacity += (0 - glow.opacity) * Math.min(1, dt * 6);
         }
       }
     }
-    this.dieGlow.visible = glow.opacity > 0.01;
-    this.dieGlow.position.copy(this.die.position).setY(DRUM_TOP + 0.3);
     this.dieShadow.position.set(this.die.position.x, DRUM_TOP + 0.01, this.die.position.z);
     const lift = Math.max(0, this.die.position.y - DRUM_TOP - DIE / 2);
     this.dieShadow.scale.setScalar(1 + lift * 0.25);
