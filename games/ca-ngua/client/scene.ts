@@ -64,6 +64,9 @@ const HALF = GRID / 2;
 const DRUM = new Vector3(11.2, 0, 1.2);
 const DRUM_R = 2.1;
 const DRUM_TOP = 0.62;
+const DIE_CORNERS = [-1, 1].flatMap((x) =>
+  [-1, 1].flatMap((y) => [-1, 1].map((z) => new Vector3(x, y, z).multiplyScalar(DIE * 0.42))),
+);
 export const STEP_MS = 230;
 const LEAP_MS = 640;
 
@@ -128,6 +131,7 @@ export class BoardView {
   private dieValue = 3;
   private dieYaw = 0.4;
   private rolling = false;
+  private readonly corner = new Vector3();
   private shakeUntil = 0;
   private shakePower = 0;
   private hidden = false;
@@ -682,8 +686,9 @@ export class BoardView {
     this.rolling = true;
     this.canRoll = false;
     const yard = this.worldOf(cellPoint(yardCentre(color)));
-    const from = new Vector3().lerpVectors(new Vector3(DRUM.x, 0, DRUM.z), yard, 0.35);
-    from.y = 4.5;
+    const toward = new Vector3(yard.x - DRUM.x, 0, yard.z - DRUM.z).normalize();
+    const from = new Vector3(DRUM.x, 0, DRUM.z).addScaledVector(toward, DRUM_R * 1.1);
+    from.y = 3.4;
     const rest = new Vector3(
       DRUM.x + (Math.random() - 0.5) * 1.2,
       DRUM_TOP + DIE / 2,
@@ -691,25 +696,24 @@ export class BoardView {
     );
     const yaw = Math.random() * Math.PI * 2;
     const final = faceUp(value, yaw);
-    const axis = new Vector3().subVectors(rest, from).setY(0).normalize();
-    axis.set(axis.z, 0, -axis.x);
-    if (axis.lengthSq() < 0.01) axis.set(1, 0, 0);
-    const spin = new Quaternion();
-    const turns = Math.PI * 2 * (3 + Math.floor(Math.random() * 2));
+    const axis = new Vector3(toward.z, (Math.random() - 0.5) * 0.6, -toward.x).normalize();
+    const turns = Math.PI * (5 + Math.random() * 2);
+    const tumble = (k: number) =>
+      new Quaternion().setFromAxisAngle(axis, turns * (1 - ease(k))).multiply(final);
     const startPos = this.die.position.clone();
-    await this.tween(160, (k) => {
+    const startTurn = this.die.quaternion.clone();
+    const launch = tumble(0);
+    await this.tween(200, (k) => {
       this.die.position.lerpVectors(startPos, from, ease(k));
-      this.die.rotateOnWorldAxis(axis, 0.3);
+      this.die.quaternion.slerpQuaternions(startTurn, launch, ease(k));
     });
     let bounced = 0;
-    await this.tween(900, (k) => {
+    await this.tween(950, (k) => {
       const flat = ease(Math.min(1, k * 1.25));
       this.die.position.x = MathUtils.lerp(from.x, rest.x, flat);
       this.die.position.z = MathUtils.lerp(from.z, rest.z, flat);
-      const h = this.bounce(k, from.y - rest.y);
-      this.die.position.y = rest.y + h;
-      spin.setFromAxisAngle(axis, -turns * (1 - ease(k)));
-      this.die.quaternion.copy(spin).multiply(final);
+      this.die.quaternion.copy(tumble(k));
+      this.die.position.y = Math.max(rest.y + this.bounce(k, from.y - rest.y), this.floorOf());
       const landings = k < 0.42 ? 0 : k < 0.72 ? 1 : k < 0.9 ? 2 : 3;
       if (landings > bounced) {
         bounced = landings;
@@ -731,6 +735,14 @@ export class BoardView {
         for (const m of this.dieMaterials) m.emissiveIntensity = glow * 0.9;
       });
     }
+  }
+
+  /** The lowest the die's centre can sit on the drum in its current turn, so no corner sinks in. */
+  private floorOf() {
+    let low = 0;
+    for (const c of DIE_CORNERS)
+      low = Math.min(low, this.corner.copy(c).applyQuaternion(this.die.quaternion).y);
+    return DRUM_TOP - low;
   }
 
   /** Height of something dropped from `top` at time k: a fall and two smaller bounces. */
@@ -1152,7 +1164,8 @@ export class BoardView {
     if (!this.rolling) {
       const rest = DRUM_TOP + DIE / 2;
       if (this.canRoll) {
-        this.die.position.y = rest + 0.35 + Math.sin(t * 4) * 0.12;
+        const bob = rest + 0.35 + Math.sin(t * 4) * 0.12;
+        this.die.position.y += (bob - this.die.position.y) * Math.min(1, dt * 8);
         this.die.rotateOnWorldAxis(new Vector3(0, 1, 0), dt * 0.8);
         glow.opacity += (0.6 + 0.25 * Math.sin(t * 4) - glow.opacity) * Math.min(1, dt * 6);
       } else {
