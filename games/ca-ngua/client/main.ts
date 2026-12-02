@@ -411,14 +411,21 @@ canvas.addEventListener('pointerdown', (event) => {
 
 canvas.addEventListener('pointermove', (event) => {
   const v = shown;
-  if (!v || !myTurn(v) || v.phase !== 'move') return;
+  if (!v) return;
   const hit = board.horseAt(event.clientX, event.clientY);
-  const next = hit && hit.seat === mySeat(v) ? hit.index : null;
-  if (next === hovered) return;
-  hovered = next;
+  const own = hit && hit.seat === mySeat(v) ? hit.index : null;
+  board.setPointed(mySeat(v), own);
+  if (!myTurn(v) || v.phase !== 'move') return;
+  if (own === hovered) return;
+  hovered = own;
   const move = myMoves(v).find((m) => m.horse === hovered) ?? null;
   if (move) board.showPreview(mySeat(v), move);
   canvas.style.cursor = move ? 'pointer' : '';
+});
+
+canvas.addEventListener('pointerleave', () => {
+  const v = shown;
+  if (v) board.setPointed(mySeat(v), null);
 });
 
 window.addEventListener('keydown', (event) => {

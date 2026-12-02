@@ -10,6 +10,7 @@ import {
   BoxGeometry,
   CanvasTexture,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
@@ -131,6 +132,8 @@ export class BoardView {
   private dieValue = 3;
   private dieYaw = 0.4;
   private rolling = false;
+  private readonly arrow: Group;
+  private pointed: HorseView | null = null;
   private readonly corner = new Vector3();
   private shakeUntil = 0;
   private shakePower = 0;
@@ -243,6 +246,8 @@ export class BoardView {
     this.target.rotation.x = -Math.PI / 2;
     this.target.visible = false;
     this.board.add(this.target);
+    this.arrow = this.buildArrow();
+    this.board.add(this.arrow);
 
     this.buildLanterns();
     void document.fonts?.load('900 40px "Be Vietnam Pro"').then(() => this.repaintBoard());
@@ -585,6 +590,37 @@ export class BoardView {
       const h = this.horses[seat]?.[horse];
       if (h) h.movable = true;
     }
+  }
+
+  /** A glowing arrow over the viewer's horse under the pointer; null hides it. */
+  setPointed(seat: number, index: number | null) {
+    this.pointed = index === null ? null : (this.horses[seat]?.[index] ?? null);
+  }
+
+  private buildArrow() {
+    const material = new MeshBasicMaterial({ color: GOLD, toneMapped: false });
+    const head = new Mesh(new ConeGeometry(0.26, 0.4, 24), material);
+    head.rotation.x = Math.PI;
+    const shaft = new Mesh(new CylinderGeometry(0.09, 0.09, 0.34, 16), material);
+    shaft.position.y = 0.36;
+    const glow = new Sprite(
+      new SpriteMaterial({
+        map: this.glowMap,
+        color: GOLD,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        transparent: true,
+        opacity: 0.9,
+      }),
+    );
+    glow.scale.setScalar(1.6);
+    glow.position.y = 0.2;
+    const arrow = new Group();
+    arrow.add(glow, head, shaft);
+    arrow.scale.setScalar(1.8);
+    arrow.visible = false;
+    arrow.userData.glow = glow;
+    return arrow;
   }
 
   /** Shows where a move would go: dots along its path and a ring where it lands. */
@@ -1142,6 +1178,19 @@ export class BoardView {
       const wave = 0.5 + 0.5 * Math.sin(t * 8 - i * 0.7);
       (s.material as SpriteMaterial).opacity = 0.35 + 0.5 * wave;
       s.scale.setScalar(0.4 + 0.2 * wave);
+    }
+    const pointed = this.pointed;
+    this.arrow.visible = !!pointed;
+    if (pointed) {
+      const tint = pointed.movable ? GOLD : glowOf(pointed.color);
+      for (const part of this.arrow.children) {
+        (part as Mesh<never, MeshBasicMaterial | SpriteMaterial>).material.color.set(tint);
+      }
+      this.arrow.position.copy(pointed.look.group.position);
+      this.arrow.position.y += 2.4 + Math.sin(t * 6) * 0.18;
+      this.arrow.rotation.y = t * 2.5;
+      const glow = this.arrow.userData.glow as Sprite;
+      (glow.material as SpriteMaterial).opacity = 0.8 + 0.2 * Math.sin(t * 6);
     }
     if (this.target.visible) {
       this.target.scale.setScalar(1 + 0.15 * Math.sin(t * 7));
