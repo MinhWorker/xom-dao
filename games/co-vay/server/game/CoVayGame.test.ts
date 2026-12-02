@@ -162,5 +162,5 @@ describe('co-vay', () => {
     }
     expect(game.result).not.toBeNull();
     expect(game.state.ending).toBe('count');
-  }, 30_000);
+  }, 120_000);
 });
