@@ -1,7 +1,8 @@
 /**
  * The battle in Three.js: two seas side by side on open water at dusk, the player's own on the
- * left. The camera hangs over one sea at a time and glides to the other; shells fly in from the
- * side of the sea that fired them. Everything is built in code (no model files).
+ * left. The camera hangs over one sea at a time and glides to the other; a second camera looks
+ * straight down on the player's own sea for the minimap. Shells fly in from the side of the sea
+ * that fired them. Everything is built in code (no model files).
  */
 import {
   AmbientLight,
@@ -20,6 +21,7 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  OrthographicCamera,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
@@ -51,6 +53,21 @@ import { SKY, SUN, Water } from './water.js';
 
 export type Side = 'home' | 'enemy';
 
+/** What the pointer is over: a cell to fire at, a radar's 3×3, or a cell while placing. */
+export interface Aim {
+  side: Side;
+  p: Point;
+  kind: 'fire' | 'radar' | 'cell';
+}
+
+/** A rect of the canvas in CSS pixels. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** The centre of each sea on the water (x); both lie on z = 0. */
 const CENTRE: Record<Side, number> = { home: -7.5, enemy: 7.5 };
 const PITCH = MathUtils.degToRad(58);
@@ -59,6 +76,8 @@ export const SHELL_MS = 950;
 const SINK_MS = 2600;
 const REVEAL_MS = 900;
 const MAX_PEGS = SIZE * SIZE;
+/** The layer of the player's own sea: the main camera leaves it out once it is in the minimap. */
+const HOME_LAYER = 1;
 
 /** A cell's centre in the world. */
 export function cellWorld(side: Side, p: Point, out = new Vector3()) {
@@ -90,8 +109,6 @@ interface ShipView {
   /** When it came into view, for a fade. */
   shownAt: number;
   phase: number;
-  /** A refused rotation shakes it. */
-  shakeAt: number;
   /** Drawn lifted while dragged. */
   lifted: boolean;
   bad: boolean;
@@ -103,6 +120,8 @@ class SeaView {
   readonly misses: InstancedMesh;
   readonly hits: InstancedMesh;
   marks: readonly Mark[] = [];
+  scans: readonly Scan[] = [];
+  shades: readonly { cells: readonly number[]; ok: boolean }[] = [];
   sunkCells = new Set<number>();
   readonly root = new Group();
 
@@ -140,11 +159,11 @@ class SeaView {
         sunkAt: null,
         shownAt: -Infinity,
         phase: id * 1.7 + (side === 'home' ? 0 : 0.9),
-        shakeAt: -Infinity,
         lifted: false,
         bad: false,
       });
     }
+    if (side === 'home') this.root.traverse((o) => o.layers.set(HOME_LAYER));
     scene.add(this.root);
   }
 }
@@ -165,7 +184,10 @@ export class BattleView {
   private readonly seas: Record<Side, SeaView>;
   private readonly calm: [Vector4, Vector4];
   private readonly reticle: Mesh;
+  private readonly glow: Mesh;
   private readonly sweep: Mesh;
+  private readonly miniCamera = new OrthographicCamera(-1, 1, 1, -1, 1, 80);
+  private mini: Rect | null = null;
   private readonly shell: Group;
   private readonly flash = new PointLight('#ffb070', 0, 9, 2);
   private readonly raycaster = new Raycaster();
@@ -176,11 +198,11 @@ export class BattleView {
   private distance = 18;
   private width = 1;
   private height = 1;
-  private rect = { x: 0, y: 0, w: 1, h: 1 };
+  private rect: Rect = { x: 0, y: 0, w: 1, h: 1 };
   private shakeUntil = 0;
   private shakePower = 0;
   private flashAt = -Infinity;
-  private aim: { side: Side; p: Point; radar: boolean } | null = null;
+  private aim: Aim | null = null;
   private sweepAt = -Infinity;
   private sweepCentre = new Vector3();
   private shellFlight: { from: Vector3; to: Vector3; at: number; resolve: () => void } | null =
@@ -251,6 +273,21 @@ export class BattleView {
     this.reticle.visible = false;
     this.scene.add(this.reticle);
 
+    this.glow = new Mesh(
+      new PlaneGeometry(1, 1),
+      new MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false }),
+    );
+    this.glow.rotation.x = -Math.PI / 2;
+    this.glow.renderOrder = 3;
+    this.glow.visible = false;
+    this.scene.add(this.glow);
+
+    this.camera.layers.enable(HOME_LAYER);
+    this.miniCamera.layers.enable(HOME_LAYER);
+    this.miniCamera.up.set(0, 0, -1);
+    this.miniCamera.position.set(CENTRE.home, 40, 0);
+    this.miniCamera.lookAt(CENTRE.home, 0, 0);
+
     this.sweep = new Mesh(
       new RingGeometry(0.05, 1, 48, 1, 0, Math.PI / 3),
       new MeshBasicMaterial({
@@ -318,7 +355,7 @@ export class BattleView {
   }
 
   /** Sizes the canvas (CSS pixels) and the part of it the seas should fill. */
-  resize(width: number, height: number, rect = this.rect) {
+  resize(width: number, height: number, rect: Rect = this.rect) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.rect = rect;
@@ -334,10 +371,29 @@ export class BattleView {
     );
     this.camera.updateProjectionMatrix();
     this.fit();
-    this.effects.setScale(
+    this.effects.setScale(this.mainScale());
+    this.frame();
+  }
+
+  private mainScale() {
+    return (
       (this.height * this.renderer.getPixelRatio()) /
-        (2 * Math.tan(MathUtils.degToRad(this.camera.fov / 2))),
+      (2 * Math.tan(MathUtils.degToRad(this.camera.fov / 2)))
     );
+  }
+
+  /** Shows the player's own sea from above in `rect` of the canvas, or hides it (`null`). */
+  setMinimap(rect: Rect | null) {
+    this.mini = rect && rect.w > 0 && rect.h > 0 ? rect : null;
+    if (!this.mini) return;
+    const half = SPAN / 2 + 0.15;
+    const aspect = this.mini.w / this.mini.h;
+    const camera = this.miniCamera;
+    camera.left = -half * Math.max(1, aspect);
+    camera.right = half * Math.max(1, aspect);
+    camera.top = half * Math.max(1, 1 / aspect);
+    camera.bottom = -half * Math.max(1, 1 / aspect);
+    camera.updateProjectionMatrix();
     this.frame();
   }
 
@@ -407,6 +463,7 @@ export class BattleView {
     const view = this.seas[side];
     const now = performance.now();
     view.marks = sea.marks;
+    view.scans = sea.scans;
     view.sunkCells = new Set();
     for (const ship of view.ships) {
       const at = sea.ships[ship.id] ?? null;
@@ -418,39 +475,36 @@ export class BattleView {
       ship.group.visible = !!at;
       if (at && sunk) for (const c of cellsOf(ship.id, at)) view.sunkCells.add(index(c));
     }
-    view.chart.draw({ marks: sea.marks, scans: sea.scans, side, shade: null });
+    this.drawChart(view);
     this.frame();
   }
 
-  /** Lights the cells a dragged ship would take, green or red. */
-  shade(side: Side, sea: SeaPicture, cells: number[] | null, ok: boolean) {
-    this.seas[side].chart.draw({
-      marks: sea.marks,
-      scans: sea.scans,
-      side,
-      shade: cells && { cells, ok },
-    });
+  private drawChart(view: SeaView) {
+    view.chart.draw({ marks: view.marks, scans: view.scans, side: view.side, shades: view.shades });
+  }
+
+  /**
+   * While placing: lights the cells of ships, green or red (`shades`), and tints red the ships
+   * that may not stay where they lie (`bad`, by ship id).
+   */
+  placing(side: Side, shades: SeaView['shades'], bad: readonly boolean[]) {
+    const view = this.seas[side];
+    view.shades = shades;
+    for (const ship of view.ships) ship.bad = !!bad[ship.id];
+    this.drawChart(view);
     this.frame();
   }
 
-  /** Lifts a ship being dragged, tinted red where it may not go. */
-  lift(side: Side, id: number, lifted: boolean, bad = false) {
+  /** Lifts a ship being dragged. */
+  lift(side: Side, id: number, lifted: boolean) {
     const ship = this.seas[side].ships[id];
     if (!ship) return;
     ship.lifted = lifted;
-    ship.bad = bad;
     this.frame();
   }
 
-  /** Shakes a ship that may not turn where it lies. */
-  refuse(side: Side, id: number) {
-    const ship = this.seas[side].ships[id];
-    if (ship) ship.shakeAt = performance.now();
-    this.frame();
-  }
-
-  /** The aim on a cell (a 3×3 frame for the radar), or none. */
-  setAim(aim: { side: Side; p: Point; radar: boolean } | null) {
+  /** The cell under the pointer (a 3×3 frame for the radar), or none. */
+  setAim(aim: Aim | null) {
     this.aim = aim;
     this.frame();
   }
@@ -568,6 +622,9 @@ export class BattleView {
       this.camera.position.y += Math.cos(now * 0.11) * this.shakePower * k * 0.6;
     } else this.shakePower = 0;
 
+    const homeInView = !this.mini || this.lookX(now) !== CENTRE.enemy;
+    if (homeInView) this.camera.layers.enable(HOME_LAYER);
+    else this.camera.layers.disable(HOME_LAYER);
     for (const side of ['home', 'enemy'] as const) this.drawSea(this.seas[side], now, t, dt);
     this.drawAim(now);
     this.drawSweep(now);
@@ -576,6 +633,21 @@ export class BattleView {
     this.flash.intensity = flash * 40;
     this.effects.update(dt);
     this.renderer.render(this.scene, this.camera);
+    if (this.mini) this.drawMinimap(this.mini);
+  }
+
+  private drawMinimap(r: Rect) {
+    const { renderer } = this;
+    const y = this.height - r.y - r.h;
+    const span = this.miniCamera.top - this.miniCamera.bottom;
+    this.effects.setScale((r.h * renderer.getPixelRatio() * 40) / span);
+    renderer.setScissorTest(true);
+    renderer.setScissor(r.x, y, r.w, r.h);
+    renderer.setViewport(r.x, y, r.w, r.h);
+    renderer.render(this.scene, this.miniCamera);
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, this.width, this.height);
+    this.effects.setScale(this.mainScale());
   }
 
   private drawSea(sea: SeaView, now: number, t: number, dt: number) {
@@ -585,12 +657,7 @@ export class BattleView {
       const { pos, heading } = shipPose(sea.side, ship.id, ship.at);
       const h = bob(pos.x, pos.z);
       const sinking = ship.sunkAt === null ? 0 : easeInOut((now - ship.sunkAt) / SINK_MS);
-      const shake = Math.max(0, 1 - (now - ship.shakeAt) / 380);
-      ship.group.position.set(
-        pos.x + Math.sin(now * 0.08) * 0.08 * shake,
-        h + (ship.lifted ? 0.35 : 0) - sinking * 0.3,
-        pos.z,
-      );
+      ship.group.position.set(pos.x, h + (ship.lifted ? 0.35 : 0) - sinking * 0.3, pos.z);
       ship.group.rotation.set(
         Math.sin(t * 0.9 + ship.phase) * 0.025 + sinking * 0.32,
         heading,
@@ -653,14 +720,26 @@ export class BattleView {
 
   private drawAim(now: number) {
     const aim = this.aim;
-    this.reticle.visible = !!aim;
+    this.reticle.visible = !!aim && aim.kind !== 'cell';
+    this.glow.visible = !!aim;
     if (!aim) return;
-    const span = aim.radar ? 3 : 1;
+    const radar = aim.kind === 'radar';
+    const span = radar ? 3 : 1;
     const c = cellWorld(aim.side, aim.p, this.v);
     const pulse = 1 + Math.sin(now * 0.008) * 0.05;
     this.reticle.position.set(c.x, 0.09, c.z);
     this.reticle.scale.set(span * pulse, span * pulse, 1);
-    (this.reticle.material as MeshBasicMaterial).color.set(aim.radar ? RADAR : '#ffd166');
+    (this.reticle.material as MeshBasicMaterial).color.set(radar ? RADAR : '#ffd166');
+    const x0 = Math.max(0, aim.p.x - (span - 1) / 2);
+    const x1 = Math.min(SIZE - 1, aim.p.x + (span - 1) / 2);
+    const y0 = Math.max(0, aim.p.y - (span - 1) / 2);
+    const y1 = Math.min(SIZE - 1, aim.p.y + (span - 1) / 2);
+    const from = cellWorld(aim.side, { x: x0, y: y0 });
+    this.glow.position.set(from.x + (x1 - x0) / 2, 0.08, from.z + (y1 - y0) / 2);
+    this.glow.scale.set((x1 - x0 + 1) * 0.94, (y1 - y0 + 1) * 0.94, 1);
+    const glow = this.glow.material as MeshBasicMaterial;
+    glow.color.set(radar ? RADAR : aim.kind === 'fire' ? '#ffd166' : '#ffffff');
+    glow.opacity = 0.2 + Math.sin(now * 0.008) * 0.04;
   }
 
   private drawSweep(now: number) {

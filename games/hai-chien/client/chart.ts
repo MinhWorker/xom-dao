@@ -18,8 +18,8 @@ export interface ChartInput {
   scans: readonly Scan[];
   /** `home` is the player's own sea, `enemy` the one they fire at. */
   side: 'home' | 'enemy';
-  /** Cells to light (the ship being dragged), and whether its place is allowed. */
-  shade?: { cells: number[]; ok: boolean } | null;
+  /** Cells to light (ships being placed), and whether their place is allowed. */
+  shades?: readonly { cells: readonly number[]; ok: boolean }[];
 }
 
 export class Chart {
@@ -42,7 +42,7 @@ export class Chart {
 
   /** Redraws when what it shows changed. */
   draw(input: ChartInput) {
-    const key = JSON.stringify([input.marks, input.scans, input.side, input.shade ?? null]);
+    const key = JSON.stringify([input.marks, input.scans, input.side, input.shades ?? []]);
     if (key === this.key) return;
     this.key = key;
     const { ctx } = this;
@@ -89,9 +89,9 @@ export class Chart {
       }
     }
 
-    if (input.shade) {
-      ctx.fillStyle = input.shade.ok ? 'rgb(140 230 255 / 0.28)' : 'rgb(255 80 60 / 0.4)';
-      for (const i of input.shade.cells) {
+    for (const shade of input.shades ?? []) {
+      ctx.fillStyle = shade.ok ? 'rgb(140 230 255 / 0.28)' : 'rgb(255 80 60 / 0.4)';
+      for (const i of shade.cells) {
         if (i < 0) continue;
         ctx.fillRect(
           o + (i % SIZE) * cell + 2,
