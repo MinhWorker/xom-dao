@@ -27,7 +27,10 @@ the wayfinder map, issue #200, and the decisions linked from it.
 - `npm run build`, `npm run typecheck`, `npm run test`: Turborepo (`turbo.json`) runs the task in
   every workspace that has it, in dependency order, and caches the result. CI adds `--affected`
   on PRs and uses the remote cache (`TURBO_TOKEN` secret, `TURBO_TEAM` variable).
-- `npm run check`: lint, typecheck and unit tests. `npm run format` fixes formatting.
+- `npm run check`: lint, typecheck and unit tests. `npm run check -- <game id or folder>...` checks
+  only those (e.g. `ca-ngua`, `apps/hub`). `npm run format` fixes formatting.
+- `npm run play -- <game id> [--bots n] [--options json] [--no-open]`: plays a Game locally in the
+  browser against the computer, with a live-reloading client (`games/AGENTS.md`, "The Harness").
 - `npm run harness -- <command>`: the Harness, which runs one Game against a server without the Hub
   (`games/AGENTS.md`).
 - `npm run setup:godot`, `npm run godot:export`, `npm run godot:verify`: Godot Games' toolchain,

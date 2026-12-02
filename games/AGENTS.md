@@ -81,6 +81,15 @@ Bridge messages, one JSON text frame each, over `ws://<harness>/bridge?player=<n
 `?harness=<that url>`; an engine outside the browser opens the WebSocket itself (Godot: the
 addon below).
 
+To play a Game yourself, `npm run play -- <id>` does all of the below on free ports: builds,
+starts a server with no DB, the Game's Vite dev server (client edits reload the page; Games
+without `vite.config.ts` use the built client), the Harness, makes a Room with `--bots <n>`
+computer seats (default: enough to start; headless seats for a Game without bots), opens the
+browser as player 0 and starts the Match. It prints the Harness' URL for its CLI
+(`--harness <url>`). Rule edits need a restart; Ctrl+C stops everything.
+
+By hand:
+
 1. Build the Game: `npx turbo run build --filter=@xomdao/game-<id>`.
 2. Start a server with no DB, on its own port: `PORT=8133 DATABASE_URL= npm run dev -w @xomdao/server`.
 3. `npm run harness -- serve --game <id> --server http://localhost:8133` (Harness on :8040;
