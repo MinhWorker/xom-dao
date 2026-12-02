@@ -17,12 +17,13 @@ Hai người, mỗi người một vùng biển 10×10 và một hạm đội n�
 
 - Tàu nằm ngang hoặc dọc, trọn trong vùng biển.
 - Hai tàu không được chồng lên nhau hay nằm sát nhau, kể cả chéo góc.
-- Kéo tàu để dời chỗ, chạm vào tàu để xoay, hoặc bấm "Xếp lại" để xếp ngẫu nhiên.
-- Bấm "Sẵn sàng" khi xếp xong. Còn sửa được khi đối phương chưa sẵn sàng.
+- Kéo tàu để dời chỗ, chạm vào tàu (hoặc bấm phím R) để xoay, hoặc bấm "Xếp lại" để xếp ngẫu nhiên.
+- Tàu đặt sai chỗ hiện màu đỏ; chỉ bấm "Sẵn sàng" được khi không còn tàu đỏ. Còn sửa được khi
+  đối phương chưa sẵn sàng.
 
 ## Bắn
 
-- Hai bên lần lượt chọn một ô trên biển đối phương rồi bắn.
+- Hai bên lần lượt chạm vào một ô trên biển đối phương để bắn. Biển của mình hiện ở góc trên trái.
 - Trượt thì đến lượt đối phương. Trúng thì được bắn tiếp nếu phòng bật "Trúng thì bắn tiếp".
 - Trúng đủ mọi ô của một tàu thì tàu chìm và hiện ra. Các ô quanh tàu chìm chắc chắn không có
   tàu nên được đánh dấu luôn.

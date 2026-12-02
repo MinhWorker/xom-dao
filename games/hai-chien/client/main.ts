@@ -1,6 +1,6 @@
 /**
- * Hải Chiến's client: the player places their fleet, then fires at the other sea. Each push is
- * played one after another: the camera glides to the sea under fire, the shell flies, the water
+ * Hải Chiến's client: the player places their fleet, then fires at the other sea with one tap,
+ * their own sea in the minimap. Each push is played one after another: the shell flies, the water
  * spouts or the ship burns, and only then does the next push show.
  */
 import {
@@ -21,8 +21,8 @@ import {
 } from '../server/game/model.js';
 import { demoView } from './demo.js';
 import { type Beat, beats } from './present.js';
-import { BattleView, type SeaPicture, type Side, wait } from './scene.js';
-import { cellIndexes, dragTo, fits, turn, withShip } from './setup.js';
+import { type Aim, BattleView, type Rect, type SeaPicture, type Side, wait } from './scene.js';
+import { badShips, cellIndexes, dragTo, turn, turnAt, withShip } from './setup.js';
 import { Sounds } from './sound.js';
 
 const TOAST_MS = 2200;
@@ -39,13 +39,13 @@ interface MatchPush {
 }
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const seatMe = document.getElementById('seat-me') as HTMLElement;
-const seatThem = document.getElementById('seat-them') as HTMLElement;
-const dock = document.getElementById('dock') as HTMLElement;
+const fleetMe = document.getElementById('fleet-me') as HTMLElement;
+const fleetThem = document.getElementById('fleet-them') as HTMLElement;
+const mini = document.getElementById('mini') as HTMLElement;
+const actions = document.getElementById('actions') as HTMLElement;
 const statusEl = document.getElementById('status') as HTMLElement;
 const bannerEl = document.getElementById('banner') as HTMLElement;
 const toastEl = document.getElementById('toast') as HTMLElement;
-const lookBtn = document.getElementById('look') as HTMLButtonElement;
 const shuffleBtn = document.getElementById('shuffle') as HTMLButtonElement;
 const radarBtn = document.getElementById('radar') as HTMLButtonElement;
 const goBtn = document.getElementById('go') as HTMLButtonElement;
@@ -63,11 +63,14 @@ const queue: MatchPush[] = [];
 let busy = false;
 /** The player's fleet while they place it; kept for the next Match. */
 let layout: Placement[] = randomFleet(Math.random);
-let aim: Point | null = null;
 let radarMode = false;
 let sending = false;
-/** The sea the player chose to look at, over the one the game would show. */
-let looking: Side | null = null;
+/** The cell just fired at, aimed until the server answers. */
+let target: Point | null = null;
+/** Where a mouse last was over the canvas, for the cell under it. */
+let pointer: { x: number; y: number } | null = null;
+/** The ship last touched while placing, and the cell it was touched by, for the R key. */
+let picked = { id: -1, grab: 0 };
 let doneFor: string | null = null;
 let doneTimer = 0;
 let ending = false;
@@ -80,13 +83,18 @@ let drag: {
   pointer: number;
 } | null = null;
 
-for (const card of [seatMe, seatThem]) {
-  const roster = card.querySelector('.roster') as HTMLElement;
+for (const panel of [fleetMe, fleetThem]) {
+  const list = panel.querySelector('.ships') as HTMLElement;
   for (const ship of FLEET) {
     const li = document.createElement('li');
-    li.title = ship.name;
-    for (let i = 0; i < ship.size; i++) li.append(document.createElement('i'));
-    roster.append(li);
+    const name = document.createElement('span');
+    name.className = 'ship';
+    name.textContent = ship.name;
+    const hp = document.createElement('span');
+    hp.className = 'hp';
+    for (let i = 0; i < ship.size; i++) hp.append(document.createElement('i'));
+    li.append(name, hp);
+    list.append(li);
   }
 }
 
@@ -101,10 +109,9 @@ const bridge = createGameBridge({
     queue.length = 0;
     clearTimeout(doneTimer);
     ending = false;
-    aim = null;
     radarMode = false;
     sending = false;
-    looking = null;
+    target = null;
     drag = null;
     const match = (init.match as View | null) ?? null;
     shown = match;
@@ -127,7 +134,7 @@ const bridge = createGameBridge({
   },
 });
 
-/** The seat whose sea is drawn on the left: the player's, or the first seat's for a spectator. */
+/** The seat whose sea is the minimap: the player's, or the first seat's for a spectator. */
 const homeId = (v: View) => (v.players.includes(me) ? me : v.players[0]);
 const enemyId = (v: View) => (v.players[0] === homeId(v) ? v.players[1] : v.players[0]);
 const sideOf = (v: View, id: string): Side => (id === homeId(v) ? 'home' : 'enemy');
@@ -136,12 +143,15 @@ const placing = (v: View | null) => !!v && v.phase === 'setup' && seated(v) && !
 const myTurn = (v: View | null) =>
   !!v && v.phase === 'battle' && v.turn === me && !busy && !queue.length && !ending;
 
-/** What the left sea shows: the fleet being placed, or the view's. */
+/** The fleet being placed, with the ship being dragged where it is. */
+const placed = () => (drag ? withShip(layout, drag.id, drag.at) : layout);
+
+/** What the player's own sea shows: the fleet being placed, or the view's. */
 function homePicture(v: View): SeaPicture {
   const sea = v.seas[homeId(v)];
   if (placing(v) || !sea) {
     return {
-      ships: drag ? withShip(layout, drag.id, drag.at) : layout,
+      ships: placed(),
       sunk: FLEET.map(() => false),
       marks: sea?.marks ?? [],
       scans: [],
@@ -158,15 +168,26 @@ function draw(v: View, animate: boolean) {
   view.show('home', homePicture(v), animate);
   const enemy = v.seas[enemyId(v)];
   if (enemy) view.show('enemy', enemy, animate);
-  if (!ending) void view.focus(looking ?? autoSide(v), animate);
+  if (!ending) void view.focus(mainSide(v), animate);
+  showPlacing(v);
   updateHud(v);
 }
 
-/** The sea the game shows by itself. */
-function autoSide(v: View): Side {
-  if (v.phase === 'setup') return 'home';
-  if (v.phase === 'over') return 'enemy';
-  return sideOf(v, v.turn) === 'home' ? 'enemy' : 'home';
+/** The sea in the middle of the screen: the player's own while placing, then the other. */
+const mainSide = (v: View): Side => (v.phase === 'setup' ? 'home' : 'enemy');
+
+/** Tints the ships that may not stay where they lie, and the cells of the one being dragged. */
+function showPlacing(v: View) {
+  if (!placing(v)) {
+    view.placing('home', [], []);
+    return;
+  }
+  const ships = placed();
+  const bad = badShips(ships);
+  const shades = ships.flatMap((at, id) =>
+    bad[id] || drag?.id === id ? [{ cells: cellIndexes(id, at), ok: !bad[id] }] : [],
+  );
+  view.placing('home', shades, bad);
 }
 
 /** Plays queued pushes one after another. */
@@ -182,9 +203,7 @@ async function pump() {
       if (fresh) {
         clearTimeout(doneTimer);
         ending = false;
-        aim = null;
         radarMode = false;
-        looking = null;
         if (push.view) {
           shown = push.view;
           draw(push.view, false);
@@ -209,13 +228,12 @@ async function pump() {
 
 /** Plays one beat on screen; the view after it is `after`. */
 async function play(beat: Beat, after: View) {
-  setAim(null);
+  view.setAim(null);
   if (beat.kind === 'battle') {
-    looking = null;
     draw(after, false);
     banner('Khai hoả!', 'good');
     sounds.play('turn');
-    await view.focus(autoSide(after));
+    await view.focus(mainSide(after));
     await wait(500);
     return;
   }
@@ -231,7 +249,7 @@ async function play(beat: Beat, after: View) {
   }
   const side = sideOf(after, beat.target);
   const mine = beat.by === me;
-  await view.focus(side);
+  await view.focus('enemy');
   if (beat.kind === 'scan') {
     sounds.play('radar');
     await view.scan(side, beat);
@@ -249,6 +267,7 @@ async function play(beat: Beat, after: View) {
   await view.fire(side, beat);
   const sea = side === 'home' ? homePicture(after) : (after.seas[beat.target] as SeaPicture);
   view.show(side, sea, true);
+  if (side === 'home' && beat.result !== 'miss') strike();
   if (beat.result === 'miss') {
     view.splash(side, beat);
     sounds.play('splash');
@@ -292,41 +311,42 @@ function finish(push: MatchPush) {
 
 const nameOf = (id: string) => seats.find((s) => s.id === id)?.name ?? '';
 
-/** Fills both cards and the buttons. */
+/** The minimap's sea was hit: its frame flares. */
+function strike() {
+  mini.classList.remove('struck');
+  void mini.offsetWidth;
+  mini.classList.add('struck');
+}
+
+/** Fills both fleets, the minimap's caption and the buttons. */
 function updateHud(v: View | null) {
   if (!v) {
-    seatMe.hidden = seatThem.hidden = true;
+    fleetMe.hidden = fleetThem.hidden = mini.hidden = true;
     return;
   }
   const home = homeId(v);
   const enemy = enemyId(v);
-  fillSeat(seatMe, v, home);
-  fillSeat(seatThem, v, enemy);
+  fillFleet(fleetMe, v, home);
+  fillFleet(fleetThem, v, enemy);
 
   const setup = v.phase === 'setup';
   const battle = v.phase === 'battle';
+  mini.hidden = setup;
+  (mini.querySelector('figcaption') as HTMLElement).textContent =
+    home === me ? 'Biển ta' : nameOf(home);
   const myReady = !!v.seas[me]?.ready;
   const theirReady = !!v.seas[enemy]?.ready;
   shuffleBtn.hidden = !setup || !seated(v) || myReady;
   radarBtn.hidden = !battle || !seated(v) || ((v.seas[me]?.radar ?? 0) <= 0 && !radarMode);
   (radarBtn.querySelector('.count') as HTMLElement).textContent = String(v.seas[me]?.radar ?? 0);
   radarBtn.setAttribute('aria-pressed', String(radarMode));
-  lookBtn.hidden = v.phase !== 'battle';
-  (lookBtn.querySelector('span') as HTMLElement).textContent =
-    view.focused === 'home' ? 'Biển địch' : 'Biển ta';
-
-  goBtn.hidden = !seated(v) || v.phase === 'over';
-  goBtn.classList.remove('waiting');
-  const label = goBtn.querySelector('span') as HTMLElement;
-  if (setup) {
-    label.textContent = myReady ? 'Sửa lại' : 'Sẵn sàng';
-    goBtn.classList.toggle('waiting', myReady);
-    goBtn.disabled = sending || (myReady && theirReady);
-  } else {
-    label.textContent = radarMode ? 'Quét' : 'Bắn';
-    goBtn.disabled = !myTurn(v) || !aim || sending;
-  }
   radarBtn.disabled = !myTurn(v) || sending;
+
+  goBtn.hidden = !setup || !seated(v);
+  goBtn.classList.toggle('waiting', myReady);
+  (goBtn.querySelector('span') as HTMLElement).textContent = myReady ? 'Sửa lại' : 'Sẵn sàng';
+  goBtn.disabled =
+    sending || (myReady && theirReady) || (!myReady && badShips(layout).some(Boolean));
 
   statusEl.textContent = setup
     ? !seated(v)
@@ -340,10 +360,11 @@ function updateHud(v: View | null) {
           : ''
     : '';
   layoutHud();
+  hover();
 }
 
-/** One seat's card: who, series score, turn and fleet. */
-function fillSeat(card: HTMLElement, v: View, id: string) {
+/** One seat's panel: who, series score, turn, and each ship with what is left of it. */
+function fillFleet(card: HTMLElement, v: View, id: string) {
   card.hidden = false;
   const seat = seats.find((s) => s.id === id);
   (card.querySelector('.name') as HTMLElement).textContent = seat?.name ?? '';
@@ -372,13 +393,19 @@ function fillSeat(card: HTMLElement, v: View, id: string) {
 
   const sea = v.seas[id];
   const visible = id === homeId(v) ? homePicture(v) : sea;
-  for (const [ship, li] of [...card.querySelectorAll('.roster li')].entries()) {
-    li.classList.toggle('sunk', !!sea?.sunk[ship]);
+  for (const [ship, li] of [...card.querySelectorAll('.ships li')].entries()) {
+    const size = FLEET[ship]?.size ?? 0;
+    const sunk = !!sea?.sunk[ship];
     const at = visible?.ships[ship];
-    const cells = at ? cellsOf(ship, at) : [];
+    const hits = sunk
+      ? size
+      : at
+        ? cellsOf(ship, at).filter((c) => sea?.marks[index(c)] === Hit).length
+        : 0;
+    li.classList.toggle('sunk', sunk);
+    li.classList.toggle('hurt', !sunk && hits > 0);
     for (const [i, seg] of [...li.querySelectorAll('i')].entries()) {
-      const c = cells[i];
-      seg.classList.toggle('hit', !!c && sea?.marks[index(c)] === Hit && !sea.sunk[ship]);
+      seg.classList.toggle('lost', i >= size - hits);
     }
   }
 }
@@ -432,34 +459,68 @@ function refused(error: unknown) {
   }
 }
 
-function setAim(p: Point | null) {
-  aim = p;
-  view.setAim(p && shown ? { side: 'enemy', p, radar: radarMode } : null);
-  if (shown) updateHud(shown);
+/** Whether the player may fire (or scan, in radar mode) at a cell of the other sea. */
+function canShootAt(v: View, cell: Point) {
+  return radarMode || v.seas[enemyId(v)]?.marks[index(cell)] === Unknown;
 }
 
-/** Fires (or scans) at the aimed cell. */
-function shoot() {
-  if (!myTurn(shown) || !aim || sending) return;
-  const target = aim;
+/** What the pointer is over: the cell to fire at, or a cell while placing. */
+function aimAt(v: View, x: number, y: number): Aim | null {
+  if (placing(v) && view.focused === 'home') {
+    const p = view.cellAt('home', x, y);
+    return p && { side: 'home', p, kind: 'cell' };
+  }
+  if (!myTurn(v) || sending || view.focused !== 'enemy') return null;
+  const p = view.cellAt('enemy', x, y);
+  return p && canShootAt(v, p) ? { side: 'enemy', p, kind: radarMode ? 'radar' : 'fire' } : null;
+}
+
+/** Lights the cell under the mouse, or the one just fired at. */
+function hover() {
+  const v = shown;
+  const aim: Aim | null =
+    target && sending
+      ? { side: 'enemy', p: target, kind: radarMode ? 'radar' : 'fire' }
+      : v && pointer && !drag
+        ? aimAt(v, pointer.x, pointer.y)
+        : null;
+  view.setAim(aim);
+  const onShip = aim?.kind === 'cell' && shipAt(placed(), aim.p) >= 0;
+  canvas.style.cursor = drag ? 'grabbing' : onShip ? 'grab' : aim ? 'crosshair' : '';
+}
+
+/** Fires (or scans) at a cell with one tap. */
+function shoot(cell: Point) {
+  if (!myTurn(shown) || sending) return;
   const event = radarMode ? 'scan' : 'fire';
   sending = true;
+  target = cell;
   updateHud(shown);
   bridge
-    .send(event, target)
+    .send(event, cell)
     .then(() => {
       radarMode = false;
     })
     .catch(refused)
     .finally(() => {
       sending = false;
-      setAim(null);
+      target = null;
+      if (shown) updateHud(shown);
     });
+}
+
+/** Redraws the player's own sea while they place their fleet. */
+function redrawPlacing() {
+  if (!shown) return;
+  view.show('home', homePicture(shown), false);
+  showPlacing(shown);
+  updateHud(shown);
 }
 
 canvas.addEventListener('pointerdown', (event) => {
   const v = shown;
   if (!v) return;
+  if (event.pointerType === 'mouse') pointer = { x: event.clientX, y: event.clientY };
   if (placing(v)) {
     const cell = view.cellAt('home', event.clientX, event.clientY);
     if (view.focused !== 'home' || !cell) return;
@@ -467,42 +528,43 @@ canvas.addEventListener('pointerdown', (event) => {
     if (id < 0) return;
     const at = layout[id] as Placement;
     const grab = at.v ? cell.y - at.y : cell.x - at.x;
+    picked = { id, grab };
     drag = { id, grab, start: cell, at, moved: false, pointer: event.pointerId };
     canvas.setPointerCapture(event.pointerId);
     view.lift('home', id, true);
+    hover();
     return;
   }
   if (!myTurn(v) || view.focused !== 'enemy') return;
   const cell = view.cellAt('enemy', event.clientX, event.clientY);
   if (!cell) return;
-  const mark = v.seas[enemyId(v)]?.marks[index(cell)];
-  if (!radarMode && mark !== Unknown) {
+  if (!canShootAt(v, cell)) {
     sounds.play('refused');
     return;
   }
-  if (aim && aim.x === cell.x && aim.y === cell.y) {
-    shoot();
-    return;
-  }
-  sounds.play('rotate');
-  setAim(cell);
+  shoot(cell);
 });
 
 canvas.addEventListener('pointermove', (event) => {
-  if (!drag || event.pointerId !== drag.pointer || !shown) return;
+  if (event.pointerType === 'mouse') pointer = { x: event.clientX, y: event.clientY };
+  if (!drag || event.pointerId !== drag.pointer || !shown) {
+    hover();
+    return;
+  }
   const point = view.pointAt('home', event.clientX, event.clientY);
   if (!point) return;
   const cell = { x: Math.floor(point.x), y: Math.floor(point.y) };
   if (!drag.moved && cell.x === drag.start.x && cell.y === drag.start.y) return;
   drag.moved = true;
-  const from = layout[drag.id] as Placement;
-  const next = dragTo(drag.id, from, drag.grab, cell);
+  const next = dragTo(drag.id, drag.at, drag.grab, cell);
   if (next.x === drag.at.x && next.y === drag.at.y) return;
   drag.at = next;
-  const ok = fits(layout, drag.id, next);
-  view.lift('home', drag.id, true, !ok);
-  view.show('home', homePicture(shown), false);
-  view.shade('home', homePicture(shown), cellIndexes(drag.id, next), ok);
+  redrawPlacing();
+});
+
+canvas.addEventListener('pointerleave', () => {
+  pointer = null;
+  hover();
 });
 
 function endDrag(event: PointerEvent) {
@@ -510,99 +572,100 @@ function endDrag(event: PointerEvent) {
   const { id, grab, at, moved } = drag;
   drag = null;
   view.lift('home', id, false);
-  if (moved) {
-    if (fits(layout, id, at)) {
-      layout = withShip(layout, id, at);
-      sounds.play('place');
-    } else sounds.play('refused');
-  } else {
-    const turned = turn(layout, id, grab);
-    if (turned) {
-      layout = withShip(layout, id, turned);
-      sounds.play('rotate');
-    } else {
-      view.refuse('home', id);
-      sounds.play('refused');
-    }
-  }
-  view.show('home', homePicture(shown), false);
-  updateHud(shown);
+  layout = withShip(layout, id, moved ? at : (turn(layout, id, grab) ?? at));
+  const ok = !badShips(layout)[id];
+  sounds.play(!ok ? 'refused' : moved ? 'place' : 'rotate');
+  redrawPlacing();
 }
 
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
 
+/** R turns the ship being dragged, else the one under the mouse, else the one last touched. */
+window.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'r' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!placing(shown)) return;
+  if (drag) {
+    drag.at = turnAt(drag.id, drag.at, drag.grab);
+    drag.moved = true;
+    sounds.play('rotate');
+    redrawPlacing();
+    return;
+  }
+  const cell = pointer && view.cellAt('home', pointer.x, pointer.y);
+  const under = cell ? shipAt(layout, cell) : -1;
+  const at = layout[under];
+  const { id, grab } =
+    under >= 0 && cell && at ? { id: under, grab: at.v ? cell.y - at.y : cell.x - at.x } : picked;
+  if (!layout[id]) return;
+  picked = { id, grab };
+  layout = withShip(layout, id, turn(layout, id, grab) ?? (layout[id] as Placement));
+  sounds.play(badShips(layout)[id] ? 'refused' : 'rotate');
+  redrawPlacing();
+});
+
 shuffleBtn.addEventListener('click', () => {
   if (!placing(shown) || !shown) return;
   layout = randomFleet(Math.random);
   sounds.play('place');
-  view.show('home', homePicture(shown), false);
-  updateHud(shown);
+  redrawPlacing();
 });
 
 goBtn.addEventListener('click', () => {
   const v = shown;
-  if (!v || sending) return;
-  if (v.phase === 'setup') {
-    const ready = !!v.seas[me]?.ready;
-    sending = true;
-    updateHud(v);
-    if (!ready) sounds.play('ready');
-    bridge
-      .send(ready ? 'unready' : 'fleet', ready ? {} : { ships: layout })
-      .catch(refused)
-      .finally(() => {
-        sending = false;
-        if (shown) updateHud(shown);
-      });
-    return;
-  }
-  shoot();
+  if (!v || sending || v.phase !== 'setup') return;
+  const ready = !!v.seas[me]?.ready;
+  sending = true;
+  updateHud(v);
+  if (!ready) sounds.play('ready');
+  bridge
+    .send(ready ? 'unready' : 'fleet', ready ? {} : { ships: layout })
+    .catch(refused)
+    .finally(() => {
+      sending = false;
+      if (shown) updateHud(shown);
+    });
 });
 
 radarBtn.addEventListener('click', () => {
   if (!myTurn(shown)) return;
   radarMode = !radarMode;
   sounds.play('rotate');
-  setAim(aim);
+  if (shown) updateHud(shown);
 });
 
-lookBtn.addEventListener('click', () => {
-  if (!shown || busy) return;
-  looking = view.focused === 'home' ? 'enemy' : 'home';
-  void view.focus(looking);
-  updateHud(shown);
-});
+const shownRect = (el: HTMLElement) =>
+  getComputedStyle(el).display === 'none' ? null : el.getBoundingClientRect();
 
 let sized = '';
-/** The rect between the cards where the seas are drawn. */
+/** The rect between the panels where the main sea is drawn, and the minimap's. */
 function layoutHud() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const them = seatThem.getBoundingClientRect();
-  const mine = dock.getBoundingClientRect();
   const pad = 6;
-  const rect =
-    w > h
-      ? {
-          x: mine.right + pad,
-          y: pad,
-          w: Math.max(50, them.left - mine.right - pad * 2),
-          h: h - pad * 2,
-        }
-      : {
-          x: pad,
-          y: them.bottom + pad,
-          w: w - pad * 2,
-          h: Math.max(50, mine.top - them.bottom - pad * 2),
-        };
-  if (seatThem.hidden) Object.assign(rect, { x: pad, y: pad, w: w - pad * 2, h: h - pad * 2 });
-  if (document.body.classList.contains('splash'))
-    Object.assign(rect, { x: w * 0.42, y: h * 0.06, w: w * 0.52, h: h * 0.88 });
-  const key = JSON.stringify([w, h, rect]);
+  const left = [mini, fleetMe].map(shownRect).filter((r) => r !== null);
+  const right = [fleetThem, actions].map(shownRect).filter((r) => r !== null);
+  const top = [mini, fleetThem].map(shownRect).filter((r) => r !== null);
+  const bottom = [fleetMe, actions].map(shownRect).filter((r) => r !== null);
+  let rect: Rect;
+  if (w > h) {
+    const x = Math.max(0, ...left.map((r) => r.right)) + pad;
+    const end = Math.min(w, ...right.map((r) => r.left)) - pad;
+    rect = { x, y: pad, w: Math.max(50, end - x), h: h - pad * 2 };
+  } else {
+    const y = Math.max(0, ...top.map((r) => r.bottom)) + pad;
+    const end = Math.min(h, ...bottom.map((r) => r.top)) - pad;
+    rect = { x: pad, y, w: w - pad * 2, h: Math.max(50, end - y) };
+  }
+  const splash = document.body.classList.contains('splash');
+  if (splash) rect = { x: w * 0.42, y: h * 0.06, w: w * 0.52, h: h * 0.88 };
+  const m = splash ? null : shownRect(mini);
+  const map = m && { x: m.left + 2, y: m.top + 2, w: m.width - 4, h: m.height - 4 };
+  const key = JSON.stringify([w, h, rect, map]);
   if (key === sized) return;
   sized = key;
   view.resize(w, h, rect);
+  view.setMinimap(map);
 }
 
 new ResizeObserver(layoutHud).observe(document.body);
@@ -617,7 +680,7 @@ if (demo.has('demo') || demo.has('splash')) {
   if (demo.has('splash')) document.body.classList.add('splash');
   draw(shown, false);
   void view.focus(demo.get('side') === 'home' ? 'home' : 'enemy', false);
-  setAim({ x: 3, y: 4 });
+  view.setAim({ side: 'enemy', p: { x: 3, y: 4 }, kind: 'fire' });
   window.setTimeout(() => document.body.setAttribute('data-ready', ''), 1500);
 } else bridge.ready();
 layoutHud();
