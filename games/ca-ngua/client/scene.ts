@@ -132,6 +132,9 @@ export class BoardView {
   private dieValue = 3;
   private dieYaw = 0.4;
   private rolling = false;
+  private viewer = 0;
+  private dieUp = false;
+  private readonly dieHome = new Vector3(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
   private readonly arrow: Group;
   private pointed: HorseView | null = null;
   private readonly corner = new Vector3();
@@ -467,6 +470,7 @@ export class BoardView {
 
   /** Turns the board so `color`'s yard is at the near left. */
   setViewer(color: number) {
+    this.viewer = color;
     this.board.rotation.y = ((color + 1) * Math.PI) / 2;
     this.board.updateMatrixWorld(true);
   }
@@ -703,7 +707,22 @@ export class BoardView {
     });
   }
 
+  /** Lifts the die to where the viewer's throw starts, or lets it back down. */
+  setDieUp(on: boolean) {
+    this.dieUp = on;
+  }
+
+  /** Where `color`'s throw starts: high over the drum's edge on their side. */
+  private launchPoint(color: number) {
+    const yard = this.worldOf(cellPoint(yardCentre(color)));
+    const toward = new Vector3(yard.x - DRUM.x, 0, yard.z - DRUM.z).normalize();
+    const from = new Vector3(DRUM.x, 0, DRUM.z).addScaledVector(toward, DRUM_R * 1.1);
+    from.y = 3.4;
+    return { from, toward };
+  }
+
   private restDie() {
+    this.dieHome.set(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
     this.die.position.set(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
     this.die.quaternion.copy(faceUp(this.dieValue, this.dieYaw));
   }
@@ -721,10 +740,7 @@ export class BoardView {
   async roll(color: number, value: number) {
     this.rolling = true;
     this.canRoll = false;
-    const yard = this.worldOf(cellPoint(yardCentre(color)));
-    const toward = new Vector3(yard.x - DRUM.x, 0, yard.z - DRUM.z).normalize();
-    const from = new Vector3(DRUM.x, 0, DRUM.z).addScaledVector(toward, DRUM_R * 1.1);
-    from.y = 3.4;
+    const { from, toward } = this.launchPoint(color);
     const rest = new Vector3(
       DRUM.x + (Math.random() - 0.5) * 1.2,
       DRUM_TOP + DIE / 2,
@@ -739,7 +755,8 @@ export class BoardView {
     const startPos = this.die.position.clone();
     const startTurn = this.die.quaternion.clone();
     const launch = tumble(0);
-    await this.tween(200, (k) => {
+    const lifted = startPos.distanceTo(from) < 1;
+    await this.tween(lifted ? 140 : 200, (k) => {
       this.die.position.lerpVectors(startPos, from, ease(k));
       this.die.quaternion.slerpQuaternions(startTurn, launch, ease(k));
     });
@@ -761,6 +778,7 @@ export class BoardView {
     this.dieYaw = yaw;
     this.die.position.copy(rest);
     this.die.quaternion.copy(final);
+    this.dieHome.copy(rest);
     this.rolling = false;
     if (value === 6) {
       const at = rest.clone();
@@ -1212,14 +1230,25 @@ export class BoardView {
     const glow = this.dieGlow.material as SpriteMaterial;
     if (!this.rolling) {
       const rest = DRUM_TOP + DIE / 2;
-      if (this.canRoll) {
-        const bob = rest + 0.35 + Math.sin(t * 4) * 0.12;
-        this.die.position.y += (bob - this.die.position.y) * Math.min(1, dt * 8);
-        this.die.rotateOnWorldAxis(new Vector3(0, 1, 0), dt * 0.8);
-        glow.opacity += (0.6 + 0.25 * Math.sin(t * 4) - glow.opacity) * Math.min(1, dt * 6);
+      const die = this.die.position;
+      if (this.canRoll && this.dieUp) {
+        const { from, toward } = this.launchPoint(this.viewer);
+        from.y += Math.sin(t * 3) * 0.1;
+        die.lerp(from, Math.min(1, dt * 7));
+        this.die.rotateOnWorldAxis(this.corner.set(toward.z, 0.5, -toward.x).normalize(), dt * 2.4);
+        glow.opacity += (0.95 - glow.opacity) * Math.min(1, dt * 6);
       } else {
-        this.die.position.y += (rest - this.die.position.y) * Math.min(1, dt * 10);
-        glow.opacity += (0 - glow.opacity) * Math.min(1, dt * 6);
+        die.x += (this.dieHome.x - die.x) * Math.min(1, dt * 7);
+        die.z += (this.dieHome.z - die.z) * Math.min(1, dt * 7);
+        if (this.canRoll) {
+          const bob = rest + 0.35 + Math.sin(t * 4) * 0.12;
+          die.y += (bob - die.y) * Math.min(1, dt * 8);
+          this.die.rotateOnWorldAxis(new Vector3(0, 1, 0), dt * 0.8);
+          glow.opacity += (0.6 + 0.25 * Math.sin(t * 4) - glow.opacity) * Math.min(1, dt * 6);
+        } else {
+          die.y += (rest - die.y) * Math.min(1, dt * 10);
+          glow.opacity += (0 - glow.opacity) * Math.min(1, dt * 6);
+        }
       }
     }
     this.dieGlow.visible = glow.opacity > 0.01;

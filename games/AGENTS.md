@@ -29,7 +29,8 @@ Where to look:
   `games/ca-ngua` (Cá Ngựa) is the Turn-based Three.js Game built for its effects: a lacquered
   board under lanterns, a die thrown on a bronze drum, horses that hop, fly home when kicked and
   finish in a pillar of light (`client/scene.ts`, particles in `client/fx.ts`). Its client's
-  `?demo=play` plays a scripted roll, kick and leap from a staged Match, with no server; the
+  `?demo=play` plays a scripted roll, kick and leap from a staged Match, with no server, and
+  `?demo=roll` lets you throw the die there as often as you like; the
   computer seats anyone who leaves (no `onLeave`).
   `games/co-vay`, `games/co-vua` and `games/co-tuong` (Cờ Vây, Cờ Vua, Cờ Tướng) are board
   Games on a canvas, each with its rules engine in `server/game/` shared by the referee, the

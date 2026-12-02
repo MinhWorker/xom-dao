@@ -385,7 +385,18 @@ function send(event: 'roll' | 'move', payload: object) {
 }
 
 function roll() {
-  if (shown?.phase === 'roll') send('roll', {});
+  if (shown?.phase !== 'roll') return;
+  if (staged && myTurn(shown)) void stagedRoll(shown);
+  else send('roll', {});
+}
+
+/** `?demo=roll`: throws the die locally, again and again, with no server. */
+async function stagedRoll(v: View) {
+  busy = true;
+  const value = 1 + Math.floor(Math.random() * 6);
+  await play({ kind: 'roll', seat: 0, value, stuck: false }, v, v);
+  busy = false;
+  refresh(v);
 }
 
 function pick(horse: number) {
@@ -396,6 +407,8 @@ function pick(horse: number) {
 }
 
 rollBtn.addEventListener('click', roll);
+rollBtn.addEventListener('pointerenter', () => board.setDieUp(true));
+rollBtn.addEventListener('pointerleave', () => board.setDieUp(false));
 
 canvas.addEventListener('pointerdown', (event) => {
   const v = shown;
@@ -415,7 +428,12 @@ canvas.addEventListener('pointermove', (event) => {
   const hit = board.horseAt(event.clientX, event.clientY);
   const own = hit && hit.seat === mySeat(v) ? hit.index : null;
   board.setPointed(mySeat(v), own);
-  if (!myTurn(v) || v.phase !== 'move') return;
+  const up = myTurn(v) && v.phase === 'roll' && board.dieAt(event.clientX, event.clientY);
+  board.setDieUp(up);
+  if (up || !myTurn(v) || v.phase !== 'move') {
+    canvas.style.cursor = up ? 'pointer' : '';
+    return;
+  }
   if (own === hovered) return;
   hovered = own;
   const move = myMoves(v).find((m) => m.horse === hovered) ?? null;
@@ -426,6 +444,7 @@ canvas.addEventListener('pointermove', (event) => {
 canvas.addEventListener('pointerleave', () => {
   const v = shown;
   if (v) board.setPointed(mySeat(v), null);
+  board.setDieUp(false);
 });
 
 window.addEventListener('keydown', (event) => {
@@ -471,8 +490,9 @@ if (params.has('demo') || params.has('splash')) {
   }));
   if (params.has('splash')) document.body.classList.add('splash');
   layout();
-  shown = demo;
-  draw(demo);
+  const view: View = params.get('demo') === 'roll' ? { ...demo, phase: 'roll', dice: null } : demo;
+  shown = view;
+  draw(view);
   board.setActive(colorOf(demo, 0));
   window.setTimeout(() => document.body.setAttribute('data-ready', ''), 1500);
   if (params.get('demo') === 'play') {
