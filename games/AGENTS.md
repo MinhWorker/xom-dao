@@ -26,6 +26,11 @@ Where to look:
   `games/co-ty-phu/AGENTS.md`.
   `games/hai-chien` (Hải Chiến) is the hidden-information Three.js Game: the view hides the other
   fleet until sunk, and the computer aims by probability density (`server/game/bot.ts`).
+  `games/ca-ngua` (Cá Ngựa) is the Turn-based Three.js Game built for its effects: a lacquered
+  board under lanterns, a die thrown on a bronze drum, horses that hop, fly home when kicked and
+  finish in a pillar of light (`client/scene.ts`, particles in `client/fx.ts`). Its client's
+  `?demo=play` plays a scripted roll, kick and leap from a staged Match, with no server; the
+  computer seats anyone who leaves (no `onLeave`).
   `games/co-vay`, `games/co-vua` and `games/co-tuong` (Cờ Vây, Cờ Vua, Cờ Tướng) are board
   Games on a canvas, each with its rules engine in `server/game/` shared by the referee, the
   client's hints and the computer (Monte Carlo tree search for Cờ Vây, alpha-beta for the other
@@ -100,8 +105,8 @@ a refusal exits with 1:
 
 `npm run smoke:web` runs the web smoke test: a real server, the Harness and headless Chromium
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
-and place a bomb on key presses, and Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
-Tile on a tap (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
+and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
+Tile on a tap, and Cá Ngựa's must roll with its button and move a horse (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
 

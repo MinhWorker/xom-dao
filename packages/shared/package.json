@@ -24,6 +24,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@xomdao/game-ca-ngua": "*",
     "@xomdao/game-caro": "*",
     "@xomdao/game-co-tuong": "*",
     "@xomdao/game-co-ty-phu": "*",
