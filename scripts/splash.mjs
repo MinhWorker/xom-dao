@@ -1,5 +1,5 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|co-vay|co-vua|co-tuong|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|islands]
 //                                                                  (no argument: all of them)
 // Caro and Tiến Lên are drawn to match their clients (`games/caro/client/render.ts`,
 // `games/tien-len/godot/style.gd`). Cờ Tỷ Phú's is its own Three.js board: the look prototype's
@@ -523,6 +523,7 @@ const jobs = {
   'tien-len': () => ['games/tien-len/hub/key-art.png', tienLen()],
   'co-ty-phu': async () => ['games/co-ty-phu/hub/key-art.png', await coTyPhu()],
   'hai-chien': async () => ['games/hai-chien/hub/key-art.png', await clientSplash('hai-chien')],
+  'ca-ngua': async () => ['games/ca-ngua/hub/key-art.png', await clientSplash('ca-ngua')],
   'co-vay': async () => ['games/co-vay/hub/key-art.png', await clientSplash('co-vay')],
   'co-vua': async () => ['games/co-vua/hub/key-art.png', await clientSplash('co-vua')],
   'co-tuong': async () => ['games/co-tuong/hub/key-art.png', await clientSplash('co-tuong')],

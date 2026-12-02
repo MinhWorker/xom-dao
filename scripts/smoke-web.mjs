@@ -14,7 +14,7 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const games = process.argv.length > 2 ? process.argv.slice(2) : ['dat-bom', 'co-ty-phu'];
+const games = process.argv.length > 2 ? process.argv.slice(2) : ['dat-bom', 'co-ty-phu', 'ca-ngua'];
 const children = [];
 const output = [];
 
@@ -125,7 +125,7 @@ async function run(gameId, scenario, server, browser) {
     await command('create');
     const bridge = encodeURIComponent(`ws://127.0.0.1:${harnessPort}/bridge?player=0`);
     await page.goto(`${harness}/game/?harness=${bridge}`);
-    await page.waitForSelector('#roster li');
+    await page.waitForSelector(READY[gameId] ?? '#roster li');
     await command('bot');
     await command('start');
     await until('the Match to play', async () => (await state()).match?.status === 'playing');
@@ -145,6 +145,9 @@ async function run(gameId, scenario, server, browser) {
     child.kill();
   }
 }
+
+/** What shows that a Game's client has its init, when not its roster. */
+const READY = { 'ca-ngua': 'body[data-ready]' };
 
 const SCENARIOS = {
   'dat-bom': async ({ page, state }) => {
@@ -198,6 +201,30 @@ const SCENARIOS = {
     );
     await sleep(400);
     return `drew the board, rolled ${rolled.dice.join('+')}, then "${label}", and showed Sân bay`;
+  },
+  'ca-ngua': async ({ page, state }) => {
+    const view = async () => (await state()).players[0]?.view;
+    await page.locator('#roll:not([hidden])').click({ timeout: 30000 });
+    const rolled = await until('the roll', async () => {
+      const v = await view();
+      return v?.last?.kind === 'roll' && v.last.seat === 0 && v;
+    });
+    let said = `rolled ${rolled.last.value}`;
+    if (!rolled.last.stuck) {
+      // One horse moves by itself; with more, the first key that names a movable one does.
+      const moved = await until(
+        'the move',
+        async () => {
+          for (const key of ['1', '2', '3', '4']) await page.keyboard.press(key);
+          const v = await view();
+          return v?.last?.kind === 'move' && v.step > rolled.step && v;
+        },
+        30,
+      );
+      said += ` and moved horse ${moved.last.horse + 1} to ${moved.last.to}`;
+    }
+    await sleep(600);
+    return `drew the board, ${said}`;
   },
 };
 
