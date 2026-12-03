@@ -1,11 +1,11 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|islands]
 //                                                                  (no argument: all of them)
 // Caro and Tiến Lên are drawn to match their clients (`games/caro/client/render.ts`,
 // `games/tien-len/godot/style.gd`). Cờ Tỷ Phú's is its own Three.js board: the look prototype's
 // `?splash` page, rendered in headless Chromium, under the same dark left side. The Islands' art
 // is a placeholder: the Island's Emblem on a tinted backdrop, until the Games of that Island have
-// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua and Cờ Tướng are their own clients' `?splash`
+// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng and Cờ Đam are their own clients' `?splash`
 // pages (a staged Match), rendered the same way. Đặt Bom's `hub/key-art.png` is not made here.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -481,6 +481,7 @@ const TABLE_CSS = {
   'co-vay': 'radial-gradient(70% 90% at 68% 45%, #6b4a2c, #2a1c12 75%)',
   'co-vua': 'radial-gradient(70% 90% at 68% 45%, #5e4a38, #1f1812 75%)',
   'co-tuong': 'radial-gradient(70% 90% at 68% 45%, #6d2f22, #24120d 75%)',
+  'co-dam': 'radial-gradient(70% 90% at 68% 45%, #34503f, #101c16 75%)',
 };
 
 /** A Game client's `?splash` page (its staged Match), rendered at full size. */
@@ -527,6 +528,7 @@ const jobs = {
   'co-vay': async () => ['games/co-vay/hub/key-art.png', await clientSplash('co-vay')],
   'co-vua': async () => ['games/co-vua/hub/key-art.png', await clientSplash('co-vua')],
   'co-tuong': async () => ['games/co-tuong/hub/key-art.png', await clientSplash('co-tuong')],
+  'co-dam': async () => ['games/co-dam/hub/key-art.png', await clientSplash('co-dam')],
   islands: () =>
     Object.keys(ISLANDS).map((id) => [`apps/hub/src/island-art/${id}.png`, island(id)]),
 };
