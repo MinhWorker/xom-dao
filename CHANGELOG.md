@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.33.0](https://github.com/MinhWorker/xom-dao/compare/v0.32.0...v0.33.0) (2026-12-03)
+
+
+### Features
+
+* **bai-cao:** Bài Cào in Three.js, with computer seats ([#417](https://github.com/MinhWorker/xom-dao/issues/417)) ([fa544c2](https://github.com/MinhWorker/xom-dao/commit/fa544c2efe7bd09e1b37a1a03055807fda332be9))
+* **bom-nguyen-to:** Bom Nguyên Tố as a Realtime element bomb game in Three.js ([#420](https://github.com/MinhWorker/xom-dao/issues/420)) ([ea45962](https://github.com/MinhWorker/xom-dao/commit/ea459628785145d9f09999d04b6ea877a502c5d3))
+* **ca-ngua:** Cá Ngựa in Three.js, with a livelier table ([#412](https://github.com/MinhWorker/xom-dao/issues/412)) ([7f07437](https://github.com/MinhWorker/xom-dao/commit/7f074371e850c50b3e56c450b4ade52dd987cc78))
+* **co-dam:** Cờ Đam in Three.js, with a computer player ([#416](https://github.com/MinhWorker/xom-dao/issues/416)) ([cfc4edd](https://github.com/MinhWorker/xom-dao/commit/cfc4edd653395b8fc693f303764df92882e8c828))
+* **hai-chien:** one-tap fire, own sea in a minimap, fleet health panels ([#415](https://github.com/MinhWorker/xom-dao/issues/415)) ([811ffa4](https://github.com/MinhWorker/xom-dao/commit/811ffa490b4686f459a30e13dcc22deddedb1f17))
+* **mau-binh:** Mậu Binh in Three.js, with computer seats ([#418](https://github.com/MinhWorker/xom-dao/issues/418)) ([290c0a4](https://github.com/MinhWorker/xom-dao/commit/290c0a4c2dc7b161b8323c3a5915fcc1e29f578f))
+* **trung-thu:** Câu Cá Trung Thu as a Realtime fishing game in Three.js ([#419](https://github.com/MinhWorker/xom-dao/issues/419)) ([89a0659](https://github.com/MinhWorker/xom-dao/commit/89a065918243a023bf51fde3a9c91936721ed688))
+
 ## [0.32.0](https://github.com/MinhWorker/xom-dao/compare/v0.31.0...v0.32.0) (2026-11-28)
 
 
