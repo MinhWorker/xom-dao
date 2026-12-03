@@ -50,7 +50,10 @@ Where to look:
   only who is done until the round's `RoundResult` is out; the computer arranges with
   `server/game/arrange.ts` (also the client's "Tự xếp"), and the client times its reveal to
   `REVEAL` in `model.ts`, which the server waits for.
-- **Soon Games**: every other folder (`trung-thu`, ...) is a Game not made yet (below).
+  `games/trung-thu` (Câu Cá Trung Thu) is a small Realtime Game: fish swim, take floats and bite
+  in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`), and the client
+  draws its own line from the newest snapshot so a bite shows as early as possible.
+- **Soon Games**: every other folder (`bom-nguyen-to`) is a Game not made yet (below).
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
 - **The source of truth for the API** is the header of `packages/sdk/src/game.ts` (the

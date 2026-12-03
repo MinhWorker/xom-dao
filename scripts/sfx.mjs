@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh]     (no argument: all of them)
+//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -248,6 +248,141 @@ function arpeggio(root, notes, seconds, decay = 0.7) {
     mix(out, bell(root * 2 ** (semi / 12), seconds - at, decay), at, gain);
   }
   return out;
+}
+
+/** A pond at night: a line whipping out, a float landing, a fish on, the reel and the catch. */
+function pond() {
+  const plop = (seed, pitch = 1) => {
+    const out = buffer(0.5);
+    mix(
+      out,
+      env(
+        osc(0.25, (t) => 380 * pitch + t * 1800 * pitch),
+        0.002,
+        0.06,
+      ),
+      0,
+      0.5,
+    );
+    mix(out, env(biquad(noise(0.4, seed), 'bandpass', 900 * pitch, 1.2), 0.003, 0.09), 0.01, 0.8);
+    return out;
+  };
+  const ratchet = (count, gap, seed) => {
+    const out = buffer(count * gap + 0.1);
+    for (let i = 0; i < count; i++)
+      mix(
+        out,
+        knock(2600 + (i % 2) * 300, { decay: 0.012, seed: seed + i, seconds: 0.06 }),
+        i * gap,
+        0.6,
+      );
+    return out;
+  };
+  return {
+    cast: () =>
+      finish(
+        env(
+          biquad(noise(0.45, 91), 'bandpass', (t) => 900 + t * 5200, 1.4),
+          0.04,
+          0.16,
+        ),
+        0.5,
+      ),
+    plop: () => finish(reverb(plop(92), { wet: 0.18, size: 0.6 }), 0.6),
+    bite: () => {
+      const out = buffer(0.9);
+      mix(out, splash(0.7, 93), 0, 0.9);
+      mix(out, bell(1046.5, 0.5, 0.25), 0.02, 0.35);
+      return finish(reverb(out, { wet: 0.15, size: 0.6 }), 0.8);
+    },
+    strike: () =>
+      finish(
+        env(
+          biquad(noise(0.25, 94), 'highpass', (t) => 1500 + t * 9000, 0.9),
+          0.005,
+          0.07,
+        ),
+        0.6,
+      ),
+    reel: () => finish(ratchet(8, 0.05, 95), 0.45),
+    catch: () => {
+      const out = buffer(1.6);
+      mix(out, splash(0.5, 96), 0, 0.5);
+      mix(
+        out,
+        arpeggio(
+          659.25,
+          [
+            [0, 0],
+            [5, 0.1],
+            [9, 0.2],
+          ],
+          1.4,
+          0.5,
+        ),
+        0.12,
+        0.8,
+      );
+      return finish(reverb(out, { wet: 0.25 }), 0.65);
+    },
+    gold: () =>
+      finish(
+        reverb(
+          arpeggio(
+            587.33,
+            [
+              [0, 0],
+              [4, 0.08],
+              [7, 0.16],
+              [12, 0.24],
+              [16, 0.34, 1.1],
+            ],
+            2.0,
+            0.7,
+          ),
+          {
+            wet: 0.32,
+          },
+        ),
+        0.7,
+      ),
+    miss: () => finish(reverb(plop(97, 0.6), { wet: 0.2 }), 0.45),
+    win: () =>
+      finish(
+        reverb(
+          arpeggio(
+            523.25,
+            [
+              [0, 0],
+              [4, 0.12],
+              [7, 0.24],
+              [12, 0.4, 1.2],
+            ],
+            2.0,
+            0.7,
+          ),
+          { wet: 0.3 },
+        ),
+        0.65,
+      ),
+    lose: () =>
+      finish(
+        reverb(
+          arpeggio(
+            392,
+            [
+              [0, 0],
+              [-2, 0.18],
+              [-5, 0.36],
+            ],
+            1.8,
+            0.6,
+          ),
+          { wet: 0.3 },
+        ),
+        0.5,
+      ),
+  };
 }
 
 /** A stone set down on a wooden board: a hard click and a short hollow knock under it. */
@@ -512,6 +647,7 @@ function cardTable() {
 const SOUNDS = {
   'co-vua': boardGame(1, 1),
   'bai-cao': cardTable(),
+  'trung-thu': pond(),
   'mau-binh': (({ chip, pay, tay, flip, ...rest }) => ({
     ...rest,
     flip,
