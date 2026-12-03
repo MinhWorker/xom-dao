@@ -1,5 +1,5 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|islands]
 //                                                                  (no argument: all of them)
 // Caro and Tiến Lên are drawn to match their clients (`games/caro/client/render.ts`,
 // `games/tien-len/godot/style.gd`). Cờ Tỷ Phú's is its own Three.js board: the look prototype's
@@ -483,6 +483,7 @@ const TABLE_CSS = {
   'co-tuong': 'radial-gradient(70% 90% at 68% 45%, #6d2f22, #24120d 75%)',
   'co-dam': 'radial-gradient(70% 90% at 68% 45%, #34503f, #101c16 75%)',
   'bai-cao': 'radial-gradient(70% 90% at 68% 45%, #3a2a1c, #120d09 75%)',
+  'mau-binh': 'radial-gradient(70% 90% at 68% 45%, #23304a, #0b0f18 75%)',
 };
 
 /** A Game client's `?splash` page (its staged Match), rendered at full size. */
@@ -531,6 +532,7 @@ const jobs = {
   'co-tuong': async () => ['games/co-tuong/hub/key-art.png', await clientSplash('co-tuong')],
   'co-dam': async () => ['games/co-dam/hub/key-art.png', await clientSplash('co-dam')],
   'bai-cao': async () => ['games/bai-cao/hub/key-art.png', await clientSplash('bai-cao')],
+  'mau-binh': async () => ['games/mau-binh/hub/key-art.png', await clientSplash('mau-binh')],
   islands: () =>
     Object.keys(ISLANDS).map((id) => [`apps/hub/src/island-art/${id}.png`, island(id)]),
 };
