@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu]     (no argument: all of them)
+//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -644,10 +644,156 @@ function cardTable() {
   };
 }
 
+/** A toy garden fight: bombs set down and going off, five elements, pickups and falling stone. */
+function garden() {
+  const whoosh = (seed, from, to, seconds = 0.4, q = 1.2) =>
+    env(
+      biquad(noise(seconds, seed), 'bandpass', (t) => from + (to - from) * (t / seconds), q),
+      seconds * 0.35,
+      seconds * 0.35,
+    );
+  return {
+    place: () => finish(knock(220, { q: 4, decay: 0.09, click: 0.6, seed: 201 }), 0.6),
+    boom: () =>
+      finish(reverb(boom(1.1, { seed: 202, bright: 1400 }), { wet: 0.2, size: 0.8 }), 0.9),
+    skill: () => {
+      const out = buffer(0.9);
+      mix(out, whoosh(203, 400, 3200, 0.5), 0, 0.8);
+      mix(
+        out,
+        arpeggio(
+          784,
+          [
+            [0, 0.08],
+            [4, 0.16],
+            [7, 0.24],
+          ],
+          0.8,
+          0.3,
+        ),
+        0,
+        0.4,
+      );
+      return finish(reverb(out, { wet: 0.2 }), 0.65);
+    },
+    freeze: () => {
+      const out = buffer(1);
+      mix(out, env(biquad(noise(0.8, 204), 'highpass', 5000, 0.8), 0.005, 0.25), 0, 0.6);
+      for (let i = 0; i < 6; i++) mix(out, bell(1800 + i * 370, 0.4, 0.12), i * 0.05, 0.25);
+      return finish(reverb(out, { wet: 0.3, size: 0.7 }), 0.65);
+    },
+    zap: () => {
+      const out = buffer(0.5);
+      mix(
+        out,
+        env(
+          osc(0.4, (t) => 120 + 80 * Math.sin(t * 900), 'square'),
+          0.002,
+          0.12,
+        ),
+        0,
+        0.5,
+      );
+      mix(out, env(biquad(noise(0.4, 205), 'highpass', 3000, 0.7), 0.001, 0.08), 0, 0.7);
+      return finish(out, 0.6);
+    },
+    gust: () => finish(reverb(whoosh(206, 300, 1400, 0.7, 0.8), { wet: 0.25 }), 0.7),
+    dash: () => finish(whoosh(207, 900, 4200, 0.25, 1.6), 0.5),
+    pickup: () =>
+      finish(
+        arpeggio(
+          880,
+          [
+            [0, 0],
+            [7, 0.06],
+            [12, 0.12],
+          ],
+          0.6,
+          0.25,
+        ),
+        0.55,
+      ),
+    hurt: () => {
+      const out = buffer(0.4);
+      mix(
+        out,
+        env(
+          osc(0.3, (t) => 420 - t * 700, 'triangle'),
+          0.002,
+          0.09,
+        ),
+        0,
+        0.7,
+      );
+      mix(out, knock(160, { decay: 0.06, seed: 208 }), 0, 0.6);
+      return finish(out, 0.6);
+    },
+    ring: () => {
+      const out = buffer(1.6);
+      for (let i = 0; i < 5; i++)
+        mix(out, boom(0.7, { from: 90, to: 30, seed: 209 + i, bright: 500 }), i * 0.12, 0.5);
+      return finish(reverb(out, { wet: 0.25, size: 1 }), 0.85);
+    },
+    count: () => finish(bell(660, 0.4, 0.15), 0.45),
+    go: () =>
+      finish(
+        arpeggio(
+          660,
+          [
+            [0, 0],
+            [7, 0.07],
+          ],
+          0.6,
+          0.3,
+        ),
+        0.6,
+      ),
+    pick: () => finish(knock(1300, { decay: 0.03, seed: 214, seconds: 0.12 }), 0.4),
+    win: () =>
+      finish(
+        reverb(
+          arpeggio(
+            523.25,
+            [
+              [0, 0],
+              [4, 0.12],
+              [7, 0.24],
+              [12, 0.38],
+            ],
+            1.8,
+            0.8,
+          ),
+          {
+            wet: 0.3,
+          },
+        ),
+        0.7,
+      ),
+    lose: () =>
+      finish(
+        reverb(
+          arpeggio(
+            392,
+            [
+              [0, 0],
+              [-3, 0.18],
+              [-7, 0.36],
+            ],
+            1.6,
+            0.6,
+          ),
+          { wet: 0.3 },
+        ),
+        0.55,
+      ),
+  };
+}
+
 const SOUNDS = {
   'co-vua': boardGame(1, 1),
   'bai-cao': cardTable(),
   'trung-thu': pond(),
+  'bom-nguyen-to': garden(),
   'mau-binh': (({ chip, pay, tay, flip, ...rest }) => ({
     ...rest,
     flip,
