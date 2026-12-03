@@ -34,6 +34,7 @@
     "@xomdao/game-co-vua": "*",
     "@xomdao/game-dat-bom": "*",
     "@xomdao/game-hai-chien": "*",
+    "@xomdao/game-mau-binh": "*",
     "@xomdao/game-tien-len": "*",
     "@types/node": "^22.20.5",
     "vitest": "^5.0.5"

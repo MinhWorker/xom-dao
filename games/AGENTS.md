@@ -46,7 +46,11 @@ Where to look:
   by timers (`server/game/BaiCaoGame.ts`), hands hidden in `view` until turned over, the computer
   seating anyone who leaves; the client peeks at the player's own cards one tap at a time and
   stretches the round table into an oval on wide screens (`client/scene.ts`).
-- **Soon Games**: every other folder (`bai-cao`, ...) is a Game not made yet (below).
+  `games/mau-binh` (Mậu Binh) arranges in secret: `submit` is a secret event and `view` shows
+  only who is done until the round's `RoundResult` is out; the computer arranges with
+  `server/game/arrange.ts` (also the client's "Tự xếp"), and the client times its reveal to
+  `REVEAL` in `model.ts`, which the server waits for.
+- **Soon Games**: every other folder (`trung-thu`, ...) is a Game not made yet (below).
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
 - **The source of truth for the API** is the header of `packages/sdk/src/game.ts` (the
