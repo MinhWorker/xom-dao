@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0b1430" />
+    <title>Câu Cá Trung Thu</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Ao cá"></canvas>
+    <header class="hud">
+      <ol class="roster" id="roster"></ol>
+    </header>
+    <p class="clock" id="clock" hidden></p>
+    <p class="banner" id="banner" role="status"></p>
+    <p class="hint" id="hint" hidden>Chạm mặt nước để thả câu</p>
+    <div id="tags"></div>
+    <div id="floats"></div>
+    <span class="alert" id="alert" hidden>!</span>
+    <button class="pull" id="pull" type="button" hidden>Thu dây</button>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
