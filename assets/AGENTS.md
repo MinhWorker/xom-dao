@@ -4,7 +4,7 @@
   the web.
 - **Splash art is drawn in code**: the 20:9 Sea chart backgrounds (each Game's `hub/key-art.png`
   and each Island's `apps/hub/src/island-art/<island>.png`, 2560×1152) come from
-  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|islands]`. A Game's splash uses its client's own colours
+  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|islands]`. A Game's splash uses its client's own colours
   and shapes, so it matches the game (Caro: ink marks on squared paper; Tiến Lên: ivory cards on
   felt). Cờ Tỷ Phú's is its Three.js board itself: the script renders its look prototype's
   `?splash` page in headless Chromium (needs `npx playwright-core install chromium`, or

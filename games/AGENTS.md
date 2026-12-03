@@ -38,6 +38,10 @@ Where to look:
   two; work counted in playouts or nodes, never time). Each has `npm run simulate -w
   @xomdao/game-<id> -- [--games 10] [--levels hard,normal]`, which plays computer Matches with no
   server and prints wins and the slowest move; keep that move well under the server's hook limit.
+  `games/co-dam` (Cờ Đam) is the board Game in Three.js: draughts with optional captures and
+  flying kings (`server/game/rules.ts`), an alpha-beta computer on its own compact board
+  (`bot.ts`, nodes counted) and the same `simulate`; a tap picks a piece and a second tap ends its
+  move, asking for the next landing only when two captures end on the same square.
 - **Soon Games**: every other folder (`bai-cao`, ...) is a Game not made yet (below).
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).

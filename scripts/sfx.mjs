@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong]     (no argument: all of them)
+//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -428,6 +428,9 @@ function boardGame(pitch, weight) {
 
 const SOUNDS = {
   'co-vua': boardGame(1, 1),
+  'co-dam': (({ castle, check, promote: crown, ...rest }) => ({ ...rest, crown }))(
+    boardGame(1.2, 0.8),
+  ),
   'co-tuong': (({ castle, promote, ...rest }) => rest)(boardGame(0.8, 1.5)),
   'co-vay': {
     place: () => finish(reverb(stoneClack(1), { wet: 0.12, size: 0.6 }), 0.8),
