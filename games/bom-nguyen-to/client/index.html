@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#2f6b3a" />
+    <title>Bom Nguyên Tố</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Khu vườn"></canvas>
+    <header class="hud">
+      <ol class="roster" id="roster"></ol>
+      <p class="clock" id="clock">3:00</p>
+    </header>
+    <p class="toast" id="toast" role="status"></p>
+    <p class="banner" id="banner" role="status"></p>
+    <section class="pick" id="pick" hidden>
+      <div class="pick-head">
+        <h1>Chọn bạn nhỏ</h1>
+        <span class="pick-clock" id="pick-clock"></span>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div class="pick-foot">
+        <ul class="picks" id="picks"></ul>
+        <button class="ready" id="ready" type="button">Sẵn sàng</button>
+      </div>
+    </section>
+    <div class="pad" id="pad" aria-hidden="true">
+      <span class="key up" data-dir="up"><i></i></span>
+      <span class="key left" data-dir="left"><i></i></span>
+      <span class="key right" data-dir="right"><i></i></span>
+      <span class="key down" data-dir="down"><i></i></span>
+    </div>
+    <div class="acts" id="acts">
+      <button class="act dash" id="dash" type="button" aria-label="Lướt">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16h18M4 24h22M10 32h16M28 12l12 12-12 12" /></svg>
+        <span class="label">Lướt</span><kbd>Shift</kbd>
+      </button>
+      <button class="act skill" id="skill" type="button" aria-label="Kỹ năng">
+        <span class="face" id="skill-face"></span>
+        <span class="label" id="skill-name">Kỹ năng</span><kbd>E</kbd>
+      </button>
+      <button class="act bomb" id="bomb" type="button" aria-label="Đặt bom">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="22" cy="28" r="13" />
+          <path d="M30 14l5-5M33 7l2 2M37 11l-2-2" />
+        </svg>
+        <span class="label">Bom</span><kbd>Space</kbd>
+      </button>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
