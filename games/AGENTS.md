@@ -42,6 +42,10 @@ Where to look:
   flying kings (`server/game/rules.ts`), an alpha-beta computer on its own compact board
   (`bot.ts`, nodes counted) and the same `simulate`; a tap picks a piece and a second tap ends its
   move, asking for the next landing only when two captures end on the same square.
+  `games/bai-cao` (Bài Cào) is the card table in Three.js: rounds of bet, deal and reveal ended
+  by timers (`server/game/BaiCaoGame.ts`), hands hidden in `view` until turned over, the computer
+  seating anyone who leaves; the client peeks at the player's own cards one tap at a time and
+  stretches the round table into an oval on wide screens (`client/scene.ts`).
 - **Soon Games**: every other folder (`bai-cao`, ...) is a Game not made yet (below).
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).

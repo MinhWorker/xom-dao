@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam]     (no argument: all of them)
+//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -426,8 +426,92 @@ function boardGame(pitch, weight) {
   };
 }
 
+/** A card game's table: cards flicked and turned over, chips stacked and paid. */
+function cardTable() {
+  const flick = (seed, freq, seconds = 0.14) =>
+    env(biquad(noise(seconds, seed), 'bandpass', freq, 0.9), 0.002, 0.025);
+  const chip = (seed, pitch = 1) => knock(3200 * pitch, { q: 14, decay: 0.04, seed });
+  return {
+    deal: () => finish(reverb(flick(61, 2600), { wet: 0.08, size: 0.5 }), 0.6),
+    flip: () => {
+      const out = buffer(0.25);
+      mix(out, flick(62, 1800, 0.1), 0, 0.8);
+      mix(out, flick(63, 3400, 0.08), 0.045, 0.6);
+      return finish(reverb(out, { wet: 0.08, size: 0.5 }), 0.6);
+    },
+    chip: () => {
+      const out = buffer(0.35);
+      mix(out, chip(64), 0, 1);
+      mix(out, chip(65, 1.12), 0.05, 0.7);
+      mix(out, chip(66, 0.94), 0.09, 0.5);
+      return finish(reverb(out, { wet: 0.1, size: 0.5 }), 0.65);
+    },
+    pay: () => {
+      const out = buffer(0.6);
+      for (let i = 0; i < 6; i++)
+        mix(out, chip(70 + i, 0.9 + (i % 3) * 0.1), i * 0.055, 1 - i * 0.1);
+      return finish(reverb(out, { wet: 0.12, size: 0.6 }), 0.65);
+    },
+    tick: () => finish(knock(1800, { decay: 0.02, seed: 80 }), 0.3),
+    tay: () =>
+      finish(
+        reverb(
+          arpeggio(
+            587.33,
+            [
+              [0, 0],
+              [4, 0.09],
+              [7, 0.18],
+              [12, 0.27, 1.2],
+            ],
+            1.6,
+            0.6,
+          ),
+          { wet: 0.3 },
+        ),
+        0.6,
+      ),
+    win: () =>
+      finish(
+        reverb(
+          arpeggio(
+            523.25,
+            [
+              [0, 0],
+              [4, 0.12],
+              [7, 0.24],
+              [12, 0.4, 1.2],
+            ],
+            2.0,
+            0.7,
+          ),
+          { wet: 0.3 },
+        ),
+        0.65,
+      ),
+    lose: () =>
+      finish(
+        reverb(
+          arpeggio(
+            392,
+            [
+              [3, 0],
+              [0, 0.22],
+              [-4, 0.46, 1.1],
+            ],
+            2.0,
+            0.7,
+          ),
+          { wet: 0.35 },
+        ),
+        0.55,
+      ),
+  };
+}
+
 const SOUNDS = {
   'co-vua': boardGame(1, 1),
+  'bai-cao': cardTable(),
   'co-dam': (({ castle, check, promote: crown, ...rest }) => ({ ...rest, crown }))(
     boardGame(1.2, 0.8),
   ),
