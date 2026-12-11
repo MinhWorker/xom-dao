@@ -37,12 +37,12 @@
     "splash": "node scripts/splash.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "concurrently": "^10.0.6",
-    "playwright-core": "^1.65.1",
-    "sharp": "^0.35.5",
-    "turbo": "^2.11.13",
+    "@biomejs/biome": "^2.6.10",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6",
+    "turbo": "^2.11.14",
     "typescript": "~6.0.2",
-    "ws": "^8.22.0"
+    "ws": "^8.23.1"
   }
 }
