@@ -7,8 +7,8 @@ hoặc 3 phút. Ai câu được nhiều điểm nhất khi hết giờ thì th�
 
 - Chạm mặt nước để thả phao tới đó. Vòng trắng là chỗ xa nhất bạn quăng tới.
 - Cá bơi gần phao sẽ lại rỉa mồi: phao rung nhẹ.
-- Khi cá cắn câu, phao chìm và dấu **!** hiện lên. Chạm bất kỳ đâu, bấm **Giật!** hoặc phím cách
-  để giật cần. Chậm quá thì cá sổng.
+- Khi cá cắn câu, phao chìm và dấu **!** hiện lên. Chạm mặt nước, bấm **Giật!** hoặc phím cách
+  để giật cần. Vòng quanh phao khép lại là cá sổng.
 - **Thu dây** kéo phao về để thả chỗ khác.
 
 ## Điểm
