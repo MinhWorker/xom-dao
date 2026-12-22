@@ -1,47 +1,66 @@
 extends RefCounted
-## The look of the table: a green felt mat under lamp light, ivory cards, brass trim. Palette,
-## fonts, small helpers and the four suit shapes, all drawn in code.
+## The look of the table: lacquer over jade, gold and eggshell. Palette, fonts, the sprites of
+## `effects.webp` and small helpers.
 
-const FELT := Color("#164238")
-const FELT_DARK := Color("#08130f")
-const BRASS := Color("#d6b25e")
-const BRASS_DARK := Color("#7d6027")
-const IVORY := Color("#f5edd9")
-const IVORY_EDGE := Color("#c9bb97")
-const INK := Color("#1c1e24")
-const RED := Color("#b3262e")
-const TEXT := Color("#efe8d4")
-const MUTED := Color("#9db3a8")
-const PLATE := Color(0.035, 0.075, 0.066, 0.82)
-const BACK := Color("#7b1e2c")
-const BACK_LINE := Color("#d9b46a")
-const DANGER := Color("#d96a55")
+const EFFECTS := preload("art/effects.webp")
 
-static var _bold: FontVariation
-static var _shapes: Dictionary = {}
+const BRASS := Color("#e9bf62")
+const BRASS_DARK := Color("#8a6226")
+const IVORY := Color("#fbf3df")
+const INK := Color("#2b1708")
+const TEXT := Color("#fbf3df")
+const MUTED := Color("#a9c2b6")
+const PLATE := Color("#07191a", 0.88)
+const DANGER := Color("#ff7a5c")
+const RED := Color("#c4202c")
+
+## Where each picture is in `effects.webp`, as `scripts/lib/tien-len-paint.js` lays them out.
+const SPRITES := {
+	"ring": Rect2(0, 0, 256, 256),
+	"lamp": Rect2(256, 0, 256, 256),
+	"rays": Rect2(512, 0, 256, 256),
+	"petal": Rect2(768, 0, 128, 128),
+	"leaf": Rect2(896, 0, 128, 128),
+	"spark": Rect2(768, 128, 128, 128),
+	"puff": Rect2(896, 128, 128, 128),
+	"slash": Rect2(0, 256, 512, 128),
+	"ribbon": Rect2(0, 384, 512, 128),
+	"medal1": Rect2(512, 256, 128, 128),
+	"medal2": Rect2(640, 256, 128, 128),
+	"medal3": Rect2(768, 256, 128, 128),
+	"medal4": Rect2(896, 256, 128, 128),
+	"crown": Rect2(512, 384, 128, 128),
+}
+
+static var _fonts: Dictionary = {}
 
 
-## The text face with a heavier stroke, for numbers and titles.
+## The titles' face.
 static func bold() -> Font:
-	if _bold == null:
-		_bold = FontVariation.new()
-		_bold.base_font = ThemeDB.fallback_font
-		_bold.variation_embolden = 0.55
-	return _bold
+	return _font("black", preload("fonts/latin-900.woff2"), preload("fonts/vietnamese-900.woff2"))
 
 
 static func plain() -> Font:
-	return ThemeDB.fallback_font
+	return _font("bold", preload("fonts/latin-800.woff2"), preload("fonts/vietnamese-800.woff2"))
 
 
-## A rounded box: the plates, cards and buttons all come from here.
+## A face made of its two files, then Godot's own for any other letter of a name.
+static func _font(key: String, latin: FontFile, vietnamese: FontFile) -> Font:
+	if not _fonts.has(key):
+		var fallbacks: Array[Font] = [vietnamese, ThemeDB.fallback_font]
+		latin.fallbacks = fallbacks
+		_fonts[key] = latin
+	return _fonts[key]
+
+
+## A rounded box: the plates, tags and buttons all come from here.
 static func box(
 	fill: Color, radius: float, border: Color = Color(0, 0, 0, 0), border_width: float = 0.0
 ) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.set_corner_radius_all(int(radius))
-	style.set_border_width_all(int(border_width))
+	style.set_border_width_all(int(ceilf(border_width)))
 	style.border_color = border
 	style.anti_aliasing = true
 	return style
@@ -56,6 +75,12 @@ static func label(text: String, font_size: int, color: Color = TEXT, heavy: bool
 	node.add_theme_color_override("font_color", color)
 	node.add_theme_font_override("font", bold() if heavy else plain())
 	return node
+
+
+## How much room `text` takes. (A Label measures itself only once it is on screen.)
+static func measure(text: String, font_size: int, heavy: bool = false) -> Vector2:
+	var font := bold() if heavy else plain()
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 
 
 ## Draws `text` centered on `center` (its width is measured, so no Label is needed).
@@ -82,83 +107,32 @@ static func draw_centered(
 	)
 
 
-## Draws suit `suit` (0 spade, 1 club, 2 diamond, 3 heart) as a shape `extent` wide.
-static func draw_suit(
-	canvas: CanvasItem, suit: int, center: Vector2, extent: float, color: Color
+## Draws the sprite `name` in a square `extent` wide (a slash or ribbon is a quarter as tall).
+static func draw_sprite(
+	canvas: CanvasItem, name: String, center: Vector2, extent: float, color: Color = Color.WHITE
 ) -> void:
-	for part: PackedVector2Array in _suit_parts(suit):
-		var points := PackedVector2Array()
-		for point in part:
-			points.append(center + point * extent * 0.5)
-		canvas.draw_colored_polygon(points, color)
+	var region: Rect2 = SPRITES[name]
+	var drawn := Vector2(extent, extent * region.size.y / region.size.x)
+	canvas.draw_texture_rect_region(EFFECTS, Rect2(center - drawn * 0.5, drawn), region, color)
 
 
-static func _suit_parts(suit: int) -> Array:
-	if _shapes.has(suit):
-		return _shapes[suit]
-	var parts: Array = []
-	match suit:
-		0:
-			parts.append(_scaled(_heart(), Vector2(0.98, -0.8), Vector2(0.0, -0.18)))
-			parts.append(
-				PackedVector2Array(
-					[
-						Vector2(-0.07, 0.3),
-						Vector2(0.07, 0.3),
-						Vector2(0.34, 0.98),
-						Vector2(-0.34, 0.98)
-					]
-				)
-			)
-		1:
-			for spot: Vector2 in [Vector2(0.0, -0.46), Vector2(-0.48, 0.2), Vector2(0.48, 0.2)]:
-				parts.append(_circle(spot, 0.4))
-			parts.append(
-				PackedVector2Array(
-					[
-						Vector2(-0.09, 0.0),
-						Vector2(0.09, 0.0),
-						Vector2(0.36, 0.98),
-						Vector2(-0.36, 0.98)
-					]
-				)
-			)
-		2:
-			parts.append(
-				PackedVector2Array(
-					[Vector2(0.0, -1.0), Vector2(0.72, 0.0), Vector2(0.0, 1.0), Vector2(-0.72, 0.0)]
-				)
-			)
-		_:
-			parts.append(_scaled(_heart(), Vector2(1.0, 0.94), Vector2.ZERO))
-	_shapes[suit] = parts
-	return parts
-
-
-## The classic heart curve, fitted to -1..1.
-static func _heart() -> PackedVector2Array:
+## Draws an account picture cut to a disc. The pictures leave a margin round their own disc
+## (`assets/AGENTS.md`); the computer's fills its square.
+static func draw_disc(
+	canvas: CanvasItem, picture: Texture2D, center: Vector2, radius: float, color: Color
+) -> void:
 	var points := PackedVector2Array()
-	var steps := 40
-	for i in steps:
-		var t := TAU * float(i) / float(steps)
-		var x := 16.0 * pow(sin(t), 3.0)
-		var y := 13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)
-		points.append(Vector2(x / 16.0, (-y - 2.95) / 14.05))
-	return points
+	var corners := PackedVector2Array()
+	for i in 40:
+		var way := Vector2.from_angle(TAU * float(i) / 40.0)
+		points.append(center + way * radius)
+		corners.append(Vector2(0.5, 0.5) + way * 0.39)
+	canvas.draw_polygon(points, PackedColorArray([color]), corners, picture)
 
 
-static func _circle(center: Vector2, radius: float) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in 20:
-		var angle := TAU * float(i) / 20.0
-		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	return points
-
-
-static func _scaled(
-	points: PackedVector2Array, factor: Vector2, offset: Vector2
-) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for point in points:
-		out.append(point * factor + offset)
-	return out
+## The sprite `name` as a texture of its own, for a node that wants one.
+static func sprite(name: String) -> AtlasTexture:
+	var texture := AtlasTexture.new()
+	texture.atlas = EFFECTS
+	texture.region = SPRITES[name]
+	return texture

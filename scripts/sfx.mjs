@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom]     (no argument: all of them)
+//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|tien-len]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -1252,7 +1252,32 @@ function draughts() {
   };
 }
 
+/** Tiến Lên's newer sounds; the rest of its set is recorded. */
+function lacquerTable() {
+  const flick = (seed, freq) => env(biquad(noise(0.1, seed), 'bandpass', freq, 0.9), 0.002, 0.018);
+  return {
+    'tien-len-flip': () => {
+      const out = buffer(0.62);
+      for (let i = 0; i < 13; i++)
+        mix(out, flick(301 + i, 1900 + i * 110), i * 0.024 + 0.06, 0.5 + (i % 3) * 0.14);
+      return finish(reverb(out, { wet: 0.1, size: 0.5 }), 0.5);
+    },
+    'tien-len-tick': () => finish(knock(1500, { decay: 0.022, seed: 320 }), 0.32),
+    'tien-len-whoosh': () => {
+      const out = buffer(0.46);
+      for (const [seed, freq, gain] of [
+        [331, 520, 0.8],
+        [332, 1100, 0.6],
+        [333, 2300, 0.35],
+      ])
+        mix(out, env(biquad(noise(0.44, seed), 'bandpass', freq, 1.4), 0.24, 0.05), 0, gain);
+      return finish(out, 0.42);
+    },
+  };
+}
+
 const SOUNDS = {
+  'tien-len': lacquerTable(),
   'dat-bom': stoneYard(),
   'co-vua': boardGame(1, 1),
   'bai-cao': { ...cardTable(), ...threeCards() },

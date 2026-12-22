@@ -18,10 +18,17 @@ Where to look:
   with places and scores. Its computer plays rounds out ahead on guessed hands (`server/game/search.ts`)
   with quick rules (`bot.ts`); `npm run simulate -w @xomdao/game-tien-len -- [--games 200]
   [--seats 2,3,4]` measures it against the old one (`sim/baseline.ts`). Run it after changing
-  either. Its client is a Godot project in `godot/` (the reference Godot Game): the
-  cards, plates and boards are drawn in code, `main.gd` presents each `match:state` push paced
-  one after another and sounds come from `assets/`. `assets/*.webp` and `sources/` are the legacy
-  AI-made art, which the client does not use.
+  either. Its client is a Godot project in `godot/` (the reference Godot Game):
+  `main.gd` presents each `match:state` push paced one after another, and shows the player's own play
+  at the tap, taking it back if the server refuses it. `table_view.gd` bakes the table into one
+  picture per window size, `card_view.gd` draws a card from one sheet (so all cards batch), and
+  `fx.gd` draws every passing effect in one item. `low_processor_mode` draws nothing while nothing
+  moves: animate with tweens that end, never with an endless `_process` redraw, and keep its sleep at
+  1 µs (the web build waits it out in a busy loop). `godot/art`, `godot/fonts` and `godot/sounds` link
+  into `assets/`; `cards`, `table`, `inlay` and `effects` there are painted by
+  `node scripts/tien-len-art.mjs` (`scripts/lib/tien-len-paint.js`, whose sheet layouts `card_view.gd`
+  and `style.gd` mirror). The other `assets/*.webp` and `sources/` are the legacy AI-made art, which the
+  client does not use.
   `games/co-ty-phu` (Cờ Tỷ Phú) is the Turn-based Three.js example (`client/`: a queue of
   pushes played one after another, and the decision panel from pure, tested code). It has a balance simulator: `npm run simulate -w
   @xomdao/game-co-ty-phu -- [--games 500] [--seats 2,3,4] [--tuning '<json>']` plays computer

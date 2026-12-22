@@ -14,6 +14,8 @@ config/name="Tiến Lên"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec=1
 
 [autoload]
 
@@ -34,6 +36,14 @@ window/handheld/orientation=0
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/xomdao_bridge/plugin.cfg")
+
+[importer_defaults]
+
+texture={
+"compress/lossy_quality": 0.84,
+"compress/mode": 1,
+"mipmaps/generate": true
+}
 
 [rendering]
 
