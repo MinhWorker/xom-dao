@@ -3,6 +3,9 @@ import type { BridgeSettings } from '@xomdao/bridge';
 
 const FILES = {
   move: new URL('../assets/move.wav', import.meta.url).href,
+  land: new URL('../assets/land.wav', import.meta.url).href,
+  tray: new URL('../assets/tray.wav', import.meta.url).href,
+  combo: new URL('../assets/combo.wav', import.meta.url).href,
   other: new URL('../assets/other.wav', import.meta.url).href,
   capture: new URL('../assets/capture.wav', import.meta.url).href,
   crown: new URL('../assets/crown.wav', import.meta.url).href,
@@ -52,18 +55,24 @@ export class Sounds {
     void this.ctx?.suspend();
   }
 
-  /** Plays a sound `delay` ms from now; dropped if audio is not available yet. */
-  play(sound: Sound, delay = 0) {
+  /** Plays a sound, `rate` times as high, `pan` from left (-1) to right; dropped if audio is
+   * not available yet. */
+  play(sound: Sound, { gain = 1, rate = 1, pan = 0 } = {}) {
     this.start();
-    const { ctx, gain } = this;
+    const { ctx, gain: out } = this;
     const buffer = this.buffers.get(sound);
-    if (!ctx || !gain || !buffer || this.hidden || this.level === 0) return;
+    if (!ctx || !out || !buffer || this.hidden || this.level === 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(gain);
+    source.playbackRate.value = rate;
+    const volume = ctx.createGain();
+    volume.gain.value = gain;
+    const side = ctx.createStereoPanner();
+    side.pan.value = Math.min(1, Math.max(-1, pan));
+    source.connect(volume).connect(side).connect(out);
     source.onended = () => this.playing.delete(source);
     this.playing.add(source);
-    source.start(ctx.currentTime + delay / 1000);
+    source.start();
   }
 
   private start() {

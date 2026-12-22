@@ -1,7 +1,8 @@
 /**
  * Cờ Đam's client: plays the Hub's pushes one after another on the Three.js board and sends the
- * player's moves. A tap picks a piece, a second tap on a marked square plays it; when two
- * captures end on the same square, the board asks for the next landing first.
+ * player's moves. A tap picks a piece, a second tap on a marked square plays it, or the piece is
+ * dragged there; when two captures end on the same square, the board asks for the next landing
+ * first. `?demo[=seed]` plays a Match of two computers with no server.
  */
 import {
   BRIDGE_RESET,
@@ -14,7 +15,9 @@ import {
 import { sideOf, turnSide } from '../server/game/CoDamGame.js';
 import type { Ending, Move, State } from '../server/game/model.js';
 import { legalMoves, play } from '../server/game/rules.js';
-import { BoardView } from './scene.js';
+import { demo } from './demo.js';
+import type { Trays } from './motion.js';
+import { BoardView, type Cue } from './scene.js';
 import { Sounds } from './sound.js';
 
 const TOAST_MS = 2200;
@@ -29,13 +32,17 @@ interface MatchPush {
   result?: { seats: { player: string; place: number }[] };
 }
 
+/** How far a finger goes before it drags the piece it picked. */
+const DRAG_PX = 9;
+
 const canvas = document.getElementById('board') as HTMLCanvasElement;
 const table = document.querySelector('.table') as HTMLElement;
 const seatMe = document.getElementById('seat-me') as HTMLElement;
 const seatThem = document.getElementById('seat-them') as HTMLElement;
 const sideMe = document.getElementById('side-me') as HTMLElement;
 const sideThem = document.getElementById('side-them') as HTMLElement;
-const statusEl = document.getElementById('status') as HTMLElement;
+const spotEl = document.getElementById('spot') as HTMLElement;
+const popsEl = document.getElementById('pops') as HTMLElement;
 const bannerEl = document.getElementById('banner') as HTMLElement;
 const toastEl = document.getElementById('toast') as HTMLElement;
 const drawBtn = document.getElementById('draw') as HTMLButtonElement;
@@ -63,6 +70,8 @@ let ahead: number[] | null = null;
 /** The picked piece's path so far (its square first), or null. */
 let prefix: number[] | null = null;
 const queue: MatchPush[] = [];
+/** Counts the times the Hub had the whole Match drawn anew. */
+let shows = 0;
 /** The player's own move, while it plays on the board. */
 let local: Promise<void> = Promise.resolve();
 
@@ -81,10 +90,13 @@ const bridge = createGameBridge({
     matchId = null;
     status = 'loading';
     queue.length = 0;
+    shows++;
     clearTimeout(doneTimer);
+    delete document.body.dataset.end;
     ahead = null;
     prefix = null;
     bannerEl.classList.remove('shown');
+    board.reset();
     const match = (init.match as State | null) ?? null;
     if (match) status = match.phase === 'over' ? 'over' : 'playing';
     confirmed = shown = match;
@@ -126,22 +138,33 @@ async function pump() {
   try {
     while (queue.length) {
       await local;
-      const push = queue.shift() as MatchPush;
+      const push = queue.shift();
+      if (!push) break;
+      const turn = shows;
       const fresh = push.matchId !== matchId;
-      matchId = push.matchId;
-      status = push.status;
       const v = push.view;
+      status = push.status;
+      // A Match still loading has no view yet: it is new until its first one.
+      if (fresh && !v && status === 'loading') continue;
+      matchId = push.matchId;
       if (fresh) {
         clearTimeout(doneTimer);
+        delete document.body.dataset.end;
         bannerEl.classList.remove('shown');
         ahead = null;
         prefix = null;
         if (v) {
           confirmed = shown = v;
           board.setFlipped(seated(v) && sideOf(v, me) === 'w');
-          board.setBoard(v.board);
-          if (v.plies === 0 && v.phase === 'play' && seated(v))
-            banner(v.turn === me ? 'Bạn đi trước' : 'Đối thủ đi trước', '', 1300);
+          if (v.plies === 0 && v.phase === 'play') {
+            updateHud();
+            if (seated(v)) banner(v.turn === me ? 'Bạn đi trước' : 'Đối thủ đi trước', '', 1500);
+            await board.deal(v.board, cueOf(true, 0));
+            if (turn !== shows) continue;
+          } else {
+            board.reset();
+            board.setBoard(v.board);
+          }
         }
       } else if (v) {
         confirmed = v;
@@ -156,6 +179,8 @@ async function pump() {
           ahead = null;
           board.setBoard(v.board);
         }
+        // The Hub drew the Match anew while the move was playing.
+        if (turn !== shows) continue;
         if (before && v.offer && v.offer !== before.offer && v.offer !== me && seated(v)) {
           sounds.play('offer');
           say('Đối thủ cầu hoà');
@@ -171,6 +196,8 @@ async function pump() {
     }
   } finally {
     busy = false;
+    if (early && performance.now() - early.at < EARLY_MS && !prefix) pick(early.square);
+    early = null;
     refresh();
   }
 }
@@ -178,17 +205,48 @@ async function pump() {
 const samePath = (a: number[], b: number[]) =>
   a.length === b.length && a.every((s, i) => s === b[i]);
 
+/** What a move sounds like, and what pops up over it; `takes` is how many pieces it takes. */
+const cueOf =
+  (mine: boolean, takes: number): Cue =>
+  (name, n, square) => {
+    const { x } = board.screenOf(square);
+    const pan = (x / window.innerWidth) * 1.2 - 0.6;
+    if (name === 'deal') sounds.play('move', { gain: 0.35, rate: 0.9 + Math.random() * 0.3, pan });
+    else if (name === 'land') {
+      if (takes) sounds.play('land', { rate: 1 - n * 0.03, pan });
+      else sounds.play(mine ? 'move' : 'other', { rate: 0.96 + Math.random() * 0.08, pan });
+    } else if (name === 'take') {
+      sounds.play('capture', { rate: 0.98 + Math.random() * 0.06, pan });
+      if (n > 1) {
+        sounds.play('combo', { rate: 2 ** (([0, 0, 2, 4, 7, 9, 12][Math.min(n, 6)] ?? 12) / 12) });
+        pop(square, `×${n}`);
+      }
+    } else if (name === 'tray') sounds.play('tray', { rate: 0.92 + Math.random() * 0.16 });
+    else if (name === 'crown') {
+      sounds.play('crown', { pan });
+      pop(square, 'Vua!');
+    }
+  };
+
+/** Words that spring up over a square and float away. */
+function pop(square: number, text: string) {
+  const at = board.screenOf(square);
+  const el = document.createElement('span');
+  el.textContent = text;
+  el.style.left = `${at.x}px`;
+  el.style.top = `${at.y}px`;
+  el.addEventListener('animationend', () => el.remove());
+  popsEl.append(el);
+}
+
 /** Plays the move from `before` to `after` on the board, with its sounds. */
 async function animate(before: State, after: State) {
   const last = after.last;
   if (!last) return;
-  board.setMarks({ picked: null, targets: [], hops: [], movable: [], last: [] });
-  const mine = before.turn === me;
-  await board.move(last.path, last.captures, last.crowned, (cue) => {
-    if (cue === 'take') sounds.play('capture');
-    else if (cue === 'crown') sounds.play('crown');
-    else if (!last.captures.length) sounds.play(mine ? 'move' : 'other');
-  });
+  const from = last.path[0] as number;
+  board.setMarks({ picked: null, targets: [], hops: [], movable: [], prey: [], last: [from] });
+  const takes = last.captures.length;
+  await board.move(last.path, last.captures, last.crowned, cueOf(before.turn === me, takes));
 }
 
 const ENDINGS: Record<Ending, string> = {
@@ -220,8 +278,13 @@ function end(state: State, sound: boolean) {
         ? 'Thắng!'
         : 'Thua'
       : `${name(winner)} thắng`;
-  banner(title, detail, END_MS + 1200);
-  if (sound) sounds.play(!winner ? 'draw' : !mine || winner === me ? 'win' : 'lose');
+  const tone = !winner ? 'draw' : !mine || winner === me ? 'win' : 'lose';
+  banner(title, detail, END_MS + 1200, tone);
+  document.body.dataset.end = tone;
+  if (sound) {
+    sounds.play(tone);
+    if (winner) board.cheer(sideOf(state, winner), tone === 'win');
+  }
 }
 
 /** Tells the Hub once the end has shown, once per Match. */
@@ -249,6 +312,7 @@ function refresh() {
     targets: [] as number[],
     hops: [] as number[],
     movable: [] as number[],
+    prey: [] as number[],
     last: ahead
       ? []
       : [lastPath[0] as number, lastPath[lastPath.length - 1] as number].filter(
@@ -256,7 +320,8 @@ function refresh() {
         ),
   };
   if (prefix) {
-    const { finals, hops } = choicesOf(moves, prefix);
+    const { finals, hops, live } = choicesOf(moves, prefix);
+    if (hints) marks.prey = [...new Set(live.flatMap((m) => m.captures))];
     marks.targets = hints ? [...finals.keys()] : [];
     marks.hops = hints ? hops : [];
     if (prefix.length > 1) marks.hops = [...marks.hops, ...prefix.slice(1)];
@@ -288,9 +353,17 @@ function choicesOf(moves: Move[], head: number[]) {
   return { finals, hops: [...hops], live };
 }
 
-/** The count of each side's pieces. */
-const countOf = (state: State, side: 'b' | 'w') =>
-  [...state.board].filter((c) => c.toLowerCase() === side).length;
+/** A dot for each of a side's twelve pieces: kings first, then men, then the ones taken. */
+function showTally(el: HTMLElement, state: State, side: 'b' | 'w') {
+  const own = [...state.board].filter((c) => c.toLowerCase() === side);
+  const kings = own.filter((c) => c !== side).length;
+  const label = `${own.length} quân${kings ? `, ${kings} vua` : ''}`;
+  if (el.getAttribute('aria-label') === label) return;
+  el.setAttribute('aria-label', label);
+  while (el.children.length < 12) el.append(document.createElement('i'));
+  for (const [i, dot] of [...el.children].entries())
+    dot.className = i < kings ? 'king' : i < own.length ? '' : 'gone';
+}
 
 function updateHud() {
   const state = shown;
@@ -323,12 +396,16 @@ function updateHud() {
     }
     wins.dataset.player = id;
     wins.textContent = score;
-    (card.querySelector('.tally') as HTMLElement).textContent = `${countOf(state, side)} quân`;
+    showTally(card.querySelector('.tally') as HTMLElement, state, side);
     const won = state.phase === 'over' && state.winner === id;
     const offered = state.phase === 'play' && state.offer === id;
     card.classList.toggle('active', won || (state.phase === 'play' && state.turn === id));
     card.classList.toggle('won', won);
-    (card.querySelector('.turn') as HTMLElement).textContent = won ? 'Thắng' : 'Đến lượt';
+    (card.querySelector('.turn') as HTMLElement).textContent = won
+      ? 'Thắng'
+      : seat?.bot
+        ? 'Đang nghĩ'
+        : 'Đến lượt';
     (card.querySelector('.offer') as HTMLElement).hidden = !offered;
   }
   const live = sitting && status === 'playing' && state?.phase === 'play';
@@ -342,7 +419,6 @@ function updateHud() {
   drawBtn.disabled = myOffer || sending || (state?.plies ?? 0) < 2;
   declineBtn.disabled = resignBtn.disabled = sending;
   if (!resignArmed) resignBtn.textContent = 'Xin thua';
-  statusEl.textContent = '';
   layout();
 }
 
@@ -379,7 +455,8 @@ function say(message: string) {
 }
 
 let bannerTimer = 0;
-function banner(title: string, detail = '', ms = 1400) {
+function banner(title: string, detail = '', ms = 1400, tone = '') {
+  bannerEl.dataset.tone = tone;
   bannerEl.replaceChildren(title);
   if (detail) {
     const small = document.createElement('small');
@@ -440,38 +517,54 @@ async function playMove(move: Move) {
   refresh();
 }
 
+/** The piece a finger holds, from where it went down; `dragged` once it has moved. */
+let drag: {
+  id: number;
+  square: number;
+  x: number;
+  y: number;
+  dragged: boolean;
+  again: boolean;
+} | null = null;
+
+/** A piece tapped while the other side's move was still playing: picked once it has. */
+let early: { square: number; at: number } | null = null;
+const EARLY_MS = 1200;
+
+/** Picks the piece on `square` if it can move. */
+function pick(square: number) {
+  if (!myMoves().some((m) => m.path[0] === square)) return false;
+  if (prefix?.length !== 1 || prefix[0] !== square) sounds.play('pick');
+  prefix = [square];
+  return true;
+}
+
 canvas.addEventListener('pointerdown', (event) => {
   const state = shown;
-  if (!state || !seated(state) || !myTurn()) return;
+  if (!state || !seated(state) || drag) return;
   const square = board.squareAt(event.clientX, event.clientY);
+  if (!myTurn()) {
+    if (square !== null && busy && !ahead) early = { square, at: performance.now() };
+    return;
+  }
   const moves = myMoves();
   if (square === null) {
     prefix = null;
     refresh();
     return;
   }
-  if (prefix) {
-    const { finals, hops } = choicesOf(moves, prefix);
-    const done = finals.get(square);
-    if (done) {
-      void playMove(done);
-      return;
-    }
-    if (hops.includes(square)) {
-      prefix = [...prefix, square];
-      const next = choicesOf(moves, prefix);
-      if (next.finals.size === 1 && !next.hops.length) {
-        void playMove([...next.finals.values()][0] as Move);
-        return;
-      }
-      sounds.play('pick');
-      refresh();
-      return;
-    }
-  }
-  if (moves.some((m) => m.path[0] === square)) {
-    prefix = prefix?.[0] === square && prefix.length === 1 ? null : [square];
-    sounds.play('pick');
+  if (prefix && step(square, moves)) return;
+  const again = prefix?.[0] === square && prefix.length === 1;
+  if (pick(square)) {
+    drag = {
+      id: event.pointerId,
+      square,
+      x: event.clientX,
+      y: event.clientY,
+      dragged: false,
+      again,
+    };
+    canvas.setPointerCapture(event.pointerId);
   } else {
     const mine = (state.board[square] ?? '.').toLowerCase() === sideOf(state, me);
     if (mine) {
@@ -482,6 +575,63 @@ canvas.addEventListener('pointerdown', (event) => {
   }
   refresh();
 });
+
+/** Goes on from the picked piece to `square`: plays the move it ends, or asks for the rest of it. */
+function step(square: number, moves: Move[]) {
+  const { finals, hops } = choicesOf(moves, prefix as number[]);
+  const done = finals.get(square);
+  if (done) {
+    void playMove(done);
+    return true;
+  }
+  if (!hops.includes(square)) return false;
+  prefix = [...(prefix as number[]), square];
+  const next = choicesOf(moves, prefix);
+  if (next.finals.size === 1 && !next.hops.length) {
+    void playMove([...next.finals.values()][0] as Move);
+    return true;
+  }
+  sounds.play('pick');
+  refresh();
+  return true;
+}
+
+canvas.addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'mouse' && !drag) point(event);
+  if (!drag || event.pointerId !== drag.id) return;
+  if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > DRAG_PX) drag.dragged = true;
+  if (drag.dragged && prefix) board.hold(drag.square, { x: event.clientX, y: event.clientY });
+});
+
+/** The mouse shows what can be tapped. */
+function point(event: PointerEvent) {
+  const square = board.squareAt(event.clientX, event.clientY);
+  const moves = myMoves();
+  const { finals, hops } = prefix
+    ? choicesOf(moves, prefix)
+    : { finals: null, hops: [] as number[] };
+  const live =
+    square !== null &&
+    (moves.some((m) => m.path[0] === square) || finals?.has(square) || hops.includes(square));
+  canvas.style.cursor = live ? 'pointer' : '';
+}
+
+for (const name of ['pointerup', 'pointercancel'] as const)
+  canvas.addEventListener(name, (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { square, dragged, again } = drag;
+    drag = null;
+    if (dragged) {
+      const over = name === 'pointerup' ? board.squareAt(event.clientX, event.clientY) : null;
+      const moves = myMoves();
+      if (over !== null && over !== square && prefix && step(over, moves)) {
+        if (prefix) board.hold(square, null);
+        return;
+      }
+      board.hold(square, null);
+    } else if (again) prefix = null;
+    refresh();
+  });
 
 drawBtn.addEventListener('click', () => void send('draw', {}));
 declineBtn.addEventListener('click', () => void send('decline', {}));
@@ -504,80 +654,93 @@ resignBtn.addEventListener('click', () => {
 
 type Arrangement = 'split' | 'column' | 'stack';
 
-const fit = (w: number, h: number) => (w > 0 && h > 0 ? Math.min(w, h) : 0);
+/** How wide the board looks for its height, alone and with a tray on each side. */
+const BOARD_LOOKS = 1.1;
+const WITH_TRAYS = 1.42;
 
-/** The board's side in `arrangement`: `split` puts a panel on each side of it, `column` both in
- * one column on its right, `stack` one above and one below. */
+/** The board's height on screen in `arrangement`: `split` puts a panel on each side of it,
+ * `column` both in one column on its right, `stack` one above and one below. */
 function boardFit(arrangement: Arrangement, width: number, height: number) {
   table.dataset.layout = arrangement;
   const style = getComputedStyle(table);
   const gap = parseFloat(style.columnGap) || 0;
   const panel = parseFloat(style.getPropertyValue('--side'));
   const panels = sideMe.offsetHeight + sideThem.offsetHeight;
-  if (arrangement === 'stack') return fit(width, height - panels - 2 * gap);
-  if (arrangement === 'column') return height < panels + gap ? 0 : fit(width - panel - gap, height);
-  return fit(width - 2 * (panel + gap), height);
+  if (arrangement === 'stack') return Math.min(width, (height - panels - 2 * gap) / WITH_TRAYS);
+  if (arrangement === 'column')
+    return height < panels + gap ? 0 : Math.min((width - panel - gap) / WITH_TRAYS, height);
+  return Math.min((width - 2 * (panel + gap)) / BOARD_LOOKS, height);
 }
 
 let sized = '';
-/** Picks the arrangement that leaves the board the most room and sizes the board to it. */
+/** Picks the arrangement that leaves the board the most room, and fits the board to it. */
 function layout() {
-  if (document.body.classList.contains('splash')) return;
   const style = getComputedStyle(table);
   const width = table.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height =
     table.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const was = table.dataset.layout;
   let best: Arrangement = 'split';
-  let side = 0;
+  let most = 0;
   for (const arrangement of ['split', 'column', 'stack'] as const) {
     const fits = boardFit(arrangement, width, height);
-    if (fits > side) [best, side] = [arrangement, fits];
+    // Panels on both sides stay unless the board gains a good deal without them.
+    if (fits > most * (best === 'split' ? 1.12 : 1)) [best, most] = [arrangement, fits];
   }
   table.dataset.layout = best;
-  side = Math.max(120, Math.floor(side));
-  const key = `${best}:${side}`;
-  if (key === sized && was === best) return;
+  const { left, top, width: w, height: h } = spotEl.getBoundingClientRect();
+  const key = [best, innerWidth, innerHeight, left, top, w, h].map(String).join(':');
+  if (key === sized) return;
   sized = key;
-  document.documentElement.style.setProperty('--board', `${side}px`);
-  canvas.style.width = canvas.style.height = `${side}px`;
-  board.resize(side, side);
+  const trays: Trays = best === 'stack' ? 'across' : 'beside';
+  const region = { x: left, y: top, width: Math.max(80, w), height: Math.max(80, h) };
+  board.resize(innerWidth, innerHeight, region, trays, best === 'split');
 }
 
 /** `?splash`: a staged Match, large and low, for the Hub's art. */
 function stage() {
   document.body.classList.add('splash');
-  board.splash = true;
   const staged =
-    '.w.w.W.w' +
-    'w.....w.' +
-    '.w...w.w' +
-    '..w.....' +
-    '.b.b....' +
-    'b...b.B.' +
+    '.w.w.w..' +
+    'w.w...w.' +
+    '...w.w.w' +
+    '....w...' +
+    '.w.....W' +
+    'b.b.b.B.' +
     '.b...b.b' +
-    'b.b.b...';
-  board.setBoard(staged);
-  board.setMarks({ picked: 41, targets: [27], hops: [], movable: [], last: [] });
-  const w = Math.round(window.innerWidth * 0.62);
-  canvas.style.width = `${w}px`;
-  canvas.style.height = `${window.innerHeight}px`;
-  board.resize(w, window.innerHeight);
+    'b.b.....';
+  board.stage(staged, {
+    picked: 40,
+    targets: [12],
+    hops: [26],
+    movable: [],
+    prey: [33, 19],
+    last: [],
+  });
+  const { innerWidth: width, innerHeight: height } = window;
+  board.resize(width, height, { x: 0, y: 0, width, height }, 'beside', true);
   window.setTimeout(() => {
-    board.draw();
+    board.drawStage();
     document.body.setAttribute('data-ready', '');
   }, 600);
 }
 
-if (new URLSearchParams(location.search).has('splash')) stage();
+const query = new URLSearchParams(location.search);
+if (query.has('splash')) stage();
 else {
-  new ResizeObserver(() => {
-    sized = '';
-    layout();
-  }).observe(table);
+  new ResizeObserver(layout).observe(table);
   layout();
-  bridge.ready();
+  if (query.has('demo')) {
+    seats = demo(Number(query.get('demo')) || 1, (push) => {
+      queue.push(push);
+      return pump();
+    });
+    me = query.get('as') === 'w' ? 'demo-w' : query.get('as') === 'b' ? 'demo-b' : '';
+    board.setGraphics(query.has('low'));
+  } else bridge.ready();
 }
 
-/** Where a square is on screen, for the web smoke test. */
-(window as unknown as { coDam: object }).coDam = { screenOf: (sq: number) => board.screenOf(sq) };
+/** Where a square is on screen and whether the player may move, for browser tests. */
+(window as unknown as { coDam: object }).coDam = {
+  screenOf: (sq: number) => board.screenOf(sq),
+  myTurn,
+};

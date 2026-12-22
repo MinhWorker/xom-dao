@@ -1032,6 +1032,38 @@ function stoneYard() {
   };
 }
 
+/** Cờ Đam: turned discs on an inlaid board, that jump, tumble into a tray and are crowned. */
+function draughts() {
+  const { castle, check, promote, ...rest } = boardGame(1.2, 0.8);
+  return {
+    ...rest,
+    land: () => {
+      const out = buffer(0.45);
+      mix(out, woodPiece(61, 0.95, 1.3), 0, 1);
+      mix(out, knock(190, { q: 3, decay: 0.05, click: 0.05, seed: 62, seconds: 0.25 }), 0, 0.7);
+      return finish(reverb(out, { wet: 0.12, size: 0.6 }), 0.85);
+    },
+    tray: () => {
+      const out = buffer(0.6);
+      for (const [i, at] of [0, 0.075, 0.125, 0.16].entries())
+        mix(out, woodPiece(63 + i, 1.35 + i * 0.07, 0.6), at, 0.8 * 0.55 ** i);
+      return finish(reverb(out, { wet: 0.14, size: 0.6 }), 0.5);
+    },
+    combo: () => finish(reverb(arpeggio(523.25, [[0, 0]], 0.8, 0.22), { wet: 0.25 }), 0.45),
+    crown: () => {
+      const notes = [
+        [0, 0.04],
+        [4, 0.11],
+        [7, 0.18],
+        [12, 0.25],
+        [16, 0.34, 0.7],
+      ];
+      const out = arpeggio(659.25, notes, 1.4, 0.4);
+      return finish(reverb(mix(out, woodPiece(67, 1, 1.2), 0, 1.4), { wet: 0.28 }), 0.7);
+    },
+  };
+}
+
 const SOUNDS = {
   'dat-bom': stoneYard(),
   'co-vua': boardGame(1, 1),
@@ -1048,9 +1080,7 @@ const SOUNDS = {
     special: tay,
     scoop: pay,
   }))(cardTable()),
-  'co-dam': (({ castle, check, promote: crown, ...rest }) => ({ ...rest, crown }))(
-    boardGame(1.2, 0.8),
-  ),
+  'co-dam': draughts(),
   'co-tuong': (({ castle, promote, ...rest }) => rest)(boardGame(0.8, 1.5)),
   'co-vay': {
     place: () => finish(reverb(stoneClack(1), { wet: 0.12, size: 0.6 }), 0.8),
