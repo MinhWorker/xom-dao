@@ -7,10 +7,10 @@
   `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|islands]`. A Game's splash uses its client's own colours
   and shapes, so it matches the game (Caro: ink marks on squared paper; Tiến Lên: a hand of its
   own cards on its lacquer table, by `scripts/lib/tien-len-paint.js`; Cờ Vua: its own pieces and
-  board from a player's seat, by `scripts/lib/co-vua-paint.js`; Cờ Tướng likewise, by
-  `scripts/lib/co-tuong-paint.js`). Cờ Tỷ Phú's is its Three.js board itself: the script renders its look prototype's
+  board from a player's seat, by `scripts/lib/co-vua-paint.js`; Cờ Tướng and Cờ Vây likewise, by
+  `scripts/lib/co-tuong-paint.js` and `co-vay-paint.js`). Cờ Tỷ Phú's is its Three.js board itself: the script renders its look prototype's
   `?splash` page in headless Chromium (needs `npx playwright-core install chromium`, or
-  `--chrome=<path>` to a Chromium binary). Hải Chiến, Cá Ngựa, Cờ Vây, Mậu Binh, Đặt Bom, Bom Nguyên Tố and Câu Cá Trung
+  `--chrome=<path>` to a Chromium binary). Hải Chiến, Cá Ngựa, Mậu Binh, Đặt Bom, Bom Nguyên Tố and Câu Cá Trung
   Thu are rendered the same way from their clients' own `?splash` mode (a staged Match). An
   Island's splash is a wallpaper of objects of its genre (`MOTIFS` in the script: marks, stones and
   discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt) on

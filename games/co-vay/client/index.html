@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#1f1812" />
+    <meta name="theme-color" content="#1d222b" />
     <title>Cờ Vây</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <canvas id="board" aria-label="Bàn cờ"></canvas>
     <main class="table">
       <section class="side" id="side-me">
         <section class="seat" id="seat-me">
@@ -17,15 +18,18 @@
           <span class="wins"></span>
           <span class="tally"></span>
           <span class="turn">Đến lượt</span>
+          <span class="agreed" hidden>Đã đồng ý</span>
         </section>
+        <div class="tray" id="tray-me"></div>
         <div class="actions" id="actions">
+          <button class="act primary" id="put" type="button" hidden>Đặt quân</button>
           <button class="act" id="pass" type="button" hidden>Bỏ lượt</button>
           <button class="act" id="resign" type="button" hidden>Xin thua</button>
           <button class="act" id="resume" type="button" hidden>Đánh tiếp</button>
           <button class="act primary" id="accept" type="button" hidden>Đồng ý</button>
         </div>
       </section>
-      <canvas id="board" aria-label="Bàn cờ"></canvas>
+      <div id="place"></div>
       <section class="side" id="side-them">
         <section class="seat" id="seat-them">
           <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
@@ -34,9 +38,12 @@
           <span class="wins"></span>
           <span class="tally"></span>
           <span class="turn">Đến lượt</span>
+          <span class="agreed" hidden>Đã đồng ý</span>
         </section>
+        <div class="tray" id="tray-them"></div>
       </section>
     </main>
+    <canvas id="loupe" aria-hidden="true"></canvas>
     <p class="status" id="status" role="status"></p>
     <p class="banner" id="banner" aria-live="polite"></p>
     <p class="toast" id="toast" role="status"></p>
