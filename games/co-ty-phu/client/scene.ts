@@ -2311,7 +2311,9 @@ export class BoardView {
     halo.position.set(t.position.x, BOARD_H + 0.035, t.position.z);
     halo.scale.setScalar(1.05 + breath * 0.3);
     halo.material.color.set(SEAT_COLORS[this.turnShown] ?? GOLD);
-    halo.material.opacity = 0.95 - breath * 0.45;
+    /** It goes as its token leaves the board, as in a flight. */
+    const near = clamp01(1.3 - (t.position.y - BOARD_H) / 0.8);
+    halo.material.opacity = (0.95 - breath * 0.45) * near;
   }
 
   /** The dice shaken in the hand, tumbling just over the board. */
