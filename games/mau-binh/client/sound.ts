@@ -6,8 +6,13 @@ const FILES = {
   flip: new URL('../assets/flip.wav', import.meta.url).href,
   pick: new URL('../assets/pick.wav', import.meta.url).href,
   swap: new URL('../assets/swap.wav', import.meta.url).href,
-  submit: new URL('../assets/submit.wav', import.meta.url).href,
+  lay: new URL('../assets/lay.wav', import.meta.url).href,
+  sweep: new URL('../assets/sweep.wav', import.meta.url).href,
+  shuffle: new URL('../assets/shuffle.wav', import.meta.url).href,
   reveal: new URL('../assets/reveal.wav', import.meta.url).href,
+  'chi-win': new URL('../assets/chi-win.wav', import.meta.url).href,
+  'chi-lose': new URL('../assets/chi-lose.wav', import.meta.url).href,
+  foul: new URL('../assets/foul.wav', import.meta.url).href,
   special: new URL('../assets/special.wav', import.meta.url).href,
   scoop: new URL('../assets/scoop.wav', import.meta.url).href,
   tick: new URL('../assets/tick.wav', import.meta.url).href,
@@ -52,18 +57,24 @@ export class Sounds {
     void this.ctx?.suspend();
   }
 
-  /** Plays a sound `delay` ms from now; dropped if audio is not available yet. */
-  play(sound: Sound, delay = 0) {
+  /** Plays a sound, `rate` times as high, `pan` from left (-1) to right; dropped if audio is
+   * not available yet. */
+  play(sound: Sound, { gain = 1, rate = 1, pan = 0 } = {}) {
     this.start();
-    const { ctx, gain } = this;
+    const { ctx, gain: out } = this;
     const buffer = this.buffers.get(sound);
-    if (!ctx || !gain || !buffer || this.hidden || this.level === 0) return;
+    if (!ctx || !out || !buffer || this.hidden || this.level === 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(gain);
+    source.playbackRate.value = rate;
+    const volume = ctx.createGain();
+    volume.gain.value = gain;
+    const side = ctx.createStereoPanner();
+    side.pan.value = Math.min(1, Math.max(-1, pan));
+    source.connect(volume).connect(side).connect(out);
     source.onended = () => this.playing.delete(source);
     this.playing.add(source);
-    source.start(ctx.currentTime + delay / 1000);
+    source.start();
   }
 
   private start() {

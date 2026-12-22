@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0e1420" />
+    <meta name="theme-color" content="#0d0b10" />
     <title>Mậu Binh</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -11,14 +11,21 @@
     <canvas id="view" aria-label="Bàn mậu binh"></canvas>
     <div id="plates"></div>
     <div id="rows" hidden>
-      <p class="row">Chi 1 <b></b></p>
-      <p class="row">Chi 2 <b></b></p>
-      <p class="row">Chi 3 <b></b></p>
+      <p class="row"><i>Chi 1</i><b></b><em></em></p>
+      <p class="row"><i>Chi 2</i><b></b><em></em></p>
+      <p class="row"><i>Chi 3</i><b></b><em></em></p>
     </div>
     <div id="tags"></div>
-    <div class="top"><p class="status" id="status" role="status"></p><span class="clock" id="clock" hidden></span></div>
+    <div id="hands"></div>
+    <div class="top">
+      <p class="status" role="status"><b id="round"></b><span id="part"></span></p>
+      <span class="clock" id="clock" hidden>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" /><circle id="ring" cx="18" cy="18" r="15.5" pathLength="100" /></svg>
+        <span id="left"></span>
+      </span>
+    </div>
     <div class="actions" id="actions" hidden>
-      <p class="warn" id="warn" hidden></p>
+      <p class="note" id="note" role="status" hidden></p>
       <button class="auto" id="auto" type="button">Tự xếp</button>
       <button class="done" id="done" type="button">Xong</button>
       <button class="undo" id="undo" type="button" hidden>Xếp lại</button>

@@ -6,7 +6,7 @@ từ bộ 52 lá. Ai cũng bắt đầu với 0 điểm.
 ## Xếp bài
 
 - Xếp 13 lá thành **chi 1** (5 lá, hàng dưới), **chi 2** (5 lá) và **chi 3** (3 lá, hàng trên).
-- Chạm một lá rồi chạm lá khác để đổi chỗ. **Tự xếp** xếp giúp bạn.
+- Kéo một lá thả lên lá khác, hoặc chạm lần lượt hai lá, để đổi chỗ. **Tự xếp** xếp giúp bạn.
 - Chi 1 phải mạnh bằng hoặc hơn chi 2, chi 2 mạnh bằng hoặc hơn chi 3; sai là **binh lủng**.
 - Bấm **Xong** để nộp, **Xếp lại** để sửa. Hết giờ, bài đang xếp được nộp.
 

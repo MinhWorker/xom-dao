@@ -8,7 +8,7 @@
   and shapes, so it matches the game (Caro: ink marks on squared paper; Tiến Lên: ivory cards on
   felt). Cờ Tỷ Phú's is its Three.js board itself: the script renders its look prototype's
   `?splash` page in headless Chromium (needs `npx playwright-core install chromium`, or
-  `--chrome=<path>` to a Chromium binary). Hải Chiến, Cá Ngựa, Cờ Vây, Cờ Vua, Cờ Tướng, Đặt Bom, Bom Nguyên Tố and Câu Cá Trung
+  `--chrome=<path>` to a Chromium binary). Hải Chiến, Cá Ngựa, Cờ Vây, Cờ Vua, Cờ Tướng, Mậu Binh, Đặt Bom, Bom Nguyên Tố and Câu Cá Trung
   Thu are rendered the same way from their clients' own `?splash` mode (a staged Match). An
   Island's splash is a wallpaper of objects of its genre (`MOTIFS` in the script: marks, stones and
   discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt) on
@@ -85,7 +85,7 @@
   - unsorted ones in `assets/app/audio/unsorted/`.
 - Originals (Veo clips in `assets/**/sfx-selected/`, `xomdao-*` files, downloads in
   `assets/**/sfx/`) are kept as an archive.
-- **Synthesized sounds**: Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Đặt Bom's, Bom Nguyên Tố's and
+- **Synthesized sounds**: Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Mậu Binh's, Đặt Bom's, Bom Nguyên Tố's and
   Câu Cá Trung Thu's are made in code by `scripts/sfx.mjs` (`node scripts/sfx.mjs [game]`); change a recipe there and run it again.
 - **To change a sound**, edit the app-ready file in place with ffmpeg, then measure it with
   ffprobe. A sound may also be made once from an original.

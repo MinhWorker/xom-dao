@@ -5,8 +5,8 @@
 // `games/tien-len/godot/style.gd`). Cờ Tỷ Phú's is its own Three.js board: the look prototype's
 // `?splash` page, rendered in headless Chromium, under the same dark left side. The Islands' art
 // is a placeholder: the Island's Emblem on a tinted backdrop, until the Games of that Island have
-// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng, Cờ Đam, Bài Cào, Đặt Bom and Bom Nguyên Tố
-// are their own clients' `?splash` pages (a staged Match), rendered the same way.
+// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng, Cờ Đam, Bài Cào, Mậu Binh, Đặt Bom and
+// Bom Nguyên Tố are their own clients' `?splash` pages (a staged Match), rendered the same way.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';

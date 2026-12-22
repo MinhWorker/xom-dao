@@ -675,6 +675,123 @@ function cardTable() {
   };
 }
 
+/** What Mậu Binh adds to the card table: thirteen cards picked, laid and swept up, and a village
+ * drum for the reveal, each chi and what is worse or better than a chi. */
+function thirteen(pick) {
+  const { shuffle, slide } = threeCards();
+  /** A drum: a skin that drops in pitch, and the slap of the stick. */
+  const drum = (freq, seconds = 0.9, decay = 0.2) => {
+    const out = buffer(seconds);
+    const skin = osc(seconds, (t) => freq * (1 + 0.7 * Math.exp(-t / 0.028)));
+    mix(out, env(skin, 0.001, decay), 0, 1);
+    const over = osc(seconds, (t) => freq * 1.59 * (1 + 0.4 * Math.exp(-t / 0.02)));
+    mix(out, env(over, 0.001, decay * 0.4), 0, 0.4);
+    mix(out, env(biquad(noise(0.1, 131), 'lowpass', 1500), 0.0006, 0.014), 0, 0.7);
+    return out;
+  };
+  const slap = (seed, freq = 1500) =>
+    env(biquad(noise(0.12, seed), 'bandpass', freq, 0.8), 0.001, 0.02);
+  return {
+    pick,
+    shuffle,
+    // One card drawn over another.
+    swap: () => {
+      const out = buffer(0.3);
+      const rub = biquad(noise(0.16, 141), 'bandpass', (t) => 1600 + t * 9000, 1.1);
+      mix(out, env(rub, 0.05, 0.03), 0, 0.8);
+      mix(out, slap(142, 2100), 0.14, 1);
+      return finish(reverb(out, { wet: 0.08, size: 0.5, tail: 0.3 }), 0.5);
+    },
+    // Three rows laid down one after another.
+    lay: () => {
+      const out = buffer(0.5);
+      for (const [i, at] of [0, 0.07, 0.15].entries()) {
+        mix(out, slap(150 + i, 1250 - i * 130), at, 0.7 + i * 0.2);
+        mix(out, env(osc(0.12, 170 - i * 14), 0.001, 0.03), at, 0.35 + i * 0.12);
+      }
+      return finish(reverb(out, { wet: 0.1, size: 0.5, tail: 0.3 }), 0.6);
+    },
+    sweep: slide,
+    reveal: () => {
+      const out = buffer(1.2);
+      for (const [at, gain] of [
+        [0, 0.55],
+        [0.14, 0.65],
+        [0.28, 1],
+      ])
+        mix(out, drum(at < 0.2 ? 118 : 88), at, gain);
+      return finish(reverb(out, { wet: 0.2, size: 0.9, tail: 0.6 }), 0.7);
+    },
+    'chi-win': () =>
+      finish(
+        reverb(
+          arpeggio(
+            659.25,
+            [
+              [0, 0],
+              [7, 0.075, 1.1],
+            ],
+            0.9,
+            0.28,
+          ),
+          { wet: 0.22, tail: 0.6 },
+        ),
+        0.45,
+      ),
+    'chi-lose': () => {
+      const out = buffer(0.5);
+      mix(out, drum(104, 0.5, 0.09), 0, 0.8);
+      mix(
+        out,
+        env(
+          biquad(
+            osc(0.4, (t) => 233 - t * 60, 'tri'),
+            'lowpass',
+            800,
+          ),
+          0.006,
+          0.1,
+        ),
+        0.02,
+        0.5,
+      );
+      return finish(reverb(out, { wet: 0.12, size: 0.6, tail: 0.3 }), 0.42);
+    },
+    // A wooden stamp struck down.
+    foul: () => {
+      const out = buffer(0.7);
+      mix(out, knock(420, { q: 4, decay: 0.05, seed: 161, seconds: 0.3 }), 0, 1.3);
+      mix(out, drum(74, 0.6, 0.12), 0, 0.9);
+      return finish(reverb(out, { wet: 0.14, size: 0.7, tail: 0.4 }), 0.7);
+    },
+    // The drum, and a hand of cards sent flying.
+    scoop: () => {
+      const out = buffer(1.3);
+      mix(out, drum(66, 1.2, 0.3), 0, 1.2);
+      for (let i = 0; i < 13; i++)
+        mix(
+          out,
+          slap(170 + i, 1500 + (i % 5) * 460),
+          0.05 + 0.42 * (i / 13) ** 1.3,
+          0.5 - i * 0.026,
+        );
+      return finish(reverb(out, { wet: 0.2, size: 0.9, tail: 0.6 }), 0.75);
+    },
+    special: () => {
+      const notes = [
+        [0, 0],
+        [4, 0.09],
+        [7, 0.18],
+        [12, 0.27, 1.2],
+        [16, 0.4, 0.8],
+        [19, 0.5, 0.8],
+      ];
+      const out = arpeggio(587.33, notes, 2, 0.6);
+      return finish(reverb(mix(out, drum(82), 0, 0.9), { wet: 0.3 }), 0.65);
+    },
+  };
+}
+
 /** What Bài Cào adds to the card table: a card peeled up, the deck riffled, and what a hand is. */
 function threeCards() {
   return {
@@ -1141,16 +1258,7 @@ const SOUNDS = {
   'bai-cao': { ...cardTable(), ...threeCards() },
   'trung-thu': pond(),
   'bom-nguyen-to': garden(),
-  'mau-binh': (({ chip, pay, tay, flip, ...rest }) => ({
-    ...rest,
-    flip,
-    pick: rest.tick,
-    swap: flip,
-    submit: chip,
-    reveal: rest.deal,
-    special: tay,
-    scoop: pay,
-  }))(cardTable()),
+  'mau-binh': (({ chip, pay, tay, ...rest }) => ({ ...rest, ...thirteen(rest.tick) }))(cardTable()),
   'co-dam': draughts(),
   'co-tuong': (({ castle, promote, ...rest }) => rest)(boardGame(0.8, 1.5)),
   'co-vay': {
