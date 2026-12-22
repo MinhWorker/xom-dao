@@ -1332,6 +1332,87 @@ function draughts() {
   };
 }
 
+/** Thick wooden discs slapped down on a rosewood board: carried, galloping, fired and thrown over. */
+function discs() {
+  const room = { wet: 0.13, size: 0.7 };
+  /** A disc brought down flat: a hard click, then the board's hollow answer. */
+  const slap = (seed, pitch, weight) => {
+    const out = buffer(0.45);
+    mix(out, woodPiece(seed, pitch * 0.86, weight * 1.5), 0, 1);
+    mix(out, knock(760 * pitch, { q: 6, decay: 0.028, click: 0.35, seed: seed + 7 }), 0.002, 0.55);
+    mix(out, env(osc(0.4, 112 * pitch), 0.002, 0.06 * weight), 0.004, 0.45);
+    return out;
+  };
+  return {
+    slide: () => {
+      const wood = biquad(noise(0.3, 401), 'bandpass', (t) => 1100 - t * 1400, 0.9);
+      return finish(biquad(env(wood, 0.05, 0.08, 0.07), 'lowpass', 2200), 0.17);
+    },
+    land: () => finish(reverb(slap(402, 1, 0.9), room), 0.75),
+    jump: () => {
+      const out = buffer(0.5);
+      // Two hooves, then air.
+      mix(out, woodPiece(404, 1.5, 0.6), 0, 0.6);
+      mix(out, woodPiece(405, 1.35, 0.7), 0.085, 0.8);
+      const air = biquad(noise(0.3, 406), 'bandpass', (t) => 700 + t * 2600, 1);
+      mix(out, env(air, 0.09, 0.06), 0.1, 0.4);
+      return finish(out, 0.32);
+    },
+    fire: () => {
+      const out = buffer(0.9);
+      mix(out, boom(0.8, { from: 170, to: 48, body: 0.17, seed: 407, bright: 1500 }), 0, 1);
+      mix(out, env(biquad(noise(0.2, 408), 'highpass', 1500, 0.7), 0.0008, 0.025), 0, 0.45);
+      return finish(reverb(out, { wet: 0.18, size: 0.9, tail: 0.5 }), 0.72, 0.2);
+    },
+    capture: () => {
+      const out = buffer(0.6);
+      mix(out, slap(409, 1.3, 0.9), 0, 0.8);
+      mix(out, slap(410, 0.78, 1.5), 0.024, 1);
+      return finish(reverb(out, { wet: 0.18, size: 0.8 }), 0.92);
+    },
+    tray: () => {
+      const out = buffer(0.6);
+      for (const [i, at] of [0, 0.08, 0.135, 0.17, 0.195].entries())
+        mix(out, woodPiece(411 + i, 1.3 + i * 0.06, 0.6), at, 0.62 ** i);
+      return finish(reverb(out, room), 0.45);
+    },
+    river: () => {
+      const out = buffer(0.8);
+      for (const [at, from, gain] of [
+        [0, 480, 1],
+        [0.09, 720, 0.7],
+        [0.2, 610, 0.45],
+      ]) {
+        const drop = osc(0.2, (t) => from * (1 + 5 * t));
+        mix(out, env(drop, 0.004, 0.035), at, gain);
+      }
+      const wash = biquad(noise(0.6, 416), 'bandpass', (t) => 1500 - t * 1200, 0.8);
+      mix(out, env(wash, 0.05, 0.13), 0, 0.5);
+      return finish(reverb(out, { wet: 0.25, size: 0.9 }), 0.36);
+    },
+    setup: () => {
+      const out = buffer(1.3);
+      const r = random(417);
+      for (let i = 0; i < 18; i++) {
+        const at = 0.18 + i * 0.036 + Math.abs(r()) * 0.02;
+        mix(out, woodPiece(418 + i, 0.95 + r() * 0.16, 0.9), at, 0.35 + Math.abs(r()) * 0.4);
+      }
+      return finish(reverb(out, room), 0.5);
+    },
+    topple: () => {
+      const out = buffer(1.2);
+      mix(out, slap(440, 0.72, 1.6), 0, 1);
+      // Rolls round on its rim, quicker and quicker, until it lies flat.
+      let at = 0.13;
+      for (let i = 0; i < 12; i++) {
+        mix(out, woodPiece(441 + i, 0.9 + i * 0.03, 0.6), at, 0.42 * 0.88 ** i);
+        at += 0.085 * 0.86 ** i;
+      }
+      return finish(reverb(out, { wet: 0.18, size: 0.8 }), 0.85);
+    },
+  };
+}
+
 /** Tiến Lên's newer sounds; the rest of its set is recorded. */
 function lacquerTable() {
   const flick = (seed, freq) => env(biquad(noise(0.1, seed), 'bandpass', freq, 0.9), 0.002, 0.018);
@@ -1365,7 +1446,9 @@ const SOUNDS = {
   'bom-nguyen-to': garden(),
   'mau-binh': (({ chip, pay, tay, ...rest }) => ({ ...rest, ...thirteen(rest.tick) }))(cardTable()),
   'co-dam': draughts(),
-  'co-tuong': (({ castle, promote, ...rest }) => rest)(boardGame(0.8, 1.5)),
+  'co-tuong': (({ castle, promote, move, other, ...rest }) => ({ ...rest, ...discs() }))(
+    boardGame(0.8, 1.5),
+  ),
   'co-vay': {
     place: () => finish(reverb(stoneClack(1), { wet: 0.12, size: 0.6 }), 0.8),
     other: () => finish(reverb(stoneClack(2, 0.92), { wet: 0.12, size: 0.6 }), 0.7),
