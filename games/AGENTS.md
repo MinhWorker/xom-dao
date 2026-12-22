@@ -58,6 +58,12 @@ Where to look:
   drawn needs its look in its hash and all of its pixels in its box. Movement is timed tracks over the
   tested curves of `motion.ts`. `?demo[=seed]&as=<w|b>&low` plays two computers with no server, and
   `?stage=<fen>&moves=e2e4,...` plays given moves from a position.
+  Cờ Tướng's client is drawn the same way (`node scripts/co-tuong-art.mjs`, `scripts/lib/co-tuong-paint.js`;
+  both painters use `scripts/lib/paint-studio.js`, so check Cờ Vua's images too after changing that). Its pieces
+  come with Chinese and with Vietnamese names (`pieces-*`, `faces-*`), and a piece turning in the air is
+  no sheet of frames: `disc` in `scene.ts` draws the flat face through the axes that `axes` in `motion.ts`
+  gives. Each kind has its `Gait` there (a cannon that takes is fired over its screen). `?demo` and
+  `?stage=<fen>&moves=h2e2,...` work as Cờ Vua's do, and `&labels=viet` shows the Vietnamese names.
   `games/co-dam` (Cờ Đam) is the board Game in Three.js: draughts with optional captures and
   flying kings (`server/game/rules.ts`), an alpha-beta computer on its own compact board
   (`bot.ts`, nodes counted) and the same `simulate`; a tap picks a piece and a second tap ends its

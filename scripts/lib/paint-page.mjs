@@ -1,4 +1,4 @@
-// Runs `co-vua-paint.js` in headless Chromium, with its own copy of Three.js.
+// Runs a painter built on `paint-studio.js` in headless Chromium, with its own copy of Three.js.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -8,13 +8,15 @@ const THREE = resolve(HERE, '../../node_modules/three/build');
 const PAGE =
   '<script type="importmap">{"imports":{"three":"/three.module.js"}}</script><script type="module" src="/paint.js"></script>';
 
-/** Paints each of `names` (keys of `PAINT`), handing each PNG to `made` as it is finished.
+/** Paints each of `names` (keys of `PAINT`) with the painter in the file
+ * `script` beside this one, handing each PNG to `made` as it is finished.
  * `quality` scales the number of lights. `executablePath` is a Chromium to use when Playwright's
  * own is missing. */
-export async function paint(names, executablePath, made, quality = 1) {
+export async function paint(script, names, executablePath, made, quality = 1) {
   const files = {
     '/': ['text/html', PAGE],
-    '/paint.js': ['text/javascript', readFileSync(resolve(HERE, 'co-vua-paint.js'))],
+    '/paint.js': ['text/javascript', readFileSync(resolve(HERE, script))],
+    '/paint-studio.js': ['text/javascript', readFileSync(resolve(HERE, 'paint-studio.js'))],
     '/three.module.js': ['text/javascript', readFileSync(resolve(THREE, 'three.module.js'))],
     '/three.core.js': ['text/javascript', readFileSync(resolve(THREE, 'three.core.js'))],
   };
@@ -32,7 +34,14 @@ export async function paint(names, executablePath, made, quality = 1) {
     page.on('pageerror', (error) => console.error(error));
     page.on('console', (message) => message.type() === 'error' && console.error(message.text()));
     await page.route('**/*', (route) => {
-      const [contentType, body] = files[new URL(route.request().url()).pathname] ?? [];
+      const { pathname } = new URL(route.request().url());
+      // The painters' data and the Games' fonts, as they are in the repository.
+      if (/^\/(scripts\/lib|games)\/[\w./-]+\.(js|woff2)$/.test(pathname))
+        return route.fulfill({
+          contentType: pathname.endsWith('.js') ? 'text/javascript' : 'font/woff2',
+          body: readFileSync(resolve(HERE, `../..${pathname}`)),
+        });
+      const [contentType, body] = files[pathname] ?? [];
       return body ? route.fulfill({ contentType, body }) : route.fulfill({ status: 404 });
     });
     await page.goto('http://paint.local/');

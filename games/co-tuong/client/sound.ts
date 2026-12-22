@@ -2,9 +2,15 @@
 import type { BridgeSettings } from '@xomdao/bridge';
 
 const FILES = {
-  move: new URL('../assets/move.wav', import.meta.url).href,
-  other: new URL('../assets/other.wav', import.meta.url).href,
+  slide: new URL('../assets/slide.wav', import.meta.url).href,
+  land: new URL('../assets/land.wav', import.meta.url).href,
+  jump: new URL('../assets/jump.wav', import.meta.url).href,
+  fire: new URL('../assets/fire.wav', import.meta.url).href,
   capture: new URL('../assets/capture.wav', import.meta.url).href,
+  tray: new URL('../assets/tray.wav', import.meta.url).href,
+  river: new URL('../assets/river.wav', import.meta.url).href,
+  setup: new URL('../assets/setup.wav', import.meta.url).href,
+  topple: new URL('../assets/topple.wav', import.meta.url).href,
   check: new URL('../assets/check.wav', import.meta.url).href,
   pick: new URL('../assets/pick.wav', import.meta.url).href,
   offer: new URL('../assets/offer.wav', import.meta.url).href,

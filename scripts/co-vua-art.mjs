@@ -5,7 +5,7 @@
 // lights, quicker. `--out=<folder>`: write there instead.
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { paint } from './lib/co-vua-art.mjs';
+import { paint } from './lib/paint-page.mjs';
 
 /** WebP quality of each image. */
 const QUALITY = { pieces: 90, shadows: 80, tumble: 84, fall: 86, board: 84, cup: 88, tile: 80 };
@@ -18,6 +18,7 @@ for (const name of wanted) {
 }
 const out = resolve(flag('out') ?? resolve(import.meta.dirname, '../games/co-vua/assets'));
 await paint(
+  'co-vua-paint.js',
   wanted.length ? wanted : Object.keys(QUALITY),
   flag('chrome'),
   async (name, png) => {
