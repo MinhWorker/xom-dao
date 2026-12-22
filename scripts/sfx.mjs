@@ -683,10 +683,78 @@ function garden() {
       seconds * 0.35,
       seconds * 0.35,
     );
+  const crackle = (seconds, seed, count, freq, decay = 0.012) => {
+    const out = buffer(seconds);
+    const r = random(seed);
+    for (let i = 0; i < count; i++) {
+      const at = Math.abs(r()) ** 1.7 * seconds * 0.8;
+      const snap = env(
+        biquad(noise(0.06, seed + i + 1), 'bandpass', freq * (0.6 + Math.abs(r())), 2.4),
+        0.0005,
+        decay,
+      );
+      mix(out, snap, at, 1 - (at / seconds) * 0.8);
+    }
+    return out;
+  };
   return {
     place: () => finish(knock(220, { q: 4, decay: 0.09, click: 0.6, seed: 201 }), 0.6),
     boom: () =>
       finish(reverb(boom(1.1, { seed: 202, bright: 1400 }), { wet: 0.2, size: 0.8 }), 0.9),
+    // Fire: a rounder boom with a roar that rises and crackles out.
+    blaze: () => {
+      const out = buffer(1.4);
+      mix(out, boom(1.2, { from: 130, to: 40, body: 0.38, seed: 220, bright: 1500 }), 0, 1);
+      const roar = env(
+        biquad(noise(1.1, 221), 'bandpass', (t) => 420 + 900 * Math.exp(-t * 3), 0.7),
+        0.05,
+        0.3,
+      );
+      mix(out, roar, 0.02, 1.1);
+      mix(out, crackle(1.2, 222, 22, 2600), 0.12, 0.5);
+      return finish(reverb(out, { wet: 0.16, size: 0.8, tail: 0.4 }), 0.9, 0.2);
+    },
+    // Water: a thump under a heavy splash.
+    wave: () => {
+      const out = buffer(1.2);
+      mix(out, boom(0.7, { from: 110, to: 46, body: 0.16, seed: 223, bright: 500 }), 0, 0.8);
+      mix(out, splash(1.1, 224), 0.01, 1.2);
+      mix(out, splash(0.8, 225), 0.14, 0.6);
+      return finish(reverb(out, { wet: 0.16, size: 0.8, tail: 0.4 }), 0.88, 0.2);
+    },
+    // Lightning: a crack, then a short roll.
+    thunder: () => {
+      const out = buffer(1.5);
+      mix(out, env(biquad(noise(0.3, 226), 'highpass', 1400, 0.7), 0.0005, 0.035), 0, 1.2);
+      mix(out, crackle(0.5, 227, 16, 3800, 0.008), 0.01, 0.8);
+      mix(out, boom(1.3, { from: 95, to: 36, body: 0.42, seed: 228, bright: 1100 }), 0.03, 0.9);
+      return finish(reverb(out, { wet: 0.24, size: 1.2, tail: 0.6 }), 0.88, 0.25);
+    },
+    crate: () => {
+      const out = buffer(0.4);
+      const r = random(229);
+      for (let i = 0; i < 9; i++)
+        mix(
+          out,
+          knock(620 + Math.abs(r()) * 1300, {
+            q: 5,
+            decay: 0.022,
+            click: 0.8,
+            seed: 230 + i,
+            seconds: 0.12,
+          }),
+          Math.abs(r()) ** 1.6 * 0.2,
+          0.8,
+        );
+      return finish(out, 0.5);
+    },
+    shatter: () => {
+      const out = buffer(0.7);
+      mix(out, crackle(0.5, 240, 14, 5200, 0.012), 0, 0.8);
+      for (let i = 0; i < 7; i++)
+        mix(out, bell(2100 + ((i * 777) % 1900), 0.3, 0.07), i * 0.035, 0.2);
+      return finish(reverb(out, { wet: 0.2, size: 0.6, tail: 0.3 }), 0.5);
+    },
     skill: () => {
       const out = buffer(0.9);
       mix(out, whoosh(203, 400, 3200, 0.5), 0, 0.8);
@@ -749,7 +817,7 @@ function garden() {
       mix(
         out,
         env(
-          osc(0.3, (t) => 420 - t * 700, 'triangle'),
+          osc(0.3, (t) => 420 - t * 700, 'tri'),
           0.002,
           0.09,
         ),
@@ -759,7 +827,20 @@ function garden() {
       mix(out, knock(160, { decay: 0.06, seed: 208 }), 0, 0.6);
       return finish(out, 0.6);
     },
-    ring: () => {
+    // Out: a slide whistle up and over, and a soft landing.
+    out: () => {
+      const out = buffer(0.95);
+      const whistle = env(
+        osc(0.6, (t) => 380 + 820 * Math.sin(Math.min(1, t / 0.6) * Math.PI), 'tri'),
+        0.01,
+        0.3,
+      );
+      mix(out, whistle, 0, 0.55);
+      mix(out, knock(170, { q: 3, decay: 0.08, seed: 241 }), 0, 0.8);
+      mix(out, env(biquad(noise(0.25, 242), 'bandpass', 1100, 0.8), 0.01, 0.07), 0.58, 0.7);
+      return finish(reverb(out, { wet: 0.14, size: 0.7, tail: 0.3 }), 0.68);
+    },
+    stone: () => {
       const out = buffer(1.6);
       for (let i = 0; i < 5; i++)
         mix(out, boom(0.7, { from: 90, to: 30, seed: 209 + i, bright: 500 }), i * 0.12, 0.5);
@@ -779,6 +860,8 @@ function garden() {
         ),
         0.6,
       ),
+    tick: () =>
+      finish(knock(1150, { q: 12, decay: 0.03, click: 0.4, seed: 243, seconds: 0.14 }), 0.4),
     pick: () => finish(knock(1300, { decay: 0.03, seed: 214, seconds: 0.12 }), 0.4),
     win: () =>
       finish(
