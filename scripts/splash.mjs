@@ -1,8 +1,8 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
 //   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|islands]
 //                                                                  (no argument: all of them)
-// Caro and Tiến Lên are drawn to match their clients (`games/caro/client/render.ts`,
-// `games/tien-len/godot/style.gd`). Cờ Tỷ Phú's is its own Three.js board: the look prototype's
+// Caro is drawn to match its client (`games/caro/client/render.ts`), and Tiến Lên by the painter of
+// its images (`scripts/lib/tien-len-paint.js`), in headless Chromium. Cờ Tỷ Phú's is its own Three.js board: the look prototype's
 // `?splash` page, rendered in headless Chromium, under the same dark left side. The Islands' art
 // is a placeholder: the Island's Emblem on a tinted backdrop, until the Games of that Island have
 // a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng, Cờ Đam, Bài Cào, Mậu Binh, Đặt Bom and
@@ -10,6 +10,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { paint } from './lib/tien-len-art.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 /** `--chrome=<path>`: a Chromium to render the `?splash` pages with, if Playwright's own is missing. */
@@ -18,7 +19,7 @@ const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const W = 2560;
 const H = 1152;
 
-const FOCUS = { caro: [70, 50], 'tien-len': [68, 50], island: [70, 50] };
+const FOCUS = { caro: [70, 50], island: [70, 50] };
 
 /** The vignette and the dark left 40% every splash ends with. */
 const SHADE_DEFS = `
@@ -196,16 +197,12 @@ function caro() {
 }
 
 const T = {
-  felt: '#164238',
-  feltDark: '#08130f',
   brass: '#d6b25e',
-  brassDark: '#7d6027',
   ivory: '#f5edd9',
   ivoryEdge: '#c9bb97',
   ink: '#1c1e24',
   red: '#b3262e',
   back: '#7b1e2c',
-  backLine: '#d9b46a',
 };
 
 function suit(kind, extent, color) {
@@ -220,76 +217,10 @@ function suit(kind, extent, color) {
   return `<g fill="${color}">${shapes[kind]}</g>`;
 }
 
-const label = (text, x, y, size, color) =>
-  `<text x="${x}" y="${y}" font-family="Liberation Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="${size}" fill="${color}" text-anchor="middle" dominant-baseline="central">${text}</text>`;
-
-const cardBase = () =>
-  `<rect x="-36" y="-50.5" width="72" height="101" rx="8" fill="${T.ivory}" stroke="${T.ivoryEdge}" stroke-width="1.5" filter="url(#lift)"/>`;
-
-/** A face-up card of the game's 72×101, centred on (0, 0). */
-function face(rank, kind) {
-  const color = kind === 'heart' || kind === 'diamond' ? T.red : T.ink;
-  const [l, t] = [-36, -50.5];
-  return `
-  ${cardBase()}
-  ${label(rank, l + 15, t + 21, rank.length === 1 ? 24 : 20, color)}
-  <g transform="translate(${l + 15} ${t + 41})">${suit(kind, 15, color)}</g>
-  <g transform="translate(${9} ${10})">${suit(kind, 40, color)}</g>
-  <g transform="translate(${l + 72 - 11} ${t + 101 - 11})">${suit(kind, 9, color)}</g>`;
-}
-
-/** A face-down card: a maroon field with a brass lattice and a brass diamond. */
-function back() {
-  const [l, t, w, h] = [-36, -50.5, 72, 101];
-  const f = { x: l + 5, y: t + 5, w: w - 10, h: h - 10 };
-  const lines = [];
-  for (let o = 0; o < f.w + f.h; o += 11) {
-    lines.push(
-      `M${f.x + o} ${f.y}L${f.x + o - f.h} ${f.y + f.h}`,
-      `M${f.x + f.w - o} ${f.y}L${f.x + f.w - o + f.h} ${f.y + f.h}`,
-    );
-  }
-  return `
-  ${cardBase()}
-  <rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="5" fill="${T.back}"/>
-  <path d="${lines.join('')}" stroke="${T.backLine}" stroke-opacity="0.55" stroke-width="1" clip-path="url(#field)"/>
-  <rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="5" fill="none" stroke="${T.backLine}" stroke-opacity="0.9" stroke-width="1.5"/>
-  <path d="M0 -16L12 0L0 16L-12 0Z" fill="${T.brass}"/><path d="M0 -9L6 0L0 9L-6 0Z" fill="${T.back}"/>`;
-}
-
-function tienLen() {
-  const [fx, fy] = FOCUS['tien-len'];
-  const hand = [
-    ['6', 'club'],
-    ['7', 'diamond'],
-    ['8', 'spade'],
-    ['9', 'heart'],
-    ['10', 'club'],
-  ];
-  const s = 3.2;
-  const radius = 520;
-  const cards = hand
-    .map(([rank, kind], i) => {
-      const angle = (i - 2) * 13;
-      return `<g transform="translate(${px(fx, W)} ${px(fy, H) + radius - 60}) rotate(${angle}) translate(0 ${-radius}) scale(${s})">${face(rank, kind)}</g>`;
-    })
-    .join('');
-  const deck = [0, 1, 2]
-    .map(
-      (i) =>
-        `<g transform="translate(${2290 - i * 4} ${850 - i * 5}) rotate(${9 - i * 2}) scale(${s * 0.8})">${back()}</g>`,
-    )
-    .join('');
-  const [cx, cy] = [px(fx, W), px(fy, H)];
-  return frame(`${backdrop({ top: T.feltDark, bottom: T.feltDark, glow: '#235a4b', focus: FOCUS['tien-len'], glowAlpha: 0.95 })}
-  <defs>
-    <filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/></filter>
-    <clipPath id="field"><rect x="-31" y="-45.5" width="62" height="91" rx="5"/></clipPath>
-  </defs>
-  <rect x="${W * 0.14}" y="40" width="${W * 0.86 - 40}" height="${H - 80}" rx="30" fill="none" stroke="${T.brassDark}" stroke-opacity="0.55" stroke-width="2"/>
-  <circle cx="${cx}" cy="${cy}" r="${H * 0.27}" fill="none" stroke="${T.brass}" stroke-opacity="0.12" stroke-width="3"/>
-  <circle cx="${cx}" cy="${cy}" r="${H * 0.27 + 9}" fill="none" stroke="${T.brass}" stroke-opacity="0.07" stroke-width="2"/>
-  <g>${deck}${cards}</g>`);
+/** Tiến Lên's own cards and table, by the painter of its images. */
+async function tienLen() {
+  const { splash } = await paint(['splash'], CHROME);
+  return { board: splash, svg: frame(`<defs>${SHADE_DEFS}</defs>`) };
 }
 
 const ISLANDS = { co: 196, bai: 352, 'xuc-xac': 150, 'nao-nhiet': 24 };
@@ -524,7 +455,7 @@ async function clientSplash(id) {
 
 const jobs = {
   caro: () => ['games/caro/hub/key-art.png', caro()],
-  'tien-len': () => ['games/tien-len/hub/key-art.png', tienLen()],
+  'tien-len': async () => ['games/tien-len/hub/key-art.png', await tienLen()],
   'co-ty-phu': async () => ['games/co-ty-phu/hub/key-art.png', await coTyPhu()],
   'hai-chien': async () => ['games/hai-chien/hub/key-art.png', await clientSplash('hai-chien')],
   'ca-ngua': async () => ['games/ca-ngua/hub/key-art.png', await clientSplash('ca-ngua')],
