@@ -3,19 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#12201a" />
+    <meta name="theme-color" content="#23241a" />
     <title>Cờ Đam</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <canvas id="board" aria-label="Bàn cờ đam"></canvas>
+    <div class="shade"></div>
     <main class="table">
       <section class="side" id="side-me">
         <section class="seat" id="seat-me">
           <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
           <span class="info"><span class="name"></span><span class="who"></span></span>
-          <span class="stone" aria-hidden="true"></span>
           <span class="wins"></span>
-          <span class="tally"></span>
+          <span class="tally" role="img"></span>
           <span class="turn">Đến lượt</span>
           <span class="offer" hidden>Cầu hoà</span>
         </section>
@@ -25,20 +26,19 @@
           <button class="act" id="resign" type="button" hidden>Xin thua</button>
         </div>
       </section>
-      <canvas id="board" aria-label="Bàn cờ đam"></canvas>
+      <div id="spot"></div>
       <section class="side" id="side-them">
         <section class="seat" id="seat-them">
           <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
           <span class="info"><span class="name"></span><span class="who"></span></span>
-          <span class="stone" aria-hidden="true"></span>
           <span class="wins"></span>
-          <span class="tally"></span>
+          <span class="tally" role="img"></span>
           <span class="turn">Đến lượt</span>
           <span class="offer" hidden>Cầu hoà</span>
         </section>
       </section>
     </main>
-    <p class="status" id="status" role="status"></p>
+    <div class="pops" id="pops" aria-hidden="true"></div>
     <p class="banner" id="banner" aria-live="polite"></p>
     <p class="toast" id="toast" role="status"></p>
     <script type="module" src="./main.ts"></script>

@@ -45,7 +45,13 @@ Where to look:
   `games/co-dam` (Cờ Đam) is the board Game in Three.js: draughts with optional captures and
   flying kings (`server/game/rules.ts`), an alpha-beta computer on its own compact board
   (`bot.ts`, nodes counted) and the same `simulate`; a tap picks a piece and a second tap ends its
-  move, asking for the next landing only when two captures end on the same square.
+  move, asking for the next landing only when two captures end on the same square. Its client lays
+  the board on a park's stone table: `scene.ts` keeps each piece as a pose and draws them all as
+  instances, moved by the tested curves of `motion.ts`; the marks (`marks.ts`) and the particles are
+  one draw call each, the shadow map is redrawn only when a piece moves, and the leaves' shade is a
+  texture that sways in the materials (`underLeaves`). A board seen from White's side is laid out
+  the other way round (`spot`), never turned. `?demo[=seed]&as=<b|w>&low` plays two computers with
+  no server.
   `games/bai-cao` (Bài Cào) is the card table in Three.js: rounds of bet, deal and reveal ended
   by timers (`server/game/BaiCaoGame.ts`), hands hidden in `view` until turned over, the computer
   seating anyone who leaves; the client peeks at the player's own cards one tap at a time and
