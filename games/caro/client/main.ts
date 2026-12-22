@@ -39,6 +39,9 @@ let me = '';
 let seats: BridgeSeat[] = [];
 let matchId: string | null = null;
 let status: MatchPush['status'] = 'loading';
+/** The Match whose view the board shows, `null` from an `init` until the first push with a view. The
+ * server's first pushes of a Match have none: its players are still loading. */
+let viewed: string | null = null;
 let doneSentFor: string | null = null;
 let donePendingFor: string | null = null;
 let doneTimer = 0;
@@ -61,6 +64,7 @@ const bridge = createGameBridge({
     me = init.player.id;
     seats = init.room.seats;
     matchId = null;
+    viewed = null;
     status = 'loading';
     clearTimeout(doneTimer);
     donePendingFor = null;
@@ -75,19 +79,20 @@ const bridge = createGameBridge({
   onMessage(event, data) {
     if (event !== 'match:state') return;
     const push = data as MatchPush;
-    const first = matchId === null;
+    const first = !!push.view && viewed !== push.matchId;
     // The first push after an `init` goes on from the Match that the `init` showed.
-    const follows = first && !!scene.state && (!push.view || continues(scene.state, push.view));
-    const fresh = push.matchId !== matchId && !follows;
-    if (fresh) {
+    const follows =
+      viewed === null && !!scene.state && (!push.view || continues(scene.state, push.view));
+    if ((first || push.matchId !== matchId) && !follows) {
       scene.placedAt.clear();
       scene.overAt = null;
       scene.ending = null;
     }
     matchId = push.matchId;
     status = push.status;
-    if (push.view || status !== 'over') show(push.view ?? null, !fresh);
-    if ((fresh || first) && status === 'playing' && scene.state && !scene.state.last && myTurn()) {
+    if (push.view) viewed = push.matchId;
+    if (push.view || status !== 'over') show(push.view ?? null, !first || follows);
+    if (first && status === 'playing' && scene.state && !scene.state.last && myTurn()) {
       sounds.play('turn');
     }
     if (status === 'over') finish(push);
