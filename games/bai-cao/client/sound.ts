@@ -4,9 +4,14 @@ import type { BridgeSettings } from '@xomdao/bridge';
 const FILES = {
   deal: new URL('../assets/deal.wav', import.meta.url).href,
   flip: new URL('../assets/flip.wav', import.meta.url).href,
+  peel: new URL('../assets/peel.wav', import.meta.url).href,
+  shuffle: new URL('../assets/shuffle.wav', import.meta.url).href,
+  slide: new URL('../assets/slide.wav', import.meta.url).href,
   chip: new URL('../assets/chip.wav', import.meta.url).href,
   pay: new URL('../assets/pay.wav', import.meta.url).href,
   tick: new URL('../assets/tick.wav', import.meta.url).href,
+  nine: new URL('../assets/nine.wav', import.meta.url).href,
+  bu: new URL('../assets/bu.wav', import.meta.url).href,
   tay: new URL('../assets/tay.wav', import.meta.url).href,
   win: new URL('../assets/win.wav', import.meta.url).href,
   lose: new URL('../assets/lose.wav', import.meta.url).href,
@@ -49,18 +54,24 @@ export class Sounds {
     void this.ctx?.suspend();
   }
 
-  /** Plays a sound `delay` ms from now; dropped if audio is not available yet. */
-  play(sound: Sound, delay = 0) {
+  /** Plays a sound, `rate` times as high, `pan` from left (-1) to right; dropped if audio is
+   * not available yet. */
+  play(sound: Sound, { gain = 1, rate = 1, pan = 0 } = {}) {
     this.start();
-    const { ctx, gain } = this;
+    const { ctx, gain: out } = this;
     const buffer = this.buffers.get(sound);
-    if (!ctx || !gain || !buffer || this.hidden || this.level === 0) return;
+    if (!ctx || !out || !buffer || this.hidden || this.level === 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(gain);
+    source.playbackRate.value = rate;
+    const volume = ctx.createGain();
+    volume.gain.value = gain;
+    const side = ctx.createStereoPanner();
+    side.pan.value = Math.min(1, Math.max(-1, pan));
+    source.connect(volume).connect(side).connect(out);
     source.onended = () => this.playing.delete(source);
     this.playing.add(source);
-    source.start(ctx.currentTime + delay / 1000);
+    source.start();
   }
 
   private start() {
