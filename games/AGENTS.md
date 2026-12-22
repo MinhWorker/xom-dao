@@ -65,7 +65,11 @@ Where to look:
   `games/bom-nguyen-to` (Bom Nguyên Tố) builds on Đặt Bom's arena: the State opens in a `pick`
   phase (an element per player, `ready`) before the countdown, and `server/game/arena.ts` adds
   element bombs, skills, dash, pickups, rings of stone and teams (`side`); the client predicts
-  the dash too.
+  the dash too. The client is laid out like Đặt Bom's; its buddies (`buddies.ts`) are one skinned
+  mesh each, built from coloured shapes on named joints that `scene.ts` turns, and also paint the
+  portraits of the pick and the HUD. What never turns drops the triangles neither the camera nor the
+  sun sees (`Model.shed`). `?demo[=seed]&pick=<s>&skip=<s>&teams&low` plays a Match of four computers
+  with no server: `pick` keeps the pick open, `skip=110` starts just before the stones fall.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).

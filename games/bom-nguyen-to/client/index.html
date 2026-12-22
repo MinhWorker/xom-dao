@@ -6,17 +6,21 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
-    <meta name="theme-color" content="#2f6b3a" />
+    <meta name="theme-color" content="#5f9e42" />
     <title>Bom Nguyên Tố</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <canvas id="view" aria-label="Khu vườn"></canvas>
+    <div class="hurt" id="hurt" aria-hidden="true"></div>
+    <div class="ice" aria-hidden="true"></div>
     <header class="hud">
       <ol class="roster" id="roster"></ol>
+      <p class="toast" id="toast" role="status"></p>
       <p class="clock" id="clock">3:00</p>
+      <p class="alert" id="alert" role="status">Đá ong sắp rơi!</p>
     </header>
-    <p class="toast" id="toast" role="status"></p>
+    <div class="floaters" id="floaters" aria-hidden="true"></div>
     <p class="banner" id="banner" role="status"></p>
     <section class="pick" id="pick" hidden>
       <div class="pick-head">
@@ -37,7 +41,10 @@
     </div>
     <div class="acts" id="acts">
       <button class="act dash" id="dash" type="button" aria-label="Lướt">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 16h18M4 24h22M10 32h16M28 12l12 12-12 12" /></svg>
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M7 15h15M4 24h15M9 33h13" />
+          <path class="tip" d="M25 11l14 13-14 13" />
+        </svg>
         <span class="label">Lướt</span><kbd>Shift</kbd>
       </button>
       <button class="act skill" id="skill" type="button" aria-label="Kỹ năng">
@@ -46,9 +53,13 @@
       </button>
       <button class="act bomb" id="bomb" type="button" aria-label="Đặt bom">
         <svg viewBox="0 0 48 48" aria-hidden="true">
-          <circle cx="22" cy="28" r="13" />
-          <path d="M30 14l5-5M33 7l2 2M37 11l-2-2" />
+          <path class="rope" d="M31 17c2-6 7-7 10-4" />
+          <path class="neck" d="M25.4 15.5l5.2-3.6 5.4 7.6-5.2 3.6z" />
+          <circle class="ball" cx="21" cy="29" r="14.5" />
+          <path class="shine" d="M11.5 27a10 10 0 0 1 7-8" />
+          <path class="spark" d="M42 5l1.4 4.6L48 11l-4.6 1.4L42 17l-1.4-4.6L36 11l4.6-1.4z" />
         </svg>
+        <span class="stock" id="stock"></span>
         <span class="label">Bom</span><kbd>Space</kbd>
       </button>
     </div>
