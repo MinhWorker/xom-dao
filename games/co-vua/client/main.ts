@@ -9,13 +9,20 @@ import {
 } from '@xomdao/bridge';
 import { findMove, fromOf, Position, sq64, toOf } from '../server/game/chess.js';
 import type { Ending, State } from '../server/game/model.js';
-import { BoardView, END_MS, type Scene, SLIDE_MS } from './render.js';
+import { demo, stage } from './demo.js';
+import { type Arrangement, BOX, type Box, type Panels, squareIn } from './layout.js';
+import { BoardView, type Cue, END_MS, type Scene } from './scene.js';
 import { Sounds } from './sound.js';
+import { column, row, Sprites } from './sprites.js';
 
 const ABORT_MS = 600;
 const TOAST_MS = 2200;
 const CONFIRM_MS = 3000;
 const DRAG_PX = 6;
+/** The end starts this long after the last move has landed, and its words this long after that. */
+const END_AFTER_MS = 420;
+const WORDS_MS = 900;
+const CALL_MS = 1500;
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 interface MatchPush {
@@ -26,6 +33,11 @@ interface MatchPush {
 }
 
 const canvas = document.getElementById('board') as HTMLCanvasElement;
+const placeEl = document.getElementById('place') as HTMLElement;
+const veil = document.getElementById('veil') as HTMLElement;
+const promoEl = document.getElementById('promo') as HTMLElement;
+const trayMe = document.getElementById('tray-me') as HTMLElement;
+const trayThem = document.getElementById('tray-them') as HTMLElement;
 const table = document.querySelector('.table') as HTMLElement;
 const seatMe = document.getElementById('seat-me') as HTMLElement;
 const seatThem = document.getElementById('seat-them') as HTMLElement;
@@ -37,7 +49,9 @@ const toastEl = document.getElementById('toast') as HTMLElement;
 const drawBtn = document.getElementById('draw') as HTMLButtonElement;
 const declineBtn = document.getElementById('decline') as HTMLButtonElement;
 const resignBtn = document.getElementById('resign') as HTMLButtonElement;
-const view = new BoardView(canvas);
+const query = new URLSearchParams(location.search);
+const sprites = await Sprites.load();
+const view = new BoardView(canvas, sprites);
 const sounds = new Sounds();
 
 let me = '';
@@ -59,15 +73,29 @@ const scene: Scene = {
   hints: true,
   drag: null,
   promo: null,
-  slide: null,
-  overAt: null,
 };
+/** When the end began, on the page's clock. */
+let overAt: number | null = null;
+/** When the last move played will have landed. */
+let landsAt = 0;
 
 const applySettings = (settings: BridgeSettings) => {
   sounds.apply(settings);
   scene.hints = settings.preferences?.hints !== false;
+  if (low !== (settings.graphics === 'low')) {
+    low = settings.graphics === 'low';
+    view.setGraphics(low);
+    document.documentElement.classList.toggle('low', low);
+    sized = '';
+    layout();
+  }
   frame();
 };
+let low = false;
+let sized = '';
+
+/** Plays what a move sounds like as it happens. */
+const cue = (name: Cue, delay: number) => sounds.play(name, Math.max(0, delay));
 
 const bridge = createGameBridge({
   onInit(init) {
@@ -81,17 +109,7 @@ const bridge = createGameBridge({
     show((init.match as State | null) ?? null, false);
   },
   onMessage(event, data) {
-    if (event !== 'match:state') return;
-    const push = data as MatchPush;
-    const fresh = push.matchId !== matchId;
-    if (fresh) reset();
-    matchId = push.matchId;
-    status = push.status;
-    if (push.view) {
-      confirmed = push.view;
-      show(push.view, !fresh);
-    }
-    if (status === 'over') finish(push);
+    if (event === 'match:state') take(data as MatchPush);
   },
   onSettings: applySettings,
   onVisibility(paused) {
@@ -102,13 +120,37 @@ const bridge = createGameBridge({
   },
 });
 
+/** Takes a push of the Match; a new Match sets its pieces out first. */
+function take(push: MatchPush) {
+  const fresh = push.matchId !== matchId;
+  if (fresh) reset();
+  matchId = push.matchId;
+  status = push.status;
+  if (push.view) {
+    confirmed = push.view;
+    show(push.view, !fresh);
+    if (fresh && !push.view.sans.length && push.view.phase === 'play') {
+      view.setup(push.view, scene.flipped, performance.now());
+      cue('setup', 60);
+    }
+  }
+  if (status === 'over') finish(push);
+}
+
 function reset() {
-  scene.slide = null;
-  scene.overAt = null;
-  scene.promo = null;
+  view.settle();
+  overAt = null;
+  landsAt = 0;
   scene.drag = null;
+  press = null;
+  closePromo();
   unpick();
+  clearTimeout(bannerTimer);
+  clearTimeout(wordsTimer);
+  clearTimeout(callTimer);
   bannerEl.classList.remove('shown');
+  statusEl.classList.remove('shown');
+  veil.classList.remove('shown');
 }
 
 const white = (state: State) => state.turn === state.players[0];
@@ -129,10 +171,10 @@ const isMine = (state: State, piece: string) =>
 /** Shows a state; `animate` slides the move made since the last one and plays its sound. */
 function show(state: State | null, animate: boolean) {
   const before = scene.state;
+  scene.flipped = !!state && colourOf(state, me) === 'black';
   if (state && before && animate && state.sans.length === before.sans.length + 1 && state.last) {
-    played(before, state, true);
-  } else if (state && before && state.sans.length !== before.sans.length) scene.slide = null;
-  if (state && state.phase === 'over' && before?.phase !== 'over') end(state, animate && !!before);
+    played(before, state, null);
+  } else if (state && before && state.sans.length !== before.sans.length) view.settle();
   if (
     state &&
     before &&
@@ -153,7 +195,7 @@ function show(state: State | null, animate: boolean) {
   )
     say('Đối thủ không đồng ý hoà');
   scene.state = state;
-  scene.flipped = !!state && colourOf(state, me) === 'black';
+  if (state && state.phase === 'over' && before?.phase !== 'over') end(state, animate && !!before);
   if (
     scene.picked !== null &&
     !(state && myTurn() && isMine(state, state.board[scene.picked] ?? '.'))
@@ -163,8 +205,8 @@ function show(state: State | null, animate: boolean) {
   frame();
 }
 
-/** Slides the move from `before` to `after` and plays its sound. */
-function played(before: State, after: State, sound: boolean) {
+/** Plays the move from `before` to `after`, from the `hand` when it was dragged there. */
+function played(before: State, after: State, hand: { x: number; y: number } | null) {
   const last = after.last;
   if (!last) return;
   const piece = before.board[last.from] as string;
@@ -176,19 +218,45 @@ function played(before: State, after: State, sound: boolean) {
     taken = { at, piece: before.board[at] as string };
   }
   const rook = last.rook && { ...last.rook, piece: before.board[last.rook.from] as string };
-  scene.slide = { piece, from: last.from, to: last.to, rook, taken, at: performance.now() };
-  if (!sound) return;
-  const kind = last.san.includes('=')
-    ? 'promote'
-    : last.rook
-      ? 'castle'
-      : last.capture
-        ? 'capture'
-        : before.turn === me
-          ? 'move'
-          : 'other';
-  sounds.play(kind);
-  if (last.check && after.ending !== 'checkmate') sounds.play('check', SLIDE_MS * 0.6);
+  const became = last.san.includes('=') ? (after.board[last.to] as string) : undefined;
+  const now = performance.now();
+  const ms = view.play(
+    { piece, from: last.from, to: last.to, became, rook, taken },
+    after,
+    scene.flipped,
+    now,
+    hand && view.handSpot(hand),
+    cue,
+  );
+  landsAt = now + ms;
+  if (last.check) {
+    view.check(after, scene.flipped, now, ms - 40);
+    if (after.phase !== 'over') {
+      sounds.play('check', ms);
+      call(after, ms);
+    }
+  }
+}
+
+let callTimer = 0;
+/** Calls out the check over the king's head, `delay` ms from now. */
+function call(state: State, delay: number) {
+  clearTimeout(callTimer);
+  callTimer = window.setTimeout(() => {
+    const king = state.board.indexOf(state.turn === state.players[0] ? 'K' : 'k');
+    const at = view.onPage(king, scene.flipped, 1.9);
+    const half = 60;
+    statusEl.style.left = `${Math.max(half, Math.min(innerWidth - half, at.x))}px`;
+    statusEl.style.top = `${Math.max(26, at.y)}px`;
+    statusEl.textContent = 'Chiếu!';
+    statusEl.classList.add('shown');
+    callTimer = window.setTimeout(() => {
+      statusEl.classList.remove('shown');
+      callTimer = window.setTimeout(() => {
+        statusEl.textContent = '';
+      }, 250);
+    }, CALL_MS);
+  }, delay);
 }
 
 const ENDINGS: Record<Ending, string> = {
@@ -204,7 +272,10 @@ const ENDINGS: Record<Ending, string> = {
 
 /** The end of the Match: the result shows once the last move settles. */
 function end(state: State, animate: boolean) {
-  scene.overAt = animate ? performance.now() : performance.now() - END_MS;
+  const now = performance.now();
+  const delay = Math.max(0, landsAt - now) + (animate ? END_AFTER_MS : 0);
+  overAt = animate ? now + delay : now - END_MS;
+  closePromo();
   const mine = colourOf(state, me);
   const winner = state.winner;
   const by = winner ? colourOf(state, winner) : null;
@@ -212,23 +283,48 @@ function end(state: State, animate: boolean) {
   let detail = state.ending ? ENDINGS[state.ending] : '';
   if (state.ending === 'resign') detail = `${name(by === 'white' ? 'black' : 'white')} xin thua`;
   const title = !winner ? 'Hoà' : mine ? (winner === me ? 'Thắng!' : 'Thua') : `${name(by)} thắng`;
-  const show = () => banner(title, detail, END_MS + 1200);
-  if (animate) {
-    window.setTimeout(show, SLIDE_MS + 250);
-    sounds.play(!winner ? 'draw' : !mine || winner === me ? 'win' : 'lose', SLIDE_MS + 250);
-  } else show();
+  const words = () => {
+    told = true;
+    updateHud();
+    const king = winner ? state.board.indexOf(by === 'white' ? 'k' : 'K') : -1;
+    const at =
+      king < 0 ? { x: innerWidth / 2, y: innerHeight / 2 } : view.onPage(king, scene.flipped);
+    veil.style.setProperty('--x', `${at.x}px`);
+    veil.style.setProperty('--y', `${at.y}px`);
+    veil.style.setProperty('--r', `${view.square * 1.7}px`);
+    veil.classList.add('shown');
+    bannerEl.dataset.tone = !winner ? 'draw' : mine && winner !== me ? 'lose' : 'win';
+    banner(title, detail, END_MS + 1200);
+  };
+  told = false;
+  if (!animate) {
+    view.ended(state);
+    words();
+    return;
+  }
+  view.end(state, scene.flipped, now, delay, !mine || winner === me);
+  clearTimeout(wordsTimer);
+  wordsTimer = window.setTimeout(words, delay + (winner ? WORDS_MS : 300));
+  if (winner) sounds.play('topple', delay + 330);
+  sounds.play(
+    !winner ? 'draw' : !mine || winner === me ? 'win' : 'lose',
+    delay + (winner ? 820 : 200),
+  );
 }
+let wordsTimer = 0;
+/** Whether the end of the Match has been told: the cards wait for the king to fall. */
+let told = true;
 
 /** Tells the Hub once the end has shown, once per Match. */
 function finish(push: MatchPush) {
   const id = push.matchId;
   if (doneFor === id) return;
   doneFor = id;
-  if (scene.overAt === null) {
+  if (overAt === null) {
     const mine = push.result?.seats.find((s) => s.player === me);
     if (mine) banner(mine.place === 1 ? 'Thắng!' : 'Thua', '', END_MS);
   }
-  const left = scene.overAt === null ? ABORT_MS : scene.overAt + END_MS + 600 - performance.now();
+  const left = overAt === null ? ABORT_MS : overAt + END_MS + 600 - performance.now();
   clearTimeout(doneTimer);
   doneTimer = window.setTimeout(() => bridge.done(), Math.max(0, left));
 }
@@ -276,7 +372,8 @@ function updateHud() {
       id === me ? 'Bạn' : seat?.bot ? 'Máy' : '';
     showAvatar(card, seat);
     const wins = card.querySelector('.wins') as HTMLElement;
-    const score = String(state.wins[id] ?? 0);
+    const won = state.phase === 'over' && state.winner === id;
+    const score = String((state.wins[id] ?? 0) - (won && !told ? 1 : 0));
     if (wins.dataset.player === id && wins.textContent !== score) {
       wins.classList.remove('bump');
       void wins.offsetWidth;
@@ -286,10 +383,9 @@ function updateHud() {
     wins.textContent = score;
     const lead = ahead?.[colour] ?? 0;
     (card.querySelector('.tally') as HTMLElement).textContent = lead > 0 ? `+${lead}` : '';
-    const won = state.phase === 'over' && state.winner === id;
     const offered = state.phase === 'play' && state.offer === id;
-    card.classList.toggle('active', won || (state.phase === 'play' && state.turn === id));
-    card.classList.toggle('won', won);
+    card.classList.toggle('active', (won && told) || (state.phase === 'play' && state.turn === id));
+    card.classList.toggle('won', won && told);
     (card.querySelector('.turn') as HTMLElement).textContent = won ? 'Thắng' : 'Đến lượt';
     (card.querySelector('.offer') as HTMLElement).hidden = !offered;
   }
@@ -304,10 +400,13 @@ function updateHud() {
   drawBtn.disabled = myOffer || sending || (state?.sans.length ?? 0) < 2;
   declineBtn.disabled = resignBtn.disabled = sending;
   if (!resignArmed) resignBtn.textContent = 'Xin thua';
-  statusEl.textContent =
-    state?.phase === 'play' && state.last?.check && state.turn === me ? 'Chiếu!' : '';
+  // The panels' heights only follow what is in them.
+  const panels = [!!state, live, theirOffer].join();
+  if (panels === shownPanels) return;
+  shownPanels = panels;
   layout();
 }
+let shownPanels = '';
 
 function showAvatar(card: HTMLElement, seat: BridgeSeat | undefined) {
   (card.querySelector('.initial') as HTMLElement).textContent = (
@@ -338,8 +437,7 @@ function frame() {
   if (raf || hidden) return;
   raf = requestAnimationFrame((now) => {
     raf = 0;
-    view.draw(scene, now);
-    if (view.animating(scene, now) || scene.drag) frame();
+    if (view.draw(scene, now)) frame();
   });
 }
 
@@ -372,8 +470,18 @@ function send(event: string, payload: object) {
     .send(event, payload)
     .catch((error: unknown) => {
       if (confirmed && scene.state !== confirmed) {
-        scene.slide = null;
+        const wrong = scene.state?.last;
+        view.settle();
         show(confirmed, false);
+        // The piece goes back where it came from.
+        if (wrong)
+          view.back(
+            confirmed.board[wrong.from] as string,
+            wrong.from,
+            view.centre(wrong.to, scene.flipped),
+            scene.flipped,
+            performance.now(),
+          );
       }
       const code = error instanceof BridgeError ? error.code : '';
       if (code && code !== BRIDGE_RESET && code !== BRIDGE_UNAVAILABLE) {
@@ -405,20 +513,62 @@ function unpick() {
   scene.targets = new Set();
 }
 
+/** Asks what the pawn becomes, beside the square it goes to. */
+function askPromo(from: number, to: number) {
+  scene.promo = { from, to };
+  scene.targets = new Set([to]);
+  const white = scene.state?.board[from] === 'P';
+  const at = view.onPage(to, scene.flipped);
+  const size = Math.max(52, Math.min(76, view.square * 1.1));
+  promoEl.style.setProperty('--size', `${size}px`);
+  const half = size * 2 + 14;
+  promoEl.style.left = `${Math.max(half + 6, Math.min(innerWidth - half - 6, at.x))}px`;
+  promoEl.style.top = `${at.y + view.square * 0.62}px`;
+  promoEl.replaceChildren(
+    ...PROMOS.map(([kind, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', name);
+      const piece = white ? kind.toUpperCase() : kind;
+      button.style.setProperty('--col', String(column(piece)));
+      button.style.setProperty('--row', String(row(piece)));
+      button.addEventListener('click', () => {
+        closePromo();
+        move(from, to, null, kind);
+      });
+      return button;
+    }),
+  );
+  promoEl.hidden = false;
+}
+const PROMOS = [
+  ['q', 'Hậu'],
+  ['n', 'Mã'],
+  ['r', 'Xe'],
+  ['b', 'Tượng'],
+] as const;
+
+function closePromo() {
+  if (!scene.promo) return;
+  scene.promo = null;
+  scene.targets = new Set();
+  promoEl.hidden = true;
+}
+
 /** Plays a move at once on the board, then sends it; a pawn on the last row asks for its piece. */
-function move(from: number, to: number, slide: boolean, promo?: string) {
+function move(from: number, to: number, hand: { x: number; y: number } | null, promo?: string) {
   const state = scene.state as State;
   const piece = state.board[from] ?? '.';
   if (!promo && piece.toLowerCase() === 'p' && (to < 8 || to >= 56)) {
-    scene.promo = { from, to };
+    if (hand) view.back(piece, from, view.handSpot(hand), scene.flipped, performance.now());
     unpick();
+    askPromo(from, to);
     frame();
     return;
   }
   const pos = positionOf(state);
   const m = findMove(pos, from, to, promo);
   unpick();
-  scene.promo = null;
   if (m === null) return;
   const san = pos.san(m);
   const capture = state.board[to] !== '.' || san.includes('x');
@@ -438,70 +588,91 @@ function move(from: number, to: number, slide: boolean, promo?: string) {
       ? { from: row, to: row + 3 }
       : { from: row + 7, to: row + 5 };
   }
-  played(state, after, true);
-  if (!slide) scene.slide = null;
+  played(state, after, hand);
   scene.state = after;
   updateHud();
   frame();
   void send('move', { from, to, ...(promo && { promo }) });
 }
 
-const local = (event: PointerEvent) => {
-  const rect = canvas.getBoundingClientRect();
-  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-};
-let press: { x: number; y: number; square: number; was: number | null } | null = null;
+/** What a press at a page position means: a square the picked piece may go to, else a piece of the
+ * player's own, else nothing. */
+function squareFor(x: number, y: number): number | null {
+  const state = scene.state as State;
+  const near = view.squaresAt(x, y, state, scene.flipped);
+  return (
+    near.find((i) => scene.targets.has(i)) ??
+    near.find((i) => isMine(state, state.board[i] ?? '.')) ??
+    null
+  );
+}
+
+let press: { id: number; x: number; y: number; square: number; was: number | null } | null = null;
 
 canvas.addEventListener('pointerdown', (event) => {
   const state = scene.state;
-  if (!state || status !== 'playing' || !colourOf(state, me)) return;
-  const p = local(event);
-  const square = view.squareAt(p.x, p.y, scene.flipped);
+  if (!state || status !== 'playing' || !colourOf(state, me) || press) return;
   if (scene.promo) {
-    const chosen = view.promoSquares(scene).find((s) => s.square === square);
-    const { from, to } = scene.promo;
-    scene.promo = null;
-    if (chosen) move(from, to, true, chosen.kind);
+    closePromo();
     frame();
     return;
   }
-  if (square === null || !myTurn()) return;
-  if (scene.picked !== null && scene.targets.has(square)) {
-    move(scene.picked, square, true);
+  if (!myTurn()) return;
+  const [x, y] = [event.clientX, event.clientY];
+  const square = squareFor(x, y);
+  if (square !== null && scene.picked !== null && scene.targets.has(square)) {
+    move(scene.picked, square, null);
     return;
   }
-  if (isMine(state, state.board[square] ?? '.')) {
+  if (square !== null && isMine(state, state.board[square] ?? '.')) {
     const was = scene.picked;
     pick(square);
     sounds.play('pick');
-    press = { ...p, square, was };
+    press = { id: event.pointerId, x, y, square, was };
     canvas.setPointerCapture(event.pointerId);
   } else unpick();
   frame();
 });
 
 canvas.addEventListener('pointermove', (event) => {
-  if (!press) return;
-  const p = local(event);
-  if (!scene.drag && Math.hypot(p.x - press.x, p.y - press.y) < DRAG_PX) return;
-  scene.drag = { from: press.square, x: p.x, y: p.y };
+  const [x, y] = [event.clientX, event.clientY];
+  if (!press) {
+    if (event.pointerType !== 'mouse' || !scene.state) return;
+    const square = myTurn() ? squareFor(x, y) : null;
+    const live =
+      square !== null &&
+      (scene.targets.has(square) || isMine(scene.state, scene.state.board[square] ?? '.'));
+    canvas.style.cursor = live ? 'pointer' : '';
+    return;
+  }
+  if (event.pointerId !== press.id) return;
+  if (!scene.drag && Math.hypot(x - press.x, y - press.y) < DRAG_PX) return;
+  scene.drag = { from: press.square, x, y };
+  canvas.style.cursor = 'grabbing';
   frame();
 });
 
 const release = (event: PointerEvent) => {
-  if (!press) return;
+  if (event.pointerId !== press?.id) return;
   const start = press;
   press = null;
-  if (scene.drag) {
+  canvas.style.cursor = '';
+  const { drag, state } = scene;
+  if (drag && state) {
     scene.drag = null;
-    const p = local(event);
-    const square = view.squareAt(p.x, p.y, scene.flipped);
-    if (square !== null && scene.targets.has(square) && myTurn()) move(start.square, square, false);
+    const hand = { x: event.clientX, y: event.clientY };
+    const square = view.squareAt(hand.x, hand.y, scene.flipped);
+    if (square !== null && scene.targets.has(square) && myTurn()) move(start.square, square, hand);
+    else {
+      const piece = state.board[start.square] as string;
+      view.back(piece, start.square, view.handSpot(hand), scene.flipped, performance.now());
+    }
   } else if (start.was === start.square) unpick();
   frame();
 };
 canvas.addEventListener('pointerup', release);
-canvas.addEventListener('pointercancel', () => {
+canvas.addEventListener('pointercancel', (event) => {
+  if (event.pointerId !== press?.id) return;
   press = null;
   scene.drag = null;
   frame();
@@ -526,83 +697,95 @@ resignBtn.addEventListener('click', () => {
   void send('resign', {});
 });
 
-type Arrangement = 'split' | 'column' | 'stack';
+const boxOf = (el: HTMLElement): Box => {
+  const { left, top, width, height } = el.getBoundingClientRect();
+  return { x: left, y: top, w: width, h: height };
+};
 
-/** The board's side that fits a `w` × `h` room. */
-const fit = (w: number, h: number) => (w > 0 && h > 0 ? Math.min(w, h) : 0);
-
-/**
- * The board's side in `arrangement`: `split` puts a panel on each side of it, `column` both in
- * one column on its right, `stack` one above and one below.
- */
-function boardFit(arrangement: Arrangement, width: number, height: number) {
+/** What the panels take in `arrangement`, measured as the page lays them out in it. */
+function panels(arrangement: Arrangement): Panels {
   table.dataset.layout = arrangement;
   const style = getComputedStyle(table);
-  const gap = parseFloat(style.columnGap) || 0;
-  const panel = parseFloat(style.getPropertyValue('--side'));
-  const panels = sideMe.offsetHeight + sideThem.offsetHeight;
-  if (arrangement === 'stack') return fit(width, height - panels - 2 * gap);
-  if (arrangement === 'column') return height < panels + gap ? 0 : fit(width - panel - gap, height);
-  return fit(width - 2 * (panel + gap), height);
+  const both = sideMe.offsetHeight + sideThem.offsetHeight;
+  return {
+    side: parseFloat(style.getPropertyValue('--side')),
+    gap: parseFloat(style.columnGap) || 0,
+    stacked: both,
+    columned: both,
+  };
 }
 
-/** Picks the arrangement that leaves the board the most room and sizes the board to it. */
+/** Picks the arrangement that leaves the board the most room and lays the board out in it. */
 function layout() {
   const style = getComputedStyle(table);
   const width = table.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height =
     table.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   let best: Arrangement = 'split';
-  let side = 0;
+  let square = 0;
   for (const arrangement of ['split', 'column', 'stack'] as const) {
-    const fits = boardFit(arrangement, width, height);
-    if (fits > side) [best, side] = [arrangement, fits];
+    const fits = squareIn(arrangement, width, height, panels(arrangement));
+    if (fits > square * 1.02) [best, square] = [arrangement, fits];
   }
   table.dataset.layout = best;
-  side = Math.max(120, Math.floor(side));
-  if (side === sized) return;
-  sized = side;
-  document.documentElement.style.setProperty('--board', `${side}px`);
-  view.resize(side, side);
+  square = Math.max(14, Math.floor(square * 4) / 4);
+  placeEl.style.width = `${square * BOX.w}px`;
+  placeEl.style.height = `${square * BOX.h}px`;
+  document.documentElement.style.setProperty('--board', `${square * BOX.w}px`);
+  const at = boxOf(placeEl);
+  const trays = { mine: boxOf(trayMe), theirs: boxOf(trayThem) };
+  // The bare table: between the panels in a column, or under the far one at the side.
+  const [mine, them] = [boxOf(sideMe), boxOf(sideThem)];
+  const top = them.y + them.h;
+  const spare: Box = {
+    x: them.x,
+    y: top,
+    w: them.w,
+    h: best === 'stack' ? 0 : (best === 'column' ? mine.y : innerHeight) - top,
+  };
+  const now = JSON.stringify([innerWidth, innerHeight, devicePixelRatio, square, at, trays]);
+  if (now === sized) return;
+  sized = now;
+  view.resize(
+    innerWidth,
+    innerHeight,
+    square,
+    at.x + at.w / 2,
+    at.y + square * BOX.up,
+    trays,
+    spare,
+  );
+  document.documentElement.style.setProperty('--cx', `${at.x + at.w / 2}px`);
+  document.documentElement.style.setProperty('--cy', `${at.y + at.h / 2}px`);
+  if (scene.promo) closePromo();
   frame();
 }
-let sized = 0;
 
-/** `?splash`: a staged Match, large and tilted, for the Hub's art. */
-function stage() {
-  scene.state = {
-    board: 'r.bq.rk.ppp.bppp...p.n.....Pp.......P.....NB.Q.PPPP..PP.R.B.K..R',
-    players: ['a', 'b'],
-    turn: 'a',
-    castling: 'KQ',
-    ep: -1,
-    half: 0,
-    full: 9,
-    keys: [],
-    sans: [],
-    last: { from: 4, to: 6, san: 'O-O', capture: false, check: false, rook: { from: 7, to: 5 } },
-    offer: null,
-    phase: 'play',
-    winner: null,
-    ending: null,
-    wins: {},
-  };
-  view.resize(860, 860);
-  view.draw(scene, performance.now());
-}
+new ResizeObserver(layout).observe(table);
+layout();
+void document.fonts.load('800 16px "Be Vietnam Pro"', 'a1').then(() => {
+  view.repaint();
+  frame();
+});
+/** For browser tests: where a square is on the page, and whether anything still moves. */
+const tools = {
+  at: (square: number) => view.onPage(square, scene.flipped),
+  busy: () => view.busy,
+};
+Object.assign(window, { coVua: tools });
 
-if (new URLSearchParams(location.search).has('splash')) {
-  document.body.classList.add('splash');
-  stage();
-  void document.fonts.ready.then(() => {
-    view.draw(scene, performance.now());
-    document.body.setAttribute('data-ready', '');
-  });
-} else {
-  new ResizeObserver(() => {
-    sized = 0;
-    layout();
-  }).observe(table);
-  layout();
-  bridge.ready();
-}
+const staged = query.get('stage');
+if (staged || query.has('demo')) {
+  me = query.get('as') === 'b' ? 'demo-b' : 'demo-w';
+  applySettings({
+    volume: 1,
+    muted: false,
+    graphics: query.has('low') ? 'low' : 'high',
+  } as BridgeSettings);
+  if (staged) {
+    const { seats: sitting, next } = stage(staged, (query.get('moves') ?? '').split(','), take);
+    seats = sitting;
+    Object.assign(tools, { go: next });
+    updateHud();
+  } else seats = demo(Number(query.get('demo')) || 1, take);
+} else bridge.ready();
