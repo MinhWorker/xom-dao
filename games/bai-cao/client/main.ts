@@ -176,10 +176,11 @@ async function pump() {
   try {
     while (queue.length) {
       const { push, at } = queue.shift() as (typeof queue)[number];
-      const fresh = push.matchId !== matchId;
-      matchId = push.matchId;
-      status = push.status;
       const v = push.view;
+      const fresh = push.matchId !== matchId;
+      // A Match still loading has no view: it is set up from the first push that has one.
+      if (v) matchId = push.matchId;
+      status = push.status;
       const now = era;
       if (fresh) {
         clearTimeout(doneTimer);
