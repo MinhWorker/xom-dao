@@ -57,6 +57,9 @@ let me = '';
 let seats: BridgeSeat[] = [];
 let matchId: string | null = null;
 let status: MatchPush['status'] = 'loading';
+/** The Match whose view the board shows, `null` from an `init` until the first push with a view. The
+ * server's first pushes of a Match have none: its players are still loading. */
+let viewed: string | null = null;
 let doneFor: string | null = null;
 let doneTimer = 0;
 let hidden = false;
@@ -104,6 +107,7 @@ const bridge = createGameBridge({
     me = init.player.id;
     seats = init.room.seats;
     matchId = null;
+    viewed = null;
     status = 'loading';
     clearTimeout(doneTimer);
     reset();
@@ -127,7 +131,8 @@ const bridge = createGameBridge({
 
 /** Takes a push of the Match; a new Match sets its pieces out first. */
 function take(push: MatchPush) {
-  const fresh = push.matchId !== matchId;
+  const first = !!push.view && viewed !== push.matchId;
+  const fresh = first || push.matchId !== matchId;
   // The first push after an `init` that already showed this Match's end has nothing to add.
   if (fresh && (push.view || matchId !== null)) {
     reset();
@@ -136,9 +141,10 @@ function take(push: MatchPush) {
   matchId = push.matchId;
   status = push.status;
   if (push.view) {
+    viewed = push.matchId;
     confirmed = push.view;
-    show(push.view, !fresh);
-    if (fresh && !push.view.ply && push.view.phase === 'play') {
+    show(push.view, !first);
+    if (first && !push.view.ply && push.view.phase === 'play') {
       view.setup(push.view, scene.flipped, performance.now());
       cue('setup', 60);
     }
