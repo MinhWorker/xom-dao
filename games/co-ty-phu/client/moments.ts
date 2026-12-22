@@ -107,6 +107,7 @@ export class Moments {
     paper.classList.add('paid');
     onPaid?.();
     replay(from, 'paying');
+    window.setTimeout(() => from.classList.remove('paying'), 600);
     if (!(await this.sleep(run, 520 * pace))) return;
     paper.classList.add('gone');
     await this.fly(from, to, tier, pace, low, onFly, onCoin);

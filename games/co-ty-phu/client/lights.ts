@@ -145,6 +145,10 @@ export class Marquee {
     this.show = { ...show, start: performance.now(), tint };
   }
 
+  get busy() {
+    return this.show !== null;
+  }
+
   /** Back to the bulbs at rest. */
   stop() {
     this.show = null;

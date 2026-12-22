@@ -1,15 +1,16 @@
 /**
  * Moves the icons of the special Tiles and the two utilities: each gets a face laid flat over its
  * printed one, cut from one shared canvas (an atlas) that is repainted with `paintTile` a few dozen
- * times a second, so each repaint sends the GPU one texture rather than one per Tile.
+ * times a second, so each repaint sends the GPU one texture rather than one per Tile, and all the
+ * faces are one mesh.
  */
 import {
-  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
+  Float32BufferAttribute,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
-  PlaneGeometry,
   SRGBColorSpace,
   type Vector3,
 } from 'three';
@@ -70,23 +71,37 @@ export const ambience = (parent: Object3D, at: At, anisotropy: number) => {
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
+  const place: number[] = [];
+  const uvs: number[] = [];
+  const index: number[] = [];
   for (const { i, x, y, w, h } of cells) {
     const p = placement(i);
-    const geometry = new PlaneGeometry(p.w, p.h);
-    const uv = geometry.getAttribute('uv') as BufferAttribute;
-    for (let k = 0; k < uv.count; k++) {
-      uv.setXY(
-        k,
-        (x + uv.getX(k) * w) / canvas.width,
-        1 - (y + (1 - uv.getY(k)) * h) / canvas.height,
-      );
+    const first = place.length / 3;
+    for (const [u, v] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ] as const) {
+      place.push(...at(p.x + u * p.w, p.y + v * p.h, 0.002).toArray());
+      uvs.push((x + u * w) / canvas.width, 1 - (y + v * h) / canvas.height);
     }
-    const face = new Mesh(geometry, material);
-    face.rotation.x = -Math.PI / 2;
-    face.position.copy(at(p.x + p.w / 2, p.y + p.h / 2, 0.002));
-    face.receiveShadow = true;
-    parent.add(face);
+    index.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
   }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(place, 3));
+  geometry.setAttribute(
+    'normal',
+    new Float32BufferAttribute(
+      place.map((_, k) => +(k % 3 === 1)),
+      3,
+    ),
+  );
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(index);
+  const faces = new Mesh(geometry, material);
+  faces.receiveShadow = true;
+  parent.add(faces);
   let last = Number.NEGATIVE_INFINITY;
   return (t?: number, neon = 0, marks: ReadonlyMap<number, Mark> = new Map()) => {
     if (t !== undefined && t - last < 1 / FPS) return;

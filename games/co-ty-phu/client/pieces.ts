@@ -1,7 +1,8 @@
 /** The models on the board, built from primitives in code: houses, Hotels, tokens and dice. */
 import {
   BoxGeometry,
-  type BufferAttribute,
+  BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   Color,
   ConeGeometry,
@@ -9,8 +10,11 @@ import {
   Group,
   LatheGeometry,
   MathUtils,
+  Matrix3,
   Mesh,
   MeshStandardMaterial,
+  type Object3D,
+  type Quaternion,
   SphereGeometry,
   SRGBColorSpace,
   Vector2,
@@ -27,6 +31,60 @@ const shadowed = <T extends Mesh>(mesh: T) => {
   mesh.receiveShadow = true;
   return mesh;
 };
+
+/**
+ * `parts`' meshes merged into one geometry in its space, each vertex in its mesh's colour: one draw
+ * call where there was one per part.
+ */
+export const merged = (parts: Object3D) => {
+  const place: number[] = [];
+  const facing: number[] = [];
+  const colors: number[] = [];
+  const index: number[] = [];
+  const p = new Vector3();
+  const turn = new Matrix3();
+  parts.updateMatrixWorld(true);
+  parts.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const from = o.geometry as BufferGeometry;
+    const { color } = o.material as MeshStandardMaterial;
+    const pos = from.getAttribute('position');
+    const normal = from.getAttribute('normal');
+    const first = place.length / 3;
+    turn.getNormalMatrix(o.matrixWorld);
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      place.push(p.x, p.y, p.z);
+      p.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize();
+      facing.push(p.x, p.y, p.z);
+      colors.push(color.r, color.g, color.b);
+    }
+    const order = from.getIndex();
+    for (let i = 0; i < (order?.count ?? pos.count); i++) index.push(first + (order?.getX(i) ?? i));
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(place), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(facing), 3));
+  g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+  g.setIndex(index);
+  return g;
+};
+
+/** Remembers what `make` returned for each key: shapes and materials the pieces share. */
+export const once = <T>(make: (key: string) => T) => {
+  const made = new Map<string, T>();
+  return (key: string) => {
+    const old = made.get(key);
+    if (old !== undefined) return old;
+    const fresh = make(key);
+    made.set(key, fresh);
+    return fresh;
+  };
+};
+
+/** What the merged pieces are painted with: their colours are in their vertices. */
+const PAINTED = new MeshStandardMaterial({ vertexColors: true, roughness: 0.52 });
+const GLOSSY = new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.05 });
 
 const HOUSE = new BoxGeometry(0.17, 0.13, 0.17);
 const HOUSE_ROOF = new ConeGeometry(0.15, 0.11, 4);
@@ -118,19 +176,20 @@ export const car = () => {
   return g;
 };
 
-/** A Level 1–4 house in the owner's colour. */
-export const house = (color: string) => {
+const houseShape = once((color) => {
   const g = new Group();
   const body = shadowed(new Mesh(HOUSE, paint(color, 0.55)));
   body.position.y = 0.065;
   const roof = shadowed(new Mesh(HOUSE_ROOF, paint(shade(color, -0.18), 0.5)));
   roof.position.y = 0.13 + 0.055;
   g.add(body, roof);
-  return g;
-};
+  return merged(g);
+});
 
-/** A Hotel (Level 5): a taller, wider block in the owner's colour with white trim and a gold cap. */
-export const hotel = (color: string) => {
+/** A Level 1–4 house in the owner's colour. */
+export const house = (color: string) => shadowed(new Mesh(houseShape(color), PAINTED));
+
+const hotelShape = once((color) => {
   const g = new Group();
   const body = shadowed(new Mesh(new BoxGeometry(0.56, 0.3, 0.22), paint(color, 0.5)));
   body.position.y = 0.15;
@@ -146,8 +205,11 @@ export const hotel = (color: string) => {
   cap.rotation.y = Math.PI / 4;
   cap.position.y = 0.56;
   g.add(body, trim, roof, tower, cap);
-  return g;
-};
+  return merged(g);
+});
+
+/** A Hotel (Level 5): a taller, wider block in the owner's colour with white trim and a gold cap. */
+export const hotel = (color: string) => shadowed(new Mesh(hotelShape(color), PAINTED));
 
 const PAWN = new LatheGeometry(
   [
@@ -167,8 +229,7 @@ const PAWN = new LatheGeometry(
 );
 const HEAD = new SphereGeometry(0.085, 20, 14);
 
-/** A player's token: a glossy pawn in the seat colour on a white ring. */
-export const token = (color: string) => {
+const tokenShape = once((color) => {
   const g = new Group();
   const ring = shadowed(
     new Mesh(new CylinderGeometry(0.19, 0.19, 0.02, 28), paint('#fbf7ee', 0.4)),
@@ -179,6 +240,13 @@ export const token = (color: string) => {
   const head = shadowed(new Mesh(HEAD, paint(color, 0.28, 0.05)));
   head.position.y = 0.42;
   g.add(ring, body, head);
+  return merged(g);
+});
+
+/** A player's token: a glossy pawn in the seat colour on a white ring. */
+export const token = (color: string) => {
+  const g = new Group();
+  g.add(shadowed(new Mesh(tokenShape(color), GLOSSY)));
   return g;
 };
 
@@ -205,6 +273,12 @@ const roundedCube = (size: number, radius: number, segments = 16) => {
     pos.setXYZ(i, core.x + n.x * radius, core.y + n.y * radius, core.z + n.z * radius);
   }
   return g;
+};
+
+/** How far a die turned by `q` reaches down from its middle: that high, it just touches the board. */
+export const dieReach = (q: Quaternion) => {
+  const up = new Vector3(0, 1, 0).applyQuaternion(q.clone().invert());
+  return (DIE / 2 - DIE_ROUND) * (Math.abs(up.x) + Math.abs(up.y) + Math.abs(up.z)) + DIE_ROUND;
 };
 
 /** A red face with a gold rim and the number in a pea-green disc. */
@@ -250,6 +324,22 @@ export const die = () => shadowed(new Mesh(DIE_SHAPE, DIE_FACES));
 
 const BAR = new CylinderGeometry(0.017, 0.017, 0.56, 6);
 const HOOP = new CylinderGeometry(0.25, 0.25, 0.03, 28, 1, true);
+const CAGE = once(() => {
+  const g = new Group();
+  const iron = paint('#ffffff');
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const bar = new Mesh(BAR, iron);
+    bar.position.set(Math.cos(a) * 0.24, 0.3, Math.sin(a) * 0.24);
+    g.add(bar);
+  }
+  for (const y of [0.03, 0.57]) {
+    const hoop = new Mesh(HOOP, iron);
+    hoop.position.y = y;
+    g.add(hoop);
+  }
+  return merged(g);
+});
 
 /**
  * The bars round a jailed token, in its own space (a child of the token): eight iron bars between
@@ -263,17 +353,7 @@ export const cage = () => {
     metalness: 0.75,
     transparent: true,
   });
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    const bar = shadowed(new Mesh(BAR, iron));
-    bar.position.set(Math.cos(a) * 0.24, 0.3, Math.sin(a) * 0.24);
-    group.add(bar);
-  }
-  for (const y of [0.03, 0.57]) {
-    const hoop = shadowed(new Mesh(HOOP, iron));
-    hoop.position.y = y;
-    group.add(hoop);
-  }
+  group.add(shadowed(new Mesh(CAGE(''), iron)));
   return { group, iron };
 };
 

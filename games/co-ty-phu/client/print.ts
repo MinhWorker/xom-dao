@@ -24,6 +24,9 @@ export const SET_COLORS: Record<ColourSet, string> = {
   'xanh-dau': '#9a6233',
 };
 
+/** What the board is lettered in; `main.ts` loads it before the board is printed. */
+export const LETTERS = '"Be Vietnam Pro", system-ui, "Segoe UI", Roboto, sans-serif';
+
 const PAPER = '#f4ecd8';
 const INK = '#2f261d';
 const LINE = '#5b4a39';
@@ -113,7 +116,7 @@ const fitFont = (
 ) => {
   let s = size;
   for (;;) {
-    ctx.font = `${weight} ${s}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `${weight} ${s}px ${LETTERS}`;
     if (lines.every((l) => ctx.measureText(l).width <= maxW) || s < 8) return s;
     s -= 1;
   }
@@ -121,7 +124,7 @@ const fitFont = (
 
 /** Breaks a name into at most two lines when one is too wide. */
 const wrap = (ctx: CanvasRenderingContext2D, name: string, maxW: number, size: number) => {
-  ctx.font = `800 ${size}px system-ui, sans-serif`;
+  ctx.font = `800 ${size}px ${LETTERS}`;
   const words = name.split(' ');
   if (ctx.measureText(name).width <= maxW || words.length === 1) return [name];
   let bestSplit = 1;
@@ -351,7 +354,7 @@ const drawFace = (
   const hasIcon = Boolean(special || icon);
   const price = priceOf(i, mark);
   const nameSize = corner ? px * 0.24 : px * 0.2;
-  const lines = wrap(ctx, tile.name.toUpperCase(), maxW, nameSize);
+  const lines = wrap(ctx, tile.name.toUpperCase(), maxW, nameSize * 0.84);
   const size = fitFont(ctx, lines, maxW, nameSize);
   const lineH = size * 1.08;
   const iconS = hasIcon ? Math.min(area.w, area.h) * (corner ? 0.5 : 0.36) : 0;
@@ -363,7 +366,7 @@ const drawFace = (
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillStyle = special ? CREAM : INK;
-  ctx.font = `800 ${size}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  ctx.font = `800 ${size}px ${LETTERS}`;
   for (const line of lines) {
     ctx.fillText(line, cx, y);
     y += lineH;
@@ -378,7 +381,7 @@ const drawFace = (
     y += iconS + px * 0.04;
   }
   if (price) {
-    ctx.font = `700 ${priceSize}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `800 ${priceSize}px ${LETTERS}`;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
     const label = `${price}`;
@@ -387,9 +390,9 @@ const drawFace = (
     const gap = die ? priceSize * 0.25 : 0;
     const width = text + gap + die;
     const space = priceSize * 0.3;
-    ctx.font = `900 ${priceSize * 1.3}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `900 ${priceSize * 1.3}px ${LETTERS}`;
     const zero = struck ? space + ctx.measureText('0').width : 0;
-    ctx.font = `700 ${priceSize}px system-ui, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `800 ${priceSize}px ${LETTERS}`;
     const left = cx - (width + zero) / 2;
     const top = y + priceSize * 0.2;
     ctx.fillStyle = struck ? '#a3937e' : mark.boosted ? '#c2410c' : '#6b5a48';
@@ -404,7 +407,7 @@ const drawFace = (
       ctx.lineTo(left + width + priceSize * 0.1, top + priceSize * 0.42);
       ctx.stroke();
       ctx.fillStyle = '#2f9e44';
-      ctx.font = `900 ${priceSize * 1.3}px system-ui, "Segoe UI", Roboto, sans-serif`;
+      ctx.font = `900 ${priceSize * 1.3}px ${LETTERS}`;
       ctx.fillText('0', left + width + space, top - priceSize * 0.06);
     }
   }
@@ -437,7 +440,7 @@ const drawCentre = (ctx: CanvasRenderingContext2D, px: number, title: boolean) =
   ctx.shadowColor = 'rgba(0,0,0,0.35)';
   ctx.shadowBlur = px * 0.1;
   ctx.shadowOffsetY = px * 0.04;
-  ctx.font = `900 ${px * 1.15}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  ctx.font = `900 ${px * 1.15}px ${LETTERS}`;
   if (title) ctx.fillText('CỜ TỶ PHÚ', 0, 0);
   ctx.restore();
 };

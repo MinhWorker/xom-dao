@@ -140,8 +140,8 @@ export async function showcase(view: View, live: () => boolean, stage: Stage) {
     await wait(after);
   }
   rollBeats(2, (n) => n);
-  sounds.play('horn', { at: 90 });
-  sounds.play('slam', { at: 495, gain: 0.8 });
+  sounds.play('horn', { at: 270 });
+  sounds.play('slam', { at: 675, gain: 0.8 });
   board.say('Kẹt xe!', { tone: 'bad', big: true, ms: 1800 });
   await board.roll([4], 900);
   await wait(1800);

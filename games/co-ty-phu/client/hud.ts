@@ -15,6 +15,7 @@ import {
 import { type EffectId, HOTEL, type View } from '../server/game/model.js';
 import { TUNING } from '../server/game/tuning.js';
 import { type Button, levelName, money } from './decisions.js';
+import { ease } from './motion.js';
 import { SET_COLORS } from './print.js';
 import { SEAT_COLORS } from './scene.js';
 
@@ -172,7 +173,7 @@ export class Hud {
     const step = () => {
       if (this.counting[seat] !== run) return;
       const k = ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
-      cash.textContent = money(Math.round(from + (to - from) * k));
+      cash.textContent = money(Math.round(from + (to - from) * ease(k)));
       cash.classList.toggle('counting', k < 1);
       cash.classList.toggle('falling', k < 1 && amount < 0);
       if (k < 1) requestAnimationFrame(step);
@@ -185,12 +186,14 @@ export class Hud {
    * decision is about is printed on the board.
    */
   show(buttons: Button[]) {
+    this.panel.classList.toggle('fresh', !!this.panel.hidden);
     this.panel.hidden = buttons.length === 0;
     const box = $('panel-buttons');
     box.innerHTML = '';
     buttons.forEach((b, i) => {
       const el = document.createElement('button');
       el.type = 'button';
+      el.style.setProperty('--k', String(i));
       el.textContent = b.label;
       el.disabled = !!b.disabled;
       if (b.event === 'pass' || (i > 0 && b.event !== 'answer' && b.event !== 'pick'))
