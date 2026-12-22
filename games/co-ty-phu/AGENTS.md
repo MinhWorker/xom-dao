@@ -23,11 +23,11 @@ tests built on real Matches (`server/game/test-match.ts`):
   with the Lots it takes down. `grandeur(amount)` is how grand a payment looks (0–3).
 
 `scene.ts` is the board (`show` places everything; `tileAt` picks) and plays the moves: `roll`
-throws the dice with bounces, or under Kẹt xe both, a taxi (`car()` in `pieces.ts`) popping up to knock the second off the screen and staying parked until that player's turn is over, `walk` hops Tile by Tile with the camera following (it comes in only while a token moves and for a Takeover or a new Hotel, and goes back over the whole board once that is done: a plain buy or Level does not move it), `jump` drops
+picks the dice up (`PICK_UP`), throws them so they roll over their edges and land flat, and floats their sum up (a roll the player taps rattles them in the hand at once, `rattle`, until the server answers), or under Kẹt xe both, a taxi (`car()` in `pieces.ts`) popping up to knock the second off the screen and staying parked until that player's turn is over, `walk` hops Tile by Tile, the Tiles left counting down over the token and each Tile lighting, with the camera following (it comes in only while a token moves and for a Takeover or a new Hotel, and goes back over the whole board once that is done: a plain buy or Level does not move it), `jump` drops
 the bars round a jailed token (after `verdict.ts`: a faceless lawyer pointing, "Có tội!!!" in a jagged shout, with the `guilty` stinger) or sends the plane (`plane()` in `pieces.ts`, the legacy Blender
 model rebuilt from its ellipsoids) to pick the token up at Sân bay, turn over the board and drop
-it with an impact, `release` lifts the bars, `build` raises houses and Hotels and sinks those
-sold. The tier-1 moments (#355) are there too: `build` snatches a Lot Taken over (houses yanked up,
+it with an impact, `release` lifts the bars, `build` drops houses and Hotels onto their Tile, sliding those already there aside, and sinks those
+sold; `intro` swings the camera down and drops the tokens as a Match opens. The tier-1 moments (#355) are there too: `build` snatches a Lot Taken over (houses yanked up,
 spun, slammed down in the taker's colour) and puts a new Hotel in a beam of light, `fullSet` lights
 the set's Tiles one after another, `fall` topples a bankrupt token and crumbles its Lots, `aim` lights the Tile a mouse is over while picking a flight's Tile, with a gold arc from Sân bay to it (`pointermove` in `main.ts`, mouse only). `knock` (Phí bảo trì: a hammer knocks on each Lot, with dust), `vault` (Lãi tiết kiệm: a hoard of gold pops up for `moments.shower` to fly the money out of to the player's card), `seatGods`/`luck` (Thần tài: `godOfWealth` in the holder's colour sits in a corner of the board while the Effect lasts, and the extra rent it brings bursts off it while the bill shows the rent without it), `exempt` (Miễn thuê, for its holder only: the price of every Lot of others crossed out for a green 0, through `reprint` and `ambience`). `cardmoments.ts` has a crow fly off with a wallet over a clear screen while the cash counts down (Mất ví), viruses and "Mất lượt" (Ốm), and a signed jail-free pass (Vé ra tù); Khởi nghiệp's holder's card burns (`.aflame`). `levy` has a Card that counts Lots, houses or Hotels (Được mùa, Du lịch, Sửa nhà, Thuế Khách sạn) touch each Lot it counts at once (sparks, and that Lot's share floating up; `levied` in `main.ts` picks them after the Card closes). `payday` has Xuất phát pay where it stands, whether a token lands or passes (its Tile flashes, sparks, "+200" floats up and its arrow's outline blinks neon through `ambience`), `victory`
 throws sparks round the winner, and `shake` shakes the camera. Bulbs run round the base's rim (`lights.ts`, one instanced mesh), every other one lit, swapping about twice a second; `fullSet` hands them a `LightShow`: a Full set lights the bulbs by each Tile in its colour as the Tile lights, then the whole rim blinks it; the four bến xe light the rim side by side, then an "O o ." run goes round once clockwise; Điện lực and Cấp nước crackle orange along the bottom and left sides and ripple blue out of the top right corner. `cheer` celebrates a Quiz answered right: fireworks twinkling green and gold, a rainbow spinning clockwise, three green flashes. `jump` turns the rim white into jail, and puts it out for a flight until the token lands, when a wave runs out from that Tile. `selling` shows a Debt's sale being picked (an arrow bobbing over each of the debtor's Lots, a gold tag over each picked; a tap cycles its part with `nextSale`). `say` prints every event's text in
@@ -48,7 +48,7 @@ its fanfare). `sound.ts` plays the effects in `assets/` (ElevenLabs, see `assets
 at the Hub's effects level and loops one background track at its music level: any
 `assets/music-*.mp3` the owner adds (one picked per page load; `music-co-ty-phu-a.mp3` is
 "Waiting for the Next Turn", its fading tail cut at 175.5 s so the loop restarts at once). `main.ts` times each effect to its animation's
-beats in `scene.ts`, `cardshow.ts` and `moments.ts` (the dice's three bounces, a clink per coin
+beats in `motion.ts`, `scene.ts`, `cardshow.ts` and `moments.ts` (the dice's three bounces, a clink per coin
 landing, a chime per Tile of a Full set), so change those numbers together.
 Three medallions sit at the top middle, clear of the Hub's corner buttons: fewer effects (low
 graphics whatever the Hub's Đồ họa, and no bulbs), ×2 (every move plays twice as fast), both kept
@@ -56,6 +56,19 @@ in `localStorage`; and between them, for the only person at a table of computers
 finishes the move playing and holds the rest until `resume`.
 `?showcase` on the client's URL (through the Harness; `showcase.ts`) plays the Card moments (Mất ví, Phí bảo trì, Lãi tiết kiệm, Thần tài, Miễn thuê, Khởi nghiệp, Ốm, Vé ra tù), a Kẹt xe roll, Du lịch and Sửa nhà, a Full set, a Quiz answered right, both monopoly moments, the jail verdict, Xuất phát's pay, a flight's aim, a jailing and a flight for seat 0 on the first view of a Match, then plays on.
 `npm run smoke:web` rolls on the dice and plays the next decision in CI.
+
+### Motion and frame cost
+
+`motion.ts` holds the curves (a die's flight, a hop, a building's drop, the camera's `Spring`) as pure,
+tested functions, and the beats the sounds share. Keep each frame cheap:
+
+- Particles go through `Particles` (`particles.ts`): one cloud of points, one draw call. Never a mesh each.
+- What stands on the Lots shares its shapes and materials per seat colour (`once`, `merged` in
+  `pieces.ts`): `showLots` runs with every view, so anything it makes anew leaks on the GPU.
+- The shadow map is drawn only when something that casts moved: a `tween` that moves nothing solid
+  passes `casts` false, and code that moves a piece outside a tween sets `shaded`.
+- With only icons and bulbs moving, the board draws at 30 fps (`busy`), and `relieve` lowers the pixel
+  ratio on a GPU that cannot keep up. New motion outside a tween must count in `busy`.
 
 ## Look
 
@@ -67,7 +80,7 @@ Hub's splash art from the same scene; `npm run splash -- co-ty-phu` renders it t
 
 Direction, reviewed by the owner on #351:
 
-- Three.js, everything drawn in code: a model board floating in dark space with stars, Tiles
+- Three.js, everything drawn in code, lettered in Be Vietnam Pro (`LETTERS`): a model board floating in dark space with stars, Tiles
   printed flat on one Canvas 2D texture (name, price, icon, Colour set band on the inner edge).
   An owned Lot's price is reprinted as the rent it charges (`rentMark` in `scene.ts`), with a red
   ×n when a Full set, the bến xe owned, a Festival or Thần tài raise it.

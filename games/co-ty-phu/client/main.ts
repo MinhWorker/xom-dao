@@ -37,7 +37,9 @@ import {
 import { Hud } from './hud.js';
 import { Moments } from './moments.js';
 import { LOW_STRIKES, MonopolyShow, STRIKES } from './monopoly.js';
+import { BUILD_LANDS, DIE_LANDS, PICK_UP, ROLL_MS } from './motion.js';
 import { type Change, changes, grandeur, pace } from './present.js';
+import { LETTERS } from './print.js';
 import { BoardView, SEAT_COLORS } from './scene.js';
 import { type Stage, showcase } from './showcase.js';
 import { Sounds, ticks } from './sound.js';
@@ -54,6 +56,15 @@ interface MatchPush {
   view?: View;
   timer?: { ms: number } | null;
 }
+
+/** How long the board waits for its lettering before it is printed in another. */
+const LETTERS_MS = 1500;
+await Promise.race([
+  Promise.allSettled(
+    [800, 900].map((weight) => document.fonts.load(`${weight} 20px ${LETTERS}`, 'Aắ')),
+  ),
+  new Promise((done) => setTimeout(done, LETTERS_MS)),
+]);
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const board = new BoardView(canvas);
@@ -177,6 +188,7 @@ const bridge = createGameBridge({
     hud.seats(view ? names.slice(0, view.players.length) : names, avatars);
     present(view);
     joined = !!view;
+    if (view) openMatch(view);
     if (view) startShowcase(view);
   },
   onMessage(event, data) {
@@ -191,13 +203,17 @@ const bridge = createGameBridge({
       clearTimeout(doneTimer);
       doneFor = null;
       if (push.status !== 'over') endedAt = null;
-      if (!known) restart();
+      if (!known) {
+        restart();
+        opened = false;
+      }
     }
     timer = push.timer ? { ms: push.timer.ms, at: Date.now() } : null;
     if (push.view) {
       if ((fresh && !known) || !shown || shown.players.length !== push.view.players.length) {
         hud.seats(names.slice(0, push.view.players.length), avatars);
         present(push.view);
+        openMatch(push.view);
         if (startShowcase(push.view)) return;
       } else queue.push(push.view);
       play();
@@ -280,6 +296,7 @@ function idle() {
  */
 function ask(view: View) {
   if (view.phase !== 'debt' || view.debt?.from !== me) sale = [];
+  board.rattle(false);
   panel = decide(view, me, names, sale);
   sending = false;
   if (held) {
@@ -417,6 +434,16 @@ async function play() {
 const SHOWCASE = new URLSearchParams(location.search).has('showcase');
 
 let showcased = false;
+/** The opening has played for the Match on the board. */
+let opened = false;
+
+/** The camera comes down to a Match nobody has moved in yet, once. */
+function openMatch(view: View) {
+  if (opened || view.rolls > 0 || isOver(view)) return;
+  opened = true;
+  board.intro();
+}
+
 /** `init` put a Match on the board that no push has named yet. */
 let joined = false;
 
@@ -475,10 +502,10 @@ async function animate(after: View, steps: Change[], pace: number, live: () => b
       case 'dice':
         rollBeats(2, ms);
         if (step.dice.length === 1) {
-          sounds.play('horn', { at: ms(90) });
-          sounds.play('slam', { at: ms(495), gain: 0.8 });
+          sounds.play('horn', { at: ms(PICKED_UP + 90) });
+          sounds.play('slam', { at: ms(PICKED_UP + 495), gain: 0.8 });
         }
-        await board.roll(step.dice, ms(900));
+        await board.roll(step.dice, ms(ROLL_MS));
         break;
       case 'walk':
         for (let k = 1; k <= step.steps; k++) sounds.play('step', { at: k * ms(170) });
@@ -787,13 +814,12 @@ async function animate(after: View, steps: Change[], pace: number, live: () => b
 /** Where in a bounce-out (`scene.ts`) a falling thing first lands. */
 const BOUNCE_LAND = 1 / 2.75;
 
+/** How long the dice take to be picked up before they fly (ms). */
+const PICKED_UP = ROLL_MS * PICK_UP;
+
 /** The dice's clacks, on `roll`'s landing and its two smaller bounces; the second die just after. */
 function rollBeats(dice: number, ms: (n: number) => number) {
-  const beats = [
-    { at: 405, gain: 1 },
-    { at: 648, gain: 0.5 },
-    { at: 792, gain: 0.25 },
-  ];
+  const beats = DIE_LANDS.map((k, n) => ({ at: PICKED_UP + ROLL_MS * k, gain: 0.5 ** n }));
   for (const { at, gain } of beats)
     for (let d = 0; d < dice; d++)
       sounds.play('dice-hit', {
@@ -814,8 +840,12 @@ function lotSounds(step: Extract<Change, { kind: 'lot' }>, ms: (n: number) => nu
   else if (was.owner !== now.owner) {
     sounds.play('takeover');
     sounds.play('slam', { at: ms(752) });
-  } else if (now.level >= HOTEL && was.level < HOTEL) sounds.play('hotel');
-  else for (let k = 0; k < now.level - was.level; k++) sounds.play('build', { at: ms(144 * k) });
+  } else if (now.level >= HOTEL && was.level < HOTEL) {
+    sounds.play('hotel');
+    sounds.play('slam', { at: ms(1200 * BUILD_LANDS), gain: 0.7 });
+  } else
+    for (let k = 0; k < now.level - was.level; k++)
+      sounds.play('build', { at: ms(144 * k + 800 * BUILD_LANDS) });
 }
 
 /** A rising chime as each of a Full set's `tiles` Tiles lights, then its gold sparkle. */
@@ -939,6 +969,10 @@ function send(event: string, payload?: Record<string, unknown>) {
   rolling = false;
   board.inviteRoll(false);
   board.highlight([]);
+  if (event === 'roll') {
+    board.status(null);
+    board.rattle(true);
+  }
   bridge.send(event, payload ?? {}).catch((error: unknown) => {
     sending = false;
     if (shown && queue.length === 0 && !playing) ask(shown);
@@ -1019,9 +1053,19 @@ canvas.addEventListener('pointerdown', (event) => {
   if (shown && !playing && !sending && !held && (offers(tile) || offers(was))) ask(shown);
 });
 
+/** How often the turn clock is drawn again (ms): each time repaints the rings round the cards. */
+const CLOCK_EVERY = 50;
+let clockedAt = 0;
+
 /** The turn clock, from the last push's timer. */
-function clock() {
+function clock(now = 0) {
   requestAnimationFrame(clock);
+  if (
+    now - clockedAt < CLOCK_EVERY &&
+    rollButton.hidden === (!rolling || playing || sending || held)
+  )
+    return;
+  clockedAt = now;
   rollButton.hidden = !rolling || playing || sending || held;
   pauseButton.hidden = !solo || held || !shown || isOver(shown);
   if (!rollButton.hidden) {

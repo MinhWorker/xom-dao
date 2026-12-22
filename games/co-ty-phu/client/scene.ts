@@ -11,23 +11,26 @@ import {
   AdditiveBlending,
   AmbientLight,
   BoxGeometry,
+  type BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
+  Euler,
   Group,
   HemisphereLight,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  type Object3D,
+  Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
   QuadraticBezierCurve3,
+  Quaternion,
   Raycaster,
   RingGeometry,
   Scene,
@@ -47,13 +50,31 @@ import { TUNING } from '../server/game/tuning.js';
 import { ambience } from './ambience.js';
 import { Marquee } from './lights.js';
 import {
+  BUILD_LANDS,
+  backOut,
+  bounceOut,
+  clamp01,
+  DIE_LANDS,
+  dieAt,
+  dropAt,
+  ease,
+  hopAt,
+  PICK_UP,
+  Spring,
+  smooth,
+} from './motion.js';
+import { Particles } from './particles.js';
+import {
   cage,
   car,
   DIE,
   die,
+  dieReach,
   godOfWealth,
   hotel,
   house,
+  merged,
+  once,
   plane,
   token,
   WINGTIPS,
@@ -64,6 +85,7 @@ import {
   bandRect,
   CORNER,
   cardBack,
+  LETTERS,
   type Mark,
   paintTile,
   placement,
@@ -206,28 +228,6 @@ const FACE_UP: Record<number, [number, number]> = {
 };
 const DIE_REST = [new Vector3(-0.75, 0, 1.9), new Vector3(0.8, 0, 2.25)] as const;
 
-/** A thrown die's height over time: a fall, then two smaller bounces. */
-const bounce = (k: number) => {
-  if (k < 0.45) return 1.8 * (1 - (k / 0.45) ** 2);
-  const hop = (a: number, b: number, h: number) =>
-    k >= a && k < b ? h * Math.sin(((k - a) / (b - a)) * Math.PI) : 0;
-  return hop(0.45, 0.72, 0.5) + hop(0.72, 0.88, 0.14);
-};
-
-/** Lands with a few bounces, like a dropped weight. */
-const bounceOut = (k: number) => {
-  const n = 7.5625;
-  if (k < 1 / 2.75) return n * k * k;
-  if (k < 2 / 2.75) return n * (k - 1.5 / 2.75) ** 2 + 0.75;
-  if (k < 2.5 / 2.75) return n * (k - 2.25 / 2.75) ** 2 + 0.9375;
-  return n * (k - 2.625 / 2.75) ** 2 + 0.984375;
-};
-
-/** Overshoots a little before it settles. */
-const backOut = (k: number) => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
-
-const smooth = (k: number) => k * k * (3 - 2 * k);
-
 /** The buildings a Lot stands with: houses 1 to its Level, or the Hotel alone. */
 const buildings = (lot: Lot | null) =>
   !lot ? [] : lot.level >= HOTEL ? [HOTEL] : Array.from({ length: lot.level }, (_, k) => k + 1);
@@ -244,9 +244,7 @@ export interface Line {
 /** How long a `say` shows, besides the line. */
 type Say = Omit<Line, 'title' | 'blink'> & { ms?: number };
 
-const DUST = new SphereGeometry(0.05, 8, 6);
 const RING = new RingGeometry(0.32, 0.42, 40);
-const SPARK = new PlaneGeometry(0.07, 0.11);
 /** A light running along a flight's aim. */
 const DOT = new SphereGeometry(0.05, 10, 8);
 const BEAM = new CylinderGeometry(0.34, 0.5, 4, 24, 1, true);
@@ -258,15 +256,23 @@ interface Tween {
   ms: number;
   step: (k: number) => void;
   done: () => void;
+  /** It moves something that casts a shadow. */
+  casts: boolean;
 }
 
-const ease = (k: number) => 1 - (1 - k) ** 3;
-const clamp01 = (k: number) => Math.min(1, Math.max(0, k));
+/** How large a token stands: the turn player's a little larger. */
+const TOKEN = { turn: 0.96, rest: 0.8 } as const;
+/** Frames a second while only the icons and bulbs move. */
+const IDLE_FPS = 30;
+/** Busy frames slower than this on average (ms) make the board draw fewer pixels (`relieve`). */
+const SLOW_MS = 26;
+/** How many busy frames `relieve` averages. */
+const SAMPLE = 45;
 
 export class BoardView {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(FOV, 844 / 390, 0.5, 200);
+  private readonly camera = new PerspectiveCamera(FOV, 844 / 390, 4, 120);
   private readonly world = new Group();
   private readonly lots = new Group();
   private readonly marks = new Group();
@@ -332,9 +338,26 @@ export class BoardView {
   private readonly home = { pos: new Vector3(), target: new Vector3() };
   /** The token the camera follows, and how far it has come towards it (0 to 1). */
   private focus: Object3D | null = null;
-  private zoom = 0;
-  private readonly look = new Vector3();
+  private readonly zoom = new Spring();
+  private readonly look = [new Spring(), new Spring()] as const;
   private lastFrame = 0;
+  /** Dust, confetti and sparks, all in one draw call (`particles.ts`). */
+  private readonly particles = new Particles(BOARD_H + 0.02);
+  /** Something that casts a shadow moved: the shadow map is drawn again with the next frame. */
+  private shaded = true;
+  /** Per seat, bumped by every move of its token: an older glide lets go of it. */
+  private readonly moving: number[] = [];
+  /** A ring pulsing under the turn player's token. */
+  private readonly halo: Mesh<RingGeometry, MeshBasicMaterial>;
+  /** The dice rattle in the hand, a roll asked for but not here yet. */
+  private rattling = false;
+  /** What the dice show at rest. */
+  private values: number[] = [3, 4];
+  /** The share of the full pixel ratio drawn, lowered on a slow GPU (`relieve`). */
+  private sharpness = 1;
+  private readonly load = { frames: 0, ms: 0, before: 0, settled: false };
+  /** How far the camera still is from home as a Match opens (`intro`). */
+  private arriving = 0;
   /** The marquee bulbs round the board's rim (`lights.ts`), which the big moments take over. */
   private readonly marquee = new Marquee(halo());
   /** The middle of the board, where events are printed (`say`). */
@@ -361,6 +384,7 @@ export class BoardView {
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     r.shadowMap.enabled = true;
     r.shadowMap.type = PCFShadowMap;
+    r.shadowMap.autoUpdate = false;
     const anisotropy = r.capabilities.getMaxAnisotropy();
 
     this.scene.background = spaceTexture();
@@ -381,11 +405,18 @@ export class BoardView {
 
     const base = new Mesh(
       new BoxGeometry(SIDE + 0.4, BOARD_H, SIDE + 0.4),
-      new MeshStandardMaterial({ color: '#232036', roughness: 0.4, metalness: 0.3 }),
+      new MeshStandardMaterial({
+        color: '#232036',
+        roughness: 0.4,
+        metalness: 0.3,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 2,
+      }),
     );
     base.position.y = BOARD_H / 2;
     base.castShadow = base.receiveShadow = true;
-    const printed = new CanvasTexture(printBoard(336, false));
+    const printed = new CanvasTexture(printBoard(printScale(), false));
     printed.colorSpace = SRGBColorSpace;
     printed.anisotropy = anisotropy;
     const top = new Mesh(
@@ -422,7 +453,16 @@ export class BoardView {
       this.marks,
       this.fx,
       this.aircraft,
+      this.particles.points,
     );
+    this.halo = new Mesh(
+      new RingGeometry(0.25, 0.3, 40),
+      new MeshBasicMaterial({ transparent: true, depthWrite: false }),
+    );
+    this.halo.rotation.x = -Math.PI / 2;
+    this.halo.renderOrder = 4;
+    this.halo.visible = false;
+    this.world.add(this.halo);
 
     for (const [x, kind, turn] of [
       [-1.6, 'chance', 0.12],
@@ -431,15 +471,17 @@ export class BoardView {
       const back = new CanvasTexture(cardBack(kind));
       back.colorSpace = SRGBColorSpace;
       back.anisotropy = anisotropy;
-      const side = () => new MeshStandardMaterial({ color: '#f5efe0' });
-      const deck = new Mesh(new BoxGeometry(1.5, 0.12, 1.0), [
-        side(),
-        side(),
+      const deck = new Mesh(
+        new BoxGeometry(1.5, 0.12, 1.0),
+        new MeshStandardMaterial({ color: '#f5efe0' }),
+      );
+      const cover = new Mesh(
+        new PlaneGeometry(1.5, 1.0),
         new MeshStandardMaterial({ map: back, roughness: 0.5 }),
-        side(),
-        side(),
-        side(),
-      ]);
+      );
+      cover.rotation.x = -Math.PI / 2;
+      cover.position.y = 0.061;
+      deck.add(cover);
       deck.position.set(x, BOARD_H + 0.06, -2.4);
       deck.rotation.y = turn;
       deck.castShadow = true;
@@ -458,7 +500,6 @@ export class BoardView {
     this.dice = DIE_REST.map((rest) => {
       const d = die();
       d.castShadow = false;
-      d.rotation.order = 'YXZ';
       d.position.set(rest.x, BOARD_H + DIE / 2, rest.z);
       this.world.add(d);
       return d;
@@ -538,9 +579,43 @@ export class BoardView {
 
   resize(w: number, h: number) {
     this.size = [w, h];
-    this.renderer.setSize(w, h, false);
+    this.sizeUp();
     this.camera.aspect = w / h;
     this.frameCamera();
+  }
+
+  /** The canvas' pixels: full, fewer on a slow GPU, and one per CSS pixel on low graphics. */
+  private sizeUp() {
+    const [w, h] = this.size;
+    const full = Math.min(window.devicePixelRatio, 2);
+    const ratio = this.low ? 1 : Math.max(Math.min(1, full), full * this.sharpness);
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(w, h, false);
+    this.particles.setScale((h * ratio) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2)));
+  }
+
+  /**
+   * Counts a busy frame of `ms`: when they run slow, draws fewer pixels, a step at a time. A step
+   * that did not help (the screen itself is slow) is taken back, and it stops trying.
+   */
+  private relieve(ms: number) {
+    const { load } = this;
+    if (load.settled || this.low || ms > 250) return;
+    load.ms += ms;
+    if (++load.frames < SAMPLE) return;
+    const average = load.ms / load.frames;
+    load.frames = load.ms = 0;
+    if (load.before > 0 && average > load.before * 0.9) {
+      this.sharpness = Math.min(1, this.sharpness / 0.8);
+      load.settled = true;
+    } else if (average > SLOW_MS && this.sharpness * Math.min(window.devicePixelRatio, 2) > 1) {
+      this.sharpness *= 0.8;
+      load.before = average;
+    } else {
+      load.before = 0;
+      return;
+    }
+    this.sizeUp();
   }
 
   /** Stops drawing while the Hub's tab is hidden; what was moving ends where it was going. */
@@ -554,7 +629,11 @@ export class BoardView {
     this.generation++;
     this.finish(false);
     clear(this.fx);
+    this.particles.clear();
     this.parked = null;
+    this.rattling = false;
+    this.arriving = 0;
+    this.shaded = true;
     this.marquee.stop();
     this.aircraft.visible = false;
     this.shaking.until = 0;
@@ -563,7 +642,7 @@ export class BoardView {
     this.standing = null;
     this.notice.material.opacity = 0;
     this.focus = null;
-    this.zoom = 0;
+    this.zoom.set(0);
     this.camera.position.copy(this.home.pos);
     this.camera.lookAt(this.home.target);
   }
@@ -578,8 +657,8 @@ export class BoardView {
     this.low = low;
     this.sun.castShadow = !low;
     this.marquee.group.visible = !low;
-    this.renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(this.size[0], this.size[1], false);
+    this.shaded = true;
+    this.sizeUp();
     if (low) this.tick();
   }
 
@@ -695,12 +774,13 @@ export class BoardView {
       group.position.y = 0;
       iron.opacity = 1;
     });
-    this.placeTokens(view.turn);
+    this.placeTokens();
     if (view.dice) this.setDice(view.dice);
   }
 
   /** Redraws the Lots, their marks and Levels from `view`. */
   showLots(view: View) {
+    this.shaded = true;
     clear(this.lots);
     clear(this.marks);
     const owned = new Map<number, Mark>();
@@ -744,7 +824,12 @@ export class BoardView {
     const has = buildings(now);
     const topped = has.includes(HOTEL) && !had.includes(HOTEL);
     if (topped) ms *= 1.5;
-    if (g && !kept) jobs.push(this.popIn(g, Math.round(ms * 0.6)));
+    if (g && !kept) {
+      jobs.push(this.popIn(g, Math.round(ms * 0.6)));
+      if (!was && now) this.claim(tile, SEAT_COLORS[now.owner] as string, ms);
+    }
+    if (g && kept && has.length > 1 && had.length !== has.length)
+      jobs.push(this.shuffle(g, tile, had.length, ms * 0.3));
     const grew = !was || (kept && (now?.level ?? 0) > was.level);
     if (g && grew) {
       const rising = g.children.filter(
@@ -752,11 +837,16 @@ export class BoardView {
       );
       if (rising.length > 0 && topped) this.focus = g;
       rising.forEach((b, k) => {
-        jobs.push(this.rise(b, k * Math.round(ms * 0.18), ms));
+        jobs.push(this.rise(b, k * Math.round(ms * 0.18), ms, topped));
       });
       if (topped && now) {
         const where = g.getWorldPosition(new Vector3());
-        this.celebrate(where, SEAT_COLORS[now.owner] as string, ms * 1.6);
+        const mine = this.generation;
+        this.wait(ms * BUILD_LANDS).then(() => {
+          if (mine !== this.generation) return;
+          this.celebrate(where, SEAT_COLORS[now.owner] as string, ms * 1.4);
+          this.shake(0.1, 360);
+        });
         jobs.push(this.wait(ms * 1.2));
       }
     }
@@ -826,18 +916,66 @@ export class BoardView {
     if (this.focus === g) this.focus = null;
   }
 
-  /** A sheet of `color` light over a Tile that fades. */
-  private flash(tile: number, color: string, ms: number) {
+  /** A Lot just bought: its Tile lights in the buyer's `color` with a ring and sparks of it. */
+  private claim(tile: number, color: string, ms: number) {
     const p = placement(tile);
-    const m = flat(p.w, p.h, color, 0.9);
+    const where = at(p.x + p.w / 2, p.y + p.h / 2);
+    this.flash(tile, color, ms * 0.7);
+    this.ring(where, color, ms * 0.7, 2.6);
+    this.sparks(where, 10, [color, GOLD, '#fff2c2'], ms * 0.8, 1.3);
+  }
+
+  /** A ring of `color` running out from `where` along the board, to `size` times its own. */
+  private ring(where: Vector3, color: string, ms: number, size: number) {
+    if (this.paused) return Promise.resolve();
+    const material = new MeshBasicMaterial({ color, transparent: true, depthWrite: false });
+    const ring = new Mesh(RING, material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(where.x, BOARD_H + 0.03, where.z);
+    ring.renderOrder = 4;
+    this.fx.add(ring);
+    return this.tween(
+      ms,
+      (u) => {
+        ring.scale.setScalar(0.4 + ease(u) * size);
+        material.opacity = 0.9 * (1 - u) ** 1.4;
+      },
+      false,
+    ).then(() => {
+      this.fx.remove(ring);
+      material.dispose();
+    });
+  }
+
+  /** Slides the `had` houses a City keeps from where they stood to their places beside the new ones. */
+  private shuffle(g: Object3D, tile: number, had: number, ms: number) {
+    const axis = placement(tile).inward.x === 0 ? 'x' : 'z';
+    const kept = g.children.filter((c) => (c.userData.building ?? 9) <= had);
+    const now = g.children.filter((c) => c.userData.building).length;
+    const off = ((now - had) / 2) * HOUSE_STEP;
+    const ends = kept.map((c) => c.position[axis]);
+    return this.tween(ms, (u) => {
+      for (const [k, c] of kept.entries())
+        c.position[axis] = (ends[k] as number) + off * (1 - smooth(u));
+    });
+  }
+
+  /** A sheet of `color` light over a Tile that fades. */
+  private flash(tile: number, color: string, ms: number, strength = 0.9) {
+    const p = placement(tile);
+    const m = flat(p.w, p.h, color, strength);
     const material = m.material as MeshBasicMaterial;
     material.blending = AdditiveBlending;
     m.position.copy(at(p.x + p.w / 2, p.y + p.h / 2, 0.05));
     m.renderOrder = 4;
     this.fx.add(m);
-    return this.tween(ms, (u) => {
-      material.opacity = 0.9 * (1 - u) ** 2;
-    }).then(() => {
+    return this.tween(
+      ms,
+      (u) => {
+        material.opacity = strength * (1 - u) ** 2;
+      },
+      false,
+    ).then(() => {
       this.fx.remove(m);
       material.dispose();
     });
@@ -846,18 +984,7 @@ export class BoardView {
   /** A beam of light, a ring and gold sparks from `where`; a ring alone on low graphics. */
   private celebrate(where: Vector3, color: string, ms: number) {
     if (this.paused) return;
-    const ring = new MeshBasicMaterial({ color: GOLD, transparent: true, depthWrite: false });
-    const r = new Mesh(RING, ring);
-    r.rotation.x = -Math.PI / 2;
-    r.position.set(where.x, BOARD_H + 0.03, where.z);
-    this.fx.add(r);
-    this.tween(ms * 0.6, (u) => {
-      r.scale.setScalar(0.5 + ease(u) * 3.2);
-      ring.opacity = 0.9 * (1 - u);
-    }).then(() => {
-      this.fx.remove(r);
-      ring.dispose();
-    });
+    this.ring(where, GOLD, ms * 0.6, 3.6);
     if (this.low) return;
     const light = new MeshBasicMaterial({
       color,
@@ -869,17 +996,20 @@ export class BoardView {
     const beam = new Mesh(BEAM, light);
     beam.position.set(where.x, BOARD_H, where.z);
     this.fx.add(beam);
-    this.tween(ms, (u) => {
-      beam.scale.set(1 - u * 0.4, Math.min(1, u * 4), 1 - u * 0.4);
-      light.opacity = 0.55 * Math.min(1, u * 5) * (1 - u);
-    }).then(() => {
+    this.tween(
+      ms,
+      (u) => {
+        beam.scale.set(1 - u * 0.4, Math.min(1, u * 4), 1 - u * 0.4);
+        light.opacity = 0.55 * Math.min(1, u * 5) * (1 - u);
+      },
+      false,
+    ).then(() => {
       this.fx.remove(beam);
       light.dispose();
     });
     this.sparks(where, 26, [GOLD, '#fff2c2', color], ms);
   }
 
-  /** `n` sparks shot up from `where` that tumble and fall back. */
   /**
    * Xuất phát pays `amount`: its Tile flashes gold, sparks burst off it and "+amount" floats up from
    * it, whether a token lands there or passes.
@@ -982,8 +1112,15 @@ export class BoardView {
     };
   }
 
-  /** `text` pops up over `where` and floats away: gold when `good`, red when not; `size` scales it. */
-  private floatText(where: Vector3, text: string, good: boolean, ms: number, size = 1) {
+  /** `text` pops up over `where` and floats away: gold when `good`, red when not; `size` scales it and `rise` is how far it goes. */
+  private floatText(
+    where: Vector3,
+    text: string,
+    good: boolean,
+    ms: number,
+    size = 1,
+    rise = 1.3 * size,
+  ) {
     const c = document.createElement('canvas');
     c.width = 320;
     c.height = 120;
@@ -1006,45 +1143,46 @@ export class BoardView {
     const label = new Sprite(material);
     label.renderOrder = 10;
     this.fx.add(label);
-    this.tween(ms, (u) => {
-      const pop = u < 0.15 ? 0.6 + (u / 0.15) * 0.5 : 1.1 - Math.min(1, (u - 0.15) * 4) * 0.1;
-      label.scale.set(1.5 * pop * size, 0.56 * pop * size, 1);
-      label.position.set(where.x, BOARD_H + 0.5 + ease(u) * 1.3 * size, where.z);
-      material.opacity = u < 0.7 ? 1 : (1 - u) / 0.3;
-    }).then(() => {
+    this.tween(
+      ms,
+      (u) => {
+        const pop = u < 0.2 ? Math.max(0.01, backOut(u / 0.2)) : 1;
+        label.scale.set(1.5 * pop * size, 0.56 * pop * size, 1);
+        label.position.set(where.x, BOARD_H + 0.5 + ease(u) * rise, where.z);
+        material.opacity = u < 0.7 ? 1 : (1 - u) / 0.3;
+      },
+      false,
+    ).then(() => {
       this.fx.remove(label);
       material.dispose();
       map.dispose();
     });
   }
 
+  /** `n` scraps in `colors` shot up from `where` that tumble, fall and bounce, among glowing sparks. */
   private sparks(where: Vector3, n: number, colors: readonly string[], ms: number, up = 2.2) {
     if (this.low || this.paused) return;
-    for (let k = 0; k < n; k++) {
+    /** Seconds up and back down, and the pull and push that make it so. */
+    const life = ms / 1000;
+    const gravity = (up * 7) / life ** 2;
+    const from = where.clone().setY(BOARD_H + 0.1);
+    for (let k = 0; k < Math.round(n * 1.7); k++) {
+      const glows = k >= n;
       const a = Math.random() * Math.PI * 2;
-      const out = 0.4 + Math.random() * 1.1;
-      const rise = up * (0.6 + Math.random() * 0.6);
-      const spin = (Math.random() - 0.5) * 20;
-      const material = new MeshBasicMaterial({
-        color: colors[k % colors.length],
-        transparent: true,
-        depthWrite: false,
-        side: DoubleSide,
-      });
-      const m = new Mesh(SPARK, material);
-      this.fx.add(m);
-      const life = ms * (0.7 + Math.random() * 0.5);
-      this.tween(life, (u) => {
-        m.position.set(
-          where.x + Math.cos(a) * out * u,
-          BOARD_H + 0.1 + rise * u - rise * 1.1 * u * u,
-          where.z + Math.sin(a) * out * u,
-        );
-        m.rotation.set(u * spin, u * spin * 0.7, 0);
-        material.opacity = u < 0.8 ? 1 : (1 - u) * 5;
-      }).then(() => {
-        this.fx.remove(m);
-        material.dispose();
+      const out = (0.4 + Math.random() * 1.2) / life;
+      this.particles.add(from, {
+        shape: glows ? 'glow' : 'scrap',
+        color: colors[k % colors.length] as string,
+        size: glows ? 0.16 + Math.random() * 0.16 : 0.12 + Math.random() * 0.06,
+        grow: glows ? 0.4 : 1,
+        ms: ms * (0.7 + Math.random() * 0.5) * (glows ? 0.7 : 1),
+        out: {
+          x: Math.cos(a) * out,
+          y: (gravity * life * (0.6 + Math.random() * 0.45)) / 2,
+          z: Math.sin(a) * out,
+        },
+        gravity,
+        drag: 0.8 / life,
       });
     }
   }
@@ -1189,24 +1327,32 @@ export class BoardView {
   }
 
   private wait(ms: number) {
-    return this.tween(ms, () => {});
+    return this.tween(ms, () => {}, false);
   }
 
   private popIn(g: Object3D, ms: number) {
     return this.tween(ms, (k) => g.scale.setScalar(Math.max(0.01, backOut(k))));
   }
 
-  /** A house or Hotel grows up out of the board after `delay` ms, with a puff of dust. */
-  private rise(b: Object3D, delay: number, ms: number) {
+  /** A house or Hotel (`grand`) drops onto its Tile after `delay` ms, squashes and settles, with dust. */
+  private rise(b: Object3D, delay: number, ms: number, grand = false) {
     const s = b.userData.scale as number;
-    b.scale.set(s, 0.001, s);
-    let puffed = false;
+    const y = b.position.y;
+    b.visible = false;
+    let landed = false;
     return this.tween(delay + ms, (u) => {
       const k = clamp01((u * (delay + ms) - delay) / ms);
-      b.scale.set(s, s * Math.max(0.001, backOut(k)), s);
-      if (k > 0 && !puffed) {
-        puffed = true;
-        this.puff(b.getWorldPosition(new Vector3()), 7);
+      if (k <= 0) return;
+      b.visible = true;
+      const { height, stretch } = dropAt(k);
+      const grown = s * Math.min(1, 0.3 + k * 4);
+      const wide = grown / Math.sqrt(stretch);
+      b.scale.set(wide, grown * stretch, wide);
+      b.position.y = y + height * (grand ? 1.6 : 0.9);
+      if (k >= BUILD_LANDS && !landed) {
+        landed = true;
+        const where = b.getWorldPosition(new Vector3()).setY(BOARD_H);
+        this.puff(where, grand ? 22 : 9, grand ? 620 : 420);
       }
     });
   }
@@ -1226,46 +1372,112 @@ export class BoardView {
     });
   }
 
-  /** Throws the dice from the far side: they bounce twice and settle on `values`. One die shows under Kẹt xe. */
-  roll(values: number[], ms = 900) {
-    this.inviteRoll(false);
-    if (values.length === 1) return this.jammed(values[0] ?? 1, ms);
-    const throws = this.dice.map((_, i) => {
-      const rest = DIE_REST[i] as Vector3;
-      const sign = Math.random() < 0.5 ? -1 : 1;
-      return {
-        from: new Vector3(rest.x + (Math.random() - 0.5) * 1.4, 0, rest.z - 2.8),
-        rest,
-        spin: [(Math.random() * 2 + 3) * Math.PI * sign, (Math.random() * 2 + 3) * Math.PI],
-        landed: false,
-      };
+  /**
+   * The dice picked up and rattling in the hand while a roll asked for is on its way; `false` puts
+   * them back. `roll` throws them from there. Never on low graphics.
+   */
+  rattle(on: boolean) {
+    if (on === this.rattling || (on && this.low)) return;
+    if (on) this.inviteRoll(false);
+    this.rattling = on;
+    if (!on) this.setDice(this.values);
+  }
+
+  /**
+   * Where each die flies from, how it is turned as it starts and rolls over to show its value, and
+   * `place(i, k)` that puts die `i` where it is at `k` of the roll.
+   */
+  private aimDice(values: readonly number[]) {
+    /** They leave the same hand, side by side. */
+    const aside = (Math.random() - 0.5) * 1.8;
+    const throws = DIE_REST.map((rest, i) => {
+      const flat = restingDie(values[i] ?? 1, i);
+      const from = new Vector3(rest.x + aside, 0, rest.z - 3.1);
+      const way = rest.clone().sub(from);
+      /** The level axis it rolls about, square to its way. */
+      const axis = new Vector3(way.z, 0, -way.x).normalize();
+      return { from, rest, flat, axis, twist: (Math.random() - 0.5) * 2.4 };
     });
-    this.dice.forEach((d, i) => {
-      d.visible = i < values.length;
+    const turn = new Quaternion();
+    const place = (i: number, k: number) => {
+      const d = this.dice[i];
+      const th = throws[i];
+      if (!d || !th) return;
+      const { height, travel, turns } = dieAt(k);
+      d.quaternion
+        .copy(th.flat)
+        .premultiply(turn.setFromAxisAngle(UP, th.twist * (1 - smooth(k))))
+        .premultiply(turn.setFromAxisAngle(th.axis, (-turns * Math.PI) / 2));
+      d.position.lerpVectors(th.from, th.rest, travel);
+      d.position.y = BOARD_H + height + dieReach(d.quaternion);
+    };
+    return { place };
+  }
+
+  /** The dice leap from where they lie (or rattle) to where `place` throws them from. */
+  private pickUp(place: (i: number, k: number) => void, ms: number) {
+    this.rattling = false;
+    const was = this.dice.map((d) => ({ at: d.position.clone(), turn: d.quaternion.clone() }));
+    const to = this.dice.map((d, i) => {
+      place(i, 0);
+      return { at: d.position.clone(), turn: d.quaternion.clone() };
     });
-    return this.tween(ms, (k) => {
-      this.dice.forEach((d, i) => {
-        const th = throws[i];
-        if (!d.visible || !th) return;
-        const [x, z] = FACE_UP[values[i] ?? 1] as [number, number];
-        const e = ease(Math.min(1, k * 1.15));
-        const left = 1 - e;
-        d.position.set(
-          th.from.x + (th.rest.x - th.from.x) * e,
-          BOARD_H + DIE / 2 + bounce(k),
-          th.from.z + (th.rest.z - th.from.z) * e,
-        );
-        d.rotation.set(
-          x + (th.spin[0] as number) * left,
-          0.4 - i * 0.7 + left * 2,
-          z + (th.spin[1] as number) * left,
-        );
-        if (!th.landed && k >= 0.45) {
-          th.landed = true;
-          this.puff(new Vector3(d.position.x, BOARD_H, d.position.z), 8);
+    for (const [i, d] of this.dice.entries()) {
+      if (!d.visible) d.scale.setScalar(0.01);
+      d.visible = true;
+      d.position.copy((was[i] as { at: Vector3 }).at);
+    }
+    const spin = new Quaternion();
+    return this.tween(
+      ms,
+      (u) => {
+        for (const [i, d] of this.dice.entries()) {
+          const a = was[i] as (typeof was)[number];
+          const b = to[i] as (typeof to)[number];
+          d.position.lerpVectors(a.at, b.at, smooth(u));
+          d.position.y += Math.sin(u * Math.PI) * 0.5;
+          d.quaternion
+            .slerpQuaternions(a.turn, b.turn, u)
+            .premultiply(spin.setFromAxisAngle(UP, u * Math.PI * 2 * (i ? 1 : -1)));
+          d.scale.setScalar(Math.max(d.scale.x, Math.min(1, u * 1.5)));
         }
-      });
-    }).then(() => this.setDice(values));
+      },
+      false,
+    );
+  }
+
+  /**
+   * Picks the dice up (`PICK_UP` of `ms`), then throws them from the far side over `ms`: they roll
+   * over their edges, bounce twice and settle on `values`, whose sum floats up. One die shows under
+   * Kẹt xe.
+   */
+  async roll(values: number[], ms = 900) {
+    this.inviteRoll(false);
+    const mine = this.generation;
+    this.values = values;
+    if (values.length === 1) return this.jammed(values[0] ?? 1, ms);
+    const { place } = this.aimDice(values);
+    await this.pickUp(place, ms * PICK_UP);
+    if (mine !== this.generation) return;
+    let touched = 0;
+    await this.tween(
+      ms,
+      (k) => {
+        for (const i of this.dice.keys()) place(i, k);
+        while (touched < DIE_LANDS.length && k >= (DIE_LANDS[touched] as number)) {
+          for (const d of this.dice)
+            this.puff(d.position.clone().setY(BOARD_H), touched ? 3 : 10, touched ? 280 : 460);
+          touched++;
+        }
+      },
+      false,
+    );
+    if (mine !== this.generation) return;
+    this.setDice(values);
+    /** In front of the dice, clear of what `say` prints behind them. */
+    const front = new Vector3(0, 0, 3.7);
+    const sum = values.reduce((a, b) => a + b, 0);
+    this.floatText(front, `${sum}`, true, 1200 * this.pace, 1.6, 0.35);
   }
 
   /**
@@ -1274,50 +1486,33 @@ export class BoardView {
    * the taxi pulls up and stays parked until the player's turn is over. `value` is the die that counts.
    */
   private async jammed(value: number, ms: number) {
-    const spare = 1 + Math.floor(Math.random() * 6);
+    const mine = this.generation;
     const hitAt = 0.55;
     const struck = this.dice[1];
-    const throws = this.dice.map((_, i) => {
-      const rest = DIE_REST[i] as Vector3;
-      const sign = Math.random() < 0.5 ? -1 : 1;
-      return {
-        from: new Vector3(rest.x + (Math.random() - 0.5) * 1.4, 0, rest.z - 2.8),
-        rest,
-        spin: [(Math.random() * 2 + 3) * Math.PI * sign, (Math.random() * 2 + 3) * Math.PI],
-      };
-    });
-    const place = (i: number, k: number, v: number) => {
-      const d = this.dice[i];
-      const th = throws[i];
-      if (!d || !th) return;
-      const [x, z] = FACE_UP[v] as [number, number];
-      const e = ease(Math.min(1, k * 1.15));
-      const left = 1 - e;
-      d.position.set(
-        th.from.x + (th.rest.x - th.from.x) * e,
-        BOARD_H + DIE / 2 + bounce(k),
-        th.from.z + (th.rest.z - th.from.z) * e,
-      );
-      d.rotation.set(
-        x + (th.spin[0] as number) * left,
-        0.4 - i * 0.7 + left * 2,
-        z + (th.spin[1] as number) * left,
-      );
-    };
-    for (const d of this.dice) d.visible = true;
-    place(1, hitAt, spare);
-    const hit = struck?.position.clone() ?? new Vector3();
+    const { place } = this.aimDice([value, 1 + Math.floor(Math.random() * 6)]);
     this.leaveParked();
+    await this.pickUp(place, ms * PICK_UP);
+    if (mine !== this.generation) return;
+    const now = struck?.position.clone();
+    const turned = struck?.quaternion.clone();
+    place(1, hitAt);
+    const hit = struck?.position.clone() ?? new Vector3();
+    if (struck && now && turned) {
+      struck.position.copy(now);
+      struck.quaternion.copy(turned);
+    }
     const taxi = car();
     taxi.rotation.y = -Math.PI / 2;
-    const run = 2.4;
-    const park = 1.1;
+    const run = 1.9;
+    const park = 1.6;
+    /** Where the taxi's middle is as its nose meets the die. */
+    const meet = hit.z - 1.4;
     /** The taxi drives towards the viewer, reaching the die halfway along its drive, then pulls up. */
     const along = (u: number) =>
       new Vector3(
         hit.x,
         BOARD_H,
-        u < 0.5 ? hit.z - run + (u / 0.5) * run : hit.z + ease((u - 0.5) / 0.5) * park,
+        u < 0.5 ? meet - run + (u / 0.5) * run : meet + ease((u - 0.5) / 0.5) * park,
       );
     taxi.position.copy(along(0));
     taxi.scale.setScalar(0.001);
@@ -1331,18 +1526,19 @@ export class BoardView {
     await this.tween(total, (k) => {
       const t = k * total;
       const r = Math.min(1, t / ms);
-      place(0, r, value);
-      if (!landed && r >= 0.45) {
+      place(0, r);
+      if (!landed && r >= DIE_LANDS[0]) {
         landed = true;
         const d0 = this.dice[0];
-        if (d0) this.puff(new Vector3(d0.position.x, BOARD_H, d0.position.z), 8);
+        if (d0) this.puff(d0.position.clone().setY(BOARD_H), 10);
       }
-      if (r < hitAt) place(1, r, spare);
+      if (r < hitAt) place(1, r);
       else if (struck?.visible) {
         if (!struckAt) {
           struckAt = struck.position.clone();
-          this.shake(0.06, 220);
-          this.puff(new Vector3(struckAt.x, BOARD_H, struckAt.z), 12, 380);
+          this.shake(0.08, 260);
+          this.puff(struckAt.clone().setY(BOARD_H), 14, 420);
+          this.sparks(struckAt, 6, [GOLD, '#fff2c2'], 420 * this.pace, 0.9);
         }
         const sec = (t - ms * hitAt) / 1000;
         struck.position.set(
@@ -1360,9 +1556,12 @@ export class BoardView {
       taxi.position.copy(along(u));
       taxi.scale.setScalar(Math.max(0.001, backOut(Math.min(1, u / 0.12))));
       const speed = u < 0.5 ? 1 : 1 - (u - 0.5) / 0.5;
+      /** It noses down as it brakes, then rocks back level. */
+      taxi.rotation.x = u < 0.5 ? 0 : Math.sin((u - 0.5) * Math.PI * 4) * 0.09 * speed;
       for (const w of wheels) w.rotation.z -= 0.45 * speed;
     });
     struck?.scale.setScalar(1);
+    taxi.rotation.x = 0;
     this.setDice([value]);
     this.parked = { taxi, seat: this.turnShown };
   }
@@ -1419,32 +1618,75 @@ export class BoardView {
   }
 
   /**
-   * Walks a token `steps` Tiles ahead from `from`, a hop per Tile, the camera following until it
-   * stands; Xuất phát pays `bonus` (`payday`) as the token reaches it.
+   * Walks a token `steps` Tiles ahead from `from`, a hop per Tile with the Tiles left to go over its
+   * head, each Tile it lands on lighting up, the camera following until it stands; Xuất phát pays
+   * `bonus` (`payday`) as the token reaches it.
    */
   async walk(seat: number, from: number, steps: number, perStep = 170, bonus = 0) {
     const t = this.tokens[seat];
     if (!t) return;
     const mine = this.generation;
+    const color = SEAT_COLORS[seat] as string;
+    this.lift(seat);
     this.focus = t;
-    const base = t.scale.x;
+    const size = TOKEN.turn;
+    const left = this.counter();
+    let a = t.position.clone();
     for (let k = 1; k <= steps; k++) {
       if (mine !== this.generation) return;
-      const a = spot((from + k - 1) % 40, 0, 1);
-      const b = spot((from + k) % 40, 0, 1);
+      const tile = (from + k) % 40;
+      const last = k === steps;
+      if (last) this.spots[seat] = tile;
+      const b = last ? this.place(seat, tile) : spot(tile, 0, 1);
+      if (last) this.placeTokens(seat);
+      const way = b.clone().sub(a).normalize();
+      left.show(steps - k + 1);
       await this.tween(perStep, (u) => {
-        const lift = Math.sin(u * Math.PI);
-        t.position.lerpVectors(a, b, u);
-        t.position.y = a.y + lift * 0.35;
-        t.scale.set(base * (1 - lift * 0.08), base * (1 + lift * 0.14), base * (1 - lift * 0.08));
+        const { along, lift, lean, stretch } = hopAt(u);
+        t.position.lerpVectors(a, b, along);
+        t.position.y = a.y + lift * (last ? 0.5 : 0.38);
+        t.rotation.set(way.z * lean * 0.32, 0, -way.x * lean * 0.32);
+        const wide = size / Math.sqrt(stretch);
+        t.scale.set(wide, size * stretch, wide);
+        left.over(t.position);
       });
-      this.puff(b, 4, 300);
-      if (bonus > 0 && (from + k) % 40 === 0) this.payday(bonus);
+      if (mine !== this.generation) return;
+      this.puff(b, last ? 12 : 5, last ? 480 : 300);
+      this.flash(tile, color, last ? 620 * this.pace : 420 * this.pace, last ? 0.6 : 0.35);
+      if (bonus > 0 && tile === 0) this.payday(bonus);
+      a = b;
     }
-    if (mine !== this.generation) return;
-    this.spots[seat] = (from + steps) % 40;
-    this.placeTokens(seat);
+    left.gone();
+    this.ring(a, color, 520 * this.pace, 2.2);
+    t.rotation.set(0, 0, 0);
+    this.placeTokens();
     if (this.focus === t) this.focus = null;
+  }
+
+  /** The number of Tiles left to walk, floating over a token's head. */
+  private counter() {
+    const material = new SpriteMaterial({ transparent: true, depthTest: false });
+    const label = new Sprite(material);
+    label.renderOrder = 10;
+    label.visible = false;
+    this.fx.add(label);
+    let since = 0;
+    return {
+      show: (n: number) => {
+        material.map = numeral(String(n));
+        label.visible = true;
+        since = performance.now();
+      },
+      over: (p: Vector3) => {
+        const pop = 1 + 0.35 * (1 - ease(clamp01((performance.now() - since) / 130)));
+        label.scale.set(0.54 * pop, 0.54 * pop, 1);
+        label.position.set(p.x, p.y + 0.92, p.z);
+      },
+      gone: () => {
+        this.fx.remove(label);
+        material.dispose();
+      },
+    };
   }
 
   /**
@@ -1455,8 +1697,11 @@ export class BoardView {
     const t = this.tokens[seat];
     if (!t) return;
     const mine = this.generation;
+    this.lift(seat);
     const a = t.position.clone();
-    const b = spot(to, 0, 1);
+    this.spots[seat] = to;
+    const b = this.place(seat, to);
+    this.placeTokens(seat);
     this.focus = t;
     if (how === 'jail') this.marquee.play({ kind: 'jail', ms: ms * 2.4 + 400 * this.pace });
     if (how === 'flight') {
@@ -1466,13 +1711,19 @@ export class BoardView {
         this.marquee.play({ kind: 'wave', tile: to, ms: 1100 * this.pace });
     } else
       await this.tween(ms, (u) => {
-        t.position.lerpVectors(a, b, ease(u));
-        t.position.y = a.y + Math.sin(u * Math.PI) * 1.6;
+        const { along, lift, stretch } = hopAt(u);
+        t.position.lerpVectors(a, b, smooth(along));
+        t.position.y = a.y + lift * 1.7;
+        const wide = TOKEN.turn / Math.sqrt(stretch);
+        t.scale.set(wide, TOKEN.turn * stretch, wide);
       });
     if (mine !== this.generation) return;
-    if (how !== 'flight') this.puff(b, 8);
-    this.spots[seat] = to;
-    this.placeTokens(seat);
+    if (how !== 'flight') {
+      this.puff(b, 12, 480);
+      this.ring(b, SEAT_COLORS[seat] as string, 520 * this.pace, 2.2);
+      this.flash(to, SEAT_COLORS[seat] as string, 620 * this.pace, 0.75);
+    }
+    this.placeTokens();
     if (bonus > 0 && to === 0) this.payday(bonus);
     if (how === 'jail') await this.lock(seat, Math.round(ms * 0.9));
     if (this.focus === t) this.focus = null;
@@ -1524,7 +1775,8 @@ export class BoardView {
     const ahead = new Vector3();
     const hang = new Vector3();
     let heading = 0;
-    let trail = 0;
+    /** Where the wingtips (and the token once it falls) were a frame ago. */
+    let trails: Vector3[] = [];
     let falling: Vector3 | null = null;
     air.visible = true;
     this.focus = air;
@@ -1548,11 +1800,14 @@ export class BoardView {
         t.position.y = falling.y + (b.y - falling.y) * k * k + Math.sin(k * Math.PI) * 0.3;
         this.focus = t;
       }
-      if (u - trail > 0.025) {
-        trail = u;
-        for (const tip of WINGTIPS) this.mote(air.localToWorld(tip.clone()));
-        if (falling && t.position.distanceTo(b) > 0.1) this.mote(t.position.clone());
+      const ends = WINGTIPS.map((tip) => air.localToWorld(tip.clone()));
+      if (falling && t.position.distanceTo(b) > 0.1) ends.push(t.position.clone());
+      for (const [k, end] of ends.entries()) {
+        const from = trails[k] ?? end;
+        const dots = Math.min(6, Math.ceil(from.distanceTo(end) / 0.12));
+        for (let n = 1; n <= dots; n++) this.mote(from.clone().lerp(end, n / dots));
       }
+      trails = ends;
     });
     air.visible = false;
     t.position.copy(b);
@@ -1563,28 +1818,14 @@ export class BoardView {
   private impact(where: Vector3) {
     this.puff(where, 12, 520);
     if (this.low || this.paused) return;
-    const material = new MeshBasicMaterial({
-      color: '#fff1c4',
-      transparent: true,
-      depthWrite: false,
-    });
-    const ring = new Mesh(RING, material);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(where.x, where.y + 0.02, where.z);
-    this.fx.add(ring);
-    this.tween(520 * this.pace, (u) => {
-      ring.scale.setScalar(0.4 + ease(u) * 2.6);
-      material.opacity = 0.85 * (1 - u);
-    }).then(() => {
-      this.fx.remove(ring);
-      material.dispose();
-    });
+    this.ring(where, '#fff1c4', 520 * this.pace, 3);
+    this.sparks(where, 10, [GOLD, '#fff2c2'], 600 * this.pace, 1.2);
     this.shake(0.09, 320);
   }
 
   /**
-   * Prints `title` (and `sub` under it) in the middle of the board for `ms`: it comes in a little
-   * large, settles and fades, then what `status` holds shows again. A new line replaces the one
+   * Prints `title` (and `sub` under it) in the middle of the board for `ms`: it springs up a
+   * little, settles and fades, then what `status` holds shows again. A new line replaces the one
    * showing.
    */
   say(title: string, { sub = '', tone = 'plain', big = false, ms = 1700 }: Say = {}) {
@@ -1592,13 +1833,18 @@ export class BoardView {
     const run = ++this.saying;
     this.speaking = true;
     const material = this.notice.material;
-    this.tween(ms * this.pace, (u) => {
-      if (run !== this.saying) return;
-      const into = Math.min(1, u / 0.12);
-      const out = u > 0.8 ? (1 - u) / 0.2 : 1;
-      material.opacity = into * out;
-      this.notice.scale.setScalar(1 + (1 - ease(into)) * (big ? 0.35 : 0.15));
-    }).then(() => {
+    this.tween(
+      ms * this.pace,
+      (u) => {
+        if (run !== this.saying) return;
+        const into = Math.min(1, (u * ms) / (big ? 320 : 220));
+        const out = u > 0.85 ? (1 - u) / 0.15 : 1;
+        material.opacity = Math.min(1, into * 2) * out;
+        const from = big ? 0.55 : 0.86;
+        this.notice.scale.setScalar(from + (1 - from) * backOut(into));
+      },
+      false,
+    ).then(() => {
       if (run !== this.saying) return;
       this.speaking = false;
       this.stand();
@@ -1635,7 +1881,7 @@ export class BoardView {
     const sizeTo = (text: string, size: number, weight: number) => {
       let px = size;
       do {
-        ctx.font = `${weight} ${px}px system-ui, "Segoe UI", Roboto, sans-serif`;
+        ctx.font = `${weight} ${px}px ${LETTERS}`;
         px -= 6;
       } while (ctx.measureText(text).width > width * 0.94 && px > 24);
     };
@@ -1650,7 +1896,7 @@ export class BoardView {
     ctx.fillStyle = TONES[tone];
     ctx.fillText(title, width / 2, y);
     if (sub) {
-      sizeTo(sub, 86, 700);
+      sizeTo(sub, 86, 800);
       ctx.fillStyle = '#f4ecd8';
       ctx.fillText(sub, width / 2, height * 0.8);
     }
@@ -1660,7 +1906,7 @@ export class BoardView {
   /** The dice hop in place while a roll waits for a tap on them; never on low graphics. */
   inviteRoll(on: boolean) {
     this.inviting = on;
-    if (!on) for (const d of this.dice) d.position.y = BOARD_H + DIE / 2;
+    if (!on && !this.rattling) for (const d of this.dice) d.position.y = BOARD_H + DIE / 2;
   }
 
   /** Where the dice are on the canvas, in CSS pixels from its top-left, with room round them. */
@@ -1729,20 +1975,23 @@ export class BoardView {
   private puff(where: Vector3, n = 6, ms = 420) {
     if (this.low || this.paused) return;
     ms *= this.pace;
+    const from = where.clone().setY(where.y + 0.05);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + Math.random() * 0.6;
-      const out = new Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(
-        0.22 + Math.random() * 0.16,
-      );
-      this.particle(ms, '#efe6d2', (m, u) => {
-        const e = ease(u);
-        m.position.set(
-          where.x + out.x * e,
-          where.y + 0.04 + Math.sin(u * Math.PI) * 0.1,
-          where.z + out.z * e,
-        );
-        m.scale.setScalar(0.6 + e * 0.9);
-        return 0.8 * (1 - u);
+      const speed = (0.9 + Math.random() * 0.8) * (420 / ms) * (n > 10 ? 1.5 : 1);
+      this.particles.add(from, {
+        shape: 'dust',
+        color: '#efe6d2',
+        size: 0.14 + Math.random() * 0.08,
+        grow: 2.2,
+        opacity: 0.6,
+        ms: ms * (0.8 + Math.random() * 0.5),
+        out: {
+          x: Math.cos(a) * speed,
+          y: (0.35 + Math.random() * 0.4) * (420 / ms),
+          z: Math.sin(a) * speed,
+        },
+        drag: 5 * (420 / ms),
       });
     }
   }
@@ -1750,23 +1999,13 @@ export class BoardView {
   /** One puff of a flight's trail, left where the token was; none on low graphics. */
   private mote(where: Vector3) {
     if (this.low || this.paused) return;
-    this.particle(650 * this.pace, '#ffffff', (m, u) => {
-      m.position.copy(where);
-      m.scale.setScalar(1.4 * (1 - u * 0.6));
-      return 0.75 * (1 - u);
-    });
-  }
-
-  /** A short-lived dot; `step` places it and returns its opacity. */
-  private particle(ms: number, color: string, step: (m: Mesh, u: number) => number) {
-    const material = new MeshBasicMaterial({ color, transparent: true, depthWrite: false });
-    const m = new Mesh(DUST, material);
-    this.fx.add(m);
-    this.tween(ms, (u) => {
-      material.opacity = step(m, u);
-    }).then(() => {
-      this.fx.remove(m);
-      material.dispose();
+    this.particles.add(where, {
+      shape: 'dust',
+      color: '#ffffff',
+      size: 0.1,
+      grow: 2,
+      opacity: 0.45,
+      ms: 600 * this.pace,
     });
   }
 
@@ -1775,6 +2014,11 @@ export class BoardView {
    * one in `picked` a gold tag with what it is and fetches. No `tiles` clears them.
    */
   selling(tiles: number[], picked: { tile: number; label: string; value: string }[] = []) {
+    for (const tag of this.pointers.children) {
+      const { material } = tag as Sprite;
+      if (material.map !== POINTER()) material.map?.dispose();
+      material.dispose();
+    }
     clear(this.pointers);
     this.arrows = [];
     this.chosen = picked.map((p) => p.tile);
@@ -1873,64 +2117,184 @@ export class BoardView {
   }
 
   private setDice(values: number[]) {
+    this.values = values;
     this.dice.forEach((d, i) => {
       d.visible = i < values.length;
-      const [x, z] = FACE_UP[values[i] ?? 1] as [number, number];
-      d.rotation.set(x, 0.4 - i * 0.7, z);
+      d.scale.setScalar(1);
+      d.quaternion.copy(restingDie(values[i] ?? 1, i));
       const rest = DIE_REST[i] as Vector3;
       d.position.set(rest.x, BOARD_H + DIE / 2, rest.z);
     });
   }
 
-  /** Spreads the tokens sharing a Tile; the turn player's stands a little larger. */
-  private placeTokens(turn: number) {
-    const stacks = new Map<number, number[]>();
-    this.spots.forEach((tile, seat) => {
-      if (tile !== null) stacks.set(tile, [...(stacks.get(tile) ?? []), seat]);
-    });
+  /** Where `seat`'s token stands on `tile` among those there now (`spots`). */
+  private place(seat: number, tile: number) {
+    const there = this.spots.flatMap((at, s) => (at === tile ? [s] : []));
+    return spot(tile, Math.max(0, there.indexOf(seat)), Math.max(1, there.length));
+  }
+
+  /** Takes `seat`'s token off its Tile to move it: the others there close up, and no glide holds it. */
+  private lift(seat: number) {
+    this.moving[seat] = (this.moving[seat] ?? 0) + 1;
+    const t = this.tokens[seat];
+    if (t) {
+      t.visible = true;
+      t.position.y = BOARD_H;
+    }
+    this.spots[seat] = null;
+    this.placeTokens(seat);
+  }
+
+  /**
+   * Spreads the tokens sharing a Tile, the turn player's a little larger. A token already near its
+   * place glides there; `but`, on its way somewhere, is left alone.
+   */
+  private placeTokens(but = -1) {
     this.tokens.forEach((t, seat) => {
+      if (seat === but) return;
       const tile = this.spots[seat] ?? null;
+      const shown = t.visible;
       t.visible = tile !== null;
       if (tile === null) return;
-      const seats = stacks.get(tile) ?? [seat];
-      t.position.copy(spot(tile, seats.indexOf(seat), seats.length));
-      t.scale.setScalar(seat === turn ? 0.85 : 0.75);
-      t.rotation.z = 0;
+      const to = this.place(seat, tile);
+      const size = seat === this.turnShown ? TOKEN.turn : TOKEN.rest;
+      const run = (this.moving[seat] ?? 0) + 1;
+      this.moving[seat] = run;
+      t.rotation.set(0, 0, 0);
+      const from = t.position.clone();
+      const was = t.scale.x;
+      if (!shown || from.distanceTo(to) > 1 || (from.equals(to) && was === size)) {
+        t.position.copy(to);
+        t.scale.setScalar(size);
+        return;
+      }
+      void this.tween(200 * this.pace, (u) => {
+        if (this.moving[seat] !== run) return;
+        t.position.lerpVectors(from, to, smooth(u));
+        t.scale.setScalar(was + (size - was) * smooth(u));
+      });
+    });
+    this.shaded = true;
+  }
+
+  /**
+   * A Match opens: the camera swings down from afar to its place over the board while the tokens
+   * drop onto Xuất phát one after another. Nothing waits for it; none on low graphics.
+   */
+  intro(ms = 1700) {
+    if (this.low || this.paused) return;
+    this.arriving = 1;
+    void this.tween(
+      ms,
+      (u) => {
+        this.arriving = 1 - smooth(ease(u));
+      },
+      false,
+    );
+    this.tokens.forEach((t, seat) => {
+      if (!t.visible) return;
+      const run = (this.moving[seat] ?? 0) + 1;
+      this.moving[seat] = run;
+      const to = t.position.clone();
+      const wait = 0.4 + seat * 0.1;
+      let landed = false;
+      t.visible = false;
+      void this.tween(ms, (u) => {
+        if (this.moving[seat] !== run) return;
+        const k = clamp01((u - wait) / 0.3);
+        t.visible = k > 0;
+        t.position.copy(to);
+        t.position.y = to.y + (1 - bounceOut(k)) * 2.4;
+        if (!landed && k >= 1 / 2.75) {
+          landed = true;
+          this.puff(to, 10, 460);
+          this.ring(to, SEAT_COLORS[seat] as string, 480, 2);
+        }
+      });
     });
   }
 
-  private tween(ms: number, step: (k: number) => void) {
+  /** Plays `step` from 0 to 1 over `ms`; `casts` unless nothing it moves throws a shadow. */
+  private tween(ms: number, step: (k: number) => void, casts = true) {
     return new Promise<void>((done) => {
       if (ms <= 0 || this.paused) {
         step(1);
+        this.shaded ||= casts;
         done();
         return;
       }
-      this.tweens.push({ start: performance.now(), ms, step, done });
+      step(0);
+      this.tweens.push({ start: performance.now(), ms, step, done, casts });
     });
+  }
+
+  /** Something other than the Tiles' icons and the bulbs moves: it is drawn at the screen's own rate. */
+  private busy() {
+    return (
+      this.tweens.length > 0 ||
+      this.particles.busy ||
+      this.marquee.busy ||
+      this.rattling ||
+      this.arrows.length > 0 ||
+      this.routePath !== null ||
+      this.focus !== null ||
+      this.zoom.value !== 0 ||
+      this.shook ||
+      (this.inviting && !this.low)
+    );
   }
 
   private frame(ms: number) {
     const now = performance.now();
-    const dt = Math.min(0.1, Math.max(0, (ms - this.lastFrame) / 1000));
+    const since = ms - this.lastFrame;
+    const busy = this.busy();
+    if (!busy && !this.shaded && since < 1000 / IDLE_FPS - 4) return;
+    const dt = Math.min(0.1, Math.max(0, since / 1000));
     this.lastFrame = ms;
+    if (busy) this.relieve(since);
     for (const tw of [...this.tweens]) {
       const k = Math.min(1, (now - tw.start) / tw.ms);
       tw.step(k);
+      this.shaded ||= tw.casts;
       if (k >= 1) {
         this.tweens.splice(this.tweens.indexOf(tw), 1);
         tw.done();
       }
     }
     if (this.paused || !this.warmed) return;
-    if (!this.low) this.marquee.paint(performance.now());
+    if (!this.low) this.marquee.paint(now);
+    this.particles.update(dt);
+    this.pulse(ms);
+    const lit = ms < this.neonUntil ? (Math.floor(ms / 110) % 2 === 0 ? 1 : 0.25) : 0;
+    if (!this.low || lit > 0 || this.wasLit)
+      this.tick(this.low ? undefined : ms / 1000, lit, this.prices);
+    this.wasLit = lit > 0;
+    if (!this.speaking && this.standing?.blink)
+      this.notice.material.opacity = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(ms / 170));
+    if (this.rattling) this.rattleAt(ms, dt);
+    else if (this.inviting && !this.low)
+      this.dice.forEach((d, i) => {
+        d.position.y = BOARD_H + DIE / 2 + Math.abs(Math.sin(ms / 240 + i * 0.9)) * 0.16;
+      });
+    this.steer(dt);
+    this.placeContacts();
+    this.renderer.shadowMap.needsUpdate = this.shaded && !this.low;
+    this.shaded = false;
+    this.renderer.render(this.scene, this.camera);
+    this.keepPrograms();
+  }
+
+  /** The lights that breathe: the Tiles to pick, the arrows over them, a flight's aim, the turn's ring. */
+  private pulse(ms: number) {
     const pulse = this.low ? 0.28 : 0.22 + Math.sin(ms / 220) * 0.12;
     this.glow.forEach((g, i) => {
-      const material = g.material as MeshBasicMaterial;
       const chosen = this.chosen.includes(i);
       const aimed = i === this.aimed;
+      g.visible = chosen || aimed || this.picking.includes(i);
+      if (!g.visible) return;
+      const material = g.material as MeshBasicMaterial;
       material.color.set(chosen || aimed ? GOLD : '#ffffff');
-      material.opacity = aimed ? 0.5 + pulse : chosen ? 0.55 : this.picking.includes(i) ? pulse : 0;
+      material.opacity = aimed ? 0.5 + pulse : chosen ? 0.55 : pulse;
     });
     const path = this.routePath;
     if (path)
@@ -1939,20 +2303,34 @@ export class BoardView {
       });
     for (const [k, a] of this.arrows.entries())
       a.position.y = BOARD_H + 0.45 + Math.abs(Math.sin(ms / 260 + k * 0.5)) * 0.25;
-    const lit = ms < this.neonUntil ? (Math.floor(ms / 110) % 2 === 0 ? 1 : 0.25) : 0;
-    if (!this.low || lit > 0 || this.wasLit)
-      this.tick(this.low ? undefined : ms / 1000, lit, this.prices);
-    this.wasLit = lit > 0;
-    if (!this.speaking && this.standing?.blink)
-      this.notice.material.opacity = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(ms / 170));
-    if (this.inviting && !this.low)
-      this.dice.forEach((d, i) => {
-        d.position.y = BOARD_H + DIE / 2 + Math.abs(Math.sin(ms / 240 + i * 0.9)) * 0.16;
-      });
-    this.steer(dt);
-    this.placeContacts();
-    this.renderer.render(this.scene, this.camera);
-    this.keepPrograms();
+    const t = this.tokens[this.turnShown];
+    const { halo } = this;
+    halo.visible = !!t?.visible;
+    if (!t) return;
+    const breath = this.low ? 0.5 : 0.5 + 0.5 * Math.sin(ms / 300);
+    halo.position.set(t.position.x, BOARD_H + 0.035, t.position.z);
+    halo.scale.setScalar(1.05 + breath * 0.3);
+    halo.material.color.set(SEAT_COLORS[this.turnShown] ?? GOLD);
+    /** It goes as its token leaves the board, as in a flight. */
+    const near = clamp01(1.3 - (t.position.y - BOARD_H) / 0.8);
+    halo.material.opacity = (0.95 - breath * 0.45) * near;
+  }
+
+  /** The dice shaken in the hand, tumbling just over the board. */
+  private rattleAt(ms: number, dt: number) {
+    const turn = new Quaternion();
+    this.dice.forEach((d, i) => {
+      const rest = DIE_REST[i] as Vector3;
+      const beat = ms / 46 + i * 2.1;
+      const to = [
+        rest.x * 0.8 + Math.sin(beat) * 0.13,
+        BOARD_H + 1.15 + Math.sin(beat * 1.3) * 0.12,
+        rest.z - 0.2 + Math.cos(beat * 0.9) * 0.13,
+      ] as const;
+      const near = 1 - Math.exp(-dt * 22);
+      d.position.lerp(new Vector3(...to), near);
+      d.quaternion.premultiply(turn.setFromAxisAngle(i ? RATTLE[1] : RATTLE[0], dt * 15));
+    });
   }
 
   /** Puts each die's contact shadow under it: dark and tight on the board, faint and wide in the air. */
@@ -1961,40 +2339,50 @@ export class BoardView {
       const c = this.contacts[i];
       if (!c) return;
       c.visible = d.visible;
-      const k = MathUtils.clamp((d.position.y - BOARD_H - DIE / 2) / 1.4, 0, 1);
+      const k = MathUtils.clamp((d.position.y - BOARD_H - DIE / 2) / 1.9, 0, 1);
       c.position.set(d.position.x, BOARD_H + 0.003, d.position.z);
       c.scale.setScalar(1 + k * 0.6);
       (c.material as MeshBasicMaterial).opacity = 0.6 * (1 - k) ** 1.5;
     });
   }
 
-  /** Eases the camera towards the token it follows, nearer and looking at it, or back home. */
+  /** Glides the camera towards the token it follows, nearer and looking at it, or back home. */
   private steer(dt: number) {
+    const now = performance.now();
     const want = this.focus && this.following && !this.low ? 1 : 0;
-    const shaking = performance.now() < this.shaking.until;
-    if (want === 0 && this.zoom === 0 && !shaking && !this.shook) return;
-    this.shook = shaking;
+    const shaking = now < this.shaking.until;
+    const { zoom, arriving } = this;
+    const [lookX, lookZ] = this.look;
+    const still = want === 0 && zoom.value === 0 && arriving === 0 && !shaking;
+    if (still && !this.shook) return;
+    this.shook = !still;
     const there = this.focus?.getWorldPosition(new Vector3());
     if (there) {
-      there.y = BOARD_H;
-      if (this.zoom < 0.01) this.look.copy(there);
-      else this.look.lerp(there, 1 - Math.exp((-dt * 6) / this.pace));
+      if (zoom.value < 0.01) {
+        lookX.set(there.x);
+        lookZ.set(there.z);
+      } else {
+        lookX.to(there.x, 11 / this.pace, dt);
+        lookZ.to(there.z, 11 / this.pace, dt);
+      }
     }
-    this.zoom += (want - this.zoom) * (1 - Math.exp((-dt * 3) / this.pace));
-    if (want === 0 && this.zoom < 0.002) this.zoom = 0;
-    const k = smooth(this.zoom);
-    const target = this.home.target.clone().lerp(this.look, k * 0.7);
+    zoom.to(want, 6 / this.pace, dt);
+    if (want === 0 && zoom.value < 0.001) zoom.set(0);
+    const target = this.home.target
+      .clone()
+      .lerp(new Vector3(lookX.value, BOARD_H, lookZ.value), zoom.value * 0.7);
     const back = this.home.pos
       .clone()
       .sub(this.home.target)
-      .multiplyScalar(1 - k * CLOSE);
+      .multiplyScalar((1 - zoom.value * CLOSE) * (1 + arriving * 0.9))
+      .applyAxisAngle(UP, arriving * 0.9);
     this.camera.position.copy(target).add(back);
     this.camera.lookAt(target);
     if (shaking) {
-      const left = (this.shaking.until - performance.now()) / this.shaking.ms;
-      const s = this.shaking.strength * Math.min(1, left);
-      this.camera.position.x += (Math.random() - 0.5) * s;
-      this.camera.position.y += (Math.random() - 0.5) * s;
+      const left = Math.min(1, (this.shaking.until - now) / this.shaking.ms);
+      const s = this.shaking.strength * left * left * 0.8;
+      this.camera.position.x += Math.sin(now * 0.083) * s;
+      this.camera.position.y += Math.sin(now * 0.107 + 1) * s;
     }
   }
 
@@ -2068,10 +2456,38 @@ function spot(tile: number, k: number, n: number) {
   return p.inward.x === 0 ? at(cu + spread, cv) : at(cu, cv + spread);
 }
 
+const UP = new Vector3(0, 1, 0);
+/** What each die turns about as it rattles. */
+const RATTLE = [
+  new Vector3(1, 0.4, 0.3).normalize(),
+  new Vector3(0.2, 0.5, -1).normalize(),
+] as const;
+
+/** How die `i` lies showing `value`. */
+const restingDie = (value: number, i: number) => {
+  const [x, z] = FACE_UP[value] as [number, number];
+  return new Quaternion().setFromEuler(new Euler(x, 0.4 - i * 0.7, z, 'YXZ'));
+};
+
+/**
+ * Pixels per board unit of the printed board: enough for this screen with the camera close, and
+ * within the 4096 px textures every GPU takes. A phone's is a quarter of a large screen's.
+ */
+const printScale = () => {
+  const px = Math.min(screen.width, screen.height) * Math.min(window.devicePixelRatio, 2);
+  return Math.floor(MathUtils.clamp((px / SIDE) * 1.9, 168, 4096 / SIDE));
+};
+
+/** A sheet `w`×`h`, shared by every flat mark that size. */
+const sheets = once((size) => {
+  const [w, h] = size.split('×').map(Number);
+  return new PlaneGeometry(w, h);
+});
+
 /** A flat mark on a Tile, drawn over the moving faces (`ambience`) as well as the print. */
 const flat = (w: number, h: number, color: string, opacity = 1) => {
   const m = new Mesh(
-    new PlaneGeometry(w, h),
+    sheets(`${w}×${h}`),
     new MeshBasicMaterial({
       color,
       transparent: opacity < 1,
@@ -2125,6 +2541,44 @@ function rentMark(view: View, i: number): Mark {
   return { rent: cityRent(TUNING, i, lot.level, false), times, boosted: times > 1 };
 }
 
+/** A shared sheet lying on the board. */
+const laid = (size: string, material: MeshBasicMaterial) => {
+  const m = new Mesh(sheets(size), material);
+  m.rotation.x = -Math.PI / 2;
+  return m;
+};
+
+/** The strip and the tint over an owned Lot, one material each per seat colour. */
+const STRIP = once((color) => flat(1, 1, color).material as MeshBasicMaterial);
+const TINT = once((color) => flat(1, 1, color, 0.2).material as MeshBasicMaterial);
+const RIM = new MeshStandardMaterial({
+  color: GOLD,
+  emissive: '#7a5200',
+  roughness: 0.3,
+  metalness: 0.6,
+});
+
+/** The gold rim of a `w`×`h` Tile in a Full set. */
+const rims = once((size) => {
+  const [w, h] = size.split('×').map(Number) as [number, number];
+  const b = 0.05;
+  const parts = new Object3D();
+  for (const [bw, bh, x, z] of [
+    [w, b, 0, (b - h) / 2],
+    [w, b, 0, (h - b) / 2],
+    [b, h, (b - w) / 2, 0],
+    [b, h, (w - b) / 2, 0],
+  ] as const) {
+    const edge = new Mesh(new BoxGeometry(bw, 0.025, bh), RIM);
+    edge.position.set(x, 0.0125, z);
+    parts.add(edge);
+  }
+  return merged(parts);
+});
+
+/** How far apart a City's houses stand. */
+const HOUSE_STEP = 0.235;
+
 /** An owned Lot: a tint and an outer strip in the owner's colour, its houses or Hotel, a gold rim in a Full set or a monopoly. */
 function lotPieces(i: number, owner: number, level: number, full: boolean) {
   const g = new Group();
@@ -2136,7 +2590,10 @@ function lotPieces(i: number, owner: number, level: number, full: boolean) {
   const local = (u: number, v: number, y = 0) => at(u, v, y).sub(centre);
 
   const outer = 0.13;
-  const strip = horizontal ? flat(p.w - 0.04, outer, color) : flat(outer, p.h - 0.04, color);
+  const strip = laid(
+    horizontal ? `${p.w - 0.04}×${outer}` : `${outer}×${p.h - 0.04}`,
+    STRIP(color),
+  );
   const su = horizontal ? p.x + p.w / 2 : p.inward.x > 0 ? p.x + outer / 2 : p.x + p.w - outer / 2;
   const sv = horizontal
     ? p.inward.y < 0
@@ -2149,31 +2606,16 @@ function lotPieces(i: number, owner: number, level: number, full: boolean) {
   const bare = BOARD[i]?.kind === 'city' ? BAND : 0;
   const tw = p.w - 0.02 - (horizontal ? 0 : bare);
   const th = p.h - 0.02 - (horizontal ? bare : 0);
-  const tint = flat(tw, th, color, 0.2);
+  const tint = laid(`${tw}×${th}`, TINT(color));
   tint.position.copy(
     local(p.x + p.w / 2 - (p.inward.x * bare) / 2, p.y + p.h / 2 - (p.inward.y * bare) / 2, 0.003),
   );
   g.add(tint);
 
   if (full) {
-    const b = 0.05;
-    const gold = new MeshStandardMaterial({
-      color: GOLD,
-      emissive: '#7a5200',
-      roughness: 0.3,
-      metalness: 0.6,
-    });
-    for (const [w, h, u, v] of [
-      [p.w, b, p.x + p.w / 2, p.y + b / 2],
-      [p.w, b, p.x + p.w / 2, p.y + p.h - b / 2],
-      [b, p.h, p.x + b / 2, p.y + p.h / 2],
-      [b, p.h, p.x + p.w - b / 2, p.y + p.h / 2],
-    ] as const) {
-      const edge = new Mesh(new BoxGeometry(w, 0.025, h), gold);
-      edge.position.copy(local(u, v, 0.0125));
-      edge.castShadow = true;
-      g.add(edge);
-    }
+    const rim = new Mesh<BufferGeometry, MeshStandardMaterial>(rims(`${p.w}×${p.h}`), RIM);
+    rim.castShadow = true;
+    g.add(rim);
   }
 
   if (BOARD[i]?.kind !== 'city' || level === 0) return g;
@@ -2189,9 +2631,8 @@ function lotPieces(i: number, owner: number, level: number, full: boolean) {
     g.add(h);
     return g;
   }
-  const step = 0.235;
   for (let k = 0; k < level; k++) {
-    const offset = (k - (level - 1) / 2) * step;
+    const offset = (k - (level - 1) / 2) * HOUSE_STEP;
     const h = house(color);
     h.scale.setScalar(1.3);
     h.userData = { building: k + 1, scale: 1.3 };
@@ -2292,8 +2733,8 @@ function hoard() {
   return g;
 }
 
-/** A gold arrow pointing down at a Tile, always facing the camera. */
-function pointer() {
+/** The picture of a gold arrow pointing down, drawn once. */
+const POINTERS = once(() => {
   const c = document.createElement('canvas');
   c.width = 96;
   c.height = 128;
@@ -2323,7 +2764,13 @@ function pointer() {
   g.fill();
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace;
-  const sprite = new Sprite(new SpriteMaterial({ map, depthTest: false }));
+  return map;
+});
+const POINTER = () => POINTERS('');
+
+/** A gold arrow pointing down at a Tile, always facing the camera. */
+function pointer() {
+  const sprite = new Sprite(new SpriteMaterial({ map: POINTER(), depthTest: false }));
   sprite.scale.set(0.34, 0.45, 1);
   sprite.renderOrder = 5;
   return sprite;
@@ -2359,6 +2806,28 @@ function saleTag(label: string, value: string) {
   sprite.renderOrder = 5;
   return sprite;
 }
+
+/** A number on a dark coin with a gold edge, drawn once each: the Tiles a token has left to go. */
+const numeral = once((text) => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  g.beginPath();
+  g.arc(64, 64, 54, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(28, 20, 12, 0.9)';
+  g.fill();
+  g.lineWidth = 7;
+  g.strokeStyle = GOLD;
+  g.stroke();
+  g.fillStyle = '#fff2c2';
+  g.font = `900 68px ${LETTERS}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 64, 69);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  return map;
+});
 
 /** A round soft shadow: dark in the middle, gone at the rim. */
 function contactShadow() {

@@ -497,6 +497,19 @@ body {
   display: none;
 }
 
+/* A new decision's buttons spring up one after another. */
+.panel.fresh button {
+  animation: button-in 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(var(--k) * 60ms);
+}
+
+@keyframes button-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.8);
+  }
+}
+
 /* A game button: raised on a thick edge, pressed down into it. */
 .buttons button {
   flex: 1 1 40%;
