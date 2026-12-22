@@ -289,6 +289,12 @@ function pond() {
         0.5,
       ),
     plop: () => finish(reverb(plop(92), { wet: 0.18, size: 0.6 }), 0.6),
+    nibble: () => {
+      const out = buffer(0.3);
+      mix(out, plop(98, 1.5), 0, 0.7);
+      mix(out, knock(1500, { q: 16, decay: 0.02, click: 0.1, seed: 99, seconds: 0.08 }), 0, 0.4);
+      return finish(out, 0.28);
+    },
     bite: () => {
       const out = buffer(0.9);
       mix(out, splash(0.7, 93), 0, 0.9);
@@ -304,6 +310,12 @@ function pond() {
         ),
         0.6,
       ),
+    splash: () => {
+      const out = buffer(1);
+      mix(out, splash(0.9, 100), 0, 1);
+      mix(out, env(biquad(noise(0.4, 101), 'lowpass', 420, 0.9), 0.004, 0.09), 0, 0.9);
+      return finish(reverb(out, { wet: 0.16, size: 0.8, tail: 0.4 }), 0.75);
+    },
     reel: () => finish(ratchet(8, 0.05, 95), 0.45),
     catch: () => {
       const out = buffer(1.6);
@@ -347,6 +359,25 @@ function pond() {
         0.7,
       ),
     miss: () => finish(reverb(plop(97, 0.6), { wet: 0.2 }), 0.45),
+    // A festival drum: its rim for the count, its skin to begin.
+    count: () => {
+      const out = buffer(0.4);
+      mix(out, knock(560, { q: 10, decay: 0.06, click: 0.5, seed: 102 }), 0, 1);
+      mix(out, boom(0.35, { from: 170, to: 95, body: 0.07, seed: 103, bright: 300 }), 0, 0.5);
+      return finish(out, 0.55);
+    },
+    go: () => {
+      const out = buffer(1.1);
+      for (const [at, gain] of [
+        [0, 0.7],
+        [0.11, 1],
+      ])
+        mix(out, boom(0.6, { from: 190, to: 82, body: 0.15, seed: 104, bright: 500 }), at, gain);
+      mix(out, bell(880, 0.9, 0.35), 0.11, 0.3);
+      return finish(reverb(out, { wet: 0.2, tail: 0.5 }), 0.75);
+    },
+    tick: () =>
+      finish(knock(980, { q: 13, decay: 0.035, click: 0.35, seed: 105, seconds: 0.15 }), 0.42),
     win: () =>
       finish(
         reverb(

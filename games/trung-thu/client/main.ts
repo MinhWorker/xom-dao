@@ -6,6 +6,7 @@
 import { type BridgeSeat, type BridgeSettings, createGameBridge } from '@xomdao/bridge';
 import {
   COUNTDOWN_TICKS,
+  FISH_KINDS,
   type Input,
   KINDS,
   type Kind,
@@ -14,12 +15,22 @@ import {
   TICK_RATE,
 } from '../server/game/model.js';
 import { landing } from '../server/game/pond.js';
-import { PondView, SEAT_COLORS } from './scene.js';
+import { hookedKind, type LineEvent, LineShow, lineAt, localTime, phaseStart } from './present.js';
+import { OPENING_MS, PondView, SEAT_COLORS } from './scene.js';
 import { Sounds } from './sound.js';
 import { type Frame, fishAt, Timeline } from './sync.js';
 
-const OUTRO_MS = 2400;
+/** How long the final banner shows before the Hub is told the Match has played out. */
+const OUTRO_MS = 4200;
+/** How long the last catch is left to be seen before the banner. */
+const LAST_CATCH_MS = 700;
 const GO_MS = 800;
+/** Seconds at the end of the Match that are counted aloud. */
+const LAST_SECONDS = 10;
+/** A tap this long before the line is in (ms) still casts as soon as it is. */
+const EARLY_TAP_MS = 700;
+/** Gap between the soft sounds of a fish nibbling at the player's float (ms). */
+const NIBBLE_MS = 660;
 
 interface MatchPush {
   matchId: string;
@@ -30,15 +41,17 @@ interface MatchPush {
   result?: { seats: { player: string; place: number }[] };
 }
 
-const canvas = document.getElementById('view') as HTMLCanvasElement;
-const rosterEl = document.getElementById('roster') as HTMLElement;
-const clockEl = document.getElementById('clock') as HTMLElement;
-const bannerEl = document.getElementById('banner') as HTMLElement;
-const hintEl = document.getElementById('hint') as HTMLElement;
-const pullBtn = document.getElementById('pull') as HTMLButtonElement;
-const alertEl = document.getElementById('alert') as HTMLElement;
-const floatsEl = document.getElementById('floats') as HTMLElement;
-const tagsEl = document.getElementById('tags') as HTMLElement;
+const byId = (id: string) => document.getElementById(id) as HTMLElement;
+const canvas = byId('view') as HTMLCanvasElement;
+const rosterEl = byId('roster');
+const clockEl = byId('clock');
+const bannerEl = byId('banner');
+const bagEl = byId('bag');
+const hintEl = byId('hint');
+const pullBtn = byId('pull') as HTMLButtonElement;
+const alertEl = byId('alert');
+const labelsEl = byId('labels');
+const tagsEl = byId('tags');
 SEAT_COLORS.forEach((color, seat) => {
   document.documentElement.style.setProperty(`--seat-${seat}`, color);
 });
@@ -52,34 +65,37 @@ let me = -1;
 let seats: BridgeSeat[] = [];
 let matchId: string | null = null;
 let status: MatchPush['status'] = 'loading';
+/** The state `init` carried, drawn until the first snapshot arrives. */
 let still: State | null = null;
+let shows: LineShow[] = [];
 let seq = 0;
+let acked = -1;
 let goUntil = 0;
 let doneFor: string | null = null;
 let doneTimer = 0;
 let outro = '';
+let winners: number[] = [];
+/** When the banner of the end is due; `Infinity` while playing. */
+let outroAt = Number.POSITIVE_INFINITY;
+let cheered = false;
+/** When the pond came on screen for this Match, for the camera's way in. */
+let openedAt = 0;
 let casts = 0;
-/** The lines as the last snapshot had them, to hear what changed. */
-let lastLines: Line[] = [];
-
-const applySettings = (settings: BridgeSettings) => sounds.apply(settings);
+/** A cast tapped while the line was still coming in. */
+let early: { x: number; z: number; at: number } | null = null;
+let nibbledAt = 0;
 
 const bridge = createGameBridge({
   onInit(init) {
-    applySettings(init.settings);
     myId = init.player.id;
     seats = init.room.seats;
     me = seats.findIndex((s) => s.id === myId);
-    timeline.clear();
     matchId = null;
     status = 'loading';
-    outro = '';
-    casts = 0;
-    lastLines = [];
-    clearTimeout(doneTimer);
-    doneFor = null;
+    clearMatch();
+    applySettings(init.settings);
     still = (init.match as State | null) ?? null;
-    if (still) view.setSeats(still.lines.length);
+    if (still) seat(still);
     buildRoster();
   },
   onMessage(event, data) {
@@ -92,171 +108,231 @@ const bridge = createGameBridge({
   },
 });
 
+function applySettings(settings: BridgeSettings) {
+  sounds.apply(settings);
+  view.setGraphics(settings.graphics === 'low');
+}
+
+function clearMatch() {
+  timeline.clear();
+  view.reset();
+  shows = [];
+  still = null;
+  acked = -1;
+  outro = '';
+  winners = [];
+  outroAt = Number.POSITIVE_INFINITY;
+  cheered = false;
+  casts = 0;
+  early = null;
+  openedAt = 0;
+  labelsEl.replaceChildren();
+  clearTimeout(doneTimer);
+  doneFor = null;
+}
+
+/** Puts everyone on their jetties with what they have caught so far. */
+function seat(state: State) {
+  view.setSeats(state.lines.length);
+  view.fillBaskets(state.lines.map((l) => l.bag));
+  shows = state.lines.map((l) => new LineShow(l.seat));
+}
+
 function receive(push: MatchPush) {
   const now = performance.now();
   if (push.matchId !== matchId) {
     matchId = push.matchId;
-    timeline.clear();
-    outro = '';
-    still = null;
-    casts = 0;
-    lastLines = [];
-    clearTimeout(doneTimer);
-    doneFor = null;
+    clearMatch();
   }
   status = push.status;
-  if (push.ack !== undefined) seq = Math.max(seq, push.ack + 1);
+  if (push.ack !== undefined) {
+    seq = Math.max(seq, push.ack + 1);
+    acked = Math.max(acked, push.ack);
+  }
   if (push.view && push.tick !== undefined && push.tick > (timeline.latest?.tick ?? -1)) {
     const first = !timeline.latest;
     timeline.push(push.tick, push.view, now);
-    view.setSeats(push.view.lines.length);
-    if (first) buildRoster();
-    if (push.tick >= COUNTDOWN_TICKS && (timeline.latest?.tick ?? 0) - COUNTDOWN_TICKS < 4)
-      goUntil = now + GO_MS;
-    hear(push.view, now);
+    if (first) {
+      seat(push.view);
+      buildRoster();
+      openedAt = push.tick < COUNTDOWN_TICKS ? now : now - OPENING_MS;
+    }
   }
   if (push.status === 'over') finish(push);
 }
 
-/** Sounds and little labels for what changed since the last snapshot. */
-function hear(state: State, now: number) {
-  for (const line of state.lines) {
-    const before = lastLines[line.seat];
-    if (!before) continue;
-    const mine = line.seat === me;
-    if (before.phase === 'fly' && line.phase !== 'fly') {
-      view.ripple(line.x, line.z, 0.7, now);
-      if (mine) sounds.play('plop');
-    }
-    if (line.caughtAt !== before.caughtAt && line.catch) {
-      const kind = line.catch;
-      label(
-        line.seat,
-        `${KINDS[kind].points ? `+${KINDS[kind].points} ` : ''}${KINDS[kind].name}`,
-        kind,
-      );
-      if (mine) sounds.play(kind === 'gold' ? 'gold' : kind === 'sandal' ? 'miss' : 'catch');
-      else if (kind === 'gold') sounds.play('gold');
-    }
-    if (line.missAt !== before.missAt) {
-      view.ripple(line.x, line.z, 1.4, now);
-      if (mine) {
-        label(line.seat, 'Sổng mất!', null);
-        sounds.play('miss');
-      }
-    }
-    if (mine && before.phase !== 'bite' && line.phase === 'bite') {
-      view.ripple(line.x, line.z, 1.2, now, 600);
-      sounds.play('bite');
-    }
-    if (mine && before.phase !== 'reel' && line.phase === 'reel' && line.catch) sounds.play('reel');
+/** Shows and sounds what has just happened on a line. */
+function witness(event: LineEvent, now: number) {
+  const { kind, seat, what } = event;
+  const mine = seat === me;
+  const pan = view.panOf(event.x) * 0.6;
+  const rate = 0.95 + Math.random() * 0.1;
+  const gain = mine ? 1 : 0.22;
+  view.happen(event, me, now);
+  if (kind === 'cast') sounds.play('cast', { pan, rate, gain });
+  else if (kind === 'land') sounds.play('plop', { pan, rate, gain });
+  else if (kind === 'bite') {
+    if (mine) sounds.play('bite', { pan });
+  } else if (kind === 'pull') sounds.play('reel', { pan, rate, gain });
+  else if (kind === 'strike') {
+    sounds.play('strike', { pan, rate, gain });
+    sounds.play('splash', { pan, rate: what === 'fry' ? 1.25 : what === 'gold' ? 0.86 : 1, gain });
+    if (mine) sounds.play('reel', { pan, gain: 0.7, delay: 120 });
+  } else if (kind === 'miss') {
+    sounds.play('miss', { pan, gain });
+    if (mine) label(seat, null, view.screen(event.x, 0.8, event.z));
+  } else if (what) {
+    label(seat, what, view.basketSpot(seat));
+    if (what === 'gold') sounds.play('gold', { pan, gain: mine ? 1 : 0.5 });
+    else sounds.play(what === 'sandal' ? 'miss' : 'catch', { pan, gain });
   }
-  lastLines = state.lines.map((l) => ({ ...l }));
 }
 
-/** A label rising over a seat's jetty. */
-function label(seat: number, text: string, kind: Kind | null) {
-  const state = timeline.latest?.state;
-  if (!state) return;
+let fishPictures: string[] = [];
+/** The picture of a kind of fish; made once, when first needed. */
+function fishPicture(kind: Kind): HTMLImageElement | null {
+  const i = (FISH_KINDS as readonly string[]).indexOf(kind);
+  if (i < 0) return null;
+  if (!fishPictures.length) fishPictures = view.fishPictures(96).map((c) => c.toDataURL());
+  const img = new Image();
+  img.src = fishPictures[i] as string;
+  img.alt = '';
+  return img;
+}
+
+/** What a seat has just caught (or, with null, lost), rising from `at`. */
+function label(seat: number, what: Kind | null, at: { x: number; y: number }) {
   const el = document.createElement('span');
-  el.className = `float${seat === me ? ' mine' : ''}${kind === 'gold' ? ' gold' : ''}${kind === null || kind === 'sandal' ? ' dull' : ''}`;
-  el.textContent = text;
-  const line = state.lines[seat];
-  const p = view.screen(line?.x ?? 0, 0.8, line?.z ?? 0);
-  el.style.left = `${p.x}px`;
-  el.style.top = `${p.y}px`;
-  floatsEl.append(el);
-  window.setTimeout(() => el.remove(), 1800);
+  const dull = what === null || what === 'sandal';
+  el.className = `label${seat === me ? ' mine' : ''}${dull ? ' dull' : ''}${what === 'gold' ? ' gold' : ''}`;
+  el.style.setProperty('--c', `var(--seat-${seat % SEAT_COLORS.length})`);
+  const picture = what && fishPicture(what);
+  if (picture) el.append(picture);
+  const points = what ? KINDS[what].points : 0;
+  if (points) {
+    const b = document.createElement('b');
+    b.textContent = `+${points}`;
+    el.append(b);
+  }
+  if (seat === me || dull) el.append(what ? KINDS[what].name : 'Sổng mất!');
+  const half = seat === me ? 90 : 40;
+  el.style.left = `${Math.max(half, Math.min(innerWidth - half, at.x))}px`;
+  el.style.top = `${at.y}px`;
+  labelsEl.append(el);
+  window.setTimeout(() => el.remove(), 1700);
 }
 
+/** Shows the player's place, then tells the Hub the end of the Match has played out. */
 function finish(push: MatchPush) {
   if (doneFor === push.matchId) return;
   doneFor = push.matchId;
   const places = push.result?.seats ?? [];
   const place = places.find((s) => s.player === myId)?.place;
-  const winners = places.filter((s) => s.place === 1).length;
-  if (place === undefined) outro = 'Hết giờ';
-  else if (winners === places.length && places.length > 1) outro = 'Hoà';
+  const first = places.filter((s) => s.place === 1).map((s) => s.player);
+  const draw = first.length === places.length && places.length > 1;
+  if (place === undefined || places.length === 1) outro = 'Hết giờ';
+  else if (draw) outro = 'Hoà';
   else outro = place === 1 ? 'Thắng!' : `Hạng ${place}`;
-  if (place !== undefined) sounds.play(place === 1 ? 'win' : 'lose');
+  winners = draw ? [] : first.map((id) => seats.findIndex((s) => s.id === id));
+  outroAt = performance.now() + LAST_CATCH_MS;
   clearTimeout(doneTimer);
   doneTimer = window.setTimeout(() => bridge.done(), OUTRO_MS);
 }
 
 function send(input: Input) {
-  if (status !== 'playing' || me < 0) return;
   bridge.send('input', { seq: seq++, input }).catch(() => {});
 }
 
-const myLine = () => (me >= 0 ? (timeline.latest?.state.lines[me] ?? null) : null);
-const open = () => {
+const myLine = (): Line | null => (me >= 0 ? (timeline.latest?.state.lines[me] ?? null) : null);
+const playing = () => status === 'playing' && me >= 0 && timeline.latest !== null;
+const open = (now = performance.now()) => {
   const latest = timeline.latest;
-  if (!latest || status !== 'playing') return false;
-  return latest.tick >= COUNTDOWN_TICKS && latest.tick < COUNTDOWN_TICKS + latest.state.length;
+  if (!latest || !playing()) return false;
+  const tick = Math.max(latest.tick, timeline.serverTick(now) ?? 0);
+  return tick >= COUNTDOWN_TICKS && tick < COUNTDOWN_TICKS + latest.state.length;
 };
 
+/** Strikes a bite, or brings the line in; shown at once, before the server answers. */
 function pull() {
+  const show = shows[me];
+  const latest = timeline.latest;
   const line = myLine();
-  if (!line || (line.phase !== 'bite' && line.phase !== 'wait' && line.phase !== 'fly')) return;
-  sounds.play(line.phase === 'bite' ? 'strike' : 'reel');
+  if (!playing() || !show || !latest || !line) return;
+  const { phase } = show.shown;
+  if (phase !== 'bite' && phase !== 'wait' && phase !== 'fly') return;
+  if (phase !== 'bite' && line.phase === 'idle') return;
+  show.pull(phase === 'bite' ? hookedKind(line, latest.state) : null, seq, performance.now());
   send({ act: 'pull' });
 }
 
+function castTo(x: number, z: number) {
+  casts++;
+  early = null;
+  shows[me]?.cast(x, z, seq, performance.now());
+  send({ act: 'cast', x, z });
+  view.aim(null);
+}
+
+const spotAt = (event: PointerEvent) => {
+  const at = view.waterAt(event.clientX, event.clientY);
+  return at && landing(me, timeline.latest?.state.lines.length ?? 1, at.x, at.z);
+};
+
 canvas.addEventListener('pointerdown', (event) => {
-  const line = myLine();
-  if (!line) return;
-  if (line.phase === 'bite') {
+  const shown = shows[me]?.shown;
+  if (!shown || !playing()) return;
+  if (shown.phase === 'bite') {
     pull();
     return;
   }
-  if (line.phase !== 'idle' || !open()) return;
-  const at = view.waterAt(event.clientX, event.clientY);
+  if (!open()) return;
+  const at = spotAt(event);
   if (!at) return;
-  const state = timeline.latest?.state;
-  const spot = landing(me, state?.lines.length ?? 1, at.x, at.z);
-  casts++;
-  sounds.play('cast');
-  send({ act: 'cast', x: spot.x, z: spot.z });
+  if (shown.phase === 'idle' && myLine()?.phase === 'idle') castTo(at.x, at.z);
+  else if (shown.phase === 'idle' || shown.phase === 'reel')
+    early = { ...at, at: performance.now() };
 });
 
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerType !== 'mouse') return;
-  const line = myLine();
-  const at = line?.phase === 'idle' && open() ? view.waterAt(event.clientX, event.clientY) : null;
-  const state = timeline.latest?.state;
-  view.aim(at ? landing(me, state?.lines.length ?? 1, at.x, at.z) : null);
+  const phase = shows[me]?.shown.phase;
+  view.aim((phase === 'idle' || phase === 'reel') && open() ? spotAt(event) : null);
 });
+canvas.addEventListener('pointerleave', () => view.aim(null));
 
 pullBtn.addEventListener('pointerdown', (event) => {
   event.preventDefault();
   pull();
 });
 addEventListener('keydown', (event) => {
-  if (event.code === 'Space' || event.code === 'Enter') {
-    event.preventDefault();
-    pull();
-  }
+  if (event.repeat || (event.code !== 'Space' && event.code !== 'Enter')) return;
+  event.preventDefault();
+  pull();
 });
 
-/** Name tags over the anglers. */
+/** Name tags on the jetties. */
 function updateTags(count: number) {
   while (tagsEl.children.length < count) tagsEl.append(document.createElement('span'));
   [...tagsEl.children].forEach((el, i) => {
     const tag = el as HTMLElement;
-    const p = i < count ? view.anglerScreen(i) : null;
+    const p = i < count ? view.nameSpot(i) : null;
     tag.hidden = !p;
     if (!p) return;
-    tag.className = `tag${i === me ? ' me' : ''}`;
-    tag.style.setProperty('--c', `var(--seat-${i % SEAT_COLORS.length})`);
+    const name = `tag${i === me ? ' me' : ''}`;
+    if (tag.className !== name) {
+      tag.className = name;
+      tag.style.setProperty('--c', `var(--seat-${i % SEAT_COLORS.length})`);
+    }
     const text = i === me ? 'Bạn' : (seats[i]?.name ?? `Ghế ${i + 1}`);
     if (tag.textContent !== text) tag.textContent = text;
-    tag.style.left = `${p.x}px`;
-    tag.style.top = `${p.y}px`;
+    tag.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, 0)`;
   });
 }
 
+let faces: HTMLCanvasElement[] = [];
 function buildRoster() {
   const count = timeline.latest?.state.lines.length ?? still?.lines.length ?? seats.length;
+  if (faces.length < count) faces = view.portraits(count, 96);
   rosterEl.replaceChildren(
     ...Array.from({ length: count }, (_, i) => {
       const item = document.createElement('li');
@@ -268,7 +344,7 @@ function buildRoster() {
       const points = document.createElement('b');
       points.className = 'points';
       points.textContent = '0';
-      item.append(name, points);
+      item.append(faces[i] as HTMLCanvasElement, name, points);
       return item;
     }),
   );
@@ -280,75 +356,140 @@ const clockText = (ticks: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
+/** Starts an element's `shown` animation over. */
+function replay(el: Element) {
+  el.classList.remove('shown');
+  void (el as HTMLElement).offsetWidth;
+  el.classList.add('shown');
+}
+
+let saidCount = 0;
+/** The countdown and the last seconds, each said once. */
+function announce(tick: number, length: number, now: number) {
+  const toGo = Math.ceil((COUNTDOWN_TICKS - tick) / TICK_RATE);
+  const left = Math.ceil((length - (tick - COUNTDOWN_TICKS)) / TICK_RATE);
+  const count = toGo > 0 ? toGo : left <= LAST_SECONDS && left > 0 ? -left : 0;
+  if (count === saidCount) return;
+  if (saidCount > 0 && count <= 0) {
+    goUntil = now + GO_MS;
+    sounds.play('go');
+  } else if (count > 0) sounds.play('count');
+  else if (count < 0 && outroAt > now) sounds.play('tick');
+  saidCount = count;
+}
+
 let hudKey = '';
 function updateHud(state: State | null, tick: number, now: number) {
   let banner = '';
   let quiet = false;
+  let count = false;
   let clock = state ? clockText(state.length) : '';
   let low = false;
+  const ended = now >= outroAt;
   if (outro) {
-    banner = outro;
+    banner = ended ? outro : '';
     clock = '0:00';
   } else if (!state || status === 'loading') {
     banner = 'Đang chờ mọi người';
     quiet = true;
-  } else if (tick < COUNTDOWN_TICKS) {
-    banner = String(Math.max(1, Math.ceil((COUNTDOWN_TICKS - tick) / TICK_RATE)));
   } else {
-    const left = state.length - (tick - COUNTDOWN_TICKS);
-    clock = clockText(left);
-    low = left <= 15 * TICK_RATE;
-    if (now < goUntil) banner = 'Thả câu!';
-  }
-  const mine = myLine();
-  const phase = status === 'playing' ? mine?.phase : undefined;
-  const points = state?.lines.map((l) => l.points).join() ?? '';
-  const hint = phase === 'idle' && open() && casts === 0;
-  const key = `${clock}|${banner}|${low}|${quiet}|${phase}|${points}|${hint}`;
-  if (key === hudKey) return;
-  hudKey = key;
-  clockEl.textContent = clock;
-  clockEl.classList.toggle('low', low);
-  clockEl.hidden = !clock;
-  if (bannerEl.textContent !== banner) {
-    bannerEl.textContent = banner;
-    bannerEl.classList.remove('shown');
-    if (banner) {
-      void bannerEl.offsetWidth;
-      bannerEl.classList.add('shown');
+    announce(tick, state.length, now);
+    if (tick < COUNTDOWN_TICKS) {
+      banner = String(Math.max(1, Math.ceil((COUNTDOWN_TICKS - tick) / TICK_RATE)));
+      count = true;
+    } else {
+      const left = state.length - (tick - COUNTDOWN_TICKS);
+      clock = clockText(left);
+      low = left <= 15 * TICK_RATE;
+      if (now < goUntil) banner = 'Thả câu!';
     }
   }
+  const phase = playing() && !outro ? shows[me]?.shown.phase : undefined;
+  const points = state?.lines.map((l) => l.points).join() ?? '';
+  const hint = phase === 'idle' && casts === 0 && open(now) && now >= goUntil;
+  const key = `${clock}|${banner}|${low}|${phase}|${points}|${hint}`;
+  if (key === hudKey) return;
+  hudKey = key;
+  if (clockEl.textContent !== clock) {
+    clockEl.textContent = clock;
+    if (low) replay(clockEl);
+  }
+  clockEl.classList.toggle('low', low);
+  clockEl.hidden = !clock;
   bannerEl.classList.toggle('quiet', quiet);
+  bannerEl.classList.toggle('count', count);
+  bannerEl.classList.toggle('won', ended && winners.includes(me));
+  document.body.classList.toggle('ended', ended);
+  if (bannerEl.textContent !== banner) {
+    bannerEl.textContent = banner;
+    if (banner) replay(bannerEl);
+    else bannerEl.classList.remove('shown');
+    showBag(ended ? (state?.lines[me] ?? null) : null);
+  }
   hintEl.hidden = !hint;
-  pullBtn.hidden = !phase || phase === 'idle';
-  pullBtn.disabled = phase === 'reel';
+  pullBtn.hidden = !phase || phase === 'idle' || phase === 'reel';
   pullBtn.textContent = phase === 'bite' ? 'Giật!' : 'Thu dây';
   pullBtn.classList.toggle('bite', phase === 'bite');
   if (state) {
     const best = Math.max(...state.lines.map((l) => l.points));
     [...rosterEl.children].forEach((item, i) => {
       const line = state.lines[i];
-      if (!line) return;
-      (item.querySelector('.points') as HTMLElement).textContent = String(line.points);
+      const el = item.querySelector('.points');
+      if (!line || !el) return;
+      const text = String(line.points);
+      if (el.textContent !== text) {
+        el.textContent = text;
+        if (line.points) replay(el);
+      }
       item.classList.toggle('lead', line.points > 0 && line.points === best);
     });
   }
 }
 
-/** The "!" over my float while a fish is on. */
-function updateAlert() {
-  const line = myLine();
-  if (status !== 'playing' || line?.phase !== 'bite') {
-    alertEl.hidden = true;
-    return;
-  }
-  const p = view.screen(line.x, 0.7, line.z);
-  alertEl.hidden = false;
-  alertEl.style.left = `${p.x}px`;
-  alertEl.style.top = `${p.y}px`;
+/** What the player has caught of each kind, under the final banner. */
+function showBag(line: Line | null) {
+  const kinds = line ? FISH_KINDS.filter((kind) => line.bag[kind] > 0) : [];
+  bagEl.replaceChildren(
+    ...kinds.map((kind) => {
+      const item = document.createElement('li');
+      const picture = fishPicture(kind);
+      if (picture) item.append(picture);
+      item.append(`×${line?.bag[kind]}`);
+      return item;
+    }),
+  );
 }
 
-const still0 = (state: State): Frame => {
+/** The "!" over the player's float while a fish is on. */
+function updateAlert() {
+  const shown = shows[me]?.shown;
+  const biting = playing() && shown?.phase === 'bite';
+  alertEl.hidden = !biting;
+  if (!biting || !shown) return;
+  const p = view.screen(shown.x, 0.95, shown.z);
+  alertEl.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+}
+
+/** Moves every line's show on, and shows and sounds what happened. */
+function updateLines(frame: Frame, now: number) {
+  const { latest } = timeline;
+  const serverTick = timeline.serverTick(now) ?? frame.tick;
+  shows.forEach((show, i) => {
+    // The player's own line goes by the newest snapshot, so a bite shows as early as it can.
+    const own = i === me && latest !== null;
+    const at = own
+      ? { line: latest.state.lines[i], start: 0 }
+      : (lineAt(frame, i) ?? { line: undefined, start: 0 });
+    if (!at.line) return;
+    if (own) at.start = phaseStart(at.line, latest.tick, latest.state);
+    const began = localTime(at.start, own ? serverTick : frame.tick, now);
+    show.update(at.line, began, now, own ? acked : -1);
+    for (const event of show.take()) witness(event, now);
+  });
+}
+
+/** The state `init` carried, as a frame of its own. */
+const stillFrame = (state: State): Frame => {
   const snap = { tick: 0, state };
   return { tick: 0, from: snap, to: snap, alpha: 0 };
 };
@@ -358,92 +499,97 @@ function loop(now: number) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, Math.max(0, (now - before) / 1000));
   before = now;
-  const frame = timeline.frame(now) ?? (still ? still0(still) : null);
+  const frame = timeline.frame(now) ?? (still ? stillFrame(still) : null);
   const latest = timeline.latest;
+  const opened = openedAt ? now - openedAt : 0;
   if (!frame) {
-    view.draw({ fish: [], lines: [], me, canCast: false, now, dt });
+    view.draw({ fish: [], lines: [], me, canCast: false, now, dt, opened });
     updateHud(null, 0, now);
     return;
   }
-  // My own line goes by the newest snapshot, so a bite shows as early as it can.
-  const lines = frame.to.state.lines.map((l, i) =>
-    i === me && latest ? (latest.state.lines[i] ?? l) : l,
-  );
-  const mine = me >= 0 ? lines[me] : undefined;
+  updateLines(frame, now);
+  if (early && myLine()?.phase === 'idle' && shows[me]?.shown.phase === 'idle') {
+    if (open(now) && now - early.at < EARLY_TAP_MS) castTo(early.x, early.z);
+    else early = null;
+  }
+  const fish = fishAt(frame);
+  const mine = shows[me]?.shown;
+  if (now >= outroAt && !cheered) {
+    cheered = true;
+    view.celebrate(winners, now);
+    for (const show of shows) show.packUp(now);
+    if (me >= 0) sounds.play(!winners.length || winners.includes(me) ? 'win' : 'lose');
+  }
+  if (mine?.phase === 'wait' && now - nibbledAt > NIBBLE_MS) {
+    if (fish.some((f) => f.of === me && f.mode === 'nibble')) {
+      nibbledAt = now;
+      sounds.play('nibble', { pan: view.panOf(mine.x) * 0.6 });
+    }
+  }
   view.draw({
-    fish: fishAt(frame),
-    lines,
+    fish,
+    lines: shows.map((s) => s.shown),
     me,
-    canCast: mine?.phase === 'idle' && open(),
+    canCast: mine?.phase === 'idle' && open(now),
     now,
     dt,
+    opened,
   });
   const serverTick = timeline.serverTick(now) ?? frame.tick;
-  updateHud(latest?.state ?? frame.to.state, Math.floor(serverTick), now);
+  updateHud(latest?.state ?? frame.to.state, serverTick, now);
   updateAlert();
-  updateTags(lines.length);
-}
-
-/** `?splash`: a staged pond for the Hub's art. */
-function stage() {
-  document.body.classList.add('splash');
-  view.splash = true;
-  const w = Math.round(window.innerWidth * 0.66);
-  canvas.style.width = `${w}px`;
-  canvas.style.left = 'auto';
-  canvas.style.right = '0';
-  view.setSeats(3);
-  view.resize(w, window.innerHeight);
-  const fish = [
-    { id: 1, kind: 'gold', x: -1.2, z: -1.3, dir: 0.4 },
-    { id: 2, kind: 'carp', x: 3.4, z: -2.4, dir: 2.6 },
-    { id: 3, kind: 'perch', x: -4.6, z: 0.8, dir: -0.6 },
-    { id: 4, kind: 'fry', x: 1.6, z: 0.6, dir: 1.8 },
-    { id: 5, kind: 'fry', x: 2.0, z: 1.1, dir: 2.0 },
-    { id: 6, kind: 'carp', x: -2.8, z: -3.4, dir: -2.2 },
-  ].map((f) => ({ ...f, tx: 0, tz: 0, mode: 'swim' as const, of: -1, t: 0 })) as State['fish'];
-  const line = (seat: number, phase: Line['phase'], x: number, z: number): Line => ({
-    seat,
-    phase,
-    x,
-    z,
-    t: 4,
-    fish: -1,
-    catch: null,
-    caughtAt: -1,
-    missAt: -1,
-    points: 0,
-    bag: { gold: 0, carp: 0, perch: 0, fry: 0, sandal: 0 },
-  });
-  const lines = [
-    line(0, 'wait', -2.4, -0.6),
-    line(1, 'bite', -0.9, -1.0),
-    line(2, 'wait', 3.6, -1.6),
-  ];
-  view.ripple(-0.9, -1.0, 1.4, 0, 1e9);
-  let n = 0;
-  const draw = () => {
-    view.draw({ fish, lines, me: -1, canCast: false, now: 1800, dt: 0.016 });
-    if (++n < 30) requestAnimationFrame(draw);
-    else document.body.setAttribute('data-ready', '');
-  };
-  requestAnimationFrame(draw);
+  updateTags(shows.length);
 }
 
 function layout() {
   view.resize(canvas.clientWidth, canvas.clientHeight);
 }
 
-if (new URLSearchParams(location.search).has('splash')) stage();
+const params = new URLSearchParams(location.search);
+if (params.has('splash')) void showSplash();
 else {
   new ResizeObserver(layout).observe(canvas);
   layout();
   requestAnimationFrame(loop);
-  bridge.ready();
+  if (params.has('demo')) void playDemo();
+  else bridge.ready();
 }
 
-/** For the screenshot scripts: where a point of the pond is on screen. */
+/** `?demo[=seed]&seconds=<n>`: four computers fish here, with no server. */
+async function playDemo() {
+  const { DemoMatch, DEMO_NAMES } = await import('./demo.js');
+  const match = new DemoMatch(Number(params.get('demo')) || 7, Number(params.get('seconds')) || 90);
+  seats = DEMO_NAMES.map((name, i) => ({ id: `${i}`, name, bot: i > 0 }));
+  myId = '0';
+  me = 0;
+  buildRoster();
+  const began = performance.now();
+  const step = () => {
+    const push = (status: MatchPush['status']) =>
+      receive({ matchId: 'demo', status, view: match.state, tick: match.tick, ...match.result });
+    while (!match.over && match.tick * 50 < performance.now() - began) {
+      match.step();
+      if (match.over) push('over');
+      else if (match.tick % 2 === 0) push('playing');
+    }
+    if (!match.over) requestAnimationFrame(step);
+  };
+  step();
+}
+
+/** `?splash`: the staged moment the Hub's art is made from (`scripts/splash.mjs`). */
+async function showSplash() {
+  const { splashScene } = await import('./demo.js');
+  document.body.classList.add('splash');
+  view.setSeats(3);
+  view.resize(innerWidth, innerHeight);
+  const { fish, lines, events } = splashScene();
+  view.stage({ fish, lines, me: -1, canCast: false }, events);
+  document.body.setAttribute('data-ready', '');
+}
+
+/** For the screenshot scripts: where a point of the pond is on screen, and the player's line. */
 (window as unknown as { trungThu: object }).trungThu = {
   screen: (x: number, z: number) => view.screen(x, 0, z),
-  line: () => myLine(),
+  line: () => shows[me]?.shown,
 };

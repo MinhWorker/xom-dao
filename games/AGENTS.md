@@ -55,8 +55,13 @@ Where to look:
   `server/game/arrange.ts` (also the client's "Tự xếp"), and the client times its reveal to
   `REVEAL` in `model.ts`, which the server waits for.
   `games/trung-thu` (Câu Cá Trung Thu) is a small Realtime Game: fish swim, take floats and bite
-  in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`), and the client
-  draws its own line from the newest snapshot so a bite shows as early as possible.
+  in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`). Its client
+  (Three.js) turns each line into a `LineShow` (`client/present.ts`, tested): a phase that runs on
+  the picture's own clock between snapshots, shows the player's cast or strike at the tap and takes
+  it back if the server refuses, and says what happened (`LineEvent`) for the splashes and sounds.
+  The player's own line goes by the newest snapshot, so a bite shows as early as possible. What
+  never moves is one mesh with its light baked in (`bake` in `pieces.ts`); `?demo[=seed]&seconds=<n>`
+  plays a Match of four computers with no server.
   `games/bom-nguyen-to` (Bom Nguyên Tố) builds on Đặt Bom's arena: the State opens in a `pick`
   phase (an element per player, `ready`) before the countdown, and `server/game/arena.ts` adds
   element bombs, skills, dash, pickups, rings of stone and teams (`side`); the client predicts

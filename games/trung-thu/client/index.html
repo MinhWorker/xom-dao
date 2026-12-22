@@ -6,21 +6,22 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
-    <meta name="theme-color" content="#0b1430" />
+    <meta name="theme-color" content="#0b1c2c" />
     <title>Câu Cá Trung Thu</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <canvas id="view" aria-label="Ao cá"></canvas>
-    <header class="hud">
-      <ol class="roster" id="roster"></ol>
-    </header>
-    <p class="clock" id="clock" hidden></p>
-    <p class="banner" id="banner" role="status"></p>
-    <p class="hint" id="hint" hidden>Chạm mặt nước để thả câu</p>
     <div id="tags"></div>
-    <div id="floats"></div>
-    <span class="alert" id="alert" hidden>!</span>
+    <div id="labels"></div>
+    <span class="alert" id="alert" hidden><i>!</i></span>
+    <ol class="roster" id="roster"></ol>
+    <p class="clock" id="clock" hidden></p>
+    <div class="end">
+      <p class="banner" id="banner" role="status"></p>
+      <ul class="bag" id="bag"></ul>
+    </div>
+    <p class="hint" id="hint" hidden>Chạm mặt nước để thả câu</p>
     <button class="pull" id="pull" type="button" hidden>Thu dây</button>
     <script type="module" src="./main.ts"></script>
   </body>
