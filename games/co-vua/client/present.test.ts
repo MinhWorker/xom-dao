@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkers, lost } from './present.js';
+import { checkers, continues, lost } from './present.js';
 
 /** A board from the piece placement of a FEN. */
 const board = (placement: string) =>
@@ -47,5 +47,20 @@ describe('checkers', () => {
   it('finds both pieces of a double check', () => {
     const found = checkers(board('4k3/8/3N4/8/8/8/8/4R1K1'), sq('e8'));
     expect(found.sort((a, b) => a - b)).toEqual([sq('d6'), sq('e1')]);
+  });
+});
+
+describe('continues', () => {
+  const played = (sans: string[], players: [string, string] = ['a', 'b']) => ({ players, sans });
+
+  it('takes the same moves, and later ones, as the same Match', () => {
+    expect(continues(played(['e4', 'e5']), played(['e4', 'e5']))).toBe(true);
+    expect(continues(played(['e4']), played(['e4', 'e5']))).toBe(true);
+  });
+
+  it('knows a new Match by its moves or its sides', () => {
+    expect(continues(played(['e4', 'e5']), played([]))).toBe(false);
+    expect(continues(played(['e4']), played(['d4', 'd5']))).toBe(false);
+    expect(continues(played(['e4']), played(['e4'], ['b', 'a']))).toBe(false);
   });
 });
