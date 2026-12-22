@@ -64,7 +64,12 @@ Where to look:
   `games/mau-binh` (Mậu Binh) arranges in secret: `submit` is a secret event and `view` shows
   only who is done until the round's `RoundResult` is out; the computer arranges with
   `server/game/arrange.ts` (also the client's "Tự xếp"), and the client times its reveal to
-  `REVEAL` in `model.ts`, which the server waits for.
+  `REVEAL` in `model.ts`, which the server waits for. The client draws like Bài Cào's: `scene.ts`
+  bakes what stands still and draws the cards, shadows and glows in one instanced call each, only
+  while something moves. `layout.ts`, `motion.ts` and `present.ts` (what a reveal says and scores)
+  are pure and tested; a new thing on the table gets its room in `layout.ts`, whose test checks every
+  window shape and seat count for overlaps. `window.mauBinh.slotScreen(row, i)` tells browser tests
+  where a card is. `?demo[=seed]&seats=<n>&play&low` plays a Match with no server.
   `games/trung-thu` (Câu Cá Trung Thu) is a small Realtime Game: fish swim, take floats and bite
   in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`). Its client
   (Three.js) turns each line into a `LineShow` (`client/present.ts`, tested): a phase that runs on
