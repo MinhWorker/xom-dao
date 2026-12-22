@@ -1,12 +1,12 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|islands]
 //                                                                  (no argument: all of them)
 // Caro and Tiến Lên are drawn to match their clients (`games/caro/client/render.ts`,
 // `games/tien-len/godot/style.gd`). Cờ Tỷ Phú's is its own Three.js board: the look prototype's
 // `?splash` page, rendered in headless Chromium, under the same dark left side. The Islands' art
 // is a placeholder: the Island's Emblem on a tinted backdrop, until the Games of that Island have
-// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng, Cờ Đam and Bài Cào are their own clients' `?splash`
-// pages (a staged Match), rendered the same way. Đặt Bom's `hub/key-art.png` is not made here.
+// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng, Cờ Đam, Bài Cào and Đặt Bom are their own clients'
+// `?splash` pages (a staged Match), rendered the same way.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -540,6 +540,7 @@ const jobs = {
     'games/bom-nguyen-to/hub/key-art.png',
     await clientSplash('bom-nguyen-to'),
   ],
+  'dat-bom': async () => ['games/dat-bom/hub/key-art.png', await clientSplash('dat-bom')],
   islands: () =>
     Object.keys(ISLANDS).map((id) => [`apps/hub/src/island-art/${id}.png`, island(id)]),
 };
