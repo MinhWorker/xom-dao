@@ -54,8 +54,13 @@ Where to look:
   no server.
   `games/bai-cao` (Bài Cào) is the card table in Three.js: rounds of bet, deal and reveal ended
   by timers (`server/game/BaiCaoGame.ts`), hands hidden in `view` until turned over, the computer
-  seating anyone who leaves; the client peeks at the player's own cards one tap at a time and
-  stretches the round table into an oval on wide screens (`client/scene.ts`).
+  seating anyone who leaves. Its client's view never moves, so `scene.ts` draws the table, floor and
+  props once into a picture (`bake`) and each frame lays it behind one instanced draw call each of
+  cards, chips and soft shadows (`shaders.ts`); nothing is drawn while nothing moves. A new thing that
+  stands still goes into `still`, one that moves into the instances. The player peels a card by its corner
+  (`PEEL_*` in the tested `motion.ts`, folded in the card's vertex shader) or taps it; `layout.ts`
+  (tested) lays the table out for the window's shape. All 52 faces are painted from paths in `art.ts`.
+  `?demo[=seed]&seats=<n>&play&low` plays a Match with no server: `play` leaves you your own seat.
   `games/mau-binh` (Mậu Binh) arranges in secret: `submit` is a secret event and `view` shows
   only who is done until the round's `RoundResult` is out; the computer arranges with
   `server/game/arrange.ts` (also the client's "Tự xếp"), and the client times its reveal to

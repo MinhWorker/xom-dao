@@ -85,7 +85,7 @@
   - unsorted ones in `assets/app/audio/unsorted/`.
 - Originals (Veo clips in `assets/**/sfx-selected/`, `xomdao-*` files, downloads in
   `assets/**/sfx/`) are kept as an archive.
-- **Synthesized sounds**: Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Đặt Bom's, Bom Nguyên Tố's and
+- **Synthesized sounds**: Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Đặt Bom's, Bom Nguyên Tố's and
   Câu Cá Trung Thu's are made in code by `scripts/sfx.mjs` (`node scripts/sfx.mjs [game]`); change a recipe there and run it again.
 - **To change a sound**, edit the app-ready file in place with ffmpeg, then measure it with
   ffprobe. A sound may also be made once from an original.

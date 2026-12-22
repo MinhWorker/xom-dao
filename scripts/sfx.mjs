@@ -675,6 +675,77 @@ function cardTable() {
   };
 }
 
+/** What Bài Cào adds to the card table: a card peeled up, the deck riffled, and what a hand is. */
+function threeCards() {
+  return {
+    // The corner bends: a soft rub that rises as the card tightens.
+    peel: () => {
+      const rub = biquad(noise(0.34, 91), 'bandpass', (t) => 900 + t * 4200, 1.6);
+      return finish(env(rub, 0.12, 0.07), 0.32);
+    },
+    // Two halves riffled together, then squared with a tap.
+    shuffle: () => {
+      const out = buffer(0.75);
+      for (let i = 0; i < 22; i++) {
+        const flick = env(
+          biquad(noise(0.03, 100 + i), 'bandpass', 2300 + (i % 4) * 420, 1.3),
+          0.001,
+          0.007,
+        );
+        mix(out, flick, 0.05 + 0.4 * (i / 22) ** 0.85, 0.45 + (i / 22) * 0.4);
+      }
+      mix(out, knock(900, { q: 5, decay: 0.03, seed: 123 }), 0.58, 0.55);
+      return finish(reverb(out, { wet: 0.08, size: 0.5, tail: 0.3 }), 0.5);
+    },
+    // Something pushed over felt.
+    slide: () =>
+      finish(
+        env(
+          biquad(noise(0.36, 92), 'bandpass', (t) => 1500 - t * 2200, 0.8),
+          0.07,
+          0.09,
+        ),
+        0.3,
+      ),
+    nine: () =>
+      finish(
+        reverb(
+          arpeggio(
+            783.99,
+            [
+              [0, 0],
+              [5, 0.07],
+              [9, 0.14, 1.1],
+            ],
+            1.1,
+            0.35,
+          ),
+          { wet: 0.25, tail: 0.7 },
+        ),
+        0.45,
+      ),
+    // A bù: two low, dull notes going down.
+    bu: () => {
+      const out = buffer(0.6);
+      for (const [i, f] of [196, 147].entries())
+        mix(
+          out,
+          env(
+            biquad(
+              osc(0.4, (t) => f * (1 - t * 0.12), 'tri'),
+              'lowpass',
+              700,
+            ),
+            0.008,
+            0.11,
+          ),
+          i * 0.15,
+        );
+      return finish(reverb(out, { wet: 0.12, size: 0.6, tail: 0.3 }), 0.45);
+    },
+  };
+}
+
 /** A toy garden fight: bombs set down and going off, five elements, pickups and falling stone. */
 function garden() {
   const whoosh = (seed, from, to, seconds = 0.4, q = 1.2) =>
@@ -1067,7 +1138,7 @@ function draughts() {
 const SOUNDS = {
   'dat-bom': stoneYard(),
   'co-vua': boardGame(1, 1),
-  'bai-cao': cardTable(),
+  'bai-cao': { ...cardTable(), ...threeCards() },
   'trung-thu': pond(),
   'bom-nguyen-to': garden(),
   'mau-binh': (({ chip, pay, tay, flip, ...rest }) => ({

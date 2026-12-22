@@ -3,16 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <meta name="theme-color" content="#0f1713" />
+    <meta name="theme-color" content="#120d0a" />
     <title>Bài Cào</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <canvas id="view" aria-label="Bàn bài cào"></canvas>
     <div id="plates"></div>
-    <div class="top"><p class="status" id="status" role="status"></p><span class="clock" id="clock" hidden></span></div>
+    <div id="hands"></div>
+    <div class="top">
+      <p class="status" role="status"><b id="round"></b><span id="part"></span></p>
+      <span class="clock" id="clock" hidden>
+        <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" /><circle id="ring" cx="18" cy="18" r="15.5" pathLength="100" /></svg>
+        <span id="left"></span>
+      </span>
+    </div>
     <div class="bets" id="bets" hidden></div>
-    <p class="hint" id="hint" hidden>Chạm vào lá bài để xem</p>
     <button class="reveal" id="reveal" type="button" hidden>Lật bài</button>
     <p class="banner" id="banner" aria-live="polite"></p>
     <p class="toast" id="toast" role="status"></p>
