@@ -2,14 +2,16 @@
 //   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|islands]
 //                                                                  (no argument: all of them)
 // Caro is drawn to match its client (`games/caro/client/render.ts`), and Tiến Lên by the painter of
-// its images (`scripts/lib/tien-len-paint.js`), in headless Chromium. Cờ Tỷ Phú's is its own Three.js board: the look prototype's
+// its images (`scripts/lib/tien-len-paint.js`), and Cờ Vua by its own (`co-vua-paint.js`), in
+// headless Chromium. Cờ Tỷ Phú's is its own Three.js board: the look prototype's
 // `?splash` page, rendered in headless Chromium, under the same dark left side. The Islands' art
 // is a placeholder: the Island's Emblem on a tinted backdrop, until the Games of that Island have
-// a look of their own. Hải Chiến, Cờ Vây, Cờ Vua, Cờ Tướng, Cờ Đam, Bài Cào, Mậu Binh, Đặt Bom and
+// a look of their own. Hải Chiến, Cờ Vây, Cờ Tướng, Cờ Đam, Bài Cào, Mậu Binh, Đặt Bom and
 // Bom Nguyên Tố are their own clients' `?splash` pages (a staged Match), rendered the same way.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { paint as paintChess } from './lib/co-vua-art.mjs';
 import { paint } from './lib/tien-len-art.mjs';
 
 const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
@@ -223,6 +225,14 @@ async function tienLen() {
   return { board: splash, svg: frame(`<defs>${SHADE_DEFS}</defs>`) };
 }
 
+async function coVua() {
+  let splash;
+  await paintChess(['splash'], CHROME, (_, png) => {
+    splash = png;
+  });
+  return { board: splash, svg: frame(`<defs>${SHADE_DEFS}</defs>`) };
+}
+
 const ISLANDS = { co: 196, bai: 352, 'xuc-xac': 150, 'nao-nhiet': 24 };
 
 function hsl(h, s, l) {
@@ -410,7 +420,6 @@ async function coTyPhu() {
 /** Backdrops behind the board Games' staged boards. */
 const TABLE_CSS = {
   'co-vay': 'radial-gradient(70% 90% at 68% 45%, #6b4a2c, #2a1c12 75%)',
-  'co-vua': 'radial-gradient(70% 90% at 68% 45%, #5e4a38, #1f1812 75%)',
   'co-tuong': 'radial-gradient(70% 90% at 68% 45%, #6d2f22, #24120d 75%)',
   'co-dam': 'radial-gradient(70% 90% at 68% 45%, #34503f, #101c16 75%)',
   'bai-cao': 'radial-gradient(70% 90% at 68% 45%, #3a2a1c, #120d09 75%)',
@@ -460,7 +469,7 @@ const jobs = {
   'hai-chien': async () => ['games/hai-chien/hub/key-art.png', await clientSplash('hai-chien')],
   'ca-ngua': async () => ['games/ca-ngua/hub/key-art.png', await clientSplash('ca-ngua')],
   'co-vay': async () => ['games/co-vay/hub/key-art.png', await clientSplash('co-vay')],
-  'co-vua': async () => ['games/co-vua/hub/key-art.png', await clientSplash('co-vua')],
+  'co-vua': async () => ['games/co-vua/hub/key-art.png', await coVua()],
   'co-tuong': async () => ['games/co-tuong/hub/key-art.png', await clientSplash('co-tuong')],
   'co-dam': async () => ['games/co-dam/hub/key-art.png', await clientSplash('co-dam')],
   'bai-cao': async () => ['games/bai-cao/hub/key-art.png', await clientSplash('bai-cao')],

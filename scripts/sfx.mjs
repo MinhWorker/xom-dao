@@ -592,6 +592,86 @@ function boardGame(pitch, weight) {
   };
 }
 
+/** Weighted wooden pieces on felt: carried, set down, struck off the board, and a king falling. */
+function staunton() {
+  const room = { wet: 0.12, size: 0.6 };
+  return {
+    slide: () => {
+      const seconds = 0.34;
+      const felt = biquad(noise(seconds, 71), 'bandpass', (t) => 1500 - t * 1900, 0.8);
+      const out = env(felt, 0.06, 0.09, 0.08);
+      return finish(biquad(out, 'lowpass', 2600), 0.16);
+    },
+    land: () => finish(reverb(woodPiece(72, 0.94, 1.25), room), 0.75),
+    jump: () => {
+      const out = buffer(0.36);
+      mix(out, woodPiece(73, 1.5, 0.6), 0, 0.5);
+      mix(
+        out,
+        env(
+          biquad(noise(0.3, 74), 'bandpass', (t) => 700 + t * 2600, 1),
+          0.09,
+          0.06,
+        ),
+        0.02,
+        0.5,
+      );
+      return finish(out, 0.3);
+    },
+    capture: () => {
+      const out = buffer(0.55);
+      mix(out, woodPiece(75, 1.35, 0.9), 0, 1);
+      mix(out, knock(980, { q: 7, decay: 0.03, click: 0.3, seed: 76 }), 0.004, 0.5);
+      mix(out, woodPiece(77, 0.8, 1.6), 0.028, 1);
+      return finish(reverb(out, { wet: 0.16, size: 0.7 }), 0.9);
+    },
+    castle: () => finish(reverb(woodPiece(78, 0.82, 1.5), room), 0.8),
+    tray: () => {
+      const out = buffer(0.5);
+      mix(out, woodPiece(79, 1.45, 0.8), 0, 1);
+      mix(out, woodPiece(80, 1.6, 0.6), 0.075, 0.45);
+      mix(out, woodPiece(81, 1.7, 0.5), 0.12, 0.2);
+      return finish(reverb(out, room), 0.45);
+    },
+    setup: () => {
+      const out = buffer(1.3);
+      const r = random(82);
+      for (let i = 0; i < 18; i++) {
+        const at = 0.2 + (i / 18) * 0.55 + r() * 0.02;
+        mix(out, woodPiece(83 + i * 4, 1.05 + r() * 0.2, 0.9), at, 0.5 + r() * 0.2);
+      }
+      return finish(reverb(out, room), 0.6);
+    },
+    topple: () => {
+      const out = buffer(1.2);
+      // It rocks on its foot, goes over, and rolls to rest.
+      for (const [at, gain] of [
+        [0, 0.12],
+        [0.09, 0.16],
+      ])
+        mix(out, woodPiece(171, 1.2, 0.7), at, gain);
+      mix(out, woodPiece(172, 0.66, 2), 0.41, 1);
+      mix(
+        out,
+        env(
+          osc(0.4, (t) => 95 - t * 60),
+          0.002,
+          0.08,
+        ),
+        0.41,
+        0.7,
+      );
+      for (const [at, gain] of [
+        [0.56, 0.4],
+        [0.65, 0.2],
+        [0.71, 0.1],
+      ])
+        mix(out, woodPiece(173 + Math.round(at * 100), 0.9, 1), at, gain);
+      return finish(reverb(out, { wet: 0.2, size: 0.8 }), 0.9);
+    },
+  };
+}
+
 /** A card game's table: cards flicked and turned over, chips stacked and paid. */
 function cardTable() {
   const flick = (seed, freq, seconds = 0.14) =>
@@ -1279,7 +1359,7 @@ function lacquerTable() {
 const SOUNDS = {
   'tien-len': lacquerTable(),
   'dat-bom': stoneYard(),
-  'co-vua': boardGame(1, 1),
+  'co-vua': (({ move, other, ...rest }) => ({ ...rest, ...staunton() }))(boardGame(1, 1)),
   'bai-cao': { ...cardTable(), ...threeCards() },
   'trung-thu': pond(),
   'bom-nguyen-to': garden(),

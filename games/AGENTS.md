@@ -49,6 +49,15 @@ Where to look:
   two; work counted in playouts or nodes, never time). Each has `npm run simulate -w
   @xomdao/game-<id> -- [--games 10] [--levels hard,normal]`, which plays computer Matches with no
   server and prints wins and the slowest move; keep that move well under the server's hook limit.
+  Cờ Vua's client looks across the table in a parallel view, with no Three.js: its board, pieces,
+  shadows, the turns of a knocked piece and the falling kings are sprites rendered once by
+  `node scripts/co-vua-art.mjs` (`scripts/lib/co-vua-paint.js`; the sheet sizes and view are mirrored
+  in `client/sprites.ts` and `scene.ts`). `scene.ts` keeps what stands still in one picture, lists what
+  is on top each frame with a key and a hash, and repaints only the rectangles whose items changed
+  (`merge` in the tested `layout.ts`), so nothing is drawn while nothing moves: a new thing that is
+  drawn needs its look in its hash and all of its pixels in its box. Movement is timed tracks over the
+  tested curves of `motion.ts`. `?demo[=seed]&as=<w|b>&low` plays two computers with no server, and
+  `?stage=<fen>&moves=e2e4,...` plays given moves from a position.
   `games/co-dam` (Cờ Đam) is the board Game in Three.js: draughts with optional captures and
   flying kings (`server/game/rules.ts`), an alpha-beta computer on its own compact board
   (`bot.ts`, nodes counted) and the same `simulate`; a tap picks a piece and a second tap ends its
