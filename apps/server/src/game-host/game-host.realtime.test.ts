@@ -158,6 +158,18 @@ describe('GameHostService with a Realtime Game', () => {
     expect(updates.every((u) => u.status === 'playing')).toBe(true);
   });
 
+  it('sends the tick that ends the Match before saying it is over', () => {
+    const { updates } = playing(new CountGame(5));
+
+    vi.advanceTimersByTime(1000);
+
+    expect(updates.slice(-3).map((u) => [u.status, u.tick])).toEqual([
+      ['playing', 4],
+      ['playing', 5],
+      ['over', 5],
+    ]);
+  });
+
   it('shows a snapshot as soon as the Match starts playing', () => {
     const { host, updates } = playing(new CountGame());
 

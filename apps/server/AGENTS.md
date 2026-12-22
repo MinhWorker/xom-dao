@@ -60,8 +60,8 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
   ticks and drops the rest). A person's `match:move` with event `input` and data
   `{ seq, input }` is checked, rate-limited (`inputsPerSecond`, `inputBytes`; the other limits
   apply as above) and queued; the next tick applies the queue, then the Game's `tick`. Every
-  `tickRate / snapshotRate` ticks each member gets `match:state` with their `view`, its `tick`
-  and their `ack` (the last `seq` applied), and the Game's `result` settles the Match. A
+  `tickRate / snapshotRate` ticks, and at the tick that ends the Match, each member gets
+  `match:state` with their `view`, its `tick` and their `ack` (the last `seq` applied), and the Game's `result` settles the Match. A
   reconnecting player gets the last snapshot. A Realtime Game with a `bot` hook may say
   `bots: true` (the host refuses one that says it without the hook): each tick, after the queued
   inputs and before `tick`, the host asks `bot` for every computer seat and for each person who

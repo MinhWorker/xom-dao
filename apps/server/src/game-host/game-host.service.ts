@@ -635,6 +635,8 @@ export class GameHostService implements OnModuleDestroy {
       match.realtimeStored = stored;
       const result = realtime.result(stored);
       if (result) {
+        // Whatever its tick, so clients see the blow that ended the Match.
+        this.snapshotRealtime(match);
         this.end(match, 'settled', result);
         return false;
       }

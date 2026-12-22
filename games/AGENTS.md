@@ -5,8 +5,12 @@ Where to look:
   `server/` (rules with room options and a computer player) and `client/` (TypeScript + canvas,
   no engine).
   `games/dat-bom` (Đặt Bom) is the Realtime example: a `RealtimeGame` with a `bot` hook, its
-  arena physics in `server/game/arena.ts`, and a Three.js client in `client/` (low-poly scene
-  built in code in `scene.ts`; `sync.ts` interpolates snapshots 150 ms behind the server and
+  arena physics in `server/game/arena.ts`, and a Three.js client in `client/` (`scene.ts` moves
+  models built in `pieces.ts` and textures painted in `art.ts`, by the tested curves of `motion.ts`;
+  marks, fire, debris and particles are one instanced draw call each, in `fx.ts` and `particles.ts`,
+  and only what stands still casts into the shadow map, drawn again when a crate goes; what the view
+  sees happen it tells `onEvent`, which plays the sounds; `?demo[=seed]` plays a Match of four
+  computers with no server; `sync.ts` interpolates snapshots 150 ms behind the server and
   `predict.ts` replays `walk` on the player's own character so keys answer at once). A Game made
   for the new platform needs only `server/index.ts`; the legacy registry skips it.
   `games/tien-len` (Tiến Lên) is the Turn-based example with hidden hands: rounds, a turn clock,

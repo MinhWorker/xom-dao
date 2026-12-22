@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to]     (no argument: all of them)
+//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -789,7 +789,137 @@ function garden() {
   };
 }
 
+/** Đặt Bom: a stone yard at night, so blasts are deep and ring off the walls, and crates split. */
+function stoneYard() {
+  const split = (seconds, seed, count) => {
+    const out = buffer(seconds);
+    const r = random(seed);
+    for (let i = 0; i < count; i++) {
+      const at = Math.abs(r()) ** 1.6 * seconds * 0.5;
+      const crack = knock(520 + Math.abs(r()) * 1500, {
+        q: 5,
+        decay: 0.022,
+        click: 0.9,
+        seed: seed + i + 1,
+        seconds: 0.12,
+      });
+      mix(out, crack, at, 0.9 - (at / seconds) * 0.9);
+    }
+    return out;
+  };
+  return {
+    place: () => {
+      const out = buffer(0.5);
+      mix(out, knock(170, { q: 5, decay: 0.07, click: 0.7, seed: 301 }), 0, 1);
+      const hiss = env(biquad(noise(0.42, 302), 'highpass', 4200, 0.8), 0.03, 0.12);
+      mix(out, hiss, 0.05, 0.16);
+      return finish(out, 0.6);
+    },
+    boom: () => {
+      const out = buffer(1.3);
+      mix(out, boom(1.2, { from: 150, to: 34, body: 0.3, seed: 303, bright: 1900 }), 0, 1);
+      mix(out, env(biquad(noise(0.2, 304), 'highpass', 1800, 0.7), 0.0008, 0.03), 0, 0.5);
+      return finish(reverb(out, { wet: 0.24, size: 1.1, tail: 0.7 }), 0.9, 0.25);
+    },
+    crate: () => finish(reverb(split(0.4, 305, 13), { wet: 0.12, size: 0.6, tail: 0.3 }), 0.55),
+    hurt: () => {
+      const out = buffer(0.4);
+      mix(
+        out,
+        env(
+          osc(0.32, (t) => 520 * Math.exp(-t * 5) + 120, 'tri'),
+          0.002,
+          0.09,
+        ),
+        0,
+        0.8,
+      );
+      mix(out, knock(150, { q: 3, decay: 0.07, seed: 330 }), 0, 0.8);
+      return finish(out, 0.65);
+    },
+    out: () => {
+      const out = buffer(1);
+      mix(
+        out,
+        env(
+          osc(0.6, (t) => 300 + 900 * Math.sin(Math.min(1, t / 0.6) * Math.PI), 'tri'),
+          0.01,
+          0.3,
+        ),
+        0,
+        0.5,
+      );
+      mix(out, knock(140, { q: 3, decay: 0.09, seed: 331 }), 0, 0.9);
+      mix(out, env(biquad(noise(0.3, 332), 'bandpass', 900, 0.8), 0.01, 0.09), 0.58, 0.8);
+      return finish(reverb(out, { wet: 0.18, size: 0.8, tail: 0.5 }), 0.7);
+    },
+    count: () => {
+      const out = buffer(0.4);
+      mix(out, knock(880, { q: 14, decay: 0.07, click: 0.3, seed: 333 }), 0, 1);
+      mix(out, bell(440, 0.4, 0.12), 0, 0.4);
+      return finish(out, 0.5);
+    },
+    go: () =>
+      finish(
+        reverb(
+          arpeggio(
+            587.33,
+            [
+              [0, 0],
+              [7, 0.07],
+              [12, 0.14],
+            ],
+            0.7,
+            0.35,
+          ),
+          { wet: 0.2, tail: 0.5 },
+        ),
+        0.65,
+      ),
+    tick: () =>
+      finish(knock(1250, { q: 12, decay: 0.03, click: 0.4, seed: 334, seconds: 0.14 }), 0.4),
+    win: () =>
+      finish(
+        reverb(
+          arpeggio(
+            440,
+            [
+              [0, 0],
+              [4, 0.11],
+              [7, 0.22],
+              [12, 0.36],
+              [7, 0.52],
+              [16, 0.64],
+            ],
+            2,
+            0.8,
+          ),
+          { wet: 0.28 },
+        ),
+        0.7,
+      ),
+    lose: () =>
+      finish(
+        reverb(
+          arpeggio(
+            349.23,
+            [
+              [0, 0],
+              [-2, 0.2],
+              [-5, 0.42],
+            ],
+            1.7,
+            0.6,
+          ),
+          { wet: 0.3 },
+        ),
+        0.5,
+      ),
+  };
+}
+
 const SOUNDS = {
+  'dat-bom': stoneYard(),
   'co-vua': boardGame(1, 1),
   'bai-cao': cardTable(),
   'trung-thu': pond(),
