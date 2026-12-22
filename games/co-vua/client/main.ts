@@ -11,6 +11,7 @@ import { findMove, fromOf, Position, sq64, toOf } from '../server/game/chess.js'
 import type { Ending, State } from '../server/game/model.js';
 import { demo, stage } from './demo.js';
 import { type Arrangement, BOX, type Box, type Panels, squareIn } from './layout.js';
+import { continues } from './present.js';
 import { BoardView, type Cue, END_MS, type Scene } from './scene.js';
 import { Sounds } from './sound.js';
 import { column, row, Sprites } from './sprites.js';
@@ -106,7 +107,11 @@ const bridge = createGameBridge({
     status = 'loading';
     clearTimeout(doneTimer);
     reset();
-    show((init.match as State | null) ?? null, false);
+    scene.state = null;
+    confirmed = (init.match as State | null) ?? null;
+    // Play goes on at once: after a reconnect no push may follow until someone moves.
+    if (confirmed) status = confirmed.phase === 'over' ? 'over' : 'playing';
+    show(confirmed, false);
   },
   onMessage(event, data) {
     if (event === 'match:state') take(data as MatchPush);
@@ -122,14 +127,17 @@ const bridge = createGameBridge({
 
 /** Takes a push of the Match; a new Match sets its pieces out first. */
 function take(push: MatchPush) {
-  const fresh = push.matchId !== matchId;
+  const first = matchId === null;
+  // The first push after an `init` goes on from the Match that the `init` showed.
+  const follows = first && !!confirmed && (!push.view || continues(confirmed, push.view));
+  const fresh = push.matchId !== matchId && !follows;
   if (fresh) reset();
   matchId = push.matchId;
   status = push.status;
   if (push.view) {
     confirmed = push.view;
     show(push.view, !fresh);
-    if (fresh && !push.view.sans.length && push.view.phase === 'play') {
+    if ((fresh || first) && !push.view.sans.length && push.view.phase === 'play') {
       view.setup(push.view, scene.flipped, performance.now());
       cue('setup', 60);
     }

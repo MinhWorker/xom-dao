@@ -1,6 +1,15 @@
 /** What the board shows about a position besides its pieces: who gives check, and what each side has
  * taken. Pure. */
 
+import type { State } from '../server/game/model.js';
+
+type Played = Pick<State, 'players' | 'sans'>;
+
+/** Whether `next` is the same Match as `shown`, at the same move or later. */
+export const continues = (shown: Played, next: Played) =>
+  shown.players.every((id, i) => id === next.players[i]) &&
+  shown.sans.every((san, i) => san === next.sans[i]);
+
 const START: Record<string, number> = { q: 1, r: 2, b: 2, n: 2, p: 8 };
 const ORDER = 'qrbnp';
 

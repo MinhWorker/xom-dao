@@ -8,6 +8,7 @@ import {
 } from '@xomdao/bridge';
 import { at, isDraw, keyOf, markOf, points } from '../server/game/board.js';
 import type { Mark, Point, State } from '../server/game/model.js';
+import { continues } from './present.js';
 import { BoardView, END_MS, type Ending, LINE_AT, MARK_MS, type Scene } from './render.js';
 import { Sounds } from './sound.js';
 
@@ -66,12 +67,18 @@ const bridge = createGameBridge({
     scene.placedAt.clear();
     scene.overAt = null;
     scene.ending = null;
-    show((init.match as State | null) ?? null, false);
+    const match = (init.match as State | null) ?? null;
+    // Play goes on at once: after a reconnect no push may follow until someone moves.
+    if (match) status = match.line || isDraw(match.board) ? 'over' : 'playing';
+    show(match, false);
   },
   onMessage(event, data) {
     if (event !== 'match:state') return;
     const push = data as MatchPush;
-    const fresh = push.matchId !== matchId;
+    const first = matchId === null;
+    // The first push after an `init` goes on from the Match that the `init` showed.
+    const follows = first && !!scene.state && (!push.view || continues(scene.state, push.view));
+    const fresh = push.matchId !== matchId && !follows;
     if (fresh) {
       scene.placedAt.clear();
       scene.overAt = null;
@@ -80,7 +87,7 @@ const bridge = createGameBridge({
     matchId = push.matchId;
     status = push.status;
     if (push.view || status !== 'over') show(push.view ?? null, !fresh);
-    if (fresh && status === 'playing' && scene.state && !scene.state.last && myTurn()) {
+    if ((fresh || first) && status === 'playing' && scene.state && !scene.state.last && myTurn()) {
       sounds.play('turn');
     }
     if (status === 'over') finish(push);
