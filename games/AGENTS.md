@@ -64,6 +64,16 @@ Where to look:
   no sheet of frames: `disc` in `scene.ts` draws the flat face through the axes that `axes` in `motion.ts`
   gives. Each kind has its `Gait` there (a cannon that takes is fired over its screen). `?demo` and
   `?stage=<fen>&moves=h2e2,...` work as Cờ Vua's do, and `&labels=viet` shows the Vietnamese names.
+  Cờ Vây's client is made the same way (`node scripts/co-vay-art.mjs`, `scripts/lib/co-vay-paint.js`, also on
+  `paint-studio.js`), with one more layer: with up to 361 stones, those at rest are kept in a picture of
+  their own (`base` in `scene.ts`), mended only around the points whose code in `rest` changes, so what a
+  point shows at rest must be in its code. Things on their way are `Track`s that stand in for the stone on
+  their `point`. The gravel is computed per window size (`garden.ts`, tested), taken stones lie in the lids
+  (`lidSpot` in `layout.ts`), and the final count goes over the board by `sweepAt` in the tested
+  `present.ts`, whose `tryPlay` also places the player's stone before the server answers. A finger aims with
+  a loupe and confirms with a second tap or "Đặt quân"; a mouse click places at once. `?demo[=seed]&as=<b|w>&low`
+  plays two computers with no server; `&skip=<n>` starts `n` moves in, `&end=<n>` ends it there by counting
+  (`&resign`: by resigning), and `window.coVay.at(x, y)` tells browser tests where a point is.
   `games/co-dam` (Cờ Đam) is the board Game in Three.js: draughts with optional captures and
   flying kings (`server/game/rules.ts`), an alpha-beta computer on its own compact board
   (`bot.ts`, nodes counted) and the same `simulate`; a tap picks a piece and a second tap ends its

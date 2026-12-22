@@ -1413,6 +1413,97 @@ function discs() {
   };
 }
 
+/** Slate and shell on a thick kaya board: the board rings under a stone, and stones click in a lid. */
+function goStones() {
+  /** A stone snapped down: a hard bright click, then the hollow of the board. */
+  const snap = (seed, pitch, weight = 1) => {
+    const out = buffer(0.5);
+    mix(out, stoneClack(seed, pitch), 0, 1);
+    mix(out, env(osc(0.45, 178 * pitch), 0.001, 0.075 * weight), 0.001, 0.5 * weight);
+    mix(out, env(osc(0.45, 391 * pitch), 0.0008, 0.045), 0.001, 0.22);
+    return out;
+  };
+  /** A stone dropped among others in wood. */
+  const drop = (seed, pitch) => {
+    const out = buffer(0.2);
+    mix(out, env(osc(0.2, 3150 * pitch), 0.0004, 0.016), 0, 0.5);
+    mix(out, knock(980 * pitch, { q: 5, decay: 0.03, click: 0.25, seed }), 0, 0.8);
+    return out;
+  };
+  const drops = (count, gap, seed) => {
+    const r = random(seed);
+    const out = buffer(0.4 + count * gap);
+    for (let i = 0; i < count; i++)
+      mix(out, drop(seed + i, 1 + r() * 0.14), i * gap + Math.abs(r()) * gap * 0.4, 0.95 ** i);
+    return out;
+  };
+  const room = { wet: 0.13, size: 0.65 };
+  return {
+    place: () => finish(reverb(snap(1, 1, 1.1), room), 0.82),
+    other: () => finish(reverb(snap(2, 0.9), room), 0.72),
+    capture: () => {
+      const out = buffer(0.5);
+      const air = biquad(noise(0.4, 61), 'bandpass', (t) => 900 + t * 3200, 1);
+      mix(out, env(air, 0.1, 0.08), 0, 0.5);
+      mix(out, rattle(2, 62), 0, 0.5);
+      return finish(out, 0.3);
+    },
+    lid: () => finish(reverb(drops(2, 0.045, 63), room), 0.5),
+    'lid-many': () => finish(reverb(drops(9, 0.062, 64), room), 0.58),
+    setup: () => {
+      const out = buffer(2);
+      mix(
+        out,
+        arpeggio(
+          587.33,
+          [
+            [0, 0],
+            [7, 0.16],
+            [12, 0.34],
+          ],
+          1.5,
+          0.5,
+        ),
+        0,
+        1,
+      );
+      return finish(reverb(out, { wet: 0.34, size: 1 }), 0.34);
+    },
+    // The count goes over 37 diagonals, 62 ms apart (`sweepAt` in the client's `present.ts`).
+    sweep: () => {
+      const out = buffer(2.7);
+      for (let i = 0; i < 37; i++) {
+        const swell = 0.45 + 0.55 * Math.sin((Math.PI * (i + 1)) / 38);
+        mix(out, drop(90 + i, 0.8 + i * 0.011), i * 0.062, swell * (i % 2 ? 0.6 : 1));
+      }
+      return finish(reverb(out, room), 0.42);
+    },
+    komi: () =>
+      finish(
+        reverb(
+          arpeggio(
+            880,
+            [
+              [0, 0],
+              [5, 0.07],
+            ],
+            0.7,
+            0.2,
+          ),
+          { wet: 0.25 },
+        ),
+        0.32,
+      ),
+    clatter: () => {
+      const out = buffer(0.8);
+      mix(out, snap(66, 0.94), 0, 1);
+      mix(out, snap(67, 1.08), 0.11, 0.8);
+      mix(out, drops(3, 0.05, 68), 0.17, 0.4);
+      return finish(reverb(out, room), 0.7);
+    },
+  };
+}
+
 /** Tiến Lên's newer sounds; the rest of its set is recorded. */
 function lacquerTable() {
   const flick = (seed, freq) => env(biquad(noise(0.1, seed), 'bandpass', freq, 0.9), 0.002, 0.018);
@@ -1450,10 +1541,7 @@ const SOUNDS = {
     boardGame(0.8, 1.5),
   ),
   'co-vay': {
-    place: () => finish(reverb(stoneClack(1), { wet: 0.12, size: 0.6 }), 0.8),
-    other: () => finish(reverb(stoneClack(2, 0.92), { wet: 0.12, size: 0.6 }), 0.7),
-    capture: () => finish(reverb(rattle(3, 4), { wet: 0.15, size: 0.6 }), 0.6),
-    'capture-many': () => finish(reverb(rattle(9, 5), { wet: 0.15, size: 0.6 }), 0.7),
+    ...goStones(),
     pass: () => finish(env(biquad(noise(0.35, 41), 'bandpass', 700, 1.2), 0.02, 0.08), 0.35),
     mark: () => finish(knock(1500, { decay: 0.02, seed: 42 }), 0.35),
     turn: () => finish(reverb(arpeggio(784, [[0, 0]], 0.9, 0.25), { wet: 0.3 }), 0.3),
