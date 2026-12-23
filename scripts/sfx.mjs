@@ -1810,6 +1810,53 @@ const SOUNDS = {
         ),
         0.5,
       ),
+    // A ship's horn: two low reeds beating against each other.
+    horn: () => {
+      const out = buffer(1.9);
+      for (const [f, gain] of [
+        [98, 1],
+        [98.7, 0.8],
+        [147, 0.55],
+        [196.4, 0.3],
+      ])
+        mix(
+          out,
+          osc(1.5, (t) => f * (1 - 0.05 * Math.exp(-t * 14)), 'saw'),
+          0,
+          gain,
+        );
+      return finish(
+        reverb(env(biquad(out, 'lowpass', 620, 1.1), 0.09, 0.22, 0.85), { wet: 0.4, size: 1.6 }),
+        0.5,
+        0.2,
+      );
+    },
+    // Three planes pass overhead: the engines' pitch falls as they go by.
+    flyby: () => {
+      const seconds = 2.6;
+      const by = (t) => Math.tanh((t - 1.2) * 2.6);
+      const out = buffer(seconds);
+      for (const [f, gain] of [
+        [118, 1],
+        [121, 0.8],
+        [239, 0.4],
+      ])
+        mix(
+          out,
+          osc(seconds, (t) => f * (1 - 0.16 * by(t)), 'saw'),
+          0,
+          gain,
+        );
+      mix(out, noise(seconds, 41), 0, 0.5);
+      const low = biquad(
+        out,
+        'lowpass',
+        (t) => 500 + 1500 * Math.exp(-(((t - 1.2) * 1.9) ** 2)),
+        0.8,
+      );
+      for (let i = 0; i < low.length; i++) low[i] *= Math.exp(-(((i / RATE - 1.2) * 1.8) ** 2));
+      return finish(reverb(low, { wet: 0.2 }), 0.42, 0.2);
+    },
     ready: () =>
       finish(
         reverb(

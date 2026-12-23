@@ -34,10 +34,10 @@ function battle(options: Partial<Options> = {}) {
   }
 }
 
-/** Fires every cell of b's fleet as a. */
 /** What `viewer` sees. */
 const see = (game: ReturnType<typeof match>, viewer: string | null) => game.view(viewer) as View;
 
+/** Fires every cell of b's fleet as a. */
 const sinkAll = (game: ReturnType<typeof match>) => {
   for (const [id, at] of ROWS.entries()) for (const c of cellsOf(id, at)) game.send('a', 'fire', c);
 };
@@ -79,7 +79,12 @@ describe('hai-chien', () => {
     expect(see(game, 'a').seas.b?.ships).toEqual([null, null, null, null, null]);
     expect(see(game, 'a').seas.a?.ships).toEqual(ROWS);
     expect(see(game, null).seas.a?.ships.every((s) => s === null)).toBe(true);
-    game.send('a', 'fire', { x: 0, y: 8 }).send('a', 'fire', { x: 1, y: 8 });
+    game.send('a', 'fire', { x: 0, y: 8 });
+    expect(see(game, 'a').last).toEqual({ kind: 'shot', by: 'a', x: 0, y: 8, result: 'hit' });
+    expect(see(game, null).last).not.toHaveProperty('ship');
+    expect(see(game, 'b').last).toMatchObject({ ship: 4 });
+    game.send('a', 'fire', { x: 1, y: 8 });
+    expect(see(game, 'a').last).toMatchObject({ result: 'sunk', ship: 4 });
     expect(see(game, 'a').seas.b?.ships[4]).toEqual(ROWS[4]);
     expect(see(game, 'a').seas.b?.sunk).toEqual([false, false, false, false, true]);
   });

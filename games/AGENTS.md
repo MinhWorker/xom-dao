@@ -36,7 +36,17 @@ Where to look:
   are in `server/game/tuning.ts`; run it after changing one. Its own notes are in
   `games/co-ty-phu/AGENTS.md`.
   `games/hai-chien` (Hải Chiến) is the hidden-information Three.js Game: the view hides the other
-  fleet until sunk, and the computer aims by probability density (`server/game/bot.ts`).
+  fleet until sunk (and which ship a hit was on, from everyone but its owner), and the computer aims
+  by probability density (`server/game/bot.ts`). Its client draws the whole battle in about eight
+  calls: one mesh for everything solid (ships of both paints, the rock, the shell, the gulls; sculpted
+  in code in `ships.ts`, where a sinking hull breaks in the vertex shader), one for both seas' grid,
+  fog and aim (`chart.ts`, fed by a small data texture), instanced flat marks under and over the ships
+  (`marks.ts`), and the particles. The water (`water.ts`) is the dear part: it is painted into a small
+  picture and stretched behind the rest. The ships' material is `transparent` only so that they are
+  drawn after the charts. A shell leaves at the tap and lands with the server's answer; `PACE` in
+  `server/game/model.ts` times the client's animations and the computer's wait for them, so change
+  both there. `?demo[=seed]&level=<level>&skip=<n>&play&low` plays with no server (`play`: you hold the
+  first seat), and `window.haiChien.at('home'|'enemy', x, y)` says where a cell is on screen.
   `games/ca-ngua` (Cá Ngựa) is the Turn-based Three.js Game built for its effects and drawn in about ten
   calls: what stands still (board, table, drum) is baked into one picture on each resize (`bake` in
   `client/scene.ts`), and over it go one instanced mesh each for the horses, the marks on the board
@@ -202,7 +212,8 @@ a refusal exits with 1:
 `npm run smoke:web` runs the web smoke test: a real server, the Harness and headless Chromium
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
-Tile on a tap, and Cá Ngựa's must roll with its button and move a horse (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
+Tile on a tap, Cá Ngựa's must roll with its button and move a horse, and Hải Chiến's must place its fleet and fire
+(`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
 

@@ -1,359 +1,206 @@
-/**
- * Particles in two pools drawn as soft round sprites: `glow` adds light (fire, flashes, the
- * shell's trail) and `haze` covers (smoke, spray). Each particle rises or falls on its own.
- */
-import {
-  AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  NormalBlending,
-  Points,
-  type Scene,
-  ShaderMaterial,
-} from 'three';
+/** What a splash, a blast, smoke and the like are made of. `much` thins them out on low graphics. */
+import type { Particles } from './particles.js';
 
-const VERTEX = /* glsl */ `
-  attribute float size;
-  attribute vec4 tint;
-  varying vec4 vTint;
-  uniform float scale;
-  void main() {
-    vTint = tint;
-    vec4 view = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = size * scale / -view.z;
-    gl_Position = projectionMatrix * view;
-  }
-`;
+const around = (r = 1) => (Math.random() * 2 - 1) * r;
+const some = (low: number, high: number) => low + Math.random() * (high - low);
 
-const FRAGMENT = /* glsl */ `
-  varying vec4 vTint;
-  uniform float soft;
-  void main() {
-    vec2 p = gl_PointCoord * 2.0 - 1.0;
-    float d = dot(p, p);
-    if (d > 1.0) discard;
-    float a = pow(1.0 - d, soft);
-    gl_FragColor = vec4(vTint.rgb, vTint.a * a);
-    #include <colorspace_fragment>
-  }
-`;
-
-/** One particle's motion and look over its life. */
-export interface Spawn {
-  x: number;
-  y: number;
-  z: number;
-  vx?: number;
-  vy?: number;
-  vz?: number;
-  /** Seconds. */
-  life: number;
-  /** World size at the start and at the end. */
-  size: number;
-  grow?: number;
-  color: Color;
-  /** A colour it fades to (fire turning to embers). */
-  to?: Color;
-  alpha?: number;
-  /** Down is positive. */
-  gravity?: number;
-  /** How much of its speed it keeps per second (air drag). */
-  drag?: number;
-}
-
-interface Live extends Required<Omit<Spawn, 'to'>> {
-  to: Color | null;
-  age: number;
-}
-
-class Pool {
-  readonly points: Points;
-  private readonly live: Live[] = [];
-  private readonly position: Float32Array;
-  private readonly size: Float32Array;
-  private readonly tint: Float32Array;
-  private readonly mixed = new Color();
-  private readonly material: ShaderMaterial;
-
-  constructor(
-    readonly max: number,
-    additive: boolean,
-  ) {
-    const g = new BufferGeometry();
-    this.position = new Float32Array(max * 3);
-    this.size = new Float32Array(max);
-    this.tint = new Float32Array(max * 4);
-    g.setAttribute('position', new BufferAttribute(this.position, 3));
-    g.setAttribute('size', new BufferAttribute(this.size, 1));
-    g.setAttribute('tint', new BufferAttribute(this.tint, 4));
-    const material = new ShaderMaterial({
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      uniforms: { scale: { value: 600 }, soft: { value: additive ? 1.6 : 1.1 } },
-      transparent: true,
-      depthWrite: false,
-      blending: additive ? AdditiveBlending : NormalBlending,
-    });
-    this.material = material;
-    this.points = new Points(g, material);
-    this.points.frustumCulled = false;
-    this.points.renderOrder = additive ? 3 : 2;
-  }
-
-  set scale(value: number) {
-    (this.material.uniforms.scale as { value: number }).value = value;
-  }
-
-  add(s: Spawn) {
-    if (this.live.length >= this.max) this.live.shift();
-    this.live.push({
-      x: s.x,
-      y: s.y,
-      z: s.z,
-      vx: s.vx ?? 0,
-      vy: s.vy ?? 0,
-      vz: s.vz ?? 0,
-      life: s.life,
-      size: s.size,
-      grow: s.grow ?? s.size,
-      color: s.color,
-      to: s.to ?? null,
-      alpha: s.alpha ?? 1,
-      gravity: s.gravity ?? 0,
-      drag: s.drag ?? 1,
-      age: 0,
-    });
-  }
-
-  get count() {
-    return this.live.length;
-  }
-
-  update(dt: number) {
-    let n = 0;
-    for (const p of this.live) {
-      p.age += dt;
-      if (p.age >= p.life) continue;
-      const keep = p.drag ** dt;
-      p.vx *= keep;
-      p.vz *= keep;
-      p.vy = p.vy * keep - p.gravity * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
-      this.live[n++] = p;
-    }
-    this.live.length = n;
-    for (let i = 0; i < n; i++) {
-      const p = this.live[i] as Live;
-      const t = p.age / p.life;
-      this.position[i * 3] = p.x;
-      this.position[i * 3 + 1] = p.y;
-      this.position[i * 3 + 2] = p.z;
-      this.size[i] = p.size + (p.grow - p.size) * t;
-      const c = p.to ? this.mixed.copy(p.color).lerp(p.to, t) : p.color;
-      this.tint[i * 4] = c.r;
-      this.tint[i * 4 + 1] = c.g;
-      this.tint[i * 4 + 2] = c.b;
-      const fadeIn = Math.min(1, t * 8);
-      this.tint[i * 4 + 3] = p.alpha * fadeIn * (1 - t) ** 1.4;
-    }
-    const g = this.points.geometry;
-    g.setDrawRange(0, n);
-    for (const name of ['position', 'size', 'tint']) {
-      (g.getAttribute(name) as BufferAttribute).needsUpdate = true;
-    }
-  }
-}
-
-export const FIRE = new Color('#ffb24a');
-export const EMBER = new Color('#c2361b');
-export const FLASH = new Color('#fff2c9');
-export const SMOKE = new Color('#3b3a3c');
-export const STEAM = new Color('#c9d3d8');
-export const SPRAY = new Color('#eef6f8');
-export const RADAR = new Color('#62f0a8');
-
-/** Both pools, and the shapes of the effects built from them. */
 export class Effects {
-  readonly glow: Pool;
-  readonly haze: Pool;
-  private seed = 1;
+  much = 1;
 
-  constructor(scene: Scene, low: boolean) {
-    this.glow = new Pool(low ? 260 : 900, true);
-    this.haze = new Pool(low ? 260 : 900, false);
-    scene.add(this.glow.points, this.haze.points);
+  constructor(private readonly dust: Particles) {}
+
+  private times(n: number, make: (i: number) => void) {
+    for (let i = 0; i < Math.round(n * this.much); i++) make(i);
   }
 
-  /** The pixel height of one world unit at distance one, to size the sprites. */
-  setScale(value: number) {
-    this.glow.scale = value;
-    this.haze.scale = value;
-  }
-
-  /** A random number in [-1, 1), from a seed of its own (the effects need no fairness). */
-  r() {
-    this.seed = (this.seed * 16807) % 2147483647;
-    return (this.seed / 2147483647) * 2 - 1;
-  }
-
-  update(dt: number) {
-    this.glow.update(dt);
-    this.haze.update(dt);
-  }
-
-  /** A column of water and spray where a shell falls in the sea. */
+  /** A column of water where a shell falls in the sea; `scale` 1 for a miss. */
   splash(x: number, z: number, scale = 1) {
-    for (let i = 0; i < 46 * scale; i++) {
-      const up = 3.2 + Math.abs(this.r()) * 3.4;
-      this.haze.add({
-        x: x + this.r() * 0.12,
-        y: 0.05,
-        z: z + this.r() * 0.12,
-        vx: this.r() * 0.9,
-        vy: up,
-        vz: this.r() * 0.9,
-        life: 0.9 + Math.abs(this.r()) * 0.5,
-        size: 0.18,
-        grow: 0.5,
-        color: SPRAY,
-        alpha: 0.85,
+    this.times(34, () => {
+      const up = some(2.5, 7) * scale;
+      const wide = (1 - up / (8 * scale)) * 1.5;
+      this.dust.add(x + around(0.08), 0.05, z + around(0.08), {
+        shape: 'drop',
+        color: '#f2fbff',
+        to: '#a9dbe6',
+        size: some(0.05, 0.12) * scale,
+        life: some(0.7, 1.3),
+        out: [around(wide), up, around(wide)],
+        gravity: 9.5,
+      });
+    });
+    this.times(9, (i) => {
+      this.dust.add(x + around(0.1), 0.1 + i * 0.05, z + around(0.1), {
+        shape: 'smoke',
+        color: '#ffffff',
+        size: 0.22 * scale,
+        grow: 2.4,
+        life: some(0.6, 1.1),
+        opacity: 0.75,
+        out: [around(0.4), some(0.8, 3.2) * scale, around(0.4)],
+        drag: 2.4,
+      });
+    });
+  }
+
+  /** Fire, smoke, sparks and wreckage; `scale` 1 for a hit. */
+  blast(x: number, y: number, z: number, scale = 1) {
+    this.dust.add(x, y + 0.3, z, {
+      shape: 'fire',
+      color: '#ffd98a',
+      size: 0.8 * scale,
+      grow: 1.7,
+      life: 0.17,
+      opacity: 0.85,
+      out: [0, 0, 0],
+    });
+    this.times(15, () => {
+      this.dust.add(x + around(0.14), y + 0.1, z + around(0.14), {
+        shape: 'fire',
+        color: '#ffb03a',
+        to: '#b5200a',
+        size: some(0.2, 0.38) * scale,
+        grow: 1.5,
+        life: some(0.35, 0.75),
+        out: [around(1.7) * scale, some(0.6, 3) * scale, around(1.7) * scale],
+        drag: 3.2,
+      });
+    });
+    this.times(11, () => {
+      this.dust.add(x + around(0.2), y + 0.25, z + around(0.2), {
+        shape: 'smoke',
+        color: '#4a3f3a',
+        to: '#1f2227',
+        size: some(0.22, 0.4) * scale,
+        grow: 2.6,
+        life: some(1.2, 2.3),
+        opacity: 0.8,
+        out: [around(0.9) + 0.25, some(0.7, 2.1), around(0.9) - 0.15],
+        drag: 1.6,
+      });
+    });
+    this.times(16, () => {
+      this.dust.add(x, y + 0.15, z, {
+        shape: 'drop',
+        color: '#ffe08a',
+        to: '#ff5a1c',
+        size: some(0.03, 0.055),
+        life: some(0.5, 1.1),
+        out: [around(4.2) * scale, some(2, 6.5), around(4.2) * scale],
         gravity: 9,
         drag: 0.6,
       });
-    }
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      this.haze.add({
-        x: x + Math.cos(a) * 0.2,
-        y: 0.04,
-        z: z + Math.sin(a) * 0.2,
-        vx: Math.cos(a) * 1.4,
-        vy: 0.4,
-        vz: Math.sin(a) * 1.4,
-        life: 0.8,
-        size: 0.25,
-        grow: 0.6,
-        color: SPRAY,
-        alpha: 0.5,
-        gravity: 1,
-        drag: 0.2,
-      });
-    }
-  }
-
-  /** A blast of fire, smoke and sparks; `scale` 1 for a hit, more for a ship going down. */
-  blast(x: number, y: number, z: number, scale = 1) {
-    this.glow.add({
-      x,
-      y: y + 0.2,
-      z,
-      life: 0.35,
-      size: 2.2 * scale,
-      grow: 3.4 * scale,
-      color: FLASH,
-      alpha: 0.9,
     });
-    for (let i = 0; i < 34 * scale; i++) {
-      this.glow.add({
-        x: x + this.r() * 0.15,
-        y: y + 0.1,
-        z: z + this.r() * 0.15,
-        vx: this.r() * 2.4,
-        vy: 1 + Math.abs(this.r()) * 3,
-        vz: this.r() * 2.4,
-        life: 0.45 + Math.abs(this.r()) * 0.4,
-        size: 0.5 * scale,
-        grow: 0.15,
-        color: FIRE,
-        to: EMBER,
-        gravity: -1,
-        drag: 0.15,
-      });
-    }
-    for (let i = 0; i < 16 * scale; i++) {
-      this.glow.add({
-        x,
-        y: y + 0.1,
-        z,
-        vx: this.r() * 4,
-        vy: 2 + Math.abs(this.r()) * 4,
-        vz: this.r() * 4,
-        life: 0.7 + Math.abs(this.r()) * 0.5,
-        size: 0.07,
-        color: FIRE,
-        to: EMBER,
+    this.times(8, () => {
+      this.dust.add(x, y + 0.15, z, {
+        shape: 'scrap',
+        color: '#3a3230',
+        size: some(0.06, 0.13),
+        life: some(0.8, 1.4),
+        out: [around(2.6) * scale, some(3, 6), around(2.6) * scale],
         gravity: 9,
-        drag: 0.7,
       });
-    }
-    for (let i = 0; i < 14 * scale; i++) {
-      this.haze.add({
-        x: x + this.r() * 0.2,
-        y: y + 0.3,
-        z: z + this.r() * 0.2,
-        vx: this.r() * 0.6,
-        vy: 0.8 + Math.abs(this.r()) * 0.6,
-        vz: this.r() * 0.6,
-        life: 1.6 + Math.abs(this.r()),
-        size: 0.5 * scale,
-        grow: 1.6 * scale,
-        color: SMOKE,
-        alpha: 0.7,
-        drag: 0.5,
-      });
-    }
-  }
-
-  /** One frame of a burning cell: a few flames and a thread of smoke, `dt` seconds' worth. */
-  burn(x: number, y: number, z: number, dt: number, fire: boolean, smoke = 1) {
-    if (fire && Math.abs(this.r()) < dt * 9) {
-      this.glow.add({
-        x: x + this.r() * 0.14,
-        y,
-        z: z + this.r() * 0.14,
-        vx: this.r() * 0.1,
-        vy: 0.6 + Math.abs(this.r()) * 0.5,
-        vz: this.r() * 0.1,
-        life: 0.5 + Math.abs(this.r()) * 0.3,
-        size: 0.34,
-        grow: 0.08,
-        color: FIRE,
-        to: EMBER,
-      });
-    }
-    if (Math.abs(this.r()) < dt * 3.5 * smoke) {
-      this.haze.add({
-        x: x + this.r() * 0.1,
-        y: y + 0.25,
-        z: z + this.r() * 0.1,
-        vx: 0.25 + this.r() * 0.1,
-        vy: 0.7 + Math.abs(this.r()) * 0.3,
-        vz: -0.1 + this.r() * 0.1,
-        life: 2.4 + Math.abs(this.r()),
-        size: 0.32,
-        grow: 1.3,
-        color: SMOKE,
-        alpha: 0.55,
-      });
-    }
-  }
-
-  /** The glowing trail a shell leaves behind it. */
-  trail(x: number, y: number, z: number) {
-    this.glow.add({
-      x,
-      y,
-      z,
-      life: 0.28,
-      size: 0.32,
-      grow: 0.05,
-      color: FIRE,
-      to: EMBER,
-      alpha: 0.9,
     });
-    this.haze.add({ x, y, z, life: 0.7, size: 0.12, grow: 0.45, color: STEAM, alpha: 0.25 });
+  }
+
+  /** The smoke a burning cell gives off in one frame of `dt` seconds. */
+  smoke(x: number, y: number, z: number, dt: number, thick = 1) {
+    if (this.much < 1 || Math.random() > dt * 3.2 * thick) return;
+    this.dust.add(x + around(0.08), y + 0.4, z + around(0.08), {
+      shape: 'smoke',
+      color: '#3f3a3a',
+      to: '#5c6468',
+      size: 0.13,
+      grow: 3.6,
+      life: some(1.8, 2.8),
+      opacity: 0.5 * thick,
+      out: [0.32 + around(0.1), 0.75, -0.16 + around(0.1)],
+    });
+  }
+
+  /** The hot thread a shell draws behind it. */
+  tracer(x: number, y: number, z: number) {
+    this.dust.add(x, y, z, {
+      shape: 'fire',
+      color: '#ffb84a',
+      to: '#d8420f',
+      size: 0.17,
+      grow: 0.3,
+      life: 0.22,
+      out: [0, 0, 0],
+    });
+    this.trail(x, y, z);
+  }
+
+  /** The coloured smoke a plane draws behind it. */
+  trail(x: number, y: number, z: number, color = '#e8eef0', size = 0.09) {
+    this.dust.add(x, y, z, {
+      shape: 'smoke',
+      color,
+      size,
+      grow: 2.6,
+      life: 0.6,
+      opacity: 0.5,
+      out: [0, 0.1, 0],
+    });
+  }
+
+  /** The fog rolls back from a cell. */
+  part(x: number, z: number) {
+    this.times(3, () => {
+      const a = Math.random() * 6.28;
+      this.dust.add(x + around(0.3), 0.15, z + around(0.3), {
+        shape: 'smoke',
+        color: '#dfe9ec',
+        size: 0.3,
+        grow: 1.8,
+        life: some(0.6, 1.1),
+        opacity: 0.4,
+        out: [Math.cos(a) * 0.9, 0.25, Math.sin(a) * 0.9],
+        drag: 1.2,
+      });
+    });
+  }
+
+  /** Spray thrown aside by a moving bow, `power` 0 to 1. */
+  wake(x: number, z: number, power: number) {
+    if (Math.random() > power * this.much) return;
+    this.dust.add(x + around(0.1), 0.03, z + around(0.1), {
+      shape: 'smoke',
+      color: '#ffffff',
+      size: 0.1,
+      grow: 2.6,
+      life: some(0.4, 0.8),
+      opacity: 0.6,
+      out: [around(0.5), 0.12, around(0.5)],
+      drag: 1.5,
+    });
+  }
+
+  /** A signal star bursts and its lights sink. */
+  star(x: number, y: number, z: number, color: string) {
+    this.dust.add(x, y, z, {
+      shape: 'fire',
+      color: '#ffffff',
+      size: 0.7,
+      grow: 1.6,
+      life: 0.25,
+      out: [0, 0, 0],
+    });
+    this.times(46, (i) => {
+      const a = i * 2.399963;
+      const v = 1 - (2 * (i + 0.5)) / 46;
+      const k = some(3.2, 4.2);
+      const flat = Math.sqrt(1 - v * v) * k;
+      this.dust.add(x, y, z, {
+        shape: 'drop',
+        color,
+        to: '#fff4d0',
+        size: 0.075,
+        life: some(1, 1.7),
+        out: [Math.cos(a) * flat, v * k + 0.7, Math.sin(a) * flat],
+        gravity: 2.4,
+        drag: 1.8,
+      });
+    });
   }
 }

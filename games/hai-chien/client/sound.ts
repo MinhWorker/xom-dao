@@ -10,6 +10,8 @@ const FILES = {
   radar: new URL('../assets/radar.wav', import.meta.url).href,
   place: new URL('../assets/place.wav', import.meta.url).href,
   rotate: new URL('../assets/rotate.wav', import.meta.url).href,
+  horn: new URL('../assets/horn.wav', import.meta.url).href,
+  flyby: new URL('../assets/flyby.wav', import.meta.url).href,
   ready: new URL('../assets/ready.wav', import.meta.url).href,
   turn: new URL('../assets/turn.wav', import.meta.url).href,
   refused: new URL('../assets/refused.wav', import.meta.url).href,
@@ -18,6 +20,8 @@ const FILES = {
 };
 
 export type Sound = keyof typeof FILES;
+/** Tunes and signals keep their pitch. */
+const STEADY = new Set<Sound>(['horn', 'ready', 'turn', 'win', 'lose', 'radar', 'refused']);
 
 export class Sounds {
   private ctx: AudioContext | null = null;
@@ -55,18 +59,26 @@ export class Sounds {
     void this.ctx?.suspend();
   }
 
-  /** Plays a sound `delay` ms from now; dropped if audio is not available yet. */
-  play(sound: Sound, delay = 0) {
+  /**
+   * Plays a sound, never twice at quite the same pitch: `delay` ms from now, `pan` from -1 (left) to
+   * 1, `loud` from 0 to 1. Dropped if audio is not available yet.
+   */
+  play(sound: Sound, { delay = 0, pan = 0, loud = 1 } = {}) {
     this.start();
     const { ctx, gain } = this;
     const buffer = this.buffers.get(sound);
     if (!ctx || !gain || !buffer || this.hidden || this.level === 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(gain);
+    source.playbackRate.value = STEADY.has(sound) ? 1 : 0.94 + Math.random() * 0.12;
+    const own = ctx.createGain();
+    own.gain.value = loud;
+    const side = ctx.createStereoPanner();
+    side.pan.value = Math.max(-1, Math.min(1, pan));
+    source.connect(own).connect(side).connect(gain);
     source.onended = () => this.playing.delete(source);
     this.playing.add(source);
-    source.start(ctx.currentTime + delay / 1000);
+    source.start(ctx.currentTime + Math.max(0, delay) / 1000);
   }
 
   private start() {
