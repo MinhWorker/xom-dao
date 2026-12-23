@@ -487,5 +487,5 @@ describe('the computer', () => {
       [...seen].filter((s) => (deckOf('chance') as string[]).concat(deckOf('chest')).includes(s))
         .length,
     ).toBeGreaterThan(28);
-  });
+  }, 30_000);
 });

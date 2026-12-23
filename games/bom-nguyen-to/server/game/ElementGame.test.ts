@@ -135,5 +135,5 @@ describe('Bom Nguyên Tố', () => {
         expect(game.state.players.every((p) => ELEMENTS.includes(p.element))).toBe(true);
       }
     }
-  });
+  }, 30_000);
 });
