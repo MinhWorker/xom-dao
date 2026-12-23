@@ -49,7 +49,7 @@ export const CORNER: Spot = {
 export const BANYAN: Spot = { x: CORNER.x - 16, y: CORNER.y + 32 };
 
 /** The whole painted world. */
-export const WORLD = { left: -620, top: -330, right: 1420, bottom: 560 };
+export const WORLD = { left: -620, top: -330, right: 1780, bottom: 560 };
 
 /** What each view must show, tops of roofs and crops included. */
 export const VIEWS = {

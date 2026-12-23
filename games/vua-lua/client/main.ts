@@ -84,21 +84,13 @@ const app = createSoloApp({
   onOver() {
     app.finish();
   },
-  onPause(paused) {
-    if (!paused) {
-      sheetEl.hidden = true;
-      return;
-    }
-    sheet(
-      el('h2', {}, 'Tạm nghỉ tay'),
-      el('button', { class: 'buy', onclick: () => app.pause(false) }, el('span', {}, 'Làm tiếp')),
-    );
-  },
+  onPause() {},
   onSettings(settings) {
     sounds.apply(settings);
     view.setGraphics(settings.graphics === 'low' || params.has('low'));
   },
   onHidden: (hidden) => sounds.setHidden(hidden),
+  background: true,
 });
 
 const desk: Desk = {
@@ -260,7 +252,6 @@ function welcome({ away }: State) {
         class: 'buy',
         onclick: () => {
           sheetEl.hidden = true;
-          app.pause(false);
           desk.act({ act: 'back' });
           sounds.play('coin');
         },
@@ -289,6 +280,8 @@ function celebrate(level: number) {
 
 /** Shows, says and sounds what has just happened. */
 function happen(event: Event) {
+  // A hidden tab plays on, but what it did is not all shown at once on coming back.
+  if (document.hidden && event.kind !== 'heir') return;
   view.happen(event);
   const near = (rate = 1) => rate * (0.95 + Math.random() * 0.1);
   switch (event.kind) {
