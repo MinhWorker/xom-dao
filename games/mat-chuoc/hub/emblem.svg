@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="currentColor" fill-rule="evenodd" d="M32 1.85L58.11 16.92V47.08L32 62.15L5.89 47.08V16.92ZM32 4.15L7.89 18.08V45.92L32 59.85L56.11 45.92V18.08Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M24.5 14H39.5A3 3 0 0 1 42.5 17V43A3 3 0 0 1 39.5 46H24.5A3 3 0 0 1 21.5 43V17A3 3 0 0 1 24.5 14ZM30.8 17.5H33.2V22H39.5V33.8H33.2V42.5H30.8V33.8H24.5V22H30.8ZM27 24.4V31.4H30.8V24.4ZM33.2 24.4V31.4H37V24.4Z"/>
+  <path fill="currentColor" d="M21.9 48H42.1A5 5 0 0 1 39.5 50.5H24.5A5 5 0 0 1 21.9 48Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M13.5 23H19.5V46H13.5A2.5 2.5 0 0 1 11 43.5V25.5A2.5 2.5 0 0 1 13.5 23ZM14.2 27V33H16.8V27ZM14.2 36V42H16.8V36Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M44.5 23H50.5A2.5 2.5 0 0 1 53 25.5V43.5A2.5 2.5 0 0 1 50.5 46H44.5ZM47.2 27V33H49.8V27ZM47.2 36V42H49.8V36Z"/>
+</svg>

@@ -35,6 +35,7 @@
     "@xomdao/game-co-vua": "*",
     "@xomdao/game-dat-bom": "*",
     "@xomdao/game-hai-chien": "*",
+    "@xomdao/game-mat-chuoc": "*",
     "@xomdao/game-mau-binh": "*",
     "@xomdao/game-tien-len": "*",
     "@xomdao/game-trung-thu": "*",
