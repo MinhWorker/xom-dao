@@ -183,6 +183,19 @@ Where to look:
   The Alegreya fonts have their digits remapped to lining tabular figures. `?demo[=seed]&auto&low` plays
   with no server; there `window.vuaLua.skip(seconds)` plays on at once, and
   `window.vuaLua.at({ plot: 0 })` tells browser tests where a plot or `{ building: 'bep' }` is.
+- **Cúp Điện** (`games/cup-dien`) is the solo puzzle with levels: turn junction boxes on hexagons until
+  every house has power and nothing shorts. One run is the way through all levels (`over` is never true; the
+  score is the bulbs earned). `server/game/circuit.ts` (`flow`) says where the current goes and is shared by the
+  rules, the client and the level maker; `rules.ts` holds the inputs. Levels are one line of text each
+  in `data.ts` (`readLevel` in `levels.ts` says how), written by `npm run levels -w @xomdao/game-cup-dien`
+  (about a minute): `sim/levels.ts` grows and scrambles a circuit by each level's `Plan`, and `sim/solve.ts` finds
+  all of its answers, the cheapest of which gives the par and the hints. Bulbs are saved by a level's place in the
+  list, so never make released levels again: add new ones with a new `saveVersion`. Its Three.js
+  client draws in about 15 calls, only while something turns, lights up or sparks: `scene.ts` keeps
+  what stands still (`pieces.ts`, the town around the board included) in one mesh, and pots, arms of wires and
+  their light are instances; `layout.ts` (tested) turns the board a quarter on a tall window.
+  `?demo&level=<1-48>&low` plays a level with no server and every level open, and `window.cupDien.at(cell)` tells
+  browser tests where a cell is.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -288,7 +301,8 @@ a refusal exits with 1:
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
-Bắn Trứng's must fire, pause and end its run, and Vựa Lúa's must grow rice and turn its pages
+Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, and Cúp Điện's
+must solve its first level and open the next
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
