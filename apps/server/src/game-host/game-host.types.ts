@@ -1,4 +1,4 @@
-import type { AnyGameServer, MatchResult, RoomSeat } from '@xomdao/sdk';
+import type { AnyGameServer, MatchResult, OpenedSave, RoomSeat } from '@xomdao/sdk';
 import type { MatchTimer, RoomOptions } from '@xomdao/shared';
 
 export interface MatchStart {
@@ -8,10 +8,13 @@ export interface MatchStart {
   lastResult: MatchResult | null;
   players: RoomSeat[];
   options: RoomOptions;
+  /** The run a solo Match goes on with. */
+  save?: OpenedSave | null;
 }
 
 export type MatchStatus = 'loading' | 'playing' | 'over';
-export type MatchOutcome = 'settled' | 'aborted';
+/** `saved`: a solo Match its player can go on with. */
+export type MatchOutcome = 'settled' | 'aborted' | 'saved';
 
 export interface MatchState {
   matchId: string;

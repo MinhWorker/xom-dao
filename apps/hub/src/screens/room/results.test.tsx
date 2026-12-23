@@ -216,6 +216,27 @@ describe('Results', () => {
     expect(host.textContent).not.toContain('Hoà');
   });
 
+  it('offers to go on with a saved solo Match', () => {
+    act(() =>
+      root.render(
+        <Results
+          room={{ ...room, seats: [room.seats[0] ?? null] }}
+          names={new Map()}
+          result={null}
+          saved
+          me="a"
+          busy={false}
+          canReplay
+          onReplay={() => {}}
+          onBack={() => {}}
+        />,
+      ),
+    );
+    expect(host.textContent).toContain('Đã lưu');
+    expect(host.textContent).toContain('Chơi tiếp');
+    expect(host.textContent).not.toContain('Ván không có kết quả');
+  });
+
   it('says an aborted Match has no result', () => {
     const { text } = renderResults('a', null);
     expect(text('h2')).toBeNull();

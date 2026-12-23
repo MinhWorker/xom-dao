@@ -17,11 +17,21 @@ export interface SoloAppOptions<State, Input, Options, Event> {
   onSettings(settings: BridgeSettings): void;
   /** The tab was hidden or shown. */
   onHidden(hidden: boolean): void;
+  /**
+   * The run goes on while the tab is hidden and right after a reload, instead of pausing: for a
+   * Game that is left to itself.
+   */
+  background?: boolean;
 }
+
+/** How often a hidden tab plays on (browsers slow it down further), and the most it catches up at once (ms). */
+const HIDDEN_MS = 1000;
+const CATCH_UP_MS = 120_000;
 
 interface MatchPush<State> {
   matchId: string;
   status: 'loading' | 'playing' | 'over';
+  outcome?: 'settled' | 'aborted' | 'saved';
   view?: Run<State>;
 }
 
@@ -48,7 +58,9 @@ export function createSoloApp<State, Input, Options, Event>(
             best = init.best ?? 0;
             matchId = null;
             options.onSettings(init.settings);
+            // Between two Matches: the next may go on from the very run just left.
             if (init.match) receive(init.match as Run<State>);
+            else runner.clear();
           },
           onMessage(event, data) {
             if (event !== 'match:state') return;
@@ -58,19 +70,23 @@ export function createSoloApp<State, Input, Options, Event>(
             if (push.view) receive(push.view);
             if (push.status === 'over') {
               runner.close();
-              end(false);
+              if (push.outcome === 'saved' || push.outcome === 'aborted') {
+                ended = true;
+                bridge?.done();
+              } else end(false);
             }
           },
           onSettings: options.onSettings,
           onVisibility(hidden) {
             options.onHidden(hidden);
-            if (hidden) pause(true);
+            if (hidden && !options.background) pause(true);
           },
         })
       : null;
 
   const runner = new SoloRunner<State, Input, Options, Event>(game, {
     ...(bridge && { send: (batch) => bridge.send('play', batch) }),
+    ...(options.background && { maxFrameMs: CATCH_UP_MS }),
     onEvent: options.onEvent,
     onReset: () => runner.state && options.onRun(runner.state, false),
   });
@@ -85,7 +101,7 @@ export function createSoloApp<State, Input, Options, Event>(
     quitting = false;
     options.onRun(state, fresh);
     if (game.over(state)) end(true);
-    else pause(!fresh);
+    else pause(!fresh && !options.background);
   }
 
   function pause(paused: boolean) {
@@ -113,6 +129,10 @@ export function createSoloApp<State, Input, Options, Event>(
   let before = performance.now();
   function frame(now: number) {
     requestAnimationFrame(frame);
+    play(now);
+  }
+
+  function play(now: number) {
     const ms = Math.max(0, now - before);
     before = now;
     if (!ended) runner.advance(ms);
@@ -159,6 +179,9 @@ export function createSoloApp<State, Input, Options, Event>(
     /** Call once the Game can draw. */
     start() {
       requestAnimationFrame(frame);
+      if (options.background) {
+        window.setInterval(() => document.hidden && play(performance.now()), HIDDEN_MS);
+      }
       if (bridge) bridge.ready();
       else playDemo(Number(demo) || 7);
     },

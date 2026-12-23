@@ -4,8 +4,10 @@ import {
   type AnyGameServer,
   type Game,
   type GameEvent,
+  type GameSave,
   isRealtimeGame,
   type MatchResult,
+  type OpenedSave,
   REALTIME_INPUT_EVENT,
   type RealtimeGame,
   type RealtimeInput,
@@ -24,7 +26,14 @@ import {
   type RoomOptions,
 } from '@xomdao/shared';
 import { ResultsService } from '../results/results.service.js';
-import type { HostedGame, MatchStart, MatchState, MatchStatus } from './game-host.types.js';
+import { SavesService } from '../saves/saves.service.js';
+import type {
+  HostedGame,
+  MatchOutcome,
+  MatchStart,
+  MatchState,
+  MatchStatus,
+} from './game-host.types.js';
 import { GAME_SERVERS } from './games.js';
 
 export const LOADING_TIMEOUT_MS = 30_000;
@@ -43,6 +52,8 @@ export const MATCH_LIMITS = {
   matchMs: 2 * 60 * 60 * 1000,
   idleMs: 5 * 60 * 1000,
   seatHoldMs: 60 * 1000,
+  /** A solo Match is saved this long after a move, with every move since. */
+  saveMs: 15 * 1000,
 } as const;
 
 interface ActiveMatch {
@@ -81,11 +92,20 @@ interface ActiveMatch {
   holds: Map<string, NodeJS.Timeout>;
   /** People who left the Match: they place last and the computer may play their seat. */
   forfeited: Set<string>;
+  /** Set while a solo Match has moves not saved yet. */
+  saveTimer?: NodeJS.Timeout;
+  /** A solo Match with a save to go on from: it goes on from one, or was played. */
+  saveable: boolean;
 }
 
 interface GameRuntime {
   setup(
-    start: { players: RoomSeat[]; options: RoomOptions; lastResult: MatchResult | null },
+    start: {
+      players: RoomSeat[];
+      options: RoomOptions;
+      lastResult: MatchResult | null;
+      save: OpenedSave | null;
+    },
     rng: Rng,
   ): Stored<unknown, unknown>;
   validateMove(stored: Stored<unknown, unknown>, move: GameEvent, playerId: string): string | null;
@@ -100,6 +120,7 @@ interface GameRuntime {
   leave?(stored: Stored<unknown, unknown>, playerId: string, rng: Rng): Stored<unknown, unknown>;
   bot?(stored: Stored<unknown, unknown>, playerId: string, rng: Rng): GameEvent | null;
   botDelay?(stored: Stored<unknown, unknown>, playerId: string, rng: Rng): number;
+  save?(stored: Stored<unknown, unknown>): GameSave;
   view(stored: Stored<unknown, unknown>, playerId: string): unknown;
   result(stored: Stored<unknown, unknown>): MatchResult | null;
 }
@@ -147,6 +168,7 @@ export class GameHostService implements OnModuleDestroy {
   constructor(
     @Inject(GAME_SERVERS) gameServers: readonly HostedGame[],
     private readonly results: ResultsService,
+    private readonly saves: SavesService,
   ) {
     this.servers = gameServers;
     const ids = new Set<string>();
@@ -166,9 +188,14 @@ export class GameHostService implements OnModuleDestroy {
     }
   }
 
-  onModuleDestroy() {
-    for (const match of this.matches.values()) this.clearMatchTimers(match);
+  /** The server stops (a deploy): runs under way are saved before the database closes. */
+  async onModuleDestroy() {
+    for (const match of this.matches.values()) {
+      this.saveNow(match);
+      this.clearMatchTimers(match);
+    }
     this.matches.clear();
+    await this.saves.flush();
   }
 
   /** The IDs of Game servers loaded in this process. */
@@ -211,6 +238,7 @@ export class GameHostService implements OnModuleDestroy {
       recentMoves: new Map(),
       holds: new Map(),
       forfeited: new Set(),
+      saveable: !!start.save,
     };
     this.matches.set(start.matchId, match);
     this.publish(match);
@@ -318,6 +346,7 @@ export class GameHostService implements OnModuleDestroy {
     if (!match || match.status === 'over' || match.disconnectedPlayerIds.includes(playerId)) return;
     if (!match.start.players.some((player) => player.id === playerId && !player.bot)) return;
     match.disconnectedPlayerIds.push(playerId);
+    this.saveNow(match);
     if (match.status === 'playing') this.hold(match, playerId);
     this.publish(match);
   }
@@ -333,10 +362,10 @@ export class GameHostService implements OnModuleDestroy {
     this.publish(match);
   }
 
-  /** Aborts a Match whose Room is gone, so its timers and bot turns stop. */
+  /** Ends a Match whose Room is gone, so its timers and bot turns stop. */
   stop(matchId: string) {
     const match = this.matches.get(matchId);
-    if (match) this.end(match, 'aborted');
+    if (match) this.breakOff(match);
   }
 
   /** Queues a seat's input for the next tick, within `MATCH_LIMITS`' input rate and size. */
@@ -394,8 +423,8 @@ export class GameHostService implements OnModuleDestroy {
 
   /**
    * The player is out of the Match. The Game's leave hook runs when it has one, else the computer
-   * plays their seat; without either, or with no person left, the Match is aborted. A Match for one
-   * with a leave hook that ends it is settled with what the player had.
+   * plays their seat; without either, or with no person left, the Match is aborted. A solo Match
+   * is saved instead.
    */
   private forfeit(match: ActiveMatch, playerId: string) {
     if (match.status !== 'playing' || match.forfeited.has(playerId)) return;
@@ -403,8 +432,11 @@ export class GameHostService implements OnModuleDestroy {
     match.forfeited.add(playerId);
     match.inputs.delete(playerId);
     const { rules, stored, rng } = match;
-    const solo = match.start.players.length === 1 && rules?.leave !== undefined;
-    if (this.people(match).length === 0 && !solo) {
+    if (soloSaver(match)) {
+      this.breakOff(match);
+      return;
+    }
+    if (this.people(match).length === 0) {
       this.abort(match, 'no person is left playing');
       return;
     }
@@ -424,8 +456,7 @@ export class GameHostService implements OnModuleDestroy {
     }
     try {
       match.stored = rules.leave(stored, playerId, rng);
-      if (solo && !rules.result(match.stored)) this.abort(match, 'no person is left playing');
-      else this.updatePlaying(match);
+      this.updatePlaying(match);
     } catch (error) {
       this.abort(match, error);
     }
@@ -484,7 +515,7 @@ export class GameHostService implements OnModuleDestroy {
         match.realtimeStored = stored;
       } else {
         const rules = createRuntime(server, match.start.gameId);
-        const stored = rules.setup(first, rng);
+        const stored = rules.setup({ ...first, save: match.start.save ?? null }, rng);
         result = rules.result(stored);
         match.rules = rules;
         match.stored = stored;
@@ -495,11 +526,13 @@ export class GameHostService implements OnModuleDestroy {
       }
       match.rng = rng;
       match.status = 'playing';
-      match.lifeTimer = setTimeout(
-        () => this.abort(match, 'Match ran past its time limit'),
-        MATCH_LIMITS.matchMs,
-      );
-      match.lifeTimer.unref();
+      if (!soloSaver(match)) {
+        match.lifeTimer = setTimeout(
+          () => this.abort(match, 'Match ran past its time limit'),
+          MATCH_LIMITS.matchMs,
+        );
+        match.lifeTimer.unref();
+      }
       for (const playerId of match.disconnectedPlayerIds) this.hold(match, playerId);
       this.restartIdle(match);
       if (match.realtime) {
@@ -511,12 +544,43 @@ export class GameHostService implements OnModuleDestroy {
     }
   }
 
-  private end(match: ActiveMatch, outcome: 'settled' | 'aborted', result?: MatchResult) {
+  /** Saves a solo Match's moves not saved yet. */
+  private saveNow(match: ActiveMatch) {
+    if (!match.saveTimer) return;
+    clearTimeout(match.saveTimer);
+    match.saveTimer = undefined;
+    const player = match.start.players[0];
+    const save = soloSaver(match);
+    if (!player || !save || !match.stored) return;
+    try {
+      this.saves.keep(player.id, match.start.gameId, save(match.stored));
+    } catch (error) {
+      console.error(`Saving Match ${match.start.matchId} failed:`, error);
+    }
+  }
+
+  private saveSoon(match: ActiveMatch) {
+    if (match.saveTimer || !soloSaver(match)) return;
+    match.saveTimer = setTimeout(() => this.saveNow(match), MATCH_LIMITS.saveMs);
+    match.saveTimer.unref();
+    match.saveable = true;
+  }
+
+  /** Ends a Match without a result: a solo one that was played stays saved, others are aborted. */
+  private breakOff(match: ActiveMatch) {
+    this.saveNow(match);
+    this.end(match, match.saveable ? 'saved' : 'aborted');
+  }
+
+  private end(match: ActiveMatch, outcome: MatchOutcome, result?: MatchResult) {
     if (this.matches.get(match.start.matchId) !== match) return;
     this.matches.delete(match.start.matchId);
     this.clearMatchTimers(match);
     match.status = 'over';
     const ranked = result && rankForfeitsLast(result, match.forfeited);
+    if (ranked && soloSaver(match)) {
+      for (const { id } of match.start.players) this.saves.drop(id, match.start.gameId);
+    }
     this.publish({ ...match, outcome, ...(ranked && { result: ranked }) });
     if (ranked) this.settle(match, ranked);
   }
@@ -581,6 +645,7 @@ export class GameHostService implements OnModuleDestroy {
       throw new GameHostError(refusal);
     }
     match.stored = rules.applyMove(stored, move, playerId, rng);
+    this.saveSoon(match);
     this.updatePlaying(match);
   }
 
@@ -733,12 +798,13 @@ export class GameHostService implements OnModuleDestroy {
   /** Logs why the Match is aborted, with the Game's id, and ends it. */
   private abort(match: ActiveMatch, reason: unknown) {
     console.error(`Game ${match.start.gameId} aborted Match ${match.start.matchId}:`, reason);
-    this.end(match, 'aborted');
+    this.breakOff(match);
   }
 
   private clearMatchTimers(match: ActiveMatch) {
     clearTimeout(match.timer);
     clearTimeout(match.lifeTimer);
+    clearTimeout(match.saveTimer);
     clearTimeout(match.idleTimer);
     clearTimeout(match.gameTimer);
     clearTimeout(match.tickTimer);
@@ -748,6 +814,7 @@ export class GameHostService implements OnModuleDestroy {
     match.holds.clear();
     match.timer = undefined;
     match.lifeTimer = undefined;
+    match.saveTimer = undefined;
     match.idleTimer = undefined;
     match.gameTimer = undefined;
     match.gameTimerId = undefined;
@@ -802,7 +869,7 @@ export class GameHostService implements OnModuleDestroy {
     return { ...timer, deadline: match.gameTimerDeadline ?? Date.now() + timer.ms };
   }
 
-  private publish(match: ActiveMatch & { outcome?: 'settled' | 'aborted'; result?: MatchResult }) {
+  private publish(match: ActiveMatch & { outcome?: MatchOutcome; result?: MatchResult }) {
     const snapshot = {
       ...this.snapshot(match),
       ...(match.outcome && { outcome: match.outcome }),
@@ -836,6 +903,10 @@ function rankForfeitsLast(result: MatchResult, forfeited: ReadonlySet<string>): 
   };
 }
 
+/** How a solo Match is saved; `undefined` for a Match of several seats or a Game without saves. */
+const soloSaver = (match: ActiveMatch) =>
+  match.start.players.length === 1 ? match.rules?.save : undefined;
+
 /** Times one Game hook: slow ones are logged, too slow ones break `MATCH_LIMITS.hookMs`. */
 function timed<T>(gameId: string, hook: string, fn: () => T): T {
   const started = performance.now();
@@ -851,7 +922,7 @@ function timed<T>(gameId: string, hook: string, fn: () => T): T {
 function createRuntime(server: AnyGameServer, gameId: string): GameRuntime {
   const game = server.game as unknown as Game<unknown, unknown, unknown>;
   const rules = turnRules(game);
-  const { leave, bot, botDelay } = rules;
+  const { leave, bot, botDelay, save } = rules;
   return {
     setup: (start, rng) => timed(gameId, 'setup', () => rules.setup(start, rng)),
     validateMove: (stored, move, playerId) =>
@@ -870,6 +941,7 @@ function createRuntime(server: AnyGameServer, gameId: string): GameRuntime {
     botDelay:
       botDelay &&
       ((stored, playerId, rng) => timed(gameId, 'botDelay', () => botDelay(stored, playerId, rng))),
+    save: save && ((stored) => timed(gameId, 'save', () => save(stored))),
     view: (stored, playerId) => timed(gameId, 'view', () => rules.view(stored, playerId)),
     result: (stored) => timed(gameId, 'result', () => rules.result(stored)),
   };

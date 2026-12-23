@@ -31,6 +31,8 @@ export interface ResultsProps {
   result: Places | null;
   /** The score of a solo Match, shown instead of places. */
   solo?: (SoloScore & { board: Ranking | null }) | null;
+  /** The solo Match is saved to go on with, not over. */
+  saved?: boolean;
   me: string;
   busy: boolean;
   /** Enough people are seated to play again. */
@@ -45,6 +47,7 @@ export function Results({
   names,
   result,
   solo = null,
+  saved = false,
   me,
   busy,
   canReplay,
@@ -67,7 +70,10 @@ export function Results({
 
   return (
     <div className={styles.overlay} data-hud>
-      <CutPanel label={result ? 'Kết quả' : 'Ván đã huỷ'} className={styles.panel}>
+      <CutPanel
+        label={result ? 'Kết quả' : saved ? 'Đã lưu' : 'Ván đã huỷ'}
+        className={styles.panel}
+      >
         {solo && (
           <>
             <h2 className={styles.verdict} data-outcome={record ? 'win' : undefined}>
@@ -86,7 +92,7 @@ export function Results({
             {VERDICT[outcome]}
           </h2>
         )}
-        {solo ? null : result ? (
+        {solo || saved ? null : result ? (
           <ol className={styles.places}>
             {seats.map((seat) => (
               <li
@@ -113,7 +119,7 @@ export function Results({
           <Button onClick={onBack}>Về phòng chờ</Button>
           {host ? (
             <Button variant="primary" onClick={onReplay} disabled={busy || !canReplay}>
-              Chơi lại
+              {saved ? 'Chơi tiếp' : 'Chơi lại'}
             </Button>
           ) : (
             <span className={styles.wait}>Chờ chủ phòng</span>

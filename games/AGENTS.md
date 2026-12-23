@@ -198,8 +198,14 @@ in its manifest is a solo Game to the whole platform (`isSolo` in `@xomdao/sdk`)
   says what it scored. Should the copies differ, the client takes the server's and replays on top.
 - **Client**: `createSoloApp` (`@xomdao/solo/client`) wires the Bridge, frame loop, pause, quitting,
   the account's best and `?demo`. `Sounds` plays short effects at the Hub's volume.
-- **Platform**: quitting or leaving settles the score so far. The backend keeps each account's best
-  (`best` in `player_stats`) and `ranking:get` ranks a solo Game by it. The Hub shows that board in
+- **Saves**: every run is saved by the platform; a Game writes no code for it. The server keeps the
+  whole state 15 s after a move and when the player leaves, drops or the server stops. The next
+  Match goes on from it unless the player picks "Chơi mới"; the run's end drops it. A change to the
+  state's shape raises `saveVersion` and turns old states into new ones in `upgrade` (without it
+  they are dropped). `resume(state, awaySeconds)` gives what grew while the player was away.
+- **Games that never pause**: `background: true` for `createSoloApp` plays on in a hidden tab.
+- **Platform**: quitting settles the run; leaving saves it. The backend keeps each account's best,
+  saved runs included (`best` in `player_stats`) and `ranking:get` ranks a solo Game by it. The Hub shows that board in
   the waiting room and Results, and passes the best to the Game as `init.best`.
 - A client that lies about its score is caught; a program that plays the game well is not.
 

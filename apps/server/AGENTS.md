@@ -15,6 +15,7 @@ src/dev/        dev-mode.ts: DEV_MODE (XOMDAO_DEV=1)
 src/accounts/   Username/password (scrypt) and login tokens
 src/ledger/     Ledger: the only module that changes balances (`ledger_entries`, `balances`)
 src/stats/      Stats and rankings (`player_stats`, `stat_matches`)
+src/saves/      The saved run of each account in each solo Game (`solo_saves`)
 src/matches/    Match history: finished games (`FinishedGame`), `history:recent`
 src/friends/    Bạn bè: requests, friendships and chat (`friendships`, `friend_messages`)
 src/db/         Drizzle schema; migrations in drizzle/
@@ -55,6 +56,9 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
   250 ms (logged over 50 ms), a `view` over 64 KB, 2 hours of play or 5 minutes without a
   person's message abort the Match, logged with the reason and the Game's id. A seat's 11th
   move within a second is refused.
+- A Match for one person whose Game has a `save` hook ends as `saved` where another aborts
+  (leaving, 5 idle minutes, the server stopping), and has no 2-hour limit. `match:start` opens the
+  save, or drops it with `fresh`; `save:get` tells the Hub of it. A failing `save` never stops play.
 - A Realtime Game (`RealtimeGame`) runs in the same `GameHostService`: once playing, a fixed
   tick every 1 / `tickRate` s (drift-corrected; after a delay it runs at most `catchUpTicks`
   ticks and drops the rest). A person's `match:move` with event `input` and data

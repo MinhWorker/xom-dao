@@ -7,10 +7,12 @@ import { gameById } from '../../games.js';
 import { Button, Dialog, Menu, toast } from '../../kit/index.js';
 import { toasts } from '../../kit/toasts.js';
 import { hub, useHub } from '../../net/hub.js';
+import { ROOM_LOST } from '../../net/store.js';
 import { navigate, router } from '../../router.js';
 import { SoundToggle } from '../../sound/SoundToggle.js';
 import { InviteSheet } from '../friends/InviteSheet.js';
 import { homeward } from '../homeward/homeward.js';
+import { ago } from '../profile/format.js';
 import { RulesPager } from '../rules/RulesPager.js';
 import screen from '../Screen.module.css';
 import { focusPosition } from '../sea/summary.js';
@@ -23,7 +25,7 @@ import { Results } from './Results.js';
 import styles from './Room.module.css';
 import { MyPreferences, RoomOptions } from './RoomOptions.js';
 import { Scoreboard } from './Scoreboard.js';
-import { useSoloScores } from './soloScores.js';
+import { useSave, useSoloScores } from './soloScores.js';
 
 /** How long the Hub waits for the Game's `done` before showing the results anyway. */
 const DONE_FALLBACK_MS = 15000;
@@ -42,6 +44,7 @@ export function Room({ code }: { code: string }) {
   const [frameOpen, setFrameOpen] = useState(false);
   const [doneFor, setDoneFor] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [peeking, setPeeking] = useState(false);
@@ -51,6 +54,7 @@ export function Room({ code }: { code: string }) {
   const game = here ? gameById(here.gameId) : undefined;
   const solo = !!game && isSolo(game.manifest);
   const scores = useSoloScores(solo ? game.manifest.id : null);
+  const save = useSave(solo ? game.manifest.id : null);
   const playing = here?.status === 'playing';
   /** The viewer has a seat; otherwise they watch from the waiting room. */
   const seatedHere = !!here?.seats.some((s) => s?.id === user?.id);
@@ -68,8 +72,17 @@ export function Room({ code }: { code: string }) {
     hub.request('room:join', { roomCode: code }).catch((err: Error) => setJoinError(err.message));
   }, [phase, here, code]);
 
+  /** The solo Game of this Room: should the server lose the Room (a restart), another one opens. */
+  const soloGame = useRef<typeof game>(undefined);
+  if (solo) soloGame.current = game;
   useEffect(() => {
-    if (closed) navigate('/', { replace: true, force: true });
+    if (!closed) return;
+    const lost = soloGame.current;
+    if (!lost || closed !== ROOM_LOST) return navigate('/', { replace: true, force: true });
+    hub
+      .request('room:create', { gameId: lost.manifest.id, version: lost.version })
+      .then(({ roomCode }) => navigate(`/room/${roomCode}`, { replace: true, force: true }))
+      .catch((err: Error) => setJoinError(err.message));
   }, [closed]);
 
   useEffect(() => {
@@ -149,9 +162,12 @@ export function Room({ code }: { code: string }) {
       navigate('/', { force: true });
     });
 
-  const start = () => {
+  /** Starts a Match; a solo Game goes on from its save unless `fresh`. */
+  const start = (fresh = false) => {
     void enterFullscreen();
-    return run(() => hub.request('match:start', { version: game?.version ?? '' }));
+    return run(() =>
+      hub.request('match:start', { version: game?.version ?? '', ...(fresh && { fresh }) }),
+    );
   };
 
   if (joinError) {
@@ -318,21 +334,34 @@ export function Room({ code }: { code: string }) {
               : 'Bạn đang xem. Chọn một ghế trống để vào chơi.'}
           </p>
         ) : isHost ? (
-          <Button
-            variant="primary"
-            forward
-            sound="enter"
-            className={styles.start}
-            disabled={busy || !game || seated < minPlayers}
-            onClick={() => void start()}
-          >
-            Bắt đầu
-            {!solo && (
-              <span className={styles.count}>
-                {seated}/{here.seats.length}
-              </span>
+          <>
+            {save && (
+              <div className={styles.saved}>
+                <p>
+                  <strong>{save.score.toLocaleString('vi-VN')} điểm</strong>
+                  <span>Đã lưu · {ago(save.savedAt, Date.now())}</span>
+                </p>
+                <Button disabled={busy} onClick={() => setRestarting(true)}>
+                  Chơi mới
+                </Button>
+              </div>
             )}
-          </Button>
+            <Button
+              variant="primary"
+              forward
+              sound="enter"
+              className={styles.start}
+              disabled={busy || !game || seated < minPlayers || (solo && save === undefined)}
+              onClick={() => void start()}
+            >
+              {save ? 'Chơi tiếp' : 'Bắt đầu'}
+              {!solo && (
+                <span className={styles.count}>
+                  {seated}/{here.seats.length}
+                </span>
+              )}
+            </Button>
+          </>
         ) : (
           <Button
             variant="primary"
@@ -389,6 +418,7 @@ export function Room({ code }: { code: string }) {
                   : null
               }
               solo={solo && scores.last ? { ...scores.last, board: scores.board } : null}
+              saved={over?.outcome === 'saved'}
               me={user.id}
               busy={busy}
               canReplay={!!game && seated >= minPlayers}
@@ -434,7 +464,31 @@ export function Room({ code }: { code: string }) {
           </>
         }
       >
-        <p>{solo ? 'Điểm đang có sẽ được ghi lại.' : 'Bạn sẽ bị tính hạng chót.'}</p>
+        <p>{solo ? 'Lượt này được lưu lại để chơi tiếp.' : 'Bạn sẽ bị tính hạng chót.'}</p>
+      </Dialog>
+
+      <Dialog
+        open={restarting}
+        onClose={() => setRestarting(false)}
+        look="band"
+        kicker="Xác nhận"
+        title="Chơi mới?"
+        actions={
+          <>
+            <Button onClick={() => setRestarting(false)}>Thôi</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setRestarting(false);
+                void start(true);
+              }}
+            >
+              Chơi mới
+            </Button>
+          </>
+        }
+      >
+        <p>Lượt đang lưu sẽ bị xoá.</p>
       </Dialog>
     </main>
   );

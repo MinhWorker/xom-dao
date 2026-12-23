@@ -24,6 +24,11 @@
  * `undefined`, `NaN`, `Infinity`, `Map` or class) of at most about 50 KB. `emit` tells the
  * client what happened, for its effects and sounds; the server drops it.
  *
+ * A run is saved by itself: every few seconds, when the player leaves and when the server stops, and
+ * goes on from there next time. Its score counts for the player's best each time, so a run may go
+ * on for ever (`over` always false). When the state's shape changes, raise `saveVersion` and bring
+ * old saves along in `upgrade`.
+ *
  * A Game with `maxPlayers: 1` is a solo Game to the whole platform: its Match result is the
  * score, higher is better, and the backend keeps each account's best and ranks by it.
  */
@@ -43,6 +48,17 @@ export abstract class SoloGame<State, Input, Options = undefined, Event = never>
   abstract over(state: State): boolean;
   /** The points so far: a whole number, higher is better. */
   abstract score(state: State): number;
+  /** The version of the state's shape, kept with every save. */
+  readonly saveVersion: number = 1;
+  /** A save made under an older `saveVersion`, as a state of today; `null` starts a new run. */
+  upgrade(_state: unknown, _version: number): State | null {
+    return null;
+  }
+  /**
+   * A saved run goes on after `awaySeconds`, on the server only: changes `state` in place, and the
+   * client starts from what it leaves. The server gives it 250 ms.
+   */
+  resume(_state: State, _awaySeconds: number): void {}
   /** Counts to add to the player's stats at the end (`ctx.stat` names); none by default. */
   stats(_state: State): Record<string, number> {
     return {};

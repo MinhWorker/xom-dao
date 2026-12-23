@@ -1,6 +1,6 @@
 import { PROTOCOL_MISMATCH, PROTOCOL_VERSION } from '@xomdao/shared/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createStore, type SocketLike, type StoreDeps } from './store.js';
+import { createStore, ROOM_LOST, type SocketLike, type StoreDeps } from './store.js';
 
 const user = {
   id: 'u1',
@@ -326,6 +326,20 @@ describe('store', () => {
     await vi.runAllTimersAsync();
     expect(store.getState().phase).toBe('online');
     expect(store.getState().connection).toBe(first + 1);
+  });
+
+  it('says the Room closed when the server no longer has it after a reconnect', async () => {
+    const store = await online();
+    lastSocket().push('room:state', roomState);
+    vi.useFakeTimers();
+    lastSocket().drop();
+    await vi.runAllTimersAsync();
+    lastSocket().open();
+    lastSocket().reply('auth:token', { ok: true, token: 't1', user });
+    await vi.runAllTimersAsync();
+    lastSocket().reply('session:resume', { ok: true, user, room: null, balances: {} });
+    await vi.runAllTimersAsync();
+    expect(store.getState()).toMatchObject({ room: null, closed: ROOM_LOST });
   });
 
   it('logs out: closes the socket, forgets the token and the Room', async () => {

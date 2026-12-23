@@ -83,6 +83,9 @@ const signedOut: HubState = {
   connection: 0,
 };
 
+/** `closed` when the server no longer has our Room after a reconnect: it restarted. */
+export const ROOM_LOST = 'Phòng đã đóng';
+
 export type Store = ReturnType<typeof createStore>;
 
 /**
@@ -221,7 +224,11 @@ export function createStore(deps: StoreDeps) {
         phase: 'online',
         user: info.user,
         connection: state.connection + 1,
-        ...(!info.room && { room: null, match: null }),
+        ...(!info.room && {
+          room: null,
+          match: null,
+          ...(state.room && { closed: ROOM_LOST }),
+        }),
       });
       void request('friends:list', {}).catch(() => {});
     } catch {

@@ -179,6 +179,28 @@
   width: 100%;
 }
 
+.saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.saved p {
+  display: grid;
+  margin: 0;
+}
+
+.saved strong {
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.saved span {
+  color: var(--text-dim);
+}
+
 .count {
   margin-left: var(--space-3);
   font-family: var(--font-mono);

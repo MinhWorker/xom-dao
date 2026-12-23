@@ -92,8 +92,25 @@ export interface GameContext<State, Options = undefined> {
   clearTimer(): void;
 }
 
-/** The first state has no `state` yet. */
-export type StartContext<Options = undefined> = Omit<GameContext<never, Options>, 'state'>;
+/** What a Match of a Game for one is kept as between plays: whatever its `onStart` picks up again. */
+export interface GameSave {
+  /** Plain JSON. */
+  data: unknown;
+  /** The points so far: they count for the player's best even if the run never ends. */
+  score: number;
+}
+
+/** The player's save, as `onStart` gets it back. */
+export interface OpenedSave {
+  data: unknown;
+  /** How long ago it was kept (ms). */
+  awayMs: number;
+}
+
+/** The first state has no `state` yet; in a Game for one, `save` is the run to go on with. */
+export type StartContext<Options = undefined> = Omit<GameContext<never, Options>, 'state'> & {
+  save: OpenedSave | null;
+};
 
 /** What an event hook (`onPress`, …) gets on top: who sent it, with what data. */
 export interface EventContext<State, Payload = Record<string, never>, Options = undefined>
@@ -132,6 +149,9 @@ export interface BotContext<State, Options = undefined> extends GameContext<Stat
  *   bot(ctx: BotContext)           the computer's event for seat ctx.player, or null
  *   botDelay(ctx: BotContext)      ms the computer thinks before that event (default 0)
  *   view(ctx, viewer: Seat | null) what a seat (null = spectator) sees. Default: the state.
+ *   save(ctx)                      Games for one: the run as a `GameSave`. The server keeps it as the
+ *                                  Match goes on and when the player leaves, and hands it to the
+ *                                  next `onStart` as `ctx.save`; ending with ctx.finish drops it
  */
 export abstract class Game<State, Options = undefined, View = State> {
   /** Events players can send, each with the schema of its data (`z.object({})` for none). */
@@ -158,6 +178,7 @@ interface OptionalHooks<State, Options, View> {
   bot?(ctx: BotContext<State, Options>): GameEvent | null;
   botDelay?(ctx: BotContext<State, Options>): number;
   view?(ctx: GameContext<State, Options>, viewer: Seat | null): View;
+  save?(ctx: GameContext<State, Options>): GameSave;
 }
 
 /** `press` → `onPress`, `play-card` → `onPlayCard`. */
@@ -206,6 +227,7 @@ export interface MatchStart<Options> {
   players: RoomSeat[];
   options: Options;
   lastResult?: MatchResult | null;
+  save?: OpenedSave | null;
 }
 
 /**
@@ -242,6 +264,8 @@ export interface TurnRules<State, Options, View> {
   bot?(stored: Stored<State, Options>, player: PlayerId, rng: Rng): GameEvent | null;
   /** Missing when the game has no `botDelay`: ms to wait before playing `player`'s bot move. */
   botDelay?(stored: Stored<State, Options>, player: PlayerId, rng: Rng): number;
+  /** Missing when the game has no `save`. */
+  save?(stored: Stored<State, Options>): GameSave;
   /** `null` while the Match is being played. */
   result(stored: Stored<State, Options>): MatchResult | null;
 }
@@ -400,7 +424,7 @@ export function turnRules<State, Options, View>(
     events: game.events,
     moveSchema: z.object({ event: z.string(), payload: z.unknown().optional() }),
 
-    setup({ players, options, lastResult = null }, rng) {
+    setup({ players, options, lastResult = null, save = null }, rng) {
       const empty = {
         state: undefined as never,
         players,
@@ -413,7 +437,7 @@ export function turnRules<State, Options, View>(
       };
       return runHook({ ...empty, result: null }, rng, (ctx) => {
         const { state: _, ...start } = ctx;
-        return game.onStart(start);
+        return game.onStart({ ...start, save });
       });
     },
 
@@ -490,6 +514,12 @@ export function turnRules<State, Options, View>(
           throw new Error(`botDelay: ${ms} is not a number of ms from 0`);
         }
         return ms;
+      },
+    }),
+
+    ...(hooks.save && {
+      save(stored: Stored<State, Options>) {
+        return hooks.save?.call(game, context(stored, seededRng(1)).ctx) as GameSave;
       },
     }),
 

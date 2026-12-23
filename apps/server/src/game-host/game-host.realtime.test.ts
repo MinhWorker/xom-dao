@@ -15,6 +15,8 @@ import { MemoryAccountsStore } from '../accounts/accounts.store.js';
 import { MatchesService } from '../matches/matches.service.js';
 import { MemoryMatchesStore } from '../matches/matches.store.js';
 import { ResultsService } from '../results/results.service.js';
+import { SavesService } from '../saves/saves.service.js';
+import { MemorySavesStore } from '../saves/saves.store.js';
 import { StatsService } from '../stats/stats.service.js';
 import { MemoryStatsStore } from '../stats/stats.store.js';
 import { GameHostService, MATCH_LIMITS } from './game-host.service.js';
@@ -26,7 +28,8 @@ function memoryResults() {
     new MemoryStatsStore(),
     new AccountsService(new MemoryAccountsStore()),
   );
-  return new ResultsService(null, matches, stats);
+  const saves = new SavesService(new MemorySavesStore(), stats);
+  return [new ResultsService(null, matches, stats), saves] as const;
 }
 
 const manifest = defineManifest({
@@ -123,7 +126,7 @@ function playing(
 ) {
   vi.useFakeTimers();
   const server: HostedGame = { manifest: { ...manifest, bots }, version: 'v1', game };
-  const host = new GameHostService([server], memoryResults());
+  const host = new GameHostService([server], ...memoryResults());
   const updates: MatchState[] = [];
   host.onState((match) => updates.push(match));
   host.startMatch({ ...matchStart, players });
@@ -421,7 +424,7 @@ describe('GameHostService with a Realtime Game', () => {
         () =>
           new GameHostService(
             [{ manifest: { ...manifest, bots: true }, version: 'v1', game: new CountGame() }],
-            memoryResults(),
+            ...memoryResults(),
           ),
       ).toThrow('has no bot');
     });
