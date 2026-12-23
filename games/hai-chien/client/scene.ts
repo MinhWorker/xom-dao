@@ -186,6 +186,7 @@ export class BattleView {
   private distance = 30;
   private pitch = 1.1;
   private width = 1;
+  private sized = '';
   private height = 1;
   private rect: Rect = { x: 0, y: 0, w: 1, h: 1 };
   private ratio = 1;
@@ -287,16 +288,25 @@ export class BattleView {
     this.low = low;
     this.effects.much = low ? 0.45 : 1;
     this.slow = 0;
-    this.sharpen();
+    if (this.sharpen()) this.repaint();
     this.wake();
   }
 
+  /** Sizes the canvas, which empties it: whether it did, so that a frame must follow at once. */
   private sharpen() {
     const most = Math.sqrt(MOST_PIXELS / Math.max(1, this.width * this.height));
     const wanted = this.low ? 1 : Math.min(devicePixelRatio || 1, 2, most);
     this.ratio = Math.max(Math.min(1, wanted), wanted * 0.8 ** this.slow);
+    const size = `${this.width} ${this.height} ${this.ratio}`;
+    if (size === this.sized) return false;
+    this.sized = size;
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.setSize(this.width, this.height, false);
+    return true;
+  }
+
+  private repaint() {
+    if (!this.paused) this.draw(performance.now());
   }
 
   /** Sizes the canvas (CSS pixels) and the part of it the seas should fill. */
@@ -304,7 +314,7 @@ export class BattleView {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.rect = rect;
-    this.sharpen();
+    const emptied = this.sharpen();
     this.camera.aspect = this.width / this.height;
     this.camera.setViewOffset(
       this.width,
@@ -315,6 +325,7 @@ export class BattleView {
       this.height,
     );
     this.fit();
+    if (emptied) this.repaint();
     this.wake();
   }
 
@@ -676,9 +687,9 @@ export class BattleView {
     if (busy || now - this.drawnAt >= IDLE_MS - 4) {
       const gap = now - this.drawnAt;
       this.drawnAt = now;
+      if (busy) this.pace(gap);
       const moving = this.draw(now);
       if (moving) this.busyUntil = Math.max(this.busyUntil, now + 50);
-      if (busy) this.pace(gap);
     }
     const goes = now < this.busyUntil || this.due.length > 0;
     if (goes || this.dust.busy || !this.low)
