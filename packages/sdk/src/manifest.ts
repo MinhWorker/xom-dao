@@ -22,6 +22,8 @@
  * the Bridge `settings.preferences` (`preferenceValues` fills the defaults). The server never sees
  * them.
  *
+ * A Game with `maxPlayers: 1` is a solo Game (`isSolo`): see `@xomdao/solo`.
+ *
  * A Game not made yet declares only what its locked card shows, beside `hub/emblem.svg`:
  *
  *   export default defineManifest({
@@ -99,6 +101,9 @@ export interface SoonManifest {
 
 /** Any `games/<id>/manifest.ts`. */
 export type AnyManifest = GameManifest | SoonManifest;
+
+/** A Game for one: its Match result is a score, and the backend ranks accounts by their best. */
+export const isSolo = ({ maxPlayers }: Pick<GameManifest, 'maxPlayers'>) => maxPlayers === 1;
 
 /** The options' values as the Game reads them in `ctx.options`. */
 export type ManifestOptions<M extends GameManifest> =

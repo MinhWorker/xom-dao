@@ -2,7 +2,8 @@
 // Chromium on a phone-sized screen; the browser plays seat 0 against the server's computer.
 // Đặt Bom must draw the arena, walk and drop a bomb on the arrow keys and Space. Cờ Tỷ Phú must
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
-// a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. The server
+// a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
+// solo Game, must fire, pause and end the run with the server's score. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -18,7 +19,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const games =
   process.argv.length > 2
     ? process.argv.slice(2)
-    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien'];
+    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien', 'ban-trung'];
 const children = [];
 const output = [];
 
@@ -130,7 +131,7 @@ async function run(gameId, scenario, server, browser) {
     const bridge = encodeURIComponent(`ws://127.0.0.1:${harnessPort}/bridge?player=0`);
     await page.goto(`${harness}/game/?harness=${bridge}`);
     await page.waitForSelector(READY[gameId] ?? '#roster li');
-    await command('bot');
+    if (!SOLO.has(gameId)) await command('bot');
     await command('start');
     await until('the Match to play', async () => (await state()).match?.status === 'playing');
 
@@ -151,9 +152,43 @@ async function run(gameId, scenario, server, browser) {
 }
 
 /** What shows that a Game's client has its init, when not its roster. */
-const READY = { 'ca-ngua': 'body[data-ready]', 'hai-chien': '#view' };
+const READY = { 'ca-ngua': 'body[data-ready]', 'hai-chien': '#view', 'ban-trung': '#view' };
+/** Games for one: no computer takes a seat. */
+const SOLO = new Set(['ban-trung']);
 
 const SCENARIOS = {
+  'ban-trung': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view;
+    await until('the run on the server', async () => (await run())?.tick > 0);
+    const eggs = (view) => view.state.rows.flat().filter((cell) => cell >= 0).length;
+    const before = await run();
+    for (const [x, y] of [
+      [3, 4],
+      [6.7, 4],
+      [10, 4],
+    ]) {
+      const at = await page.evaluate(([bx, by]) => window.banTrung.at(bx, by), [x, y]);
+      await page.mouse.click(at.x, at.y);
+      await sleep(900);
+    }
+    const shot = await until('the shots', async () => {
+      const now = await run();
+      return (eggs(now) !== eggs(before) || now.state.score > 0) && now;
+    });
+    await page.locator('#pause').click();
+    await sleep(600);
+    const held = (await run()).tick;
+    await sleep(800);
+    if ((await run()).tick !== held) throw new Error('The run went on while paused');
+    await page.locator('#quit').click();
+    const over = await until('the end', async () => {
+      const { match } = await state();
+      return match?.status === 'over' && match;
+    });
+    const score = over.result?.seats?.[0]?.score;
+    if (!(score >= shot.state.score)) throw new Error(`Ended with the score ${score}`);
+    return `fired three eggs, held still while paused and ended with ${score} points`;
+  },
   'dat-bom': async ({ page, state }) => {
     const me = async () => (await state()).players[0]?.view?.players?.[0];
     const start0 = await until('the first snapshot', me);

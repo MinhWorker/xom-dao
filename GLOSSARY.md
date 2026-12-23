@@ -76,6 +76,10 @@ _Avoid_: Table, lobby
 A Game whose Match state changes only when a player acts; its rules can run as pure functions on the shared server.
 _Avoid_: Simple game, table game
 
+**Solo game**:
+A Game for one player: a run played in the browser and replayed by the server, whose Match result is a score. The backend keeps each account's best and ranks by it. Vietnamese: chơi một mình.
+_Avoid_: Single-player mode (for a Game that also seats several), practice
+
 **Realtime game**:
 A Game whose Match state advances on a server tick regardless of player input.
 _Avoid_: Complex game, action game

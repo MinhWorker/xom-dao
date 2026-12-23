@@ -460,6 +460,33 @@ describe('GameHostService', () => {
     expect(host.match('match-1')).toBeUndefined();
   });
 
+  it('settles a solo Match its player leaves when the Game ends it, else aborts it', () => {
+    const solo = { ...manifest, minPlayers: 1, maxPlayers: 1 };
+    const leaveWith = (game: Game<{ turn: number }>) => {
+      const updates: { status: string; outcome?: string }[] = [];
+      const host = hostOf([{ manifest: solo, version: 'v1', game }]);
+      host.onState((match) => updates.push(match));
+      host.startMatch({ ...matchStart, players: matchStart.players.slice(0, 1) });
+      host.ready('match-1', 'lan');
+      host.leave('match-1', 'lan');
+      return updates.at(-1);
+    };
+    class DeafGame extends RaceGame {
+      onLeave(ctx: LeaveContext<{ turn: number }>) {
+        return ctx.state;
+      }
+    }
+    class ScoreGame extends RaceGame {
+      onLeave(ctx: LeaveContext<{ turn: number }>) {
+        ctx.finish([1]);
+        return ctx.state;
+      }
+    }
+    expect(leaveWith(new ScoreGame())).toMatchObject({ outcome: 'settled' });
+    expect(leaveWith(new DeafGame())).toMatchObject({ outcome: 'aborted' });
+    expect(leaveWith(new RaceGame())).toMatchObject({ outcome: 'aborted' });
+  });
+
   it('stops a Match once, ending its timers and bot turns', () => {
     vi.useFakeTimers();
     const updates: { status: string; outcome?: string }[] = [];

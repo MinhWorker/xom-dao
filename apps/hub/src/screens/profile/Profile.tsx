@@ -1,4 +1,5 @@
 import { IconArrowLeft, IconCopy, IconPencil } from '@tabler/icons-react';
+import { isSolo } from '@xomdao/sdk';
 import type { MatchRecord, PlayerStats } from '@xomdao/shared/client';
 import { useEffect, useState } from 'react';
 import { gameById } from '../../games.js';
@@ -9,10 +10,14 @@ import { playSound } from '../../sound/index.js';
 import { avatarSrc, frameSrc } from '../harbour/portrait.js';
 import screen from '../Screen.module.css';
 import { AvatarPicker } from './AvatarPicker.js';
-import { ago, boardLabel, boardUnit, levelProgress, OUTCOME_LABEL, winPercent } from './format.js';
+import { ago, boardLabel, boardUnit, levelProgress, outcomeLabel, winPercent } from './format.js';
 import styles from './Profile.module.css';
 
 const gameName = (id: string) => gameById(id)?.manifest.name ?? id;
+const soloGame = (id: string) => {
+  const game = gameById(id);
+  return !!game && isSolo(game.manifest);
+};
 
 function Tile({ label, value }: { label: string; value: number | string }) {
   return (
@@ -55,8 +60,8 @@ function Ranks({ stats }: { stats: PlayerStats }) {
         {stats.ranks.map((rank) => (
           <li key={rank.board}>
             <span className={styles.board}>{boardLabel(rank.board, gameName(rank.board))}</span>
-            <span className={styles.rankValue}>{rank.value}</span>
-            <span className={styles.caption}>{boardUnit(rank.board)}</span>
+            <span className={styles.rankValue}>{rank.value.toLocaleString('vi-VN')}</span>
+            <span className={styles.caption}>{boardUnit(rank.board, soloGame(rank.board))}</span>
             <span className={styles.rank}>#{rank.rank}</span>
           </li>
         ))}
@@ -73,9 +78,7 @@ function History({ matches }: { matches: MatchRecord[] }) {
       {matches.map((match) => (
         <li key={match.id} className={`${styles.match} ${styles[match.outcome]}`}>
           <span className={styles.matchGame}>{gameName(match.gameId)}</span>
-          <Chip tone={match.outcome === 'win' ? 'accent' : undefined}>
-            {OUTCOME_LABEL[match.outcome]}
-          </Chip>
+          <Chip tone={match.outcome === 'win' ? 'accent' : undefined}>{outcomeLabel(match)}</Chip>
           <span className={styles.caption}>{ago(match.endedAt, now)}</span>
           <ol className={styles.seats} aria-label="Hạng từng người">
             {match.players.map((p, i) => (

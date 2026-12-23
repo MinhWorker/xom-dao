@@ -21,5 +21,5 @@ export function levelOf(xp: number): { level: number; levelXp: number; nextXp: n
 
 /** How many players a ranking shows. */
 export const RANKING_LIMIT = 20;
-/** The board of everyone, by experience; every other board is a game's id, by wins. */
+/** The board of everyone, by experience; every other board is a game's id, by wins (a solo Game's by best score). */
 export const CORE_BOARD = 'core';

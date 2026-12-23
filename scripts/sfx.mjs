@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|tien-len]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -1796,6 +1796,207 @@ function lacquerTable() {
   };
 }
 
+/** Bắn Trứng: a cardboard tube, eggs and fruit, and a firecracker. */
+function eggs() {
+  /** A dull thump of board. */
+  const board = (freq, seconds, seed) => {
+    const out = buffer(seconds);
+    mix(out, knock(freq, { q: 5, decay: 0.05, click: 0.5, seed, seconds: 0.2 }), 0, 1);
+    mix(out, env(biquad(noise(0.16, seed + 1), 'lowpass', freq * 4), 0.001, 0.03), 0, 0.7);
+    return out;
+  };
+  const shell = (seed) => {
+    const out = buffer(0.3);
+    for (const [t, f, g] of [
+      [0, 2900, 1],
+      [0.014, 3700, 0.7],
+      [0.031, 2400, 0.6],
+      [0.05, 4300, 0.35],
+    ])
+      mix(out, knock(f, { q: 3, decay: 0.011, click: 0.9, seed: seed + f, seconds: 0.06 }), t, g);
+    mix(
+      out,
+      env(
+        biquad(noise(0.2, seed), 'bandpass', (t) => 900 - t * 2500, 2),
+        0.01,
+        0.04,
+      ),
+      0.02,
+      0.6,
+    );
+    return out;
+  };
+  return {
+    fire: () => {
+      const out = buffer(0.4);
+      mix(out, board(170, 0.3, 401), 0, 1);
+      mix(
+        out,
+        env(
+          osc(0.16, (t) => 310 - t * 1100, 'sine'),
+          0.002,
+          0.05,
+        ),
+        0,
+        0.8,
+      );
+      mix(
+        out,
+        env(
+          biquad(noise(0.3, 403), 'bandpass', (t) => 700 + t * 4200, 1.3),
+          0.01,
+          0.07,
+        ),
+        0.01,
+        0.5,
+      );
+      return finish(out, 0.6);
+    },
+    bounce: () => finish(board(320, 0.2, 405), 0.3),
+    land: () => {
+      const out = buffer(0.2);
+      mix(out, knock(980, { q: 6, decay: 0.022, click: 0.4, seed: 407, seconds: 0.12 }), 0, 1);
+      mix(
+        out,
+        knock(1460, { q: 8, decay: 0.014, click: 0.2, seed: 408, seconds: 0.08 }),
+        0.012,
+        0.5,
+      );
+      return finish(out, 0.36);
+    },
+    swap: () => {
+      const out = buffer(0.24);
+      mix(out, knock(700, { q: 5, decay: 0.02, seed: 410, seconds: 0.1 }), 0, 0.8);
+      mix(out, knock(940, { q: 5, decay: 0.02, seed: 411, seconds: 0.1 }), 0.07, 1);
+      return finish(out, 0.34);
+    },
+    crack: () => finish(reverb(shell(420), { wet: 0.08, size: 0.5, tail: 0.2 }), 0.55),
+    squish: () => {
+      const out = buffer(0.3);
+      mix(
+        out,
+        env(
+          biquad(noise(0.22, 430), 'bandpass', (t) => 1700 - t * 6000, 2.2),
+          0.004,
+          0.05,
+        ),
+        0,
+        1,
+      );
+      mix(
+        out,
+        env(
+          osc(0.14, (t) => 260 + t * 2600),
+          0.003,
+          0.03,
+        ),
+        0.005,
+        0.6,
+      );
+      return finish(out, 0.55);
+    },
+    fall: () => {
+      const out = buffer(0.9);
+      mix(
+        out,
+        env(
+          osc(0.55, (t) => 760 - t * 820, 'tri'),
+          0.02,
+          0.2,
+        ),
+        0,
+        0.5,
+      );
+      for (let i = 0; i < 5; i++)
+        mix(
+          out,
+          knock(620 + ((i * 230) % 500), { q: 6, decay: 0.03, seed: 440 + i }),
+          0.42 + i * 0.07,
+          0.8,
+        );
+      return finish(out, 0.45);
+    },
+    blast: () => {
+      const out = buffer(1.1);
+      mix(out, boom(0.7, { from: 150, to: 48, body: 0.16, seed: 450, bright: 2200 }), 0, 1);
+      for (let i = 0; i < 9; i++)
+        mix(
+          out,
+          env(biquad(noise(0.05, 460 + i), 'highpass', 1800), 0.0005, 0.008),
+          0.06 + i * 0.045 + (i % 3) * 0.012,
+          0.8 - i * 0.05,
+        );
+      return finish(drive(reverb(out, { wet: 0.16, size: 0.7, tail: 0.5 }), 1.6), 0.75);
+    },
+    hold: () => {
+      const out = buffer(1);
+      mix(out, bell(1318.5, 0.6, 0.2), 0, 0.6);
+      mix(out, bell(1760, 0.8, 0.28), 0.11, 0.6);
+      return finish(reverb(out, { wet: 0.2 }), 0.4);
+    },
+    level: () =>
+      finish(
+        reverb(
+          arpeggio(
+            523.25,
+            [
+              [0, 0],
+              [4, 0.09],
+              [7, 0.18],
+              [12, 0.27, 1.1],
+            ],
+            1.4,
+            0.45,
+          ),
+          { wet: 0.22 },
+        ),
+        0.55,
+      ),
+    danger: () => {
+      const out = buffer(0.4);
+      mix(
+        out,
+        env(
+          osc(0.14, (t) => 96 - t * 120),
+          0.004,
+          0.05,
+        ),
+        0,
+        1,
+      );
+      mix(
+        out,
+        env(
+          osc(0.14, (t) => 82 - t * 110),
+          0.004,
+          0.05,
+        ),
+        0.15,
+        0.7,
+      );
+      mix(out, board(210, 0.2, 471), 0, 0.25);
+      return finish(out, 0.5);
+    },
+    over: () => {
+      const out = buffer(1.9);
+      mix(
+        out,
+        env(
+          osc(0.8, (t) => 520 - t * 420, 'tri'),
+          0.02,
+          0.4,
+        ),
+        0,
+        0.5,
+      );
+      for (let i = 0; i < 16; i++)
+        mix(out, shell(500 + i * 7), 0.35 + i * 0.055 + (i % 4) * 0.017, 0.55 - i * 0.02);
+      mix(out, board(120, 0.4, 490), 0.42, 0.9);
+      return finish(reverb(out, { wet: 0.18, size: 0.8 }), 0.65);
+    },
+  };
+}
+
 const SOUNDS = {
   caro: notebook(),
   'ca-ngua': horses(),
@@ -1804,6 +2005,7 @@ const SOUNDS = {
   'co-vua': (({ move, other, ...rest }) => ({ ...rest, ...staunton() }))(boardGame(1, 1)),
   'bai-cao': { ...cardTable(), ...threeCards() },
   'trung-thu': pond(),
+  'ban-trung': eggs(),
   'bom-nguyen-to': garden(),
   'mau-binh': (({ chip, pay, tay, ...rest }) => ({ ...rest, ...thirteen(rest.tick) }))(cardTable()),
   'co-dam': draughts(),

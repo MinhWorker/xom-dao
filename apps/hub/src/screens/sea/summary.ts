@@ -2,6 +2,7 @@ import type { GameManifest } from '@xomdao/sdk';
 
 /** "2 người" or "2–4 người". */
 export function playersLabel({ minPlayers, maxPlayers }: GameManifest): string {
+  if (maxPlayers === 1) return 'Chơi một mình';
   return minPlayers === maxPlayers ? `${minPlayers} người` : `${minPlayers}–${maxPlayers} người`;
 }
 

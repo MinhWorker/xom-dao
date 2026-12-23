@@ -7,9 +7,10 @@ export function levelProgress(stats: Pick<PlayerStats, 'xp' | 'levelXp' | 'nextX
   return Math.min(1, Math.max(0, (stats.xp - stats.levelXp) / span));
 }
 
-/** Wins over games played, in whole percent; 0 before the first game. */
-export function winPercent(stats: Pick<PlayerStats, 'played' | 'won'>): number {
-  return stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+/** Wins over games played against someone, in whole percent; 0 before the first. */
+export function winPercent(stats: Pick<PlayerStats, 'played' | 'won' | 'solo'>): number {
+  const contests = stats.played - (stats.solo ?? 0);
+  return contests > 0 ? Math.round((stats.won / contests) * 100) : 0;
 }
 
 export const OUTCOME_LABEL: Record<MatchRecord['outcome'], string> = {
@@ -18,14 +19,22 @@ export const OUTCOME_LABEL: Record<MatchRecord['outcome'], string> = {
   draw: 'Hoà',
 };
 
+/** How a game went for the player: its score when they played alone, else won, lost or drawn. */
+export function outcomeLabel({ outcome, players }: Pick<MatchRecord, 'outcome' | 'players'>) {
+  const [only] = players;
+  if (players.length > 1 || only?.score === undefined) return OUTCOME_LABEL[outcome];
+  return `${only.score.toLocaleString('vi-VN')} điểm`;
+}
+
 /** The name a ranking board shows: the overall one, or its Game's. */
 export function boardLabel(board: string, gameName?: string): string {
   return board === CORE_BOARD ? 'Chung' : (gameName ?? board);
 }
 
-/** What a board's number counts: experience overall, wins in a Game. */
-export function boardUnit(board: string): string {
-  return board === CORE_BOARD ? 'KN' : 'thắng';
+/** What a board's number counts: experience overall, wins in a Game, points in a solo Game. */
+export function boardUnit(board: string, solo = false): string {
+  if (board === CORE_BOARD) return 'KN';
+  return solo ? 'điểm' : 'thắng';
 }
 
 const MINUTE = 60_000;

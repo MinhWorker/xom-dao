@@ -39,7 +39,7 @@ const lastViews = new Map<string, unknown>();
  * What `init` tells the Game, from the store as it is now. A Match that is over keeps its last
  * view, so the Game redraws how it ended.
  */
-function currentInit(): BridgeInit | null {
+function currentInit(best: number | undefined): BridgeInit | null {
   const { user, room, match } = hub.getState();
   if (!user || !room) return null;
   const view = match && (match.view ?? lastViews.get(match.matchId));
@@ -48,6 +48,7 @@ function currentInit(): BridgeInit | null {
     room,
     match: match && (view === undefined ? match : { ...match, view }),
     settings: settings(),
+    ...(best !== undefined && { best }),
   });
 }
 
@@ -79,6 +80,8 @@ export interface GameFrameProps {
   gameName: string;
   /** The Game's `hub/emblem.svg`, shown while the Match loads. */
   emblem: string;
+  /** The player's best score so far, in a solo Game. */
+  best?: number;
   /** The Game's end-of-match animation is over for this Match. */
   onDone(matchId: string): void;
 }
@@ -88,7 +91,7 @@ export interface GameFrameProps {
  * reports `match:ready` once per Match, passes every `match:state` on as a `message`, and sends
  * a fresh `init` after a reconnect or when the next Match starts in the same iframe.
  */
-export function GameFrame({ gameId, gameName, emblem, onDone }: GameFrameProps) {
+export function GameFrame({ gameId, gameName, emblem, best, onDone }: GameFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const host = useRef<GameHost | null>(null);
   const reported = useRef<string | null>(null);
@@ -105,13 +108,15 @@ export function GameFrame({ gameId, gameName, emblem, onDone }: GameFrameProps) 
   const saved = useSyncExternalStore(preferences.subscribe, preferences.getState);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const bestRef = useRef(best);
+  bestRef.current = best;
 
   const initKey = () => {
     const { match: m, connection: c } = hub.getState();
     return `${m?.matchId ?? ''}:${c}`;
   };
   const sendInit = (game: GameHost) => {
-    const init = currentInit();
+    const init = currentInit(bestRef.current);
     if (!init) return;
     initedFor.current = initKey();
     game.init(init);

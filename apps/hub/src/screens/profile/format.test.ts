@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, boardLabel, boardUnit, levelProgress, winPercent } from './format.js';
+import { ago, boardLabel, boardUnit, levelProgress, outcomeLabel, winPercent } from './format.js';
 
 describe('levelProgress', () => {
   it('measures experience inside the level', () => {
@@ -15,6 +15,21 @@ describe('winPercent', () => {
     expect(winPercent({ played: 3, won: 1 })).toBe(33);
     expect(winPercent({ played: 0, won: 0 })).toBe(0);
   });
+
+  it('leaves out games played alone', () => {
+    expect(winPercent({ played: 5, won: 1, solo: 3 })).toBe(50);
+    expect(winPercent({ played: 3, won: 0, solo: 3 })).toBe(0);
+  });
+});
+
+describe('outcomeLabel', () => {
+  const an = { name: 'An', bot: false, won: false, left: false, me: true, place: 1, score: 12500 };
+  it('gives the score of a game played alone, and the outcome of any other', () => {
+    expect(outcomeLabel({ outcome: 'draw', players: [an] })).toBe('12.500 điểm');
+    expect(outcomeLabel({ outcome: 'win', players: [an, { ...an, me: false, place: 2 }] })).toBe(
+      'Thắng',
+    );
+  });
 });
 
 describe('boards', () => {
@@ -24,6 +39,7 @@ describe('boards', () => {
     expect(boardLabel('tien-len')).toBe('tien-len');
     expect(boardUnit('core')).toBe('KN');
     expect(boardUnit('tien-len')).toBe('thắng');
+    expect(boardUnit('ban-trung', true)).toBe('điểm');
   });
 });
 

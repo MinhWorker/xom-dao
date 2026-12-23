@@ -171,7 +171,7 @@ export type MatchResultNotice = z.infer<typeof MatchResultNotice>;
 
 /**
  * Where a player stands on one board: `core` (everyone, by experience) or a game's id (by wins
- * in it). `rank` is 1 for the first; ties share a rank.
+ * in it, or the best score of a solo Game). `rank` is 1 for the first; ties share a rank.
  */
 export const RankInfo = z.object({ board: z.string(), value: z.int(), rank: z.int() });
 export type RankInfo = z.infer<typeof RankInfo>;
@@ -187,6 +187,8 @@ export const PlayerStats = z.object({
   /** Games finished and won, over every game. */
   played: z.int(),
   won: z.int(),
+  /** How many of `played` were runs of solo Games, which nobody wins or loses. */
+  solo: z.int().optional(),
   /** The boards they are on (`core` first, then games by wins); none before their first game. */
   ranks: z.array(RankInfo),
 });
@@ -199,7 +201,7 @@ export const RankingEntry = z.object({
   name: z.string(),
   avatar: z.string(),
   frame: z.string(),
-  /** Experience on `core`, wins on a game's board. */
+  /** Experience on `core`, wins on a game's board, the best score on a solo Game's. */
   value: z.int(),
 });
 export type RankingEntry = z.infer<typeof RankingEntry>;

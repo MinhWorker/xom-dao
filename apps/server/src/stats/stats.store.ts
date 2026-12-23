@@ -7,6 +7,8 @@ export interface StatCount {
   gameId: string;
   name: string;
   amount: number;
+  /** Keeps the highest amount ever counted instead of adding them up. */
+  best?: boolean;
 }
 
 /** One stored count. */
@@ -43,13 +45,17 @@ export class PgStatsStore implements StatsStore {
       .onConflictDoNothing()
       .returning({ matchId: statMatches.matchId });
     if (!counted) return false;
-    for (const { gameId, name, amount } of counts) {
+    for (const { gameId, name, amount, best } of counts) {
       await tx
         .insert(playerStats)
         .values({ userId, gameId, name, value: amount })
         .onConflictDoUpdate({
           target: [playerStats.userId, playerStats.gameId, playerStats.name],
-          set: { value: sql`${playerStats.value} + ${amount}` },
+          set: {
+            value: best
+              ? sql`greatest(${playerStats.value}, ${amount})`
+              : sql`${playerStats.value} + ${amount}`,
+          },
         });
     }
     return true;
@@ -124,9 +130,12 @@ export class MemoryStatsStore implements StatsStore {
     );
   }
 
-  private add(userId: string, { gameId, name, amount }: StatCount) {
+  private add(userId: string, { gameId, name, amount, best }: StatCount) {
     const key = `${userId} ${gameId} ${name}`;
     const row = this.values.get(key) ?? { userId, gameId, name, value: 0 };
-    this.values.set(key, { ...row, value: row.value + amount });
+    this.values.set(key, {
+      ...row,
+      value: best ? Math.max(row.value, amount) : row.value + amount,
+    });
   }
 }

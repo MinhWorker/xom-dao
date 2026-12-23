@@ -10,10 +10,12 @@ export interface InitSource {
   /** The latest `match:state` push, if a Match exists. */
   match: { view?: unknown } | null;
   settings: BridgeSettings;
+  /** The player's best score so far, in a solo Game. */
+  best?: number;
 }
 
 /** The `init` for a Game: the seated players in seat order, and the Match's latest `view`. */
-export function bridgeInit({ user, room, match, settings }: InitSource): BridgeInit {
+export function bridgeInit({ user, room, match, settings, best }: InitSource): BridgeInit {
   return {
     player: { id: user.id, name: user.name, avatar: user.avatar },
     room: {
@@ -34,5 +36,6 @@ export function bridgeInit({ user, room, match, settings }: InitSource): BridgeI
     locale: 'vi',
     settings,
     match: match?.view ?? null,
+    ...(best !== undefined && { best }),
   };
 }
