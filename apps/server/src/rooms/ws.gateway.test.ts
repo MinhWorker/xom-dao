@@ -50,6 +50,32 @@ class CaroServer extends Game<{ turn: number }> {
 
 const CARO_VERSION = 'caro-1';
 
+const counter = defineManifest({
+  ...caro,
+  id: 'counter',
+  name: 'Đếm',
+  minPlayers: 1,
+  maxPlayers: 1,
+  bots: false,
+});
+
+/** A solo Game: every `add` is a point. */
+class CounterServer extends Game<{ score: number }> {
+  readonly events = { add: z.object({}) };
+
+  onStart(ctx: StartContext) {
+    return (ctx.save?.data as { score: number } | undefined) ?? { score: 0 };
+  }
+
+  onAdd(ctx: EventContext<{ score: number }>) {
+    return { score: ctx.state.score + 1 };
+  }
+
+  save(ctx: { state: { score: number } }) {
+    return { data: ctx.state, score: ctx.state.score };
+  }
+}
+
 let app: INestApplication;
 let url: string;
 let httpUrl: string;
@@ -424,6 +450,49 @@ describe('WebSocket transport', () => {
     await minh.request('match:move', { matchId, event: 'finish' });
     back.ws.close();
     minh.ws.close();
+  });
+
+  it('saves a solo Match on leaving and goes on from it, or starts afresh', async () => {
+    const manifests = app.get<GameManifest[]>(GAME_MANIFESTS);
+    const servers = app.get<HostedGame[]>(GAME_SERVERS);
+    manifests.push(counter);
+    servers.push({ manifest: counter, game: new CounterServer(), version: 'counter-1' });
+    const an = await connect();
+    await an.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'An' });
+    let matchId: unknown;
+    const play = async (fresh?: boolean) => {
+      await an.request('room:create', { gameId: 'counter', version: 'counter-1' });
+      const started = await an.request('match:start', { version: 'counter-1', fresh });
+      expect(started).toMatchObject({ ok: true });
+      matchId = started.matchId;
+      expect(await an.request('match:ready', { matchId })).toEqual({ ok: true });
+    };
+    const add = async () => {
+      expect(await an.request('match:move', { matchId, event: 'add', data: {} })).toMatchObject({
+        ok: true,
+      });
+    };
+    const saved = async () => {
+      await an.request('room:leave');
+      await settle();
+      return (await an.request('save:get', { gameId: 'counter' })).save;
+    };
+
+    expect((await an.request('save:get', { gameId: 'counter' })).save).toBeNull();
+    await play();
+    await add();
+    await add();
+    expect(await saved()).toMatchObject({ score: 2 });
+    await play();
+    await add();
+    expect(await saved()).toMatchObject({ score: 3 });
+    await play(true);
+    await add();
+    expect(await saved()).toMatchObject({ score: 1 });
+
+    an.ws.close();
+    manifests.pop();
+    servers.pop();
   });
 
   it('answers unknown events without closing', async () => {

@@ -1,10 +1,10 @@
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import {
+  type BeforeApplicationShutdown,
   Injectable,
   Logger,
   type OnApplicationBootstrap,
-  type OnApplicationShutdown,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import {
@@ -33,7 +33,7 @@ type AuthEvent = 'auth:token' | 'auth:login' | 'auth:guest';
  * request logs the connection in, every request runs its `RoomsGateway` handler.
  */
 @Injectable()
-export class WsGateway implements OnApplicationBootstrap, OnApplicationShutdown {
+export class WsGateway implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger('WsGateway');
   private wss?: WebSocketServer;
   private pinger?: NodeJS.Timeout;
@@ -69,7 +69,8 @@ export class WsGateway implements OnApplicationBootstrap, OnApplicationShutdown 
     }, PING_MS).unref();
   }
 
-  onApplicationShutdown() {
+  /** Drops the sockets before Nest closes the HTTP server, which waits for them. */
+  beforeApplicationShutdown() {
     clearInterval(this.pinger);
     for (const ws of this.wss?.clients ?? []) ws.terminate();
     this.wss?.close();

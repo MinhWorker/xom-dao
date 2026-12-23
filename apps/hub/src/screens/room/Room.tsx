@@ -7,6 +7,7 @@ import { gameById } from '../../games.js';
 import { Button, Dialog, Menu, toast } from '../../kit/index.js';
 import { toasts } from '../../kit/toasts.js';
 import { hub, useHub } from '../../net/hub.js';
+import { ROOM_LOST } from '../../net/store.js';
 import { navigate, router } from '../../router.js';
 import { SoundToggle } from '../../sound/SoundToggle.js';
 import { InviteSheet } from '../friends/InviteSheet.js';
@@ -71,8 +72,17 @@ export function Room({ code }: { code: string }) {
     hub.request('room:join', { roomCode: code }).catch((err: Error) => setJoinError(err.message));
   }, [phase, here, code]);
 
+  /** The solo Game of this Room: should the server lose the Room (a restart), another one opens. */
+  const soloGame = useRef<typeof game>(undefined);
+  if (solo) soloGame.current = game;
   useEffect(() => {
-    if (closed) navigate('/', { replace: true, force: true });
+    if (!closed) return;
+    const lost = soloGame.current;
+    if (!lost || closed !== ROOM_LOST) return navigate('/', { replace: true, force: true });
+    hub
+      .request('room:create', { gameId: lost.manifest.id, version: lost.version })
+      .then(({ roomCode }) => navigate(`/room/${roomCode}`, { replace: true, force: true }))
+      .catch((err: Error) => setJoinError(err.message));
   }, [closed]);
 
   useEffect(() => {
