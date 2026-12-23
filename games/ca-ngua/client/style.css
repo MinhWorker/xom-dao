@@ -44,7 +44,7 @@
   --paper: #f6ead2;
   --gold: #e9c46a;
   --gold-deep: #9c6f1e;
-  --lacquer: linear-gradient(180deg, #46130e 0%, #2a0a07 60%, #1b0605 100%);
+  --lacquer: linear-gradient(180deg, #5a1810 0%, #390d09 60%, #280806 100%);
   --display: "Be Vietnam Pro", system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -58,7 +58,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #1a0b0e;
+  background: #1c0b0c;
   color: var(--paper);
   font-family: var(--display);
   font-variant-numeric: tabular-nums;
@@ -75,15 +75,6 @@ body {
   display: block;
 }
 
-/* The soft dark edge that pulls the eye to the table. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 55% 50%, transparent 55%, rgba(8, 2, 4, 0.55) 100%);
-}
-
 .seats {
   position: fixed;
   inset: 0;
@@ -96,13 +87,13 @@ body::after {
 .seat {
   position: absolute;
   display: grid;
-  grid-template-columns: 44px auto;
+  grid-template-columns: 44px minmax(0, 1fr);
   grid-template-rows: auto auto;
   column-gap: 8px;
   align-items: center;
-  min-width: 132px;
-  max-width: 200px;
-  padding: 6px 12px 6px 6px;
+  width: min(150px, calc((100vw - 84px) / 2));
+  height: 56px;
+  padding: 6px 8px 6px 6px;
   border-radius: 14px;
   background: var(--lacquer);
   border: 1.5px solid color-mix(in srgb, var(--gold) 55%, #000);
@@ -110,13 +101,9 @@ body::after {
     inset 0 1px 0 rgba(255, 230, 170, 0.25),
     inset 0 -2px 0 rgba(0, 0, 0, 0.4),
     0 6px 16px rgba(0, 0, 0, 0.5);
-  opacity: 0.62;
-  filter: saturate(0.6);
   transition:
-    opacity 0.3s,
-    filter 0.3s,
-    translate 0.3s,
-    box-shadow 0.3s;
+    border-color 0.3s,
+    translate 0.3s;
 }
 
 .seat::before {
@@ -145,27 +132,48 @@ body::after {
   top: 62px;
 }
 
+body.tall .seat.tl,
+body.tall .seat.tr {
+  top: max(8px, env(safe-area-inset-top));
+}
+
+body.tall .seat.tr {
+  right: 62px;
+}
+
 .seat.br {
   right: max(10px, env(safe-area-inset-right));
   bottom: 10px;
 }
 
-.seat.active {
-  opacity: 1;
-  filter: none;
-  border-color: var(--gold);
-  translate: 0 -2px;
+/* Their turn: the light round the plaque is there all along and only fades in. */
+.seat::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
   box-shadow:
-    inset 0 1px 0 rgba(255, 230, 170, 0.35),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.4),
-    0 0 0 2px color-mix(in srgb, var(--seat) 55%, transparent),
-    0 0 26px color-mix(in srgb, var(--seat) 55%, transparent),
-    0 8px 18px rgba(0, 0, 0, 0.5);
+    0 0 0 2.5px var(--seat),
+    0 0 22px 2px color-mix(in srgb, var(--seat) 75%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-.seat.done {
-  opacity: 0.9;
-  filter: none;
+.seat.active {
+  border-color: var(--gold);
+  translate: 0 -2px;
+}
+
+.seat.active::after {
+  opacity: 1;
+}
+
+.seat:not(.active) > * {
+  opacity: 0.72;
+}
+
+.seat.done > * {
+  opacity: 1;
 }
 
 .avatar {
@@ -235,13 +243,13 @@ body::after {
 
 .name {
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 130px;
-  padding-top: 4px;
+  max-width: 100%;
+  padding-top: 5px;
 }
 
 .name .who {
@@ -255,26 +263,20 @@ body::after {
 .foot {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   height: 16px;
 }
 
 /* Four horses: the ones home are gold. */
 .foot i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--seat) 70%, #000);
-  transition:
-    background 0.3s,
-    box-shadow 0.3s,
-    scale 0.3s;
+  width: 14px;
+  height: 14px;
+  background: color-mix(in srgb, var(--seat) 55%, #2a0a07);
+  mask: url("./horse.svg") center / contain no-repeat;
 }
 
 .foot i.home {
-  background: radial-gradient(circle at 35% 30%, #fff3c4, var(--gold) 55%, var(--gold-deep));
-  box-shadow: 0 0 8px rgba(233, 196, 106, 0.7);
+  background: linear-gradient(180deg, #fff0b8, var(--gold) 60%);
 }
 
 .foot i.pop {
@@ -288,20 +290,23 @@ body::after {
 }
 
 .foot .place {
-  margin-left: 6px;
+  position: absolute;
+  top: -7px;
+  left: 56px;
   font-size: 11px;
   font-weight: 900;
   color: var(--ink);
   background: var(--gold);
   border-radius: 6px;
-  padding: 0 6px;
+  padding: 0 5px;
   line-height: 16px;
+  white-space: nowrap;
 }
 
 .seat.br,
 .seat.tr {
-  grid-template-columns: auto 44px;
-  padding: 6px 6px 6px 12px;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  padding: 6px 6px 6px 8px;
   text-align: right;
 }
 
@@ -329,6 +334,12 @@ body::after {
   grid-row: 2;
 }
 
+.seat.br .place,
+.seat.tr .place {
+  left: auto;
+  right: 56px;
+}
+
 .seat.br::before,
 .seat.tr::before {
   left: 12px;
@@ -352,10 +363,23 @@ body::after {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
     inset 0 -3px 0 rgba(120, 70, 10, 0.55),
-    0 0 24px rgba(255, 190, 80, 0.55),
-    0 6px 14px rgba(0, 0, 0, 0.5);
+    0 5px 14px rgba(0, 0, 0, 0.5);
   cursor: pointer;
-  animation: beckon 1.4s ease-in-out infinite;
+}
+
+.roll[hidden] {
+  display: none;
+}
+
+/* Its glow comes and goes with the die's hops, then rests. */
+.roll::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 26px 4px rgba(255, 205, 100, 0.9);
+  opacity: 0;
+  animation: beckon 0.8s ease-in-out 4;
 }
 
 .roll:active {
@@ -364,36 +388,38 @@ body::after {
 
 @keyframes beckon {
   50% {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.6),
-      inset 0 -3px 0 rgba(120, 70, 10, 0.55),
-      0 0 40px rgba(255, 200, 90, 0.85),
-      0 6px 14px rgba(0, 0, 0, 0.5);
+    opacity: 1;
   }
 }
 
-/* A word over the table: big, gilt, gone in a moment. */
+/* A word over the board on a ribbon of lacquer, gone in a moment. */
 .banner {
   position: fixed;
   z-index: 4;
   left: 50%;
-  top: 30%;
+  top: 50%;
   margin: 0;
+  padding: 0.32em 1.7em 0.38em;
   translate: -50% -50%;
-  font: 900 clamp(28px, 7vh, 56px) / 1 var(--display);
-  letter-spacing: 0.02em;
+  font: 900 clamp(24px, 6.4vmin, 50px) / 1.1 var(--display);
   white-space: nowrap;
-  color: #fff2c8;
-  text-shadow:
-    0 2px 0 #7a3c0c,
-    0 4px 0 #3b1503,
-    0 0 30px rgba(255, 170, 60, 0.75);
+  color: #ffeebc;
+  text-shadow: 0 2px 0 #571206;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(94, 16, 8, 0.94) 22%,
+    rgba(94, 16, 8, 0.94) 78%,
+    transparent
+  );
+  border-block: 2px solid;
+  border-image: linear-gradient(90deg, transparent, var(--gold) 25%, var(--gold) 75%, transparent) 1;
   opacity: 0;
-  scale: 0.6;
+  scale: 0.7 1;
   pointer-events: none;
   transition:
-    opacity 0.25s,
-    scale 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+    opacity 0.2s,
+    scale 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 
 .banner.shown {
@@ -402,19 +428,18 @@ body::after {
 }
 
 .banner.bad {
-  color: #ffd2c4;
-  text-shadow:
-    0 2px 0 #7a1c0c,
-    0 4px 0 #3b0803,
-    0 0 30px rgba(255, 80, 50, 0.75);
+  color: #ffd9cf;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgba(38, 14, 18, 0.95) 22%,
+    rgba(38, 14, 18, 0.95) 78%,
+    transparent
+  );
 }
 
 .banner.calm {
-  font-size: clamp(20px, 5vh, 34px);
-  color: #f1e4cc;
-  text-shadow:
-    0 2px 0 #2a1408,
-    0 0 18px rgba(0, 0, 0, 0.6);
+  font-size: clamp(18px, 4.6vmin, 32px);
 }
 
 .toast {
@@ -441,7 +466,22 @@ body::after {
 
 body.splash .seats,
 body.splash .roll,
-body.splash .banner,
-body.splash::after {
+body.splash .banner {
   display: none;
+}
+
+.paused *,
+.paused *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll::after {
+    animation: none;
+    opacity: 1;
+  }
+
+  .banner {
+    scale: 1;
+  }
 }

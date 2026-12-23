@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|tien-len]     (no argument: all of them)
+//   node scripts/sfx.mjs [ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|tien-len]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -248,6 +248,138 @@ function arpeggio(root, notes, seconds, decay = 0.7) {
     mix(out, bell(root * 2 ** (semi / 12), seconds - at, decay), at, gain);
   }
   return out;
+}
+
+/** Cá Ngựa: hooves on lacquered wood, a die on a bronze drum, a kick, and horses coming home. */
+function horses() {
+  /** One hoof: a hollow wooden clop. */
+  const clop = (freq, seed, seconds = 0.16) =>
+    mix(
+      knock(freq, { q: 7, decay: 0.026, click: 0.25, seed, seconds }),
+      env(
+        osc(seconds, (t) => freq * 0.42 * (1 + Math.exp(-t * 60))),
+        0.001,
+        0.03,
+      ),
+      0,
+      0.7,
+    );
+  /** The drum's skin of bronze answers a knock. */
+  const bronze = (freq, seconds, decay) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain] of [
+      [1, 1],
+      [1.52, 0.7],
+      [2.31, 0.5],
+      [3.17, 0.34],
+      [4.42, 0.2],
+    ])
+      mix(out, env(osc(seconds, freq * ratio), 0.001, decay / ratio ** 0.7), 0, gain);
+    return out;
+  };
+  /** A neigh: a buzzing voice that leaps up and shakes its way down. */
+  const neigh = (seconds, seed, high = 1) => {
+    const pitch = (t) => {
+      const k = t / seconds;
+      const arch = k < 0.18 ? 520 + (k / 0.18) * 620 : 1140 - ((k - 0.18) / 0.82) ** 0.8 * 660;
+      return high * arch * (1 + 0.075 * Math.sin(2 * Math.PI * 13.5 * t) * Math.min(1, k * 5));
+    };
+    const voice = osc(seconds, pitch, 'saw');
+    const breath = noise(seconds, seed);
+    const out = buffer(seconds);
+    mix(out, biquad(voice, 'bandpass', 1500, 2.2), 0, 1);
+    mix(out, biquad(voice, 'bandpass', 2700, 3), 0, 0.6);
+    mix(
+      out,
+      biquad(breath, 'bandpass', (t) => pitch(t) * 2, 2),
+      0,
+      0.35,
+    );
+    for (let i = 0; i < out.length; i++) {
+      const t = i / RATE;
+      out[i] *= 0.72 + 0.28 * Math.sin(2 * Math.PI * 13.5 * t + 1);
+    }
+    return env(out, 0.05, seconds * 0.24, seconds * 0.45);
+  };
+  return {
+    hoof: () => {
+      const out = buffer(0.24);
+      mix(out, clop(620, 401), 0, 0.8);
+      mix(out, clop(520, 403), 0.052, 1);
+      return finish(reverb(out, { wet: 0.1, size: 0.5, tail: 0.2 }), 0.42);
+    },
+    leap: () => {
+      const out = buffer(0.5);
+      mix(out, clop(480, 405), 0, 0.7);
+      mix(
+        out,
+        env(
+          biquad(noise(0.45, 406), 'bandpass', (t) => 500 + t * 3600, 1.3),
+          0.09,
+          0.1,
+        ),
+        0.03,
+        0.7,
+      );
+      return finish(out, 0.4);
+    },
+    drop: () => finish(reverb(clop(430, 407), { wet: 0.12, size: 0.5, tail: 0.2 }), 0.42),
+    die: () => {
+      const out = buffer(0.7);
+      mix(out, knock(1750, { q: 8, decay: 0.016, click: 0.6, seed: 409, seconds: 0.1 }), 0, 1);
+      mix(out, bronze(392, 0.7, 0.13), 0, 0.42);
+      return finish(reverb(out, { wet: 0.12, size: 0.7, tail: 0.3 }), 0.5);
+    },
+    kick: () => {
+      const out = buffer(1.1);
+      mix(out, boom(0.5, { from: 190, to: 60, body: 0.1, bright: 2600, seed: 411 }), 0, 1);
+      mix(out, clop(700, 412), 0, 0.8);
+      mix(out, neigh(0.75, 413, 1.12), 0.09, 0.8);
+      return finish(reverb(out, { wet: 0.16, size: 0.9, tail: 0.5 }), 0.75);
+    },
+    home: () => {
+      const out = buffer(0.6);
+      mix(out, clop(360, 415, 0.25), 0, 1);
+      mix(out, boom(0.3, { from: 120, to: 50, body: 0.07, seed: 416 }), 0, 0.4);
+      mix(out, clop(440, 417), 0.2, 0.45);
+      return finish(reverb(out, { wet: 0.14, size: 0.6, tail: 0.3 }), 0.5);
+    },
+    finish: () => {
+      const out = buffer(1.9);
+      mix(out, neigh(0.8, 419), 0, 0.55);
+      mix(
+        out,
+        arpeggio(
+          523.25,
+          [
+            [0, 0],
+            [4, 0.09],
+            [7, 0.18],
+            [12, 0.27, 1.2],
+            [16, 0.4, 0.5],
+          ],
+          1.9,
+          0.5,
+        ),
+        0.05,
+        0.55,
+      );
+      return finish(reverb(out, { wet: 0.25 }), 0.65);
+    },
+    rocket: () => {
+      const out = buffer(1.1);
+      mix(out, boom(0.7, { from: 130, to: 48, body: 0.16, bright: 1500, seed: 421 }), 0, 1);
+      const r = random(422);
+      for (let i = 0; i < 26; i++)
+        mix(
+          out,
+          env(biquad(noise(0.03, 430 + i), 'highpass', 3200), 0.0005, 0.006),
+          0.14 + Math.abs(r()) * 0.6,
+          0.35 * Math.abs(r()),
+        );
+      return finish(reverb(out, { wet: 0.3, size: 1.2, tail: 0.6 }), 0.5);
+    },
+  };
 }
 
 /** A pond at night: a line whipping out, a float landing, a fish on, the reel and the catch. */
@@ -1529,6 +1661,7 @@ function lacquerTable() {
 }
 
 const SOUNDS = {
+  'ca-ngua': horses(),
   'tien-len': lacquerTable(),
   'dat-bom': stoneYard(),
   'co-vua': (({ move, other, ...rest }) => ({ ...rest, ...staunton() }))(boardGame(1, 1)),

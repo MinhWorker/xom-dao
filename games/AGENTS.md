@@ -37,11 +37,17 @@ Where to look:
   `games/co-ty-phu/AGENTS.md`.
   `games/hai-chien` (Hải Chiến) is the hidden-information Three.js Game: the view hides the other
   fleet until sunk, and the computer aims by probability density (`server/game/bot.ts`).
-  `games/ca-ngua` (Cá Ngựa) is the Turn-based Three.js Game built for its effects: a lacquered
-  board under lanterns, a die thrown on a bronze drum, horses that hop, fly home when kicked and
-  finish in a pillar of light (`client/scene.ts`, particles in `client/fx.ts`). Its client's
-  `?demo=play` plays a scripted roll, kick and leap from a staged Match, with no server, and
-  `?demo=roll` lets you throw the die there as often as you like; the
+  `games/ca-ngua` (Cá Ngựa) is the Turn-based Three.js Game built for its effects and drawn in about ten
+  calls: what stands still (board, table, drum) is baked into one picture on each resize (`bake` in
+  `client/scene.ts`), and over it go one instanced mesh each for the horses, the marks on the board
+  (`marks.ts`) and the particles, plus the die and the shadows, only while something moves. A horse is
+  sculpted once in code (`horse.ts`) and its joints turn in the vertex shader from a `Pose`; every
+  gait is a tested curve in `motion.ts`, and the die's throw a tested simulation in `throw.ts`, turned so
+  that the rolled face ends up. `PACE` in `server/game/model.ts` times the client's animations and the
+  server's wait for them, so change both there. The player's move plays at the tap (`foreseen` in the
+  tested `present.ts` tells whether the server agreed). `?demo[=seed]&seats=<n>&skip=<n>&play&low` plays
+  computers with no server (`play`: you hold the first seat), and
+  `?stage=<kick|leave|roll|gate|finish|win>` plays one thing from a set position; the
   computer seats anyone who leaves (no `onLeave`).
   `games/co-vay`, `games/co-vua` and `games/co-tuong` (Cờ Vây, Cờ Vua, Cờ Tướng) are board
   Games on a canvas, each with its rules engine in `server/game/` shared by the referee, the
