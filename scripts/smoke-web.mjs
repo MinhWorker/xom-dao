@@ -280,7 +280,8 @@ const SCENARIOS = {
     });
     const next =
       '#panel-buttons button:not([disabled]), #roll:not([hidden]), .cardshow:not([hidden]) button.choice:not([disabled])';
-    await page.waitForSelector(next, { timeout: 30000 });
+    // A landing with nothing to decide leaves the computer's whole turn, doubles too, to play first.
+    await page.waitForSelector(next, { timeout: 90000 });
     const before = JSON.stringify(await view());
     const answer = page.locator(next).first();
     const label = (await answer.textContent()) || (await answer.getAttribute('aria-label'));
