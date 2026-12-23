@@ -28,6 +28,14 @@ jobs:
             ci
             chore
             revert
+      # A `!` would make release-please bump the major version, which only the owner decides.
+      - name: No breaking-change mark in the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "${TITLE%%:*}" != *'!' ]]; then exit 0; fi
+          echo "::error::Remove the '!' from the PR title. The major version only goes up on request, with a Release-As footer (AGENTS.md)."
+          exit 1
 
   # Web and server deploy separately: a protocol change needs a PROTOCOL_VERSION bump.
   protocol:

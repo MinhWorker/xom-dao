@@ -69,6 +69,9 @@ with GitHub sub-issues for parent/child and native "blocked by" dependencies
 - Branch, open a PR, squash-merge; never push to `main`. Merging deploys the server (Render).
 - PR title is a Conventional Commit (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, optional
   scope). release-please owns versions and `CHANGELOG.md`.
+- `feat` bumps the minor version, anything else the patch. The major version goes up only when the
+  owner asks: never use `!` in a title or a `BREAKING CHANGE` footer, even for a breaking change. To
+  raise it, squash-merge a PR with `Release-As: X.0.0` in the commit body.
 
 ## Before finishing
 
