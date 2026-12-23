@@ -2,8 +2,9 @@
 // Chromium on a phone-sized screen; the browser plays seat 0 against the server's computer.
 // Đặt Bom must draw the arena, walk and drop a bomb on the arrow keys and Space. Cờ Tỷ Phú must
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
-// a tap. The server must have applied every move. Needs a built server, Harness and Games, and
-// Chromium (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
+// a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. The server
+// must have applied every move. Needs a built server, Harness and Games, and Chromium
+// (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,7 +15,10 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const games = process.argv.length > 2 ? process.argv.slice(2) : ['dat-bom', 'co-ty-phu', 'ca-ngua'];
+const games =
+  process.argv.length > 2
+    ? process.argv.slice(2)
+    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien'];
 const children = [];
 const output = [];
 
@@ -147,7 +151,7 @@ async function run(gameId, scenario, server, browser) {
 }
 
 /** What shows that a Game's client has its init, when not its roster. */
-const READY = { 'ca-ngua': 'body[data-ready]' };
+const READY = { 'ca-ngua': 'body[data-ready]', 'hai-chien': '#view' };
 
 const SCENARIOS = {
   'dat-bom': async ({ page, state }) => {
@@ -225,6 +229,31 @@ const SCENARIOS = {
     }
     await sleep(600);
     return `drew the board, ${said}`;
+  },
+  'hai-chien': async ({ page, state }) => {
+    const view = async () => (await state()).players[0]?.view;
+    await page.locator('#go:not([hidden]):not([disabled])').click({ timeout: 15000 });
+    await until('the battle', async () => (await view())?.phase === 'battle');
+    // The other side may fire first: tap free cells until one of ours is answered.
+    const mine = await until(
+      'a shot of ours',
+      async () => {
+        const v = await view();
+        const last = v?.last;
+        const [me, them] = v.players;
+        if (last?.kind === 'shot' && last.by === me) return last;
+        const free = v.seas[them].marks.lastIndexOf(0);
+        const at = await page.evaluate(
+          ([x, y]) => window.haiChien.at('enemy', x, y),
+          [free % 10, Math.floor(free / 10)],
+        );
+        await page.mouse.click(at.x, at.y);
+        return null;
+      },
+      60,
+    );
+    await sleep(1500);
+    return `placed the fleet and fired at (${mine.x}, ${mine.y}): ${mine.result}`;
   },
 };
 

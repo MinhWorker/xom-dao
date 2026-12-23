@@ -102,3 +102,9 @@ export interface View extends Omit<State, 'seas'> {
 
 export type Options = ManifestOptions<typeof manifest>;
 export type BotLevel = Options['level'];
+
+/**
+ * How long the client shows each thing (ms), from the shot or scan: a shell flies for `flight`,
+ * then its miss, hit or sinking plays. The computer waits for them before it plays on.
+ */
+export const PACE = { flight: 780, miss: 620, hit: 760, sunk: 2100, scan: 1700 } as const;

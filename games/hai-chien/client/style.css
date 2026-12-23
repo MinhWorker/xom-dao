@@ -1,6 +1,6 @@
 :root {
   --night: #0d1a28;
-  --panel: rgb(12 24 36 / 0.78);
+  --panel: rgb(9 27 42 / 0.86);
   --panel-edge: rgb(170 210 235 / 0.22);
   --paper: #eef3f5;
   --muted: rgb(220 232 240 / 0.62);
@@ -12,7 +12,7 @@
   --gutter-right: max(10px, env(safe-area-inset-right));
   --gutter-top: max(8px, env(safe-area-inset-top));
   --gutter-bottom: max(10px, env(safe-area-inset-bottom));
-  --side: min(210px, 25vw);
+  --side: min(214px, 25vw);
   --mini: min(var(--side), calc(100dvh - var(--gutter-top) - var(--gutter-bottom) - 196px));
   color-scheme: dark;
 }
@@ -45,14 +45,6 @@ body {
   display: block;
 }
 
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(farthest-corner at 50% 50%, transparent 60%, rgb(4 10 18 / 0.5));
-}
-
 /* The minimap (top left), both fleets (bottom left: the player's; top right: the other's, under
  * the Hub's 48×48 corner) and the buttons (bottom right). */
 .mini,
@@ -71,10 +63,26 @@ body::after {
   margin: 0;
   border: 2px solid color-mix(in srgb, var(--edge) 55%, transparent);
   border-radius: 12px;
-  box-shadow:
-    0 8px 22px rgb(0 0 0 / 0.4),
-    inset 0 0 0 1px rgb(0 0 0 / 0.3);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.4);
   pointer-events: none;
+  transform-origin: 0 0;
+  transition:
+    transform 380ms cubic-bezier(0.2, 0.9, 0.25, 1.06),
+    border-color 200ms;
+}
+
+.mini canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+}
+
+/* The player's own sea is under fire: the map comes forward (`MAP_GROWS` in scene.ts). */
+.mini.swell {
+  z-index: 5;
+  transform: scale(1.5);
+  border-color: var(--enemy);
 }
 
 .mini[hidden] {
@@ -115,7 +123,6 @@ body::after {
   background: var(--panel);
   border: 1px solid var(--panel-edge);
   border-radius: 14px;
-  backdrop-filter: blur(6px);
   box-shadow: 0 8px 22px rgb(0 0 0 / 0.35);
   transition:
     border-color 200ms,
@@ -260,7 +267,7 @@ body::after {
   flex-direction: column;
   gap: 3px;
   margin: 7px 0 0;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 3px;
   list-style: none;
 }
 
@@ -269,7 +276,7 @@ body::after {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  min-height: 18px;
+  min-height: 19px;
   transition: opacity 300ms;
 }
 
@@ -282,33 +289,47 @@ body::after {
   color: var(--muted);
 }
 
+/* A ship's side, one stretch for each cell it covers. */
 .hp {
   display: flex;
-  gap: 2px;
-  width: 72px;
-  justify-content: flex-end;
+  gap: 1px;
+  width: calc(var(--size) * 13.5px);
+  height: 13px;
+  mask: var(--hull) center / 100% 100% no-repeat;
 }
 
 .hp i {
-  display: block;
-  width: 12px;
-  height: 8px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 80%, white);
-  transition: background 300ms;
+  flex: 1;
+  background: color-mix(in srgb, var(--ink) 72%, white);
+  transition: background 500ms;
 }
 
 .hp i.lost {
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(255 90 54 / 0.45);
+  background: #a33a22;
 }
 
-.ships li.hurt .hp i:not(.lost) {
-  background: var(--brass);
+.hull-0 {
+  --hull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 16' preserveAspectRatio='none'%3E%3Cpath d='M1 7.5H46V3.5H50V1H52V3.5H56V.5H58V3.5H62V7.5H99L94 15.5H9Z'/%3E%3C/svg%3E");
+}
+
+.hull-1 {
+  --hull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 16' preserveAspectRatio='none'%3E%3Cpath d='M1 9.5H15V8L6 6V4.6L15.5 6H21V9.5H27V5.5H31V2.5H35V5.5H37V.5H39V2.5H44V5.5H49V9.5H53V6H58.5L68 4.6V6L59 8V9.5H66L79 8L73 15.5H5Z'/%3E%3C/svg%3E");
+}
+
+.hull-2 {
+  --hull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 16' preserveAspectRatio='none'%3E%3Cpath d='M1 10H9V8L4 7V5.6L10 6.6H14V10H19V6H23V3H27V6H29V.5H31V3H35V10H39V6.6H43L50 5.6V7L44 8.2V10H48L59 8.5L53 15.5H4Z'/%3E%3C/svg%3E");
+}
+
+.hull-3 {
+  --hull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 16' preserveAspectRatio='none'%3E%3Cpath d='M1 5H4L6 9Q10 7.6 16 7.6H28L29 3.5H31.5V.5H33.5V3.5H38L39 7.6H47Q58 8 59 11.4Q57 15.5 46 15.5H12Q5 15 1 11.4Z'/%3E%3C/svg%3E");
+}
+
+.hull-4 {
+  --hull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 16' preserveAspectRatio='none'%3E%3Cpath d='M1 10H11V6H14V4H16V6H18V1H20V4H23V10H26V7.4H29L35 6.4V7.8L30 9V10L39 8.5L34 15.5H3Z'/%3E%3C/svg%3E");
 }
 
 .ships li.sunk {
-  opacity: 0.4;
+  opacity: 0.45;
 }
 
 .ships li.sunk .ship {
@@ -316,7 +337,7 @@ body::after {
 }
 
 .ships li.sunk .hp i {
-  box-shadow: none;
+  background: var(--muted);
 }
 
 .actions {
@@ -342,7 +363,6 @@ body::after {
   border: 1px solid var(--panel-edge);
   border-radius: 14px;
   background: var(--panel);
-  backdrop-filter: blur(6px);
   box-shadow: 0 8px 22px rgb(0 0 0 / 0.35);
   color: var(--paper);
   font: inherit;
@@ -410,25 +430,26 @@ body::after {
   font-size: 14px;
 }
 
-.status {
+/* The name of the cell under a finger, above it. */
+.spot {
   position: fixed;
-  z-index: 2;
-  left: 50%;
-  translate: -50% 0;
+  z-index: 3;
+  left: 0;
+  top: 0;
   margin: 0;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--panel);
-  border: 1px solid var(--panel-edge);
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+  padding: 4px 13px;
+  border-radius: 10px;
+  background: var(--brass);
+  color: #2a1c05;
+  font-size: 21px;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+  opacity: 0;
   pointer-events: none;
 }
 
-.status:empty {
-  display: none;
+.spot.shown {
+  opacity: 1;
 }
 
 .banner {
@@ -468,11 +489,66 @@ body::after {
   color: var(--enemy);
 }
 
-.banner.calm {
-  color: var(--sea);
+/* What a shot did, over its cell. */
+.call {
+  position: fixed;
+  z-index: 6;
+  margin: 0;
+  translate: -50% -50%;
+  color: var(--paper);
+  font-size: clamp(20px, 6vmin, 30px);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px rgb(3 14 24),
+    0 0 6px rgb(3 14 24 / 0.9),
+    0 2px 14px rgb(3 14 24 / 0.9);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.banner.scan {
+.call.home {
+  font-size: 18px;
+}
+
+.call.shown {
+  animation: call 950ms both;
+}
+
+@keyframes call {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.12);
+  }
+  26%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+.call.good {
+  color: var(--brass);
+}
+
+.call.bad {
+  color: #ff9478;
+}
+
+.call.calm {
+  color: #cdeef8;
+}
+
+.call.scan {
   color: var(--radar);
 }
 
@@ -504,19 +580,16 @@ body::after {
   transition: none;
 }
 
-.status {
-  top: var(--gutter-top);
-}
-
 @media (orientation: portrait) {
   :root {
-    --side: min(200px, 46vw);
+    --side: min(210px, 47vw);
     --mini: min(42vw, 180px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .banner,
+  .mini,
   .fleet {
     transition: none;
   }
@@ -532,8 +605,8 @@ body::after {
 .splash .mini,
 .splash .fleet,
 .splash .actions,
-.splash .status,
 .splash .banner,
+.splash .call,
 .splash .toast {
   display: none;
 }

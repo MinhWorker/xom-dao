@@ -6,13 +6,13 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
-    <meta name="theme-color" content="#173452" />
+    <meta name="theme-color" content="#0d3a5c" />
     <title>Hải Chiến</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <canvas id="view" aria-label="Mặt biển"></canvas>
-    <figure class="mini" id="mini" hidden><figcaption>Biển ta</figcaption></figure>
+    <figure class="mini" id="mini" hidden><canvas id="map" aria-hidden="true"></canvas><figcaption>Biển ta</figcaption></figure>
     <section class="fleet" id="fleet-them">
       <header class="seat">
         <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
@@ -45,7 +45,8 @@
         <span>Sẵn sàng</span>
       </button>
     </div>
-    <p class="status" id="status" role="status"></p>
+    <p class="call" id="call" aria-live="polite"></p>
+    <p class="spot" id="spot" aria-hidden="true"></p>
     <p class="banner" id="banner" aria-live="polite"></p>
     <p class="toast" id="toast" role="status"></p>
     <script type="module" src="./main.ts"></script>

@@ -25,6 +25,7 @@ import {
   Clear,
   FLEET,
   type Options,
+  PACE,
   type Placement,
   type Point,
   RADAR_SCANS,
@@ -188,7 +189,15 @@ export class HaiChienGame extends Game<State, Options, View> {
         sunk,
       };
     }
-    return { ...state, seas };
+    return { ...state, seas, last: this.lastFor(state, viewer) };
+  }
+
+  /** What happened last: only the ship's owner learns which ship a hit that sank none was on. */
+  private lastFor({ last, players }: State, viewer: Seat | null): State['last'] {
+    if (last?.kind !== 'shot' || last.result !== 'hit') return last;
+    if (viewer && viewer.id === otherOf({ players }, last.by)) return last;
+    const { ship: _, ...rest } = last;
+    return rest;
   }
 
   /** The computer places its fleet at once, then fires at the Room's level (see bot.ts). */
@@ -210,8 +219,8 @@ export class HaiChienGame extends Game<State, Options, View> {
   botDelay({ state, rng }: BotContext<State, Options>) {
     if (state.phase === 'setup') return 900 + Math.floor(rng() * 900);
     const last = state.last;
-    const after = !last ? 1500 : last.kind === 'scan' ? 2400 : last.result === 'sunk' ? 3100 : 2100;
-    return after + Math.floor(rng() * 400);
+    const shown = !last ? 1500 : last.kind === 'scan' ? PACE.scan : PACE.flight + PACE[last.result];
+    return shown + 450 + Math.floor(rng() * 500);
   }
 
   /** What the shooter may know of a sea: marks, scans and the cells of its sunk ships. */

@@ -1,6 +1,6 @@
 /** What to play between two views of a Match: the shots and scans to animate, one by one. */
 import type { PlayerId } from '@xomdao/sdk';
-import type { View } from '../server/game/model.js';
+import { type SeaView, Unknown, type View } from '../server/game/model.js';
 
 export type Beat =
   | { kind: 'battle'; first: PlayerId }
@@ -53,4 +53,19 @@ export function beats(before: View | null, after: View): Beat[] {
   if (before.phase !== 'over' && after.phase === 'over')
     out.push({ kind: 'over', winner: after.winner });
   return out;
+}
+
+const PHASES = ['setup', 'battle', 'over'] as const;
+
+/** Whether `next` is the same Match as `shown`, at the same moment or later. */
+export function continues(shown: View, next: View): boolean {
+  const later = (a: SeaView | undefined, b: SeaView | undefined) =>
+    !!a && !!b && a.marks.every((mark, i) => mark === Unknown || mark === b.marks[i]);
+  return (
+    shown.players.every(
+      (id, i) => id === next.players[i] && later(shown.seas[id], next.seas[id]),
+    ) &&
+    next.shots >= shown.shots &&
+    PHASES.indexOf(next.phase) >= PHASES.indexOf(shown.phase)
+  );
 }
