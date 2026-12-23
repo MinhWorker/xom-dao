@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -1636,6 +1636,142 @@ function goStones() {
   };
 }
 
+/** Caro's paper and pens; its cues and jingles are recorded. The strokes last as long as those the client
+ * draws (`X_MS`, `O_MS` and `strikeOf` in `games/caro/client/strokes.ts`). */
+function notebook() {
+  /** A ballpoint dragged over paper on a desk: it touches down, then hisses with its speed. */
+  const scratch = (seconds, seed, { pitch = 1, press = 1, turns = 0 } = {}) => {
+    const out = buffer(seconds + 0.12);
+    const grit = noise(seconds, seed);
+    const slip = biquad(noise(seconds, seed + 1), 'lowpass', 150);
+    for (let i = 0; i < grit.length; i++) {
+      const t = i / grit.length;
+      const speed = Math.sin(Math.PI * Math.min(1, t * 0.94 + 0.06)) ** 0.7;
+      const curl = turns ? 0.72 + 0.28 * Math.cos(2 * Math.PI * turns * t) : 1;
+      grit[i] *= speed * curl * (0.55 + Math.min(1.4, Math.abs(slip[i]) * 9));
+    }
+    mix(out, biquad(grit, 'bandpass', 3100 * pitch, 0.9), 0, 1);
+    mix(out, biquad(grit, 'bandpass', 1150 * pitch, 1.4), 0, 0.7);
+    // The desk under the paper answers.
+    mix(out, biquad(grit, 'lowpass', 320), 0, 0.9 * press);
+    mix(
+      out,
+      env(
+        osc(0.09, (t) => 210 - t * 700),
+        0.001,
+        0.018,
+      ),
+      0,
+      0.42 * press,
+    );
+    mix(
+      out,
+      knock(1900 * pitch, { q: 4, decay: 0.008, click: 0.7, seed: seed + 2 }),
+      0,
+      0.22 * press,
+    );
+    return out;
+  };
+  /** Paper that bends: many small cracks over a soft rush. */
+  const rustle = (seconds, seed, { from = 1400, to = 3800, cracks = 26 } = {}) => {
+    const out = buffer(seconds + 0.1);
+    const air = biquad(
+      noise(seconds, seed),
+      'bandpass',
+      (t) => from + ((to - from) * t) / seconds,
+      0.8,
+    );
+    for (let i = 0; i < air.length; i++) air[i] *= Math.sin((Math.PI * i) / air.length) ** 1.3;
+    mix(out, air, 0, 0.55);
+    const r = random(seed + 9);
+    for (let i = 0; i < cracks; i++) {
+      const at = (0.04 + 0.9 * Math.abs(r())) * seconds;
+      const crack = env(noise(0.03, seed + 20 + i), 0.0004, 0.003 + Math.abs(r()) * 0.005);
+      mix(
+        out,
+        biquad(crack, 'bandpass', 1500 + Math.abs(r()) * 4200, 1.6),
+        at,
+        0.35 + Math.abs(r()) * 0.6,
+      );
+    }
+    return out;
+  };
+  const room = { wet: 0.07, size: 0.6, tail: 0.5 };
+  return {
+    'pen-x': () => {
+      const out = buffer(0.5);
+      mix(out, scratch(0.125, 401), 0, 1);
+      mix(out, scratch(0.125, 405, { pitch: 1.1, press: 1.15 }), 0.175, 1);
+      return finish(reverb(out, room), 0.62, 0.04);
+    },
+    'pen-o': () => finish(reverb(scratch(0.28, 411, { pitch: 0.86, turns: 2 }), room), 0.6, 0.04),
+    'pen-strike': () =>
+      finish(reverb(scratch(0.43, 421, { pitch: 0.94, press: 1.7 }), room), 0.8, 0.05),
+    marker: () => {
+      const out = buffer(0.45);
+      const felt = biquad(noise(0.32, 431), 'bandpass', (t) => 900 + t * 900, 1.1);
+      for (let i = 0; i < felt.length; i++) felt[i] *= Math.sin((Math.PI * i) / felt.length) ** 0.5;
+      mix(out, felt, 0, 1);
+      mix(
+        out,
+        env(
+          osc(0.3, (t) => 1650 + 420 * Math.sin(t * 21)),
+          0.05,
+          0.09,
+        ),
+        0.02,
+        0.07,
+      );
+      return finish(out, 0.42, 0.05);
+    },
+    doodle: () => {
+      const out = buffer(1.4);
+      const r = random(440);
+      for (let i = 0; i < 9; i++)
+        mix(
+          out,
+          scratch(0.09, 441 + i * 3, { pitch: 1.05 + r() * 0.2, press: 0.6 }),
+          i * 0.105,
+          0.8,
+        );
+      return finish(reverb(out, room), 0.36, 0.06);
+    },
+    unfold: () => {
+      const out = buffer(0.85);
+      mix(out, rustle(0.5, 461), 0, 1);
+      mix(
+        out,
+        env(
+          osc(0.2, (t) => 150 - t * 260),
+          0.002,
+          0.035,
+        ),
+        0.47,
+        0.5,
+      );
+      mix(out, biquad(env(noise(0.1, 467), 0.001, 0.018), 'lowpass', 1300), 0.47, 1);
+      return finish(reverb(out, room), 0.6, 0.06);
+    },
+    sheet: () => {
+      const out = buffer(1);
+      mix(out, rustle(0.56, 481, { from: 3200, to: 1100, cracks: 12 }), 0, 1);
+      mix(out, biquad(env(noise(0.16, 489), 0.002, 0.03), 'lowpass', 900), 0.5, 1.1);
+      return finish(reverb(out, room), 0.5, 0.06);
+    },
+    'pens-swap': () => {
+      const out = buffer(0.9);
+      const clack = (at, pitch, seed) => {
+        mix(out, knock(1500 * pitch, { q: 7, decay: 0.022, click: 0.5, seed }), at, 0.9);
+        mix(out, knock(430 * pitch, { q: 5, decay: 0.035, click: 0.1, seed: seed + 1 }), at, 0.7);
+      };
+      clack(0.5, 1, 491);
+      clack(0.555, 1.12, 494);
+      clack(0.62, 1.2, 497);
+      return finish(reverb(out, room), 0.5, 0.05);
+    },
+  };
+}
+
 /** Tiến Lên's newer sounds; the rest of its set is recorded. */
 function lacquerTable() {
   const flick = (seed, freq) => env(biquad(noise(0.1, seed), 'bandpass', freq, 0.9), 0.002, 0.018);
@@ -1800,6 +1936,7 @@ function mahjong() {
 }
 
 const SOUNDS = {
+  caro: notebook(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),

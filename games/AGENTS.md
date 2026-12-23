@@ -3,7 +3,17 @@
 Where to look:
 - **Examples**: `games/caro` (Caro) is the new platform's test Game: `manifest.ts`,
   `server/` (rules with room options and a computer player) and `client/` (TypeScript + canvas,
-  no engine).
+  no engine). `scene.ts` draws a sheet of squared paper on a school desk and a pen for each side:
+  the desk, the sheet and all dry ink are one picture, and each frame repaints only the rectangles whose
+  items (a key and a hash of their look) changed, so nothing is drawn while nothing moves; a new thing
+  on the sheet is a `Show` with a box that holds all of its pixels. All ink is a `Writing` of strokes in
+  cells (`strokes.ts`, tested), which the pen's path (`tipAt`) and the drawn part (`inkAt`) share, and a
+  pen is a `Hand` with timed steps (`motion.ts`, tested). When the board grows the sheet unfolds
+  (`paper.ts`). The player's mark is written at the tap and taken back if the server refuses it; a finger
+  marks where it is lifted, with a loupe over small cells. The desk and the pens are painted by
+  `node scripts/caro-art.mjs`. `?demo[=seed]&as=<x|o>&skip=<n>&play&low` plays with no server (`play`:
+  you hold that side), `&moves=4.4,4.3,...` plays given marks, `&tie` shows a draw, and
+  `window.caro.at(x, y)` tells browser tests where a cell is.
   `games/dat-bom` (Đặt Bom) is the Realtime example: a `RealtimeGame` with a `bot` hook, its
   arena physics in `server/game/arena.ts`, and a Three.js client in `client/` (`scene.ts` moves
   models built in `pieces.ts` and textures painted in `art.ts`, by the tested curves of `motion.ts`;
