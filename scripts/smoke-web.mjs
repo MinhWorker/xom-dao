@@ -4,7 +4,8 @@
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
-// and turn the pages of its book. Cúp Điện must solve its first level and open the next. The server
+// and turn the pages of its book. Cúp Điện must solve its first level and open the next, and Gạch Bông lay its
+// first floor and go on to the next. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -20,7 +21,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const games =
   process.argv.length > 2
     ? process.argv.slice(2)
-    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien', 'ban-trung', 'vua-lua', 'cup-dien'];
+    : [
+        'dat-bom',
+        'co-ty-phu',
+        'ca-ngua',
+        'hai-chien',
+        'ban-trung',
+        'vua-lua',
+        'cup-dien',
+        'gach-bong',
+      ];
 const children = [];
 const output = [];
 
@@ -159,11 +169,36 @@ const READY = {
   'ban-trung': '#view',
   'vua-lua': '#view',
   'cup-dien': '#view',
+  'gach-bong': '#view',
 };
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien']);
+const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong']);
 
 const SCENARIOS = {
+  'gach-bong': async ({ page, state }) => {
+    const floor = async () => (await state()).players[0]?.view?.state;
+    await until('the floor on the server', floor);
+    // The first floor takes one bar of three, along its bottom row; it is held by its left end.
+    const [from, to] = await page.evaluate(() => [
+      window.gachBong.piece(0),
+      window.gachBong.cell(0, 2),
+    ]);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 });
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+    const { stars } = await until('the finished floor', async () => {
+      const now = await floor();
+      return now.done && now;
+    });
+    if (stars[0] !== 3) throw new Error(`the first floor gave ${stars[0]} flowers`);
+    await page.click('#end .main');
+    await until('the next floor', async () => (await floor()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#street:not([hidden]) .floor.done');
+    return 'laid the first floor, went on to the second and looked down the street';
+  },
   'cup-dien': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the run on the server', run);
@@ -282,7 +317,8 @@ const SCENARIOS = {
     });
     const next =
       '#panel-buttons button:not([disabled]), #roll:not([hidden]), .cardshow:not([hidden]) button.choice:not([disabled])';
-    await page.waitForSelector(next, { timeout: 30000 });
+    // A landing with nothing to decide leaves the computer's whole turn, doubles too, to play first.
+    await page.waitForSelector(next, { timeout: 90000 });
     const before = JSON.stringify(await view());
     const answer = page.locator(next).first();
     const label = (await answer.textContent()) || (await answer.getAttribute('aria-label'));

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#5f5a53" />
+    <title>Gạch Bông</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Nền nhà đang lát"></canvas>
+    <section class="side" id="side">
+      <button class="chalk list" id="list" type="button" aria-label="Các nhà"></button>
+      <div class="where">
+        <h1 id="house">Gạch Bông</h1>
+        <p id="number"></p>
+      </div>
+      <div class="tools">
+        <button class="chalk" id="hint" type="button"></button>
+        <button class="chalk" id="clear" type="button"></button>
+      </div>
+    </section>
+    <section class="end" id="end" role="status" hidden></section>
+    <main class="street" id="street" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
