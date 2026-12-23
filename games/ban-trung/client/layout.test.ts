@@ -33,6 +33,17 @@ describe('motion', () => {
     expect(Math.hypot(egg.dx, egg.dy)).toBeLessThan(0.001);
   });
 
+  it('brings the recoiling gun back at any frame rate', () => {
+    for (const dt of [1 / 120, 1 / 60, 0.1, 0.25]) {
+      const gun = { dx: 0, dy: 0.05, vx: 0, vy: 5.2 };
+      for (let t = 0; t < 2; t += dt) {
+        spring(gun, dt, 420, 24);
+        expect(Math.abs(gun.dy)).toBeLessThan(0.5);
+      }
+      expect(Math.abs(gun.dy)).toBeLessThan(0.001);
+    }
+  });
+
   it('walks a bent path and stops at its end', () => {
     const path = [
       { x: 0, y: 0 },

@@ -122,8 +122,8 @@ export class EggView {
   private loose: Loose[] = [];
   private bits: Bit[] = [];
   private low = false;
-  private kick = 0;
-  private kickSpeed = 0;
+  /** The gun's recoil: `dy` is how far it is knocked back (eggs). */
+  private readonly recoil = { dx: 0, dy: 0, vx: 0, vy: 0 };
   private aim = 0;
   private time = 0;
   private shotTurn = new Quaternion();
@@ -210,7 +210,7 @@ export class EggView {
     this.views.clear();
     this.loose = [];
     this.bits = [];
-    this.kick = this.kickSpeed = 0;
+    this.recoil.dy = this.recoil.vy = 0;
     this.load = 1;
     this.shakes.force = 0;
     this.fallen = false;
@@ -222,8 +222,8 @@ export class EggView {
   /** Shows something that has just happened in `state`. */
   happen(event: Event, state: State) {
     if (event.kind === 'fire') {
-      this.kick = 0.05;
-      this.kickSpeed = 5.2;
+      this.recoil.dy = 0.05;
+      this.recoil.vy = 5.2;
       this.load = 0;
       this.shotTurn = restOf(7, 7);
       const angle = (event.aim * Math.PI) / 18000;
@@ -474,12 +474,11 @@ export class EggView {
   private drawGun(state: State, aim: number, dt: number) {
     const goal = (aim * Math.PI) / 18000;
     this.aim += (goal - this.aim) * (1 - Math.exp(-dt * 38));
-    this.kickSpeed += (-this.kick * 420 - this.kickSpeed * 24) * dt;
-    this.kick += this.kickSpeed * dt;
-    this.gun?.pose(this.aim, this.kick);
+    spring(this.recoil, dt, 420, 24);
+    this.gun?.pose(this.aim, this.recoil.dy);
     this.load = Math.min(1, this.load + dt * 6.5);
     const t = 1 - (1 - this.load) ** 3;
-    const far = GUN.barrel - this.kick;
+    const far = GUN.barrel - this.recoil.dy;
     const mx = GUN.x + Math.sin(this.aim) * far;
     const my = GUN.y - Math.cos(this.aim) * far;
     const cup = { x: CUP.x, y: CUP.y - 0.3 };
