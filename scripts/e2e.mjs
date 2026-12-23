@@ -32,9 +32,6 @@ const output = [];
 /** X (Alice) takes five in a row on y = 4 while O (Bob) answers on y = 3; no cell is on an edge. */
 const X_CELLS = [2, 3, 4, 5, 6].map((x) => ({ x, y: 4 }));
 const O_CELLS = [2, 3, 4, 5].map((x) => ({ x, y: 3 }));
-/** The board starts 9×9 and the canvas leaves 8 px around it (`BoardView.layout`). */
-const SIDE = 9;
-const PAD = 8;
 
 const freePort = () =>
   new Promise((done, fail) => {
@@ -183,15 +180,8 @@ async function markCaro(page, { x, y }, last = false) {
   const game = page.frameLocator('iframe');
   await game.locator('.seat.me.active').waitFor();
   const canvas = game.locator('#board');
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('The board is not on screen');
-  const cell = Math.min(box.width - PAD * 2, box.height - PAD * 2) / SIDE;
-  await canvas.click({
-    position: {
-      x: (box.width - SIDE * cell) / 2 + (x + 0.5) * cell,
-      y: (box.height - SIDE * cell) / 2 + (y + 0.5) * cell,
-    },
-  });
+  const spot = await canvas.evaluate((_, cell) => window.caro.at(cell.x, cell.y), { x, y });
+  await canvas.click({ position: { x: spot.x, y: spot.y } });
   if (!last) await game.locator('.seat.me:not(.active)').waitFor();
 }
 
