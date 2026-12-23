@@ -569,7 +569,8 @@ function call(
         };
   callEl.textContent = text;
   callEl.className = `call ${tone} ${side}`;
-  const half = callEl.offsetWidth / 2 + 8;
+  // It pops in larger than it stays.
+  const half = callEl.offsetWidth * 0.58 + 8;
   const x = Math.max(half, Math.min(window.innerWidth - half, at.x));
   // Near the top edge it goes below the cell.
   callEl.style.left = `${x}px`;
