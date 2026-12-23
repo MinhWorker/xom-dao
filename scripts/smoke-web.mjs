@@ -4,7 +4,7 @@
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
-// and open its panels. The server
+// and turn the pages of its book. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -180,13 +180,15 @@ const SCENARIOS = {
       },
       30,
     );
-    for (const [tab, name] of ['ruong', 'xuong', 'cho', 'sam', 'nha'].entries()) {
-      await page.keyboard.press(String(tab + 1));
+    await page.locator('#dock .go').last().click();
+    await page.waitForSelector('#panel[data-tab="don"]:not([hidden])');
+    for (const [i, name] of ['ruong', 'xuong', 'cho', 'sam', 'nha'].entries()) {
+      await page.keyboard.press(String(i + 2));
       await page.waitForSelector(`#panel[data-tab="${name}"]:not([hidden])`);
     }
     await page.keyboard.press('Escape');
     await sleep(800);
-    return `grew ${grown.crop} on the first plot and opened the five panels`;
+    return `grew ${grown.crop} on the first plot and turned the pages of the book`;
   },
   'ban-trung': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view;

@@ -51,8 +51,6 @@
   --faint: #7d6750;
   --line: 2px solid var(--ink);
   --gap: 8px;
-  --side: 176px;
-  --panel: 316px;
   font:
     500 15px / 1.2 "Alegreya Sans",
     sans-serif;
@@ -129,17 +127,44 @@ small {
 
 /* The sheets of paper everything is printed on. */
 .purse,
-.sky,
 .order,
-.goal,
-.panel,
-.tab,
+.card,
 .toast,
 .scroll,
 .sheet .paper {
   background: var(--paper);
   border: var(--line);
   border-radius: 5px;
+}
+
+/* A round picture, with a ring that fills. */
+.disk,
+.guest {
+  --share: 0%;
+  --ring: var(--gold);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: var(--line);
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) var(--share), #cdb58a 0);
+}
+.disk::before,
+.guest::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.disk .pic,
+.guest .pic {
+  position: relative;
+  width: 27px;
+  height: 27px;
 }
 
 /* Purse and sky */
@@ -192,38 +217,9 @@ small {
 .cash {
   font-size: 20px;
 }
-.rate {
-  font-size: 13px;
-  color: var(--leaf);
-  font-weight: 800;
-}
 .sky {
-  display: flex;
-  align-items: center;
-  height: 36px;
   margin-left: auto;
 }
-.sky > * {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 100%;
-  padding: 0 9px;
-}
-.sky > * + * {
-  border-left: var(--line);
-}
-.season {
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-}
-.season b {
-  font:
-    900 16px / 0.9 "Alegreya",
-    serif;
-}
-.days,
 .track,
 .timer {
   display: block;
@@ -232,10 +228,6 @@ small {
   background: #dcc795;
   border-radius: 2px;
 }
-.days {
-  width: 42px;
-}
-.days i,
 .track i,
 .timer i {
   display: block;
@@ -246,42 +238,117 @@ small {
 .track i {
   background: var(--gold);
 }
-.ahead {
-  background: var(--paper2);
-  border-radius: 0 3px 3px 0;
-}
-.ahead .pic {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
 
-/* Orders */
-.orders {
+/* The faces of those who wait */
+.guests {
   position: fixed;
-  top: 58px;
+  top: 62px;
   left: max(6px, env(safe-area-inset-left));
-  width: var(--side);
-  max-height: calc(100% - 58px - 62px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  overflow-y: auto;
-  scrollbar-width: none;
-  touch-action: pan-y;
-  border-radius: 5px;
+  gap: 5px;
 }
-.order {
-  flex: none;
-  overflow: hidden;
+.guest {
+  --ring: var(--leaf);
+  width: 42px;
+  height: 42px;
 }
-.order.fresh {
+.guest .pic {
+  width: 30px;
+  height: 30px;
+}
+.guest.late {
+  --ring: var(--red);
+}
+.guest.fresh {
   animation: slide 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 @keyframes slide {
   from {
-    transform: translateX(-110%);
+    transform: translateX(-160%);
   }
+}
+.guest.ready::before {
+  background: #f7d98f;
+}
+.guest.ready::after,
+.go.waits .disk::after,
+.tab.waits::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+/* The buttons in the corner */
+.dock,
+.seeds-pick {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+}
+.dock {
+  bottom: max(6px, env(safe-area-inset-bottom));
+}
+.seeds-pick {
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 76px);
+  padding: 8px 10px 6px;
+  border: var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+}
+.go {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.dock .go > span:last-child {
+  color: var(--paper);
+  -webkit-text-stroke: 3.5px var(--ink);
+  paint-order: stroke fill;
+}
+.go .disk {
+  width: 50px;
+  height: 50px;
+}
+.go .pic {
+  width: 32px;
+  height: 32px;
+}
+.seeds-pick .disk {
+  background: #cdb58a;
+}
+.seeds-pick .on .disk {
+  background: var(--red);
+}
+.seeds-pick .suits > span:last-child {
+  color: var(--leaf);
+}
+.seeds-pick .poor > span:last-child {
+  color: var(--red);
+}
+
+/* Orders */
+.orders {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  align-items: start;
+  gap: 10px;
+}
+.order {
+  overflow: hidden;
 }
 .order.empty {
   background: rgba(251, 241, 217, 0.55);
@@ -391,68 +458,38 @@ small {
   color: var(--ink);
 }
 .order.ready {
-  outline: 2px solid var(--gold);
-  outline-offset: -4px;
-}
-
-.order.ready {
   order: -1;
-}
-@media (max-height: 560px) {
-  .order header {
-    padding: 2px 0 2px 3px;
-  }
-  .order .face {
-    width: 22px;
-    height: 22px;
-  }
-  .order .who {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    line-height: 1.2;
-  }
-  .order .x {
-    height: 22px;
-  }
-  .wants {
-    padding: 2px 6px;
-    gap: 0 6px;
-  }
-  .deliver {
-    height: 27px;
-  }
-  .deliver.off {
-    height: 21px;
-    margin-bottom: 2px;
-  }
-  .deliver.off span {
-    display: none;
-  }
-  .order.empty {
-    padding: 5px;
-  }
-  .tab {
-    font-size: 11px;
-  }
+  box-shadow: 0 0 0 3px var(--gold);
 }
 
 /* Goal */
 .goal {
   position: fixed;
   left: max(6px, env(safe-area-inset-left));
-  bottom: max(6px, env(safe-area-inset-bottom));
+  bottom: max(8px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 232px;
-  min-height: 46px;
-  padding: 4px 9px 4px 6px;
+  max-width: calc(100% - 210px);
   text-align: left;
 }
+.goal .disk {
+  z-index: 1;
+}
 .goal .what {
-  flex: 1;
-  line-height: 1.05;
+  display: none;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 7px;
+  margin-left: -18px;
+  padding: 6px 12px 6px 25px;
+  border: var(--line);
+  border-radius: 5px;
+  background: var(--paper);
+  line-height: 1.1;
+}
+.goal.open .what,
+.goal.ready .what {
+  display: flex;
 }
 .goal .what em {
   font-weight: 800;
@@ -462,8 +499,11 @@ small {
   color: var(--leaf);
 }
 .goal.ready {
-  background: var(--gold);
   animation: beat 1.1s ease-in-out infinite;
+}
+.goal.ready .what,
+.goal.ready .disk::before {
+  background: var(--gold);
 }
 .goal.ready .gift {
   color: inherit;
@@ -474,94 +514,178 @@ small {
   }
 }
 
-/* Tabs */
-.tabs {
+/* The card of one thing */
+.card {
   position: fixed;
-  bottom: max(6px, env(safe-area-inset-bottom));
-  left: 248px;
-  right: calc(var(--panel) + 14px);
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-}
-body:has(.panel[hidden]) .tabs {
-  right: 6px;
-}
-.tab {
-  position: relative;
-  flex: 0 1 66px;
-  min-width: 0;
-  height: 46px;
-  padding: 3px 2px 2px;
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-}
-.tab .pic {
-  display: block;
-  margin: 0 auto 1px;
-}
-.tab.on {
-  background: var(--red);
-  color: var(--paper);
-}
-.tab.waits::after {
-  content: "";
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  width: 13px;
-  height: 13px;
-  border: var(--line);
-  border-radius: 50%;
-  background: var(--gold);
-}
-
-/* Panel */
-.panel {
-  position: fixed;
-  top: 58px;
-  right: max(6px, env(safe-area-inset-right));
-  max-height: calc(100% - 64px);
-  width: var(--panel);
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: min(330px, calc(100% - 24px));
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: 8px;
+  padding: 9px 11px 10px;
+  transform: translateX(-50%);
+  animation: rise 0.2s ease-out;
 }
-.panel > header {
-  flex: none;
+@keyframes rise {
+  from {
+    transform: translate(-50%, 18px);
+    opacity: 0;
+  }
+}
+.card.high {
+  top: 60px;
+  right: calc(max(4px, env(safe-area-inset-right)) + 158px);
+  bottom: auto;
+  left: auto;
+  width: 270px;
+  transform: none;
+  animation: none;
+}
+.card .cap {
+  align-self: center;
+  text-align: center;
+}
+body:has(.card:not([hidden], .high)) :is(.goal, .dock, .seeds-pick) {
+  display: none;
+}
+.days {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 34px;
-  padding: 0 4px 0 11px;
+  gap: 10px;
+}
+.days > :first-child {
+  flex: 1;
+}
+.day {
+  text-align: center;
+  line-height: 1;
+}
+.day .pic {
+  display: block;
+  margin-top: 2px;
+}
+
+/* A page of the book, over the whole screen */
+.page {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  grid-template: 54px minmax(0, 1fr) / 88px minmax(0, 1fr);
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  background: var(--paper);
+  animation: turn 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes turn {
+  from {
+    transform: translateY(100%);
+  }
+}
+.page > header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* The Hub's three buttons have the corner. */
+  padding: 0 166px 0 0;
   background: var(--red);
   color: var(--paper);
   border-bottom: var(--line);
 }
-.panel > header .x {
-  width: 34px;
-  height: 32px;
-  color: inherit;
-  font-size: 24px;
+.page h2 {
+  white-space: nowrap;
 }
-.body {
+.page > header h2 {
+  font-size: 25px;
+}
+.shut {
+  align-self: stretch;
+  width: 88px;
+  border-right: var(--line);
+  background: var(--red2);
+  font:
+    900 38px / 0.8 "Alegreya",
+    serif;
+}
+.till {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 19px;
+  white-space: nowrap;
+}
+.till small {
+  color: inherit;
+}
+.tabs {
+  display: flex;
+  flex-direction: column;
+  border-right: var(--line);
+  background: var(--paper2);
+}
+.tab {
+  position: relative;
+  flex: 0 1 74px;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1.5px solid #cdb27a;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+.tab .pic {
+  width: 28px;
+  height: 28px;
+}
+.tab.on {
+  background: var(--paper);
+  color: var(--red);
+  margin-right: -2px;
+}
+.tab.waits::after {
+  top: 5px;
+  right: 14px;
+}
+
+.body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 12px 18px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 14px 18px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #c3a872 transparent;
   touch-action: pan-y;
 }
-.body > * {
-  flex: none;
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
-.body > :empty {
+.column > :empty {
   display: none;
+}
+.body > .list,
+.body > .pages {
+  grid-column: 1 / -1;
+}
+.body > .list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 8px 12px;
 }
 .cap {
   color: var(--faint);
@@ -930,8 +1054,8 @@ body:has(.panel[hidden]) .tabs {
 
 .shelf {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
 }
 .good:is(button) {
   position: relative;
@@ -1064,17 +1188,15 @@ body:has(.panel[hidden]) .tabs {
 /* Messages */
 .toasts {
   position: fixed;
-  top: 58px;
-  left: calc(var(--side) + 14px);
-  right: calc(var(--panel) + 14px);
+  z-index: 3;
+  top: 60px;
+  left: 60px;
+  right: 60px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 5px;
   pointer-events: none;
-}
-body:has(.panel[hidden]) .toasts {
-  right: 6px;
 }
 .toast {
   display: flex;
@@ -1148,157 +1270,174 @@ body:has(.panel[hidden]) .toasts {
   gap: 6px;
   font-size: 28px;
 }
-.sum .pic {
-  width: 34px;
-  height: 34px;
-}
 
-@media (min-width: 1100px) and (min-height: 620px) {
+/* Roomier on a desktop. */
+@media (min-width: 1000px) and (min-height: 620px) {
   :root {
-    --side: 214px;
-    --panel: 372px;
-    font-size: 17px;
+    font-size: 16.5px;
   }
   small {
     font-size: 14.5px;
   }
-  .orders,
-  .panel,
-  .toasts {
-    top: 70px;
-  }
-  .orders {
-    max-height: calc(100% - 70px - 74px);
-    gap: 8px;
-  }
   .top {
     top: 10px;
-    left: 10px;
+    left: 12px;
     right: 172px;
   }
-  .orders,
-  .goal {
-    left: 10px;
-  }
-  .panel {
-    right: 10px;
-    max-height: calc(100% - 80px);
-  }
-  .goal,
-  .tabs {
-    bottom: 10px;
-  }
-  .seal {
+  .seal,
+  .top .disk {
     width: 54px;
     height: 54px;
   }
   .seal b {
     font-size: 23px;
   }
-  .purse,
-  .sky {
+  .purse {
     height: 42px;
   }
   .cash {
     font-size: 24px;
   }
-  .goal {
-    width: 290px;
-    min-height: 54px;
-  }
-  .tabs {
-    left: 310px;
+  .guests {
+    top: 78px;
+    left: 12px;
     gap: 8px;
   }
+  .guest {
+    width: 52px;
+    height: 52px;
+  }
+  .guest .pic {
+    width: 38px;
+    height: 38px;
+  }
+  .goal {
+    left: 12px;
+    bottom: 14px;
+  }
+  .goal .disk,
+  .go .disk {
+    width: 60px;
+    height: 60px;
+  }
+  .goal .pic,
+  .go .pic {
+    width: 38px;
+    height: 38px;
+  }
+  .go {
+    width: 74px;
+    font-size: 16px;
+  }
+  .dock {
+    right: 16px;
+    bottom: 12px;
+  }
+  .seeds-pick {
+    right: 16px;
+    bottom: 100px;
+  }
+  .card {
+    bottom: 18px;
+    width: 370px;
+  }
+  .card.high {
+    top: 76px;
+    right: 172px;
+    bottom: auto;
+    width: 310px;
+  }
+  /* The book lies open over the farm, which goes on around it. */
+  .page {
+    inset: 0;
+    width: min(1080px, 100% - 130px);
+    height: min(740px, 100% - 130px);
+    margin: auto;
+    grid-template: 62px minmax(0, 1fr) / 118px minmax(0, 1fr);
+    border: 3px solid var(--ink);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 0 100vmax rgb(43 28 20 / 0.42);
+  }
+  .page > header {
+    padding-right: 20px;
+  }
+  .shut {
+    width: 118px;
+  }
   .tab {
-    flex-basis: 84px;
-    height: 56px;
-    font-size: 15px;
+    flex-basis: 86px;
+    font-size: 16px;
   }
   .tab .pic {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
   }
-  .order .who {
-    font-size: 16px;
-  }
-  .want {
-    font-size: 16px;
-  }
-  .want .pic {
-    width: 27px;
-    height: 27px;
+  .tab.waits::after {
+    right: 28px;
   }
   .body {
-    padding: 11px;
-    gap: 10px;
+    gap: 16px 24px;
+    padding: 18px 20px 26px;
+    zoom: 1.12;
+  }
+  .order .who,
+  .want {
+    font-size: 16px;
   }
   .duty {
     font-size: 13px;
   }
 }
 
-/* A small phone has no room for the goal beside the tabs and an open panel. */
-@media (orientation: landscape) and (max-width: 780px) {
-  body:not(:has(.panel[hidden])) .goal {
-    display: none;
-  }
-  body:not(:has(.panel[hidden])) .tabs {
-    left: 6px;
-  }
-}
-
-/* Upright: orders in a strip, the panel over the lower half. */
+/* Upright: the faces in a row, the marks of the book along its foot. */
 @media (orientation: portrait) and (max-width: 900px) {
-  .top {
-    gap: 5px;
-  }
-  .sky {
-    position: fixed;
-    top: 56px;
-    left: 6px;
-    right: 6px;
-  }
-  .sky .now {
-    flex: 1;
-  }
-  .orders {
-    top: 98px;
-    right: 6px;
-    width: auto;
-    max-height: none;
+  .guests {
     flex-direction: row;
-    overflow: auto hidden;
-    touch-action: pan-x;
-  }
-  .order {
-    width: 172px;
   }
   .goal {
-    bottom: 60px;
-    width: auto;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 78px);
+    max-width: calc(100% - 12px);
+  }
+  .seeds-pick {
+    flex-wrap: wrap;
+    justify-content: center;
+    left: 10px;
+  }
+  .card.high {
     right: 6px;
   }
-  .tabs,
-  body:has(.panel[hidden]) .tabs {
-    left: 6px;
-    right: 6px;
+  .page {
+    grid-template: 54px minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .shut {
+    width: 54px;
+  }
+  .page > header h2 {
+    font-size: 21px;
+  }
+  .till small {
+    display: none;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    order: 1;
+  }
+  .tabs {
+    order: 2;
+    flex-direction: row;
+    border-top: var(--line);
+    border-right: 0;
+    padding-bottom: env(safe-area-inset-bottom);
   }
   .tab {
     flex: 1;
+    height: 56px;
+    font-size: 12px;
+    border-bottom: 0;
   }
-  .panel {
-    top: auto;
-    left: 6px;
-    bottom: 60px;
-    width: auto;
-    max-height: 46%;
-  }
-  .toasts,
-  body:has(.panel[hidden]) .toasts {
-    top: 230px;
-    left: 6px;
-    right: 6px;
+  .tab.on {
+    margin: -2px 0 0;
   }
 }
 

@@ -8,6 +8,7 @@ import { jobOf, workOf } from '../server/game/farm.js';
 import { seasonOf, up } from '../server/game/house.js';
 import type { Event, Job, Plot, State } from '../server/game/model.js';
 import { landCost } from '../server/game/rules.js';
+import { enough } from '../server/game/trade.js';
 import { FIELD } from '../server/game/tuning.js';
 import { buildCost, haltOf, mainOf, paceOf, tierOf, timeOf } from '../server/game/works.js';
 import { type BuildingId, paintBuilding, paintLot } from './buildings.js';
@@ -34,6 +35,7 @@ import {
   type Camera,
   CORNER,
   cameraOf,
+  GUESTS,
   hit,
   PLOT_W,
   plotAt,
@@ -137,8 +139,6 @@ export class FarmView {
   private low = false;
   private skipped = 0;
   private dt = 0;
-  /** The plots' gauges are shown while the player looks after the fields. */
-  gauges = false;
   chosen: Target = null;
   /** Draws the farm alone, with none of the marks over it. */
   bare = false;
@@ -391,6 +391,7 @@ export class FarmView {
     }
     this.handItems(state, items, shown);
     this.duckItems(state, items, shown);
+    if (shown(GUESTS)) this.guestItems(state, items);
     for (const id of BUILDING_IDS) {
       const at = buildingAt(id);
       if (shown(at)) items.push({ y: at.y + 6, draw: () => this.drawBuilding(state, id, at) });
@@ -662,6 +663,17 @@ export class FarmView {
     this.dt = 0;
   }
 
+  /** Whoever has an order waits by the market stall. */
+  private guestItems(state: State, items: { y: number; draw(): void }[]) {
+    for (const [i, order] of state.orders.entries()) {
+      const at = { x: GUESTS.x + (i % 4) * 27, y: GUESTS.y + (i % 4) * 9 + Math.floor(i / 4) * 24 };
+      const sprite = this.person('stand', 0, order.id % SHIRTS.length, i % 4 > 1);
+      const ready = enough(state, order);
+      const hop = ready && !this.low ? Math.abs(Math.sin(this.time * 4 + i)) * 3 : 0;
+      items.push({ y: at.y, draw: () => this.put(sprite, at.x, at.y - hop) });
+    }
+  }
+
   private duckItems(
     state: State,
     items: { y: number; draw(): void }[],
@@ -784,7 +796,7 @@ export class FarmView {
   }
 
   /** A paper tag hanging over something; its size does not follow the zoom. */
-  private tag(x: number, y: number, icon: IconId | null, text: string, dim = false) {
+  private tag(x: number, y: number, icon: IconId | null, text: string) {
     const { c } = this;
     const s = Math.max(0.9, 1 / this.camera().scale);
     c.save();
@@ -792,7 +804,6 @@ export class FarmView {
     c.scale(s, s);
     c.font = '800 13px "Alegreya Sans", sans-serif';
     const w = (icon ? 22 : 8) + (text ? c.measureText(text).width + 8 : 2);
-    c.globalAlpha = dim ? 0.72 : 1;
     c.beginPath();
     c.roundRect(-w / 2, -12, w, 24, 5);
     c.fillStyle = PAPER;
@@ -866,31 +877,26 @@ export class FarmView {
 
   private drawPlotMarks(state: State, index: number, at: { x: number; y: number }) {
     const plot = state.plots[index];
-    if (this.chosen && 'plot' in this.chosen && this.chosen.plot === index)
-      this.ring(at.x, at.y, PLOT_W);
     if (!plot) {
       const cost = landCost(state);
-      this.tag(at.x, at.y, 'ui:dat', money(cost), state.cash < cost);
+      if (state.cash >= cost) this.tag(at.x, at.y, 'ui:dat', money(cost));
       return;
     }
     const job = jobOf(plot);
-    if (this.gauges) {
+    if (this.chosen && 'plot' in this.chosen && this.chosen.plot === index) {
+      this.ring(at.x, at.y, PLOT_W);
+      if (plot.stage === 'grow') this.bar(at.x, at.y + 7, 42, plot.grown, '#6d8f3c');
       this.bar(at.x, at.y + 13, 42, plot.water / 100, '#4f8fa8');
       this.bar(at.x, at.y + 19, 42, plot.soil / 100, '#80552f');
     }
-    if (plot.stage === 'grow' && !job) {
-      this.bar(at.x, at.y + 7, 42, plot.grown, '#6d8f3c');
-      return;
-    }
-    if (!job) return;
-    if (plot.stage === 'grow') this.bar(at.x, at.y + 7, 42, plot.grown, '#6d8f3c');
+    // What the crew sees to by itself needs no sign.
+    if (!job || (state.hands.length > 0 && state.duties[job])) return;
     const icon = job === 'gieo' ? CROP_ICON[plot.plan] : JOB_ICON[job];
-    const tended = state.hands.some((h) => h.plot === index && !h.walk) && state.duties[job];
     const share = plot.work / workOf(state, job);
     const bob = this.low ? 0 : Math.sin(this.time * 3 + index) * 1.6;
     const high = plot.stage === 'bare' || plot.stage === 'ready' ? 10 : 34;
     const nudge = this.nudges.get(`p${index}`) ?? 0;
-    this.bubble(at.x, at.y - high + bob, icon, share, tended, 1 + nudge * 0.16);
+    this.bubble(at.x, at.y - high + bob, icon, share, false, 1 + nudge * 0.16);
   }
 
   private drawStationMark(state: State, id: StationId, at: { x: number; y: number }) {
@@ -898,16 +904,16 @@ export class FarmView {
       this.ring(at.x, at.y + 4, 82);
     const works = state.works[id];
     if (!works) {
-      if (STATIONS[id].level > state.level) return;
       const cost = buildCost(state, id);
-      this.tag(at.x, at.y - 4, `xuong:${id}`, money(cost), state.cash < cost);
+      if (STATIONS[id].level <= state.level && state.cash >= cost)
+        this.tag(at.x, at.y - 4, `xuong:${id}`, money(cost));
       return;
     }
+    // Only a house that waits for the player says so; the rest are seen working.
     const halt = haltOf(state, id);
-    const batch = works.done >= 0 ? works.batch : works.recipe;
-    const share = works.done >= 0 ? works.done / timeOf(works.batch, works.size) : 0;
+    if (halt !== 'crew' && halt !== 'cash') return;
     const top = id === 'san-phoi' ? 20 : 78 + this.tier(state, id) * 9;
-    this.bubble(at.x, at.y - top, mainOf(batch), share, halt !== null, halt ? 0.82 : 1);
+    this.bubble(at.x, at.y - top, halt === 'crew' ? 'ui:nguoi' : 'ui:tien', 0, true);
   }
 
   private drawNotes() {

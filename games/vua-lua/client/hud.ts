@@ -1,39 +1,48 @@
-/** What is always on screen: the purse, the sky, the orders, the goal, the tabs and the messages. */
+/**
+ * What lies over the scene: the purse, the weather, the waiting customers' faces, the goal and the
+ * few buttons. All else is on the pages (`panels.ts`) and on the small card of one thing (`card.ts`).
+ */
 import {
+  CROP_IDS,
+  CROPS,
+  type CropId,
   CUSTOMERS,
   FEASTS,
   GOALS,
   ITEMS,
   type Item,
-  SEASONS,
-  WEATHER,
 } from '../server/game/content.js';
-import { jobOf } from '../server/game/farm.js';
-import { fameFor, seasonOf, up } from '../server/game/house.js';
+import { seasonPace } from '../server/game/farm.js';
+import { fameFor, seasonOf } from '../server/game/house.js';
 import type { Input, Order, State } from '../server/game/model.js';
 import { goalDone } from '../server/game/rules.js';
 import { enough, slotsOf } from '../server/game/trade.js';
 import { SEASON_DAYS } from '../server/game/tuning.js';
 import { haltOf } from '../server/game/works.js';
 import { clock, money, number } from './format.js';
-import type { IconId } from './icons.js';
+import { CROP_ICON, type IconId } from './icons.js';
 import { el, Live, pic } from './live.js';
 
-export type Tab = 'ruong' | 'xuong' | 'cho' | 'sam' | 'nha';
-export const TABS: readonly { id: Tab; name: string; icon: IconId }[] = [
+export type Page = 'don' | 'ruong' | 'xuong' | 'cho' | 'sam' | 'nha';
+export const PAGES: readonly { id: Page; name: string; icon: IconId }[] = [
+  { id: 'don', name: 'Đơn hàng', icon: 'ui:dich' },
   { id: 'ruong', name: 'Ruộng', icon: 'ui:ruong' },
   { id: 'xuong', name: 'Xưởng', icon: 'ui:xuong' },
   { id: 'cho', name: 'Chợ', icon: 'ui:cho' },
   { id: 'sam', name: 'Sắm sửa', icon: 'ui:sam' },
   { id: 'nha', name: 'Nhà', icon: 'ui:nha' },
 ];
+/** The two halves of the farm the scene turns between. */
+export type Side = 'ruong' | 'lang';
 
 export interface Desk {
   state(): State;
   act(input: Input): void;
   /** Opens what a good comes from or goes to. */
   find(item: Item): void;
-  open(tab: Tab): void;
+  open(page: Page): void;
+  /** Shows the weather's card. */
+  sky(): void;
 }
 
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -68,49 +77,59 @@ export function buildTop(live: Live, desk: Desk) {
     { class: 'purse' },
     pic('ui:tien'),
     live.text(el('b', { class: 'cash' }), () => money(s().cash)),
-    live.text(el('span', { class: 'rate' }), () =>
-      s().income * 60 >= 1 ? `+${money(s().income * 60)}/phút` : '',
-    ),
   );
   const sky = live.part(
-    el('div', { class: 'sky' }),
-    () => `${s().day}:${s().weather}:${s().ahead.join()}:${up(s(), 'dai-bao')}`,
-    (inner) => {
-      const state = s();
-      const day = state.day % SEASON_DAYS;
-      const run = el('i');
-      inner.fill(run, () => (day + s().clock / 20) / SEASON_DAYS);
-      return [
-        el(
-          'div',
-          { class: 'season' },
-          el('b', {}, SEASONS[seasonOf(state)]),
-          el('span', { class: 'days' }, run),
-        ),
-        el(
-          'div',
-          { class: 'now', title: WEATHER[state.weather].name },
-          pic(`troi:${state.weather}`),
-          el('span', {}, WEATHER[state.weather].name),
-        ),
-        el(
-          'div',
-          { class: 'ahead', label: 'Dự báo' },
-          ...state.ahead
-            .slice(0, 1 + up(state, 'dai-bao'))
-            .map((w) => el('span', { title: WEATHER[w].name }, pic(`troi:${w}`))),
-        ),
-      ];
-    },
+    el('button', { class: 'disk sky', label: 'Thời tiết', onclick: () => desk.sky() }),
+    () => s().weather,
+    () => [pic(`troi:${s().weather}`)],
+  );
+  live.watch(
+    () => Math.round((((s().day % SEASON_DAYS) + s().clock / 20) / SEASON_DAYS) * 50) * 2,
+    (n) => sky.style.setProperty('--share', `${n}%`),
   );
   byId('top').replaceChildren(seal, purse, sky);
 }
 
-export function buildOrders(live: Live, desk: Desk) {
+/** One face for each order: how long it waits, and whether all of it is there. */
+export function buildGuests(live: Live, desk: Desk) {
   const s = desk.state;
-  const box = byId('orders');
   live.part(
-    box,
+    byId('guests'),
+    () =>
+      s()
+        .orders.map((o) => o.id)
+        .join(),
+    (inner) =>
+      s().orders.map((order) => {
+        const sender = senderOf(order);
+        const now = () => s().orders.find((o) => o.id === order.id) ?? order;
+        const face = el(
+          'button',
+          {
+            class: `guest${seenGuests.has(order.id) ? '' : ' fresh'}`,
+            label: sender.name,
+            title: sender.name,
+            onclick: () => desk.open('don'),
+          },
+          pic(sender.icon),
+        );
+        seenGuests.add(order.id);
+        inner.watch(
+          () => Math.round((now().left / now().wait) * 40) * 2.5,
+          (n) => face.style.setProperty('--share', `${n}%`),
+        );
+        inner.flag(face, 'late', () => now().left < 25);
+        return inner.flag(face, 'ready', () => enough(s(), order));
+      }),
+  );
+}
+const seenGuests = new Set<number>();
+
+/** The orders in full, for their page. */
+export function orderCards(live: Live, desk: Desk) {
+  const s = desk.state;
+  return live.part(
+    el('div', { class: 'orders' }),
     () =>
       `${s()
         .orders.map((o) => o.id)
@@ -126,8 +145,6 @@ export function buildOrders(live: Live, desk: Desk) {
   );
 }
 
-const shownOrders = new Set<number>();
-
 function orderCard(live: Live, desk: Desk, order: Order) {
   const s = desk.state;
   const sender = senderOf(order);
@@ -135,8 +152,6 @@ function orderCard(live: Live, desk: Desk, order: Order) {
   const goods = Object.entries(order.wants) as [Item, number][];
   const now = () => s().orders.find((o) => o.id === order.id) ?? order;
   const card = el('article', { class: `order${feast ? ' feast' : ''}` });
-  if (!shownOrders.has(order.id)) card.classList.add('fresh');
-  shownOrders.add(order.id);
   const timer = el('i');
   live.fill(timer, () => now().left / now().wait);
   live.flag(card, 'late', () => now().left < 25);
@@ -187,10 +202,24 @@ function orderCard(live: Live, desk: Desk, order: Order) {
   return card;
 }
 
+/** How long a new goal is spelled out before it folds into its picture (ms). */
+const GOAL_MS = 9000;
+
+/** The goal: spelled out when it is new, then only its picture; a tap spells it out or takes the gift. */
 export function buildGoal(live: Live, desk: Desk) {
   const s = desk.state;
   const box = byId('goal');
-  box.onclick = () => goalDone(s()) && desk.act({ act: 'goal' });
+  let fold = 0;
+  const unfold = () => {
+    box.classList.add('open');
+    window.clearTimeout(fold);
+    fold = window.setTimeout(() => box.classList.remove('open'), GOAL_MS);
+  };
+  box.onclick = () => {
+    if (goalDone(s())) desk.act({ act: 'goal' });
+    else if (box.classList.contains('open')) box.classList.remove('open');
+    else unfold();
+  };
   live.part(
     box,
     () => String(s().goal),
@@ -198,38 +227,114 @@ export function buildGoal(live: Live, desk: Desk) {
       const goal = GOALS[s().goal];
       box.hidden = !goal;
       if (!goal) return [];
+      unfold();
       const have = () => Math.min(goal.need, s().counts[goal.count] ?? 0);
+      const disk = el('span', { class: 'disk' }, pic('ui:dich'));
+      inner.watch(
+        () => Math.round((have() / goal.need) * 100),
+        (n) => disk.style.setProperty('--share', `${n}%`),
+      );
       return [
-        pic('ui:dich'),
+        disk,
         el(
           'span',
           { class: 'what' },
           goal.text,
           goal.need > 1 && inner.text(el('em'), () => ` ${number(have())}/${number(goal.need)}`),
+          el('b', { class: 'gift' }, `+${money(goal.cash)}`),
         ),
-        el('b', { class: 'gift' }, `+${money(goal.cash)}`),
       ];
     },
   );
   live.flag(box, 'ready', () => goalDone(s()));
 }
 
-export function buildTabs(live: Live, desk: Desk, current: () => Tab | null) {
+/** What waits for the player on each page. */
+const waitsOn = (s: State): Record<Page, boolean> => ({
+  don: s.orders.some((o) => enough(s, o)),
+  ruong: false,
+  xuong: Object.keys(s.works).some((id) => haltOf(s, id as keyof State['works']) === 'crew'),
+  cho: false,
+  sam: false,
+  nha: s.gold > 0,
+});
+
+export interface Dock {
+  side(): Side;
+  turn(): void;
+  seed(): CropId;
+  sow(crop: CropId): void;
+}
+
+/** The buttons in the corner: the seed in hand, the way to the other half, and the book of pages. */
+export function buildDock(live: Live, desk: Desk, dock: Dock) {
   const s = desk.state;
-  /** How much waits for the player behind each tab. */
-  const waits: Record<Tab, () => boolean> = {
-    ruong: () => s().plots.filter((p) => jobOf(p)).length > s().hands.length,
-    xuong: () =>
-      Object.keys(s().works).some((id) => {
-        const halt = haltOf(s(), id as keyof State['works']);
-        return halt === 'crew';
-      }),
-    cho: () => false,
-    sam: () => false,
-    nha: () => s().gold > 0,
+  const seeds = byId('seeds');
+  const button = (name: () => string, icon: () => IconId, onclick: () => void) => {
+    const disk = live.part(el('span', { class: 'disk' }), icon, () => [pic(icon())]);
+    return el('button', { class: 'go', onclick }, disk, live.text(el('span'), name));
   };
-  byId('tabs').replaceChildren(
-    ...TABS.map(({ id, name, icon }) => {
+  const seed = button(
+    () => CROPS[dock.seed()].name,
+    () => CROP_ICON[dock.seed()],
+    () => {
+      seeds.hidden = !seeds.hidden;
+    },
+  );
+  live.watch(
+    () => dock.side() !== 'ruong' || s().level < CROPS.dau.level,
+    (away) => {
+      seed.hidden = away;
+      if (away) seeds.hidden = true;
+    },
+  );
+  live.part(
+    seeds,
+    () => `${s().level}:${seasonOf(s())}`,
+    (inner) =>
+      CROP_IDS.filter((c) => CROPS[c].level <= s().level).map((c) => {
+        const pace = seasonPace(s(), c);
+        const pick = el(
+          'button',
+          {
+            class: `go${pace >= 1.15 ? ' suits' : pace <= 0.75 ? ' poor' : ''}`,
+            onclick: () => {
+              dock.sow(c);
+              seeds.hidden = true;
+            },
+          },
+          el('span', { class: 'disk' }, pic(CROP_ICON[c])),
+          el('span', {}, CROPS[c].name),
+        );
+        return inner.flag(pick, 'on', () => dock.seed() === c);
+      }),
+  );
+  const turn = button(
+    () => (dock.side() === 'ruong' ? 'Vào làng' : 'Ra ruộng'),
+    () => (dock.side() === 'ruong' ? 'ui:nha' : 'ui:ruong'),
+    () => dock.turn(),
+  );
+  const book = button(
+    () => 'Sổ nhà',
+    () => 'ui:so',
+    () => {
+      const waits = waitsOn(s());
+      desk.open(PAGES.find((p) => waits[p.id])?.id ?? 'don');
+    },
+  );
+  live.flag(book, 'waits', () => {
+    const waits = waitsOn(s());
+    return waits.xuong || waits.nha;
+  });
+  byId('dock').replaceChildren(seed, turn, book);
+}
+
+/** The marks down the side of the book. */
+export function pageTabs(live: Live, desk: Desk, current: () => Page | null) {
+  return el(
+    'nav',
+    { class: 'tabs' },
+    ...PAGES.map(({ id, name, icon }) => {
       const tab = el(
         'button',
         { class: 'tab', onclick: () => desk.open(id) },
@@ -237,8 +342,7 @@ export function buildTabs(live: Live, desk: Desk, current: () => Tab | null) {
         el('span', {}, name),
       );
       live.flag(tab, 'on', () => current() === id);
-      live.flag(tab, 'waits', () => current() !== id && waits[id]());
-      return tab;
+      return live.flag(tab, 'waits', () => current() !== id && waitsOn(desk.state())[id]);
     }),
   );
 }
