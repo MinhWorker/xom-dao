@@ -1,5 +1,48 @@
 # Changelog
 
+## [1.0.0](https://github.com/MinhWorker/xom-dao/compare/v0.32.0...v1.0.0) (2026-12-23)
+
+
+### Features
+
+* **bai-cao:** Bài Cào in Three.js, with computer seats ([#417](https://github.com/MinhWorker/xom-dao/issues/417)) ([fa544c2](https://github.com/MinhWorker/xom-dao/commit/fa544c2efe7bd09e1b37a1a03055807fda332be9))
+* **bai-cao:** peel your cards, new table and card art, far cheaper frames ([#428](https://github.com/MinhWorker/xom-dao/issues/428)) ([61fc1da](https://github.com/MinhWorker/xom-dao/commit/61fc1dac3a0c70de929240699c728a28a4f90649))
+* **ban-trung:** add Bắn Trứng and an engine for solo Games ([#440](https://github.com/MinhWorker/xom-dao/issues/440)) ([9bdf303](https://github.com/MinhWorker/xom-dao/commit/9bdf3035628c8c2c18f4a9c753f42aa2276a5940))
+* **bom-nguyen-to:** Bom Nguyên Tố as a Realtime element bomb game in Three.js ([#420](https://github.com/MinhWorker/xom-dao/issues/420)) ([ea45962](https://github.com/MinhWorker/xom-dao/commit/ea459628785145d9f09999d04b6ea877a502c5d3))
+* **bom-nguyen-to:** new garden, animated buddies, element effects and HUD ([#426](https://github.com/MinhWorker/xom-dao/issues/426)) ([783a30e](https://github.com/MinhWorker/xom-dao/commit/783a30e36e2b33b14f6d609607b4c8795e36a22d))
+* **ca-ngua:** Cá Ngựa in Three.js, with a livelier table ([#412](https://github.com/MinhWorker/xom-dao/issues/412)) ([7f07437](https://github.com/MinhWorker/xom-dao/commit/7f074371e850c50b3e56c450b4ade52dd987cc78))
+* **ca-ngua:** sculpted galloping horses, a new board, a real die throw and far cheaper frames ([#436](https://github.com/MinhWorker/xom-dao/issues/436)) ([2f3e5ce](https://github.com/MinhWorker/xom-dao/commit/2f3e5ce0fe63185ade828d687cd29e063c3ccf77))
+* **caro:** a school desk with two real pens, unfolding paper, livelier ends and far cheaper frames ([#438](https://github.com/MinhWorker/xom-dao/issues/438)) ([290f873](https://github.com/MinhWorker/xom-dao/commit/290f873930ea17e2c4f510608c0924931a780013))
+* **co-dam:** Cờ Đam in Three.js, with a computer player ([#416](https://github.com/MinhWorker/xom-dao/issues/416)) ([cfc4edd](https://github.com/MinhWorker/xom-dao/commit/cfc4edd653395b8fc693f303764df92882e8c828))
+* **co-dam:** new inlaid board, livelier pieces, dragging and sounds ([#427](https://github.com/MinhWorker/xom-dao/issues/427)) ([347b646](https://github.com/MinhWorker/xom-dao/commit/347b64636904d19485cc419d43b7dadcaed79999))
+* **co-tuong:** inlaid board, carved pieces, a gait for each piece and far cheaper frames ([#432](https://github.com/MinhWorker/xom-dao/issues/432)) ([a604506](https://github.com/MinhWorker/xom-dao/commit/a60450672910968a01ce1341b79083ba56238539))
+* **co-ty-phu:** livelier moves and far cheaper frames ([#423](https://github.com/MinhWorker/xom-dao/issues/423)) ([db4ae66](https://github.com/MinhWorker/xom-dao/commit/db4ae668f86a3ce94f8888aab96a7a552c661760))
+* **co-vay:** kaya board in a raked garden, carried stones, a sweeping count and far cheaper frames ([#434](https://github.com/MinhWorker/xom-dao/issues/434)) ([91b350d](https://github.com/MinhWorker/xom-dao/commit/91b350d01a1839d0b70201a038185e995a2ea72f))
+* **co-vua:** pre-rendered board and pieces, new animations and sounds ([#431](https://github.com/MinhWorker/xom-dao/issues/431)) ([2b5149a](https://github.com/MinhWorker/xom-dao/commit/2b5149af3f0336c403f67aafd4181579a2f03cc1))
+* **dat-bom:** new arena, characters, blasts and sound, with far fewer draw calls ([#424](https://github.com/MinhWorker/xom-dao/issues/424)) ([fa9b201](https://github.com/MinhWorker/xom-dao/commit/fa9b201f7929b89ae6ef7fd5fcbd0106e6521980))
+* **hai-chien:** fog over the enemy's sea, new ships and water, livelier shots and far cheaper frames ([#437](https://github.com/MinhWorker/xom-dao/issues/437)) ([1e92528](https://github.com/MinhWorker/xom-dao/commit/1e92528874b0befbe88583a644953389ebe27434))
+* **hai-chien:** one-tap fire, own sea in a minimap, fleet health panels ([#415](https://github.com/MinhWorker/xom-dao/issues/415)) ([811ffa4](https://github.com/MinhWorker/xom-dao/commit/811ffa490b4686f459a30e13dcc22deddedb1f17))
+* **mat-chuoc:** Mạt Chược in Three.js, with computer seats ([#439](https://github.com/MinhWorker/xom-dao/issues/439)) ([5519935](https://github.com/MinhWorker/xom-dao/commit/551993503dc78a582dab7174293aef5dc6562f41))
+* **mau-binh:** Mậu Binh in Three.js, with computer seats ([#418](https://github.com/MinhWorker/xom-dao/issues/418)) ([290c0a4](https://github.com/MinhWorker/xom-dao/commit/290c0a4c2dc7b161b8323c3a5915fcc1e29f578f))
+* **mau-binh:** new table, dragging, chi-by-chi reveal and far cheaper frames ([#429](https://github.com/MinhWorker/xom-dao/issues/429)) ([33801cc](https://github.com/MinhWorker/xom-dao/commit/33801cc35ad4342b0ec49c86e901b5291efa2207))
+* **solo:** save runs automatically and go on with them later ([#441](https://github.com/MinhWorker/xom-dao/issues/441)) ([a066f25](https://github.com/MinhWorker/xom-dao/commit/a066f252fd2c3653b542d576e7a02c91e00426c1))
+* **tien-len:** lacquer lotus table, new cards, livelier plays and no idle drawing ([#430](https://github.com/MinhWorker/xom-dao/issues/430)) ([04f720e](https://github.com/MinhWorker/xom-dao/commit/04f720e08bdd583823ba086f0ab9ebf9125eb91a))
+* **trung-thu:** Câu Cá Trung Thu as a Realtime fishing game in Three.js ([#419](https://github.com/MinhWorker/xom-dao/issues/419)) ([89a0659](https://github.com/MinhWorker/xom-dao/commit/89a065918243a023bf51fde3a9c91936721ed688))
+* **trung-thu:** polish the pond, its animation and drawing ([#425](https://github.com/MinhWorker/xom-dao/issues/425)) ([a28e270](https://github.com/MinhWorker/xom-dao/commit/a28e270307ca08a8bc12d0f833fa71e79009ec94))
+* **vua-lua:** add Vựa Lúa, a rice farm for one player ([#442](https://github.com/MinhWorker/xom-dao/issues/442)) ([e7877e9](https://github.com/MinhWorker/xom-dao/commit/e7877e98bdf5121da56d99e194b0d4726300f4b7))
+* **vua-lua:** let the farm fill the screen and move the lists to pages ([#443](https://github.com/MinhWorker/xom-dao/issues/443)) ([300ebe1](https://github.com/MinhWorker/xom-dao/commit/300ebe11386a255d058092d00fbe2f420c41bbc8))
+
+
+### Bug fixes
+
+* play the opening of a Match in Cờ Vua, Cờ Tướng and Caro ([#435](https://github.com/MinhWorker/xom-dao/issues/435)) ([9a6128f](https://github.com/MinhWorker/xom-dao/commit/9a6128fb4101dbf19f0eed0f9237997257acaf83))
+* take moves again right after a reconnect in Cờ Vua and Caro ([#433](https://github.com/MinhWorker/xom-dao/issues/433)) ([4f20e76](https://github.com/MinhWorker/xom-dao/commit/4f20e7630d10bf9669307a4b2fd6bfe0543e503a))
+
+
+### Chores
+
+* make the next release 1.0.0 ([#444](https://github.com/MinhWorker/xom-dao/issues/444)) ([7e1d6ce](https://github.com/MinhWorker/xom-dao/commit/7e1d6ce6908bcb296d32aac02b47698af0b274ca))
+
 ## [0.32.0](https://github.com/MinhWorker/xom-dao/compare/v0.31.0...v0.32.0) (2026-11-28)
 
 
