@@ -394,7 +394,8 @@ export class GameHostService implements OnModuleDestroy {
 
   /**
    * The player is out of the Match. The Game's leave hook runs when it has one, else the computer
-   * plays their seat; without either, or with no person left, the Match is aborted.
+   * plays their seat; without either, or with no person left, the Match is aborted. A Match for one
+   * with a leave hook that ends it is settled with what the player had.
    */
   private forfeit(match: ActiveMatch, playerId: string) {
     if (match.status !== 'playing' || match.forfeited.has(playerId)) return;
@@ -402,7 +403,8 @@ export class GameHostService implements OnModuleDestroy {
     match.forfeited.add(playerId);
     match.inputs.delete(playerId);
     const { rules, stored, rng } = match;
-    if (this.people(match).length === 0) {
+    const solo = match.start.players.length === 1 && rules?.leave !== undefined;
+    if (this.people(match).length === 0 && !solo) {
       this.abort(match, 'no person is left playing');
       return;
     }
@@ -422,7 +424,8 @@ export class GameHostService implements OnModuleDestroy {
     }
     try {
       match.stored = rules.leave(stored, playerId, rng);
-      this.updatePlaying(match);
+      if (solo && !rules.result(match.stored)) this.abort(match, 'no person is left playing');
+      else this.updatePlaying(match);
     } catch (error) {
       this.abort(match, error);
     }

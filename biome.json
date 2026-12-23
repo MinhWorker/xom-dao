@@ -45,6 +45,8 @@
                       "!@xomdao/sdk",
                       "!@xomdao/sdk/legacy",
                       "!@xomdao/bridge",
+                      "!@xomdao/solo",
+                      "!@xomdao/solo/client",
                       "!zod",
                       "!three",
                       "!vitest",
@@ -52,7 +54,7 @@
                       "!../*",
                       "!../*/**"
                     ],
-                    "message": "A game may import only @xomdao/sdk, @xomdao/bridge (client), three (a client that draws in 3D), zod, vitest (tests) and its own files (./..., ../game/...)."
+                    "message": "A game may import only @xomdao/sdk, @xomdao/solo (a one-player game), @xomdao/bridge (client), three (a client that draws in 3D), zod, vitest (tests) and its own files (./..., ../game/...)."
                   },
                   {
                     "group": ["../../**", "!../../manifest.js"],

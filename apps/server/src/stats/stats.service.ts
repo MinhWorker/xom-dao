@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { isSolo } from '@xomdao/sdk';
 import {
   CORE_BOARD,
   getGame,
@@ -13,16 +14,22 @@ import {
 } from '@xomdao/shared';
 import { AccountsService } from '../accounts/accounts.service.js';
 import type { DbTx } from '../db/db.module.js';
-import { type FinishedGame, won } from '../matches/finished-game.js';
+import { type FinishedGame, seatOf, won } from '../matches/finished-game.js';
 import type { StatCount, StatRow, StatsStore } from './stats.store.js';
 
 export const STATS_STORE = Symbol('STATS_STORE');
 
 export class StatsError extends Error {}
 
-/** A board's stat: experience on `core`, wins on a game's. */
+/** Whether a game is a solo Game: its board ranks best scores. */
+const soloGame = (gameId: string) =>
+  serverGames.some(({ manifest }) => manifest.id === gameId && isSolo(manifest));
+
+/** A board's stat: experience on `core`, wins on a game's, the best score on a solo Game's. */
 const boardStat = (board: string) =>
-  board === CORE_BOARD ? { gameId: CORE_BOARD, name: 'xp' } : { gameId: board, name: 'won' };
+  board === CORE_BOARD
+    ? { gameId: CORE_BOARD, name: 'xp' }
+    : { gameId: board, name: soloGame(board) ? 'best' : 'won' };
 
 /**
  * Thống kê, xếp hạng. It owns `player_stats` and `stat_matches`.
@@ -31,7 +38,10 @@ const boardStat = (board: string) =>
  * people only: `played`, `won` for first place (not a draw), the game's own `ctx.stat` counts, and
  * `XP_PER_GAME` experience.
  *
- * Rankings read the counts: `core` by experience, a game's board by its wins.
+ * `best` keeps the highest score of a solo Game.
+ *
+ * Rankings read the counts: `core` by experience, a game's board by its wins, a solo Game's by
+ * best scores.
  */
 @Injectable()
 export class StatsService {
@@ -49,6 +59,10 @@ export class StatsService {
         { gameId, name: 'played', amount: 1 },
         { gameId: CORE_BOARD, name: 'xp', amount: XP_PER_GAME },
       ];
+      const score = Math.floor(seatOf(game, seat.id)?.score ?? 0);
+      if (soloGame(gameId) && score > 0) {
+        counts.push({ gameId, name: 'best', amount: score, best: true });
+      }
       if (won(game, seat.id)) counts.push({ gameId, name: 'won', amount: 1 });
       for (const stat of result.stats ?? []) {
         if (stat.player === seat.id) counts.push({ gameId, name: stat.name, amount: stat.amount });
@@ -70,17 +84,19 @@ export class StatsService {
         ranks.push({ board, value, rank: (await this.store.above(gameId, name, value)) + 1 });
       }
     }
-    // Everyone's board first, then games by wins.
-    ranks.sort(
-      (a, b) =>
-        Number(b.board === CORE_BOARD) - Number(a.board === CORE_BOARD) || b.value - a.value,
-    );
+    // Everyone's board first, then games by wins, then solo Games by best score.
+    const group = ({ board }: RankInfo) => (board === CORE_BOARD ? 0 : soloGame(board) ? 2 : 1);
+    ranks.sort((a, b) => group(a) - group(b) || b.value - a.value);
     return {
       userId,
       xp,
       ...levelOf(xp),
       played: total(rows, 'played'),
       won: total(rows, 'won'),
+      solo: total(
+        rows.filter((r) => soloGame(r.gameId)),
+        'played',
+      ),
       ranks,
     };
   }

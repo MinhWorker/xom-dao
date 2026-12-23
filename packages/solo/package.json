@@ -1,0 +1,32 @@
+{
+  "name": "@xomdao/solo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The one-player engine: a deterministic run played at once in the browser and replayed by the server.",
+  "exports": {
+    ".": {
+      "xomdao-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "xomdao-source": "./src/client/index.ts",
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json --incremental false",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@xomdao/bridge": "*",
+    "@xomdao/sdk": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.5"
+  }
+}

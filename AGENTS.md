@@ -14,6 +14,7 @@ the wayfinder map, issue #200, and the decisions linked from it.
 | Working on | Read |
 | --- | --- |
 | A game, the SDK or the Bridge (`games/`, `packages/sdk/`, `packages/bridge/`) | `games/AGENTS.md` |
+| A game for one player (`packages/solo/`) | "Solo Games" in `games/AGENTS.md` |
 | The Hub web app (`apps/hub/`) | `apps/hub/AGENTS.md` |
 | The server, rooms, accounts, DB, protocol, deploy (`apps/server/`, `packages/shared/`) | `apps/server/AGENTS.md` |
 | Running a Game without the Hub (`tools/harness/`) | "The Harness" in `games/AGENTS.md` |
@@ -37,8 +38,8 @@ the wayfinder map, issue #200, and the decisions linked from it.
   web export and the Bridge addon check (`games/AGENTS.md`, "Godot Games"). CI runs
   `setup:godot` for Tiến Lên's build, not `godot:verify`.
 - `npm run smoke`: bots log in, make a Room and start a Match against a running server.
-- `npm run smoke:web`: a headless browser plays Đặt Bom's, Cờ Tỷ Phú's, Cá Ngựa's and Hải Chiến's
-  clients through the Harness (`games/AGENTS.md`). CI runs it.
+- `npm run smoke:web`: a headless browser plays Đặt Bom's, Cờ Tỷ Phú's, Cá Ngựa's, Hải Chiến's
+  and Bắn Trứng's clients through the Harness (`games/AGENTS.md`). CI runs it.
 - `npm run smoke:hub`: two headless browsers become friends, invite each other into a Room and open
   a profile on the Hub (`apps/hub/AGENTS.md`). CI runs it.
 - `npm run e2e [caro|tien-len]`: two headless browsers sign in, make a Room and play a Match to its

@@ -15,6 +15,7 @@ describe('Game summary', () => {
   it('writes a range only when the numbers differ', () => {
     expect(playersLabel(manifest({}))).toBe('2–4 người');
     expect(playersLabel(manifest({ maxPlayers: 2 }))).toBe('2 người');
+    expect(playersLabel(manifest({ minPlayers: 1, maxPlayers: 1 }))).toBe('Chơi một mình');
     expect(durationLabel(manifest({}))).toBe('2–3 phút');
     expect(durationLabel(manifest({ duration: { min: 5, max: 5 } }))).toBe('5 phút');
   });

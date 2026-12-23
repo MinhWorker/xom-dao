@@ -4,7 +4,7 @@
   the web.
 - **Splash art is drawn in code**: the 20:9 Sea chart backgrounds (each Game's `hub/key-art.png`
   and each Island's `apps/hub/src/island-art/<island>.png`, 2560×1152) come from
-  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|islands]`. A Game's splash uses its client's own colours
+  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|islands]`. A Game's splash uses its client's own colours
   and shapes, so it matches the game (Tiến Lên: a hand of its
   own cards on its lacquer table, by `scripts/lib/tien-len-paint.js`; Cờ Vua: its own pieces and
   board from a player's seat, by `scripts/lib/co-vua-paint.js`; Cờ Tướng and Cờ Vây likewise, by
@@ -85,7 +85,7 @@
   - unsorted ones in `assets/app/audio/unsorted/`.
 - Originals (Veo clips in `assets/**/sfx-selected/`, `xomdao-*` files, downloads in
   `assets/**/sfx/`) are kept as an archive.
-- **Synthesized sounds**: Caro's paper and pens, Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Mậu Binh's, Mạt Chược's, Đặt Bom's, Bom Nguyên Tố's and
+- **Synthesized sounds**: Caro's paper and pens, Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Mậu Binh's, Mạt Chược's, Đặt Bom's, Bom Nguyên Tố's, Bắn Trứng's and
   Câu Cá Trung Thu's are made in code by `scripts/sfx.mjs` (`node scripts/sfx.mjs [game]`); change a recipe there and run it again.
 - **To change a sound**, edit the app-ready file in place with ffmpeg, then measure it with
   ffprobe. A sound may also be made once from an original.

@@ -1,5 +1,5 @@
 // Finds every game in games/* and builds the libraries the server runs:
-// @xomdao/sdk, each game's server part (src/index.ts, the legacy plugin; server/index.ts, the
+// @xomdao/sdk, @xomdao/bridge and @xomdao/solo, each game's server part (src/index.ts, the legacy plugin; server/index.ts, the
 // new platform's Game server), then @xomdao/shared.
 //   node scripts/libs.mjs             generate the game list + build
 //   node scripts/libs.mjs --watch     same, then rebuild on change (npm run dev)
@@ -35,6 +35,8 @@ if (args.includes('--generate')) process.exit(0);
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 const projects = [
   'packages/sdk/tsconfig.build.json',
+  'packages/bridge/tsconfig.build.json',
+  'packages/solo/tsconfig.build.json',
   ...legacyIds.map((id) => `games/${id}/tsconfig.build.json`),
   ...serverIds.map((id) => `games/${id}/tsconfig.server.build.json`),
   'packages/shared/tsconfig.build.json',

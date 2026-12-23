@@ -377,6 +377,7 @@ describe('bridgeInit', () => {
       { id: 'b1', name: 'Máy', bot: true },
     ]);
     expect(init.match).toEqual({ cells: [] });
+    expect(init).not.toHaveProperty('best');
     expect(init.locale).toBe('vi');
   });
 

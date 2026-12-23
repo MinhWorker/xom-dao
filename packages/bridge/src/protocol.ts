@@ -85,6 +85,8 @@ export const BridgeInit = z.object({
   settings: BridgeSettings,
   /** The Match state when joining a Match already under way; `null` at its start. */
   match: z.unknown(),
+  /** The player's best score so far in a solo Game; missing before their first run. */
+  best: z.number().optional(),
 });
 export type BridgeInit = z.infer<typeof BridgeInit>;
 

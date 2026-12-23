@@ -190,6 +190,32 @@ describe('Results', () => {
     expect(button('Chơi lại')?.disabled).toBe(true);
   });
 
+  it('shows the score of a solo Match, and whether it beat the old best', () => {
+    const show = (score: number, before: number) => {
+      act(() =>
+        root.render(
+          <Results
+            room={{ ...room, seats: [room.seats[0] ?? null] }}
+            names={new Map([['a', 'An']])}
+            result={[{ player: 'a', place: 1, score }]}
+            me="a"
+            busy={false}
+            canReplay
+            onReplay={() => {}}
+            onBack={() => {}}
+            solo={{ score, before, board: null }}
+          />,
+        ),
+      );
+      return host.textContent;
+    };
+    expect(show(500, 0)).toContain('Kỷ lục mới!');
+    expect(show(500, 1200)).toContain('Kỷ lục 1.200');
+    expect(show(0, 0)).not.toContain('Kỷ lục');
+    expect(host.querySelector('h2')?.textContent).toBe('0 điểm');
+    expect(host.textContent).not.toContain('Hoà');
+  });
+
   it('says an aborted Match has no result', () => {
     const { text } = renderResults('a', null);
     expect(text('h2')).toBeNull();

@@ -54,6 +54,31 @@ function settleSuite(open: () => Promise<{ db: Db | null; drop?: () => Promise<v
   });
   afterAll(() => drop?.());
 
+  it('keeps the best score of a solo Game, whatever order runs come in', async () => {
+    const { lan, minh } = await twoPlayers(s);
+    const run = (player: string, score: number): FinishedGame => ({
+      ...finished([{ id: player, place: 1 }]),
+      gameId: 'ban-trung',
+      result: { seats: [{ player, place: 1, score }] },
+    });
+    for (const [player, score] of [
+      [lan, 900],
+      [lan, 4980],
+      [lan, 310],
+      [minh, 1200],
+    ] as const)
+      expect(await s.results.settle(run(player, score))).toBe(true);
+
+    const board = await s.stats.ranking('ban-trung', minh);
+    const ours = board.entries.filter((e) => e.id === lan || e.id === minh);
+    expect(ours.map((e) => [e.id, e.value])).toEqual([
+      [lan, 4980],
+      [minh, 1200],
+    ]);
+    expect(board.me).toMatchObject({ value: 1200, rank: 2 });
+    expect(await s.stats.playerStats(lan)).toMatchObject({ played: 3, won: 0, solo: 3 });
+  });
+
   it('records a Match result once per matchId', async () => {
     const { lan, minh } = await twoPlayers(s);
     const game = finished([

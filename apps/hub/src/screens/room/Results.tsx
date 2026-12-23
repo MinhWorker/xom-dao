@@ -1,8 +1,10 @@
-import type { MatchResultNotice, RoomState } from '@xomdao/shared/client';
+import type { MatchResultNotice, Ranking, RoomState } from '@xomdao/shared/client';
 import { useEffect, useRef } from 'react';
 import { Button, Chip, CutPanel } from '../../kit/index.js';
 import { playSound } from '../../sound/index.js';
 import styles from './Results.module.css';
+import { Scoreboard } from './Scoreboard.js';
+import { type SoloScore, soloVerdict } from './soloScores.js';
 
 type Places = MatchResultNotice['seats'];
 
@@ -27,6 +29,8 @@ export interface ResultsProps {
   names: ReadonlyMap<string, string>;
   /** Each seat's place; `null` for an aborted Match. */
   result: Places | null;
+  /** The score of a solo Match, shown instead of places. */
+  solo?: (SoloScore & { board: Ranking | null }) | null;
   me: string;
   busy: boolean;
   /** Enough people are seated to play again. */
@@ -40,6 +44,7 @@ export function Results({
   room,
   names,
   result,
+  solo = null,
   me,
   busy,
   canReplay,
@@ -51,23 +56,37 @@ export function Results({
   const host = room.hostId === me;
   const outcome = result ? outcomeFor(seats, me) : null;
   const draw = isDraw(seats);
+  const record = solo && soloVerdict(solo) === 'record';
   const played = useRef(false);
 
   useEffect(() => {
     if (played.current || !outcome || outcome === 'draw') return;
     played.current = true;
-    playSound(outcome);
-  }, [outcome]);
+    if (!solo || record) playSound(outcome);
+  }, [outcome, solo, record]);
 
   return (
     <div className={styles.overlay} data-hud>
       <CutPanel label={result ? 'Kết quả' : 'Ván đã huỷ'} className={styles.panel}>
-        {outcome && (
+        {solo && (
+          <>
+            <h2 className={styles.verdict} data-outcome={record ? 'win' : undefined}>
+              {solo.score.toLocaleString('vi-VN')} điểm
+            </h2>
+            {(record || solo.before > 0) && (
+              <p className={styles.empty}>
+                {record ? 'Kỷ lục mới!' : `Kỷ lục ${solo.before.toLocaleString('vi-VN')}`}
+              </p>
+            )}
+            <Scoreboard board={solo.board} limit={4} />
+          </>
+        )}
+        {outcome && !solo && (
           <h2 className={styles.verdict} data-outcome={outcome}>
             {VERDICT[outcome]}
           </h2>
         )}
-        {result ? (
+        {solo ? null : result ? (
           <ol className={styles.places}>
             {seats.map((seat) => (
               <li
@@ -80,7 +99,7 @@ export function Results({
                   {seated.get(seat.player) ?? names.get(seat.player) ?? 'Người chơi'}
                 </span>
                 {!seated.has(seat.player) && <Chip>Đã rời</Chip>}
-                {seat.score !== undefined && <Chip>{seat.score} điểm</Chip>}
+                {seat.score !== undefined && <Chip>{seat.score.toLocaleString('vi-VN')} điểm</Chip>}
                 {seat.place === 1 && (
                   <Chip tone={draw ? undefined : 'accent'}>{draw ? 'Hoà' : 'Thắng'}</Chip>
                 )}

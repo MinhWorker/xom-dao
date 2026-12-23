@@ -156,6 +156,14 @@ Where to look:
   portraits of the pick and the HUD. What never turns drops the triangles neither the camera nor the
   sun sees (`Model.shed`). `?demo[=seed]&pick=<s>&skip=<s>&teams&low` plays a Match of four computers
   with no server: `pick` keeps the pick open, `skip=110` starts just before the stones fall.
+- **Bắn Trứng** (`games/ban-trung`) is the solo example (see "Solo Games"): an egg shooter whose
+  rules (`server/game/rules.ts`, numbers in `tuning.ts`) are one deterministic `step`. Its client
+  (Three.js) paints the cardboard box once per window size on canvases under and over the scene
+  (`cardboard.ts`), and draws every egg as an instance of one mesh wearing a skin from one sheet
+  (`eggs.ts`, `skins.ts`: a new kind is a painter there, a `BURST` and an entry in `KINDS`), flat
+  pictures in two more calls (`sprites.ts`) and the gun from planks of board (`gun.ts`).
+  `npm run simulate -w @xomdao/game-ban-trung` prints how long runs last at several speeds of
+  hand; run it after changing `tuning.ts`. `?demo[=seed]&auto` lets the computer play with no server.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -174,6 +182,26 @@ Where to look:
 - `@xomdao/sdk/legacy` is the old one (`definePlugin`, `meta`, `ctx.reward`, dev commands). No
   Game uses it any more; the legacy registry in `@xomdao/shared` still imports it, and the rest of
   this file describes it. Delete both.
+
+## Solo Games
+
+`@xomdao/solo` (`packages/solo`) is the engine for Games for one player. A Game with `maxPlayers: 1`
+in its manifest is a solo Game to the whole platform (`isSolo` in `@xomdao/sdk`).
+
+- **Rules**: extend `SoloGame` (`packages/solo/src/game.ts` is the source of truth) and export
+  `soloServer(manifest, new MyGame())` from `server/index.ts`. `step` changes the state in place, 60
+  times a second, and must give the same bits in every browser and on the server: use `random(state)`,
+  `sin` and `cos` from `@xomdao/solo`, never `Math.random`, `Math.sin`, `Math.pow` or the clock. The
+  state is plain JSON.
+- **How it runs**: the browser runs `step` itself, so input has no lag, and sends batches of timed
+  inputs; the server replays them on its own copy and reads the score off that, so a client never
+  says what it scored. Should the copies differ, the client takes the server's and replays on top.
+- **Client**: `createSoloApp` (`@xomdao/solo/client`) wires the Bridge, frame loop, pause, quitting,
+  the account's best and `?demo`. `Sounds` plays short effects at the Hub's volume.
+- **Platform**: quitting or leaving settles the score so far. The backend keeps each account's best
+  (`best` in `player_stats`) and `ranking:get` ranks a solo Game by it. The Hub shows that board in
+  the waiting room and Results, and passes the best to the Game as `init.best`.
+- A client that lies about its score is caught; a program that plays the game well is not.
 
 ## The Bridge
 
@@ -234,7 +262,8 @@ a refusal exits with 1:
 `npm run smoke:web` runs the web smoke test: a real server, the Harness and headless Chromium
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
-Tile on a tap, Cá Ngựa's must roll with its button and move a horse, and Hải Chiến's must place its fleet and fire
+Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
+and Bắn Trứng's must fire, pause and end its run
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
@@ -425,6 +454,7 @@ Whatever engine a game uses, its folder is an npm workspace that Turborepo drive
   and still prints in the terminal. SDK declares these methods for pure game builds.
 - A game's TypeScript imports only these; Biome enforces it, and core never imports a game:
   - `@xomdao/sdk` and `zod` (and `vitest` in tests);
+  - `@xomdao/solo` and, from its client only, `@xomdao/solo/client`, for a solo Game;
   - `@xomdao/bridge`, from its client only (Biome allows it anywhere in the game);
   - `three`, for a client that draws in 3D;
   - its own files, one folder deep (`../game/x.js`), plus `../../manifest.js`.

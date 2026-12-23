@@ -1,4 +1,5 @@
 import { IconArrowLeft, IconBook2, IconEye, IconMenu2 } from '@tabler/icons-react';
+import { isSolo } from '@xomdao/sdk';
 import { useEffect, useRef, useState } from 'react';
 import { FullscreenToggle } from '../../display/FullscreenToggle.js';
 import { enterFullscreen, exitFullscreen } from '../../display/fullscreen.js';
@@ -21,6 +22,8 @@ import { type Befriend, BefriendButton, PlayerSlot } from './PlayerSlot.js';
 import { Results } from './Results.js';
 import styles from './Room.module.css';
 import { MyPreferences, RoomOptions } from './RoomOptions.js';
+import { Scoreboard } from './Scoreboard.js';
+import { useSoloScores } from './soloScores.js';
 
 /** How long the Hub waits for the Game's `done` before showing the results anyway. */
 const DONE_FALLBACK_MS = 15000;
@@ -46,6 +49,8 @@ export function Room({ code }: { code: string }) {
 
   const here = room?.code === code ? room : null;
   const game = here ? gameById(here.gameId) : undefined;
+  const solo = !!game && isSolo(game.manifest);
+  const scores = useSoloScores(solo ? game.manifest.id : null);
   const playing = here?.status === 'playing';
   /** The viewer has a seat; otherwise they watch from the waiting room. */
   const seatedHere = !!here?.seats.some((s) => s?.id === user?.id);
@@ -214,9 +219,11 @@ export function Room({ code }: { code: string }) {
           <IconArrowLeft stroke={2} aria-hidden />
           Rời phòng
         </Button>
-        <h1 className={styles.code}>
-          <span className={styles.codeLabel}>Phòng /</span> {here.code}
-        </h1>
+        {!solo && (
+          <h1 className={styles.code}>
+            <span className={styles.codeLabel}>Phòng /</span> {here.code}
+          </h1>
+        )}
         <span className={styles.game}>{name}</span>
         {game && game.rules.length > 0 && (
           <Button variant="ghost" className={styles.rules} onClick={() => setRulesOpen(true)}>
@@ -227,61 +234,67 @@ export function Room({ code }: { code: string }) {
         <SoundToggle />
       </header>
 
-      <ol className={styles.slots} aria-label="Người chơi">
-        {here.seats.map((seat, i) => (
-          <PlayerSlot
-            // biome-ignore lint/suspicious/noArrayIndexKey: seats are positions
-            key={i}
-            member={seat}
-            isHost={seat?.id === here.hostId}
-            isMe={seat?.id === user.id}
-            canRemove={isHost}
-            canAddBot={canBot}
-            busy={busy}
-            canSit={!playing}
-            befriend={seat ? befriendOf(seat.id) : null}
-            onSit={() => sit(i)}
-            onBefriend={() => seat && befriend(seat.id)}
-            onInvite={() => setInviteOpen(true)}
-            onAddBot={() => void run(() => hub.request('room:add-bot', {}))}
-            onRemove={() => void run(() => hub.request('room:remove-bot', { seat: i }))}
-          />
-        ))}
-      </ol>
-
-      <section className={styles.watchers} aria-label="Khách xem">
-        <h2 className={styles.watchersTitle}>
-          <IconEye stroke={2} aria-hidden />
-          Khách xem · {watchers.length}
-        </h2>
-        {watchers.length > 0 && (
-          <ul className={styles.watcherList}>
-            {watchers.map((w) => (
-              <li key={w.id} className={w.id === user.id ? styles.watcherMe : undefined}>
-                <span className={styles.watcherName}>{w.name}</span>
-                {w.id !== user.id && (
-                  <BefriendButton
-                    befriend={befriendOf(w.id)}
-                    name={w.name}
-                    busy={busy}
-                    onBefriend={() => befriend(w.id)}
-                  />
-                )}
-              </li>
+      {solo ? (
+        <Scoreboard board={scores.board} limit={8} />
+      ) : (
+        <>
+          <ol className={styles.slots} aria-label="Người chơi">
+            {here.seats.map((seat, i) => (
+              <PlayerSlot
+                // biome-ignore lint/suspicious/noArrayIndexKey: seats are positions
+                key={i}
+                member={seat}
+                isHost={seat?.id === here.hostId}
+                isMe={seat?.id === user.id}
+                canRemove={isHost}
+                canAddBot={canBot}
+                busy={busy}
+                canSit={!playing}
+                befriend={seat ? befriendOf(seat.id) : null}
+                onSit={() => sit(i)}
+                onBefriend={() => seat && befriend(seat.id)}
+                onInvite={() => setInviteOpen(true)}
+                onAddBot={() => void run(() => hub.request('room:add-bot', {}))}
+                onRemove={() => void run(() => hub.request('room:remove-bot', { seat: i }))}
+              />
             ))}
-          </ul>
-        )}
-        {me && !playing && (
-          <Button
-            variant="ghost"
-            className={styles.stand}
-            disabled={busy}
-            onClick={() => sit(null)}
-          >
-            Đứng xem
-          </Button>
-        )}
-      </section>
+          </ol>
+
+          <section className={styles.watchers} aria-label="Khách xem">
+            <h2 className={styles.watchersTitle}>
+              <IconEye stroke={2} aria-hidden />
+              Khách xem · {watchers.length}
+            </h2>
+            {watchers.length > 0 && (
+              <ul className={styles.watcherList}>
+                {watchers.map((w) => (
+                  <li key={w.id} className={w.id === user.id ? styles.watcherMe : undefined}>
+                    <span className={styles.watcherName}>{w.name}</span>
+                    {w.id !== user.id && (
+                      <BefriendButton
+                        befriend={befriendOf(w.id)}
+                        name={w.name}
+                        busy={busy}
+                        onBefriend={() => befriend(w.id)}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {me && !playing && (
+              <Button
+                variant="ghost"
+                className={styles.stand}
+                disabled={busy}
+                onClick={() => sit(null)}
+              >
+                Đứng xem
+              </Button>
+            )}
+          </section>
+        </>
+      )}
 
       <aside className={styles.side}>
         {error && (
@@ -314,9 +327,11 @@ export function Room({ code }: { code: string }) {
             onClick={() => void start()}
           >
             Bắt đầu
-            <span className={styles.count}>
-              {seated}/{here.seats.length}
-            </span>
+            {!solo && (
+              <span className={styles.count}>
+                {seated}/{here.seats.length}
+              </span>
+            )}
           </Button>
         ) : (
           <Button
@@ -339,6 +354,7 @@ export function Room({ code }: { code: string }) {
             gameId={game.manifest.id}
             gameName={name}
             emblem={game.emblem}
+            {...(solo && { best: scores.best })}
             onDone={setDoneFor}
           />
           <div className={styles.corner}>
@@ -372,6 +388,7 @@ export function Room({ code }: { code: string }) {
                   ? (over.result?.seats ?? (notice?.matchId === over.matchId ? notice.seats : null))
                   : null
               }
+              solo={solo && scores.last ? { ...scores.last, board: scores.board } : null}
               me={user.id}
               busy={busy}
               canReplay={!!game && seated >= minPlayers}
@@ -417,7 +434,7 @@ export function Room({ code }: { code: string }) {
           </>
         }
       >
-        <p>Bạn sẽ bị tính hạng chót.</p>
+        <p>{solo ? 'Điểm đang có sẽ được ghi lại.' : 'Bạn sẽ bị tính hạng chót.'}</p>
       </Dialog>
     </main>
   );

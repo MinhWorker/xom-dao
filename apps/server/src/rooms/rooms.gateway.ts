@@ -500,8 +500,8 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
       }
       s.data.roomCode = undefined;
     }
+    if (matchId && room.matchPlayers?.includes(userId)) this.gameHost.leave(matchId, userId);
     if (matchId && closed) this.gameHost.stop(matchId);
-    else if (matchId && room.matchPlayers?.includes(userId)) this.gameHost.leave(matchId, userId);
     if (closed) this.disband(room);
     else this.broadcast(room);
     this.friendsMoved(userId);

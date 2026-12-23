@@ -96,4 +96,37 @@ describe('Thống kê, xếp hạng', () => {
     ]);
     await expect(stats.ranking('dua-xe', an)).rejects.toThrow('Không có bảng');
   });
+
+  it('keeps the best score of a solo Game and ranks by it', async () => {
+    const { stats, ids } = await setup(['An', 'Bình', 'Chi']);
+    const [an, binh, chi] = ids as [string, string, string];
+    const run = (player: string, score: number): FinishedGame => ({
+      gameId: 'ban-trung',
+      matchId: `m${++matches}`,
+      startedAt: 0,
+      endedAt: 0,
+      seats: [{ id: player, name: player, bot: false, left: false }],
+      result: { seats: [{ player, place: 1, score }] },
+    });
+    for (const [player, score] of [
+      [an, 900],
+      [an, 400],
+      [binh, 1200],
+      [chi, 0],
+    ] as const)
+      await stats.recordMatch(run(player, score));
+
+    const board = await stats.ranking('ban-trung', an);
+    expect(board.entries.map((e) => [e.id, e.value, e.rank])).toEqual([
+      [binh, 1200, 1],
+      [an, 900, 2],
+    ]);
+    expect(board.me).toMatchObject({ value: 900, rank: 2 });
+    expect((await stats.ranking('ban-trung', chi)).me).toBeNull();
+
+    await stats.recordMatch(game('caro', [an], an));
+    const mine = await stats.playerStats(an);
+    expect(mine).toMatchObject({ played: 3, won: 1, solo: 2 });
+    expect(mine.ranks.map((r) => r.board)).toEqual(['core', 'caro', 'ban-trung']);
+  });
 });
