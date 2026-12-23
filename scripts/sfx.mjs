@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|vua-lua]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -2136,9 +2136,240 @@ function mahjong() {
   };
 }
 
+/** Vựa Lúa: earth, water, straw and a pestle, with a zither's five notes for good news. */
+function riceFarm() {
+  /** One plucked string that settles down onto its note. */
+  const pluck = (freq, seconds, seed) => {
+    const out = buffer(seconds);
+    const bend = (k) => (t) => freq * k * (1 + 0.018 * Math.exp(-t * 26));
+    mix(out, env(osc(seconds, bend(1), 'tri'), 0.002, 0.34), 0, 0.8);
+    mix(out, env(osc(seconds, bend(2.003)), 0.001, 0.2), 0, 0.42);
+    mix(out, env(osc(seconds, bend(3.01)), 0.001, 0.1), 0, 0.26);
+    mix(out, env(osc(seconds, bend(5.02)), 0.001, 0.045), 0, 0.14);
+    mix(out, env(biquad(noise(0.03, seed), 'highpass', 2600), 0.0005, 0.005), 0, 0.3);
+    return out;
+  };
+  const tune = (root, notes, seconds, wet = 0.24) => {
+    const out = buffer(seconds);
+    for (const [semi, at, gain = 1] of notes)
+      mix(out, pluck(root * 2 ** (semi / 12), seconds - at, 700 + at * 100), at, gain);
+    return reverb(out, { wet, size: 1 });
+  };
+  const rustle = (seconds, from, to, seed, decay) =>
+    env(
+      biquad(noise(seconds, seed), 'bandpass', (t) => from + ((to - from) * t) / seconds, 0.9),
+      seconds * 0.12,
+      decay,
+    );
+  return {
+    hoe: () => {
+      const out = buffer(0.3);
+      mix(out, knock(150, { q: 3, decay: 0.05, click: 0.2, seed: 801 }), 0, 1);
+      mix(out, env(biquad(noise(0.25, 803), 'lowpass', 900), 0.002, 0.05), 0.004, 0.9);
+      mix(out, env(biquad(noise(0.2, 805), 'bandpass', 2400, 1), 0.01, 0.04), 0.03, 0.18);
+      return finish(out, 0.5);
+    },
+    sow: () => {
+      const out = buffer(0.3);
+      const r = random(811);
+      for (let i = 0; i < 11; i++)
+        mix(
+          out,
+          knock(2300 + r() * 900, { q: 4, decay: 0.006, click: 0.7, seed: 813 + i, seconds: 0.04 }),
+          0.01 + i * 0.016 + Math.abs(r()) * 0.01,
+          0.4 + Math.abs(r()) * 0.5,
+        );
+      return finish(out, 0.3);
+    },
+    water: () => {
+      const out = buffer(0.55);
+      mix(
+        out,
+        env(
+          biquad(noise(0.5, 821), 'bandpass', (t) => 1500 - t * 1300, 0.8),
+          0.03,
+          0.12,
+        ),
+        0,
+        0.6,
+      );
+      for (const [at, f] of [
+        [0.03, 520],
+        [0.09, 700],
+        [0.15, 460],
+        [0.23, 820],
+      ])
+        mix(
+          out,
+          env(
+            osc(0.12, (t) => f * (1 + t * 5)),
+            0.002,
+            0.028,
+          ),
+          at,
+          0.4,
+        );
+      return finish(out, 0.4);
+    },
+    cut: () => {
+      const out = buffer(0.26);
+      mix(out, rustle(0.16, 3200, 6400, 831, 0.03), 0, 1);
+      mix(out, rustle(0.16, 1500, 3600, 833, 0.04), 0.03, 0.6);
+      return finish(out, 0.34);
+    },
+    reap: () => {
+      const out = buffer(0.8);
+      mix(out, rustle(0.4, 1400, 4200, 841, 0.09), 0, 0.7);
+      mix(out, rustle(0.3, 2600, 1200, 843, 0.08), 0.14, 0.45);
+      mix(
+        out,
+        tune(
+          587.33,
+          [
+            [0, 0],
+            [7, 0.07],
+          ],
+          0.65,
+          0.16,
+        ),
+        0.05,
+        0.5,
+      );
+      return finish(out, 0.5);
+    },
+    pound: () => {
+      const out = buffer(0.35);
+      mix(out, knock(190, { q: 6, decay: 0.045, click: 0.3, seed: 851 }), 0, 1);
+      mix(out, knock(410, { q: 7, decay: 0.03, click: 0.1, seed: 853 }), 0.002, 0.4);
+      mix(out, env(biquad(noise(0.2, 855), 'bandpass', 3000, 1), 0.006, 0.03), 0.01, 0.2);
+      return finish(out, 0.55);
+    },
+    made: () =>
+      finish(
+        tune(
+          783.99,
+          [
+            [0, 0],
+            [5, 0.06, 0.7],
+          ],
+          0.6,
+          0.14,
+        ),
+        0.32,
+      ),
+    coin: () => {
+      const out = buffer(0.5);
+      for (const [at, f, g] of [
+        [0, 2450, 1],
+        [0.045, 3100, 0.8],
+        [0.1, 2750, 0.55],
+      ])
+        mix(out, bell(f, 0.35, 0.07), at, g);
+      return finish(out, 0.36);
+    },
+    deliver: () =>
+      finish(
+        tune(
+          523.25,
+          [
+            [0, 0],
+            [5, 0.09],
+            [7, 0.18],
+            [12, 0.3],
+          ],
+          1.3,
+        ),
+        0.6,
+      ),
+    order: () => {
+      const out = buffer(0.7);
+      mix(out, knock(620, { q: 8, decay: 0.035, seed: 861 }), 0, 0.8);
+      mix(out, knock(620, { q: 8, decay: 0.035, seed: 863 }), 0.13, 0.7);
+      mix(out, tune(659.26, [[0, 0]], 0.5, 0.2), 0.13, 0.35);
+      return finish(out, 0.42);
+    },
+    buy: () => {
+      const out = buffer(0.6);
+      mix(out, knock(300, { q: 5, decay: 0.03, seed: 871 }), 0, 0.8);
+      mix(
+        out,
+        tune(
+          587.33,
+          [
+            [0, 0.03],
+            [5, 0.1],
+          ],
+          0.55,
+          0.16,
+        ),
+        0,
+        0.6,
+      );
+      return finish(out, 0.45);
+    },
+    no: () => {
+      const out = buffer(0.25);
+      mix(out, knock(230, { q: 6, decay: 0.03, seed: 881 }), 0, 0.8);
+      mix(out, knock(190, { q: 6, decay: 0.035, seed: 883 }), 0.08, 0.8);
+      return finish(out, 0.3);
+    },
+    level: () =>
+      finish(
+        tune(
+          392,
+          [
+            [0, 0],
+            [5, 0.1],
+            [7, 0.2],
+            [12, 0.3],
+            [17, 0.42],
+            [19, 0.54],
+            [24, 0.68],
+            [12, 0.68, 0.6],
+          ],
+          2.2,
+          0.3,
+        ),
+        0.68,
+      ),
+    season: () =>
+      finish(
+        tune(
+          293.66,
+          [
+            [0, 0],
+            [7, 0.24],
+            [9, 0.48],
+            [12, 0.76],
+            [7, 1.02, 0.6],
+          ],
+          2.2,
+          0.36,
+        ),
+        0.45,
+      ),
+    thunder: () => {
+      const out = buffer(2);
+      mix(
+        out,
+        env(
+          biquad(noise(1.9, 891), 'lowpass', (t) => 420 - t * 170),
+          0.02,
+          0.5,
+        ),
+        0,
+        1,
+      );
+      mix(out, env(biquad(noise(1.2, 893), 'lowpass', 160), 0.08, 0.4), 0.35, 0.9);
+      return finish(reverb(out, { wet: 0.3, size: 1.4 }), 0.6);
+    },
+  };
+}
+
 const SOUNDS = {
   caro: notebook(),
   'ban-trung': eggs(),
+  'vua-lua': riceFarm(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),

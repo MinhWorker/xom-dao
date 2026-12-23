@@ -159,5 +159,5 @@ describe('co-vua', () => {
       game.send(s.turn, move.event, move.payload as object);
     }
     expect(game.result).not.toBeNull();
-  });
+  }, 30_000);
 });

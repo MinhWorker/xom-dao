@@ -3,7 +3,8 @@
 // Đặt Bom must draw the arena, walk and drop a bomb on the arrow keys and Space. Cờ Tỷ Phú must
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
-// solo Game, must fire, pause and end the run with the server's score. The server
+// solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
+// and open its panels. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -19,7 +20,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const games =
   process.argv.length > 2
     ? process.argv.slice(2)
-    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien', 'ban-trung'];
+    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien', 'ban-trung', 'vua-lua'];
 const children = [];
 const output = [];
 
@@ -152,11 +153,41 @@ async function run(gameId, scenario, server, browser) {
 }
 
 /** What shows that a Game's client has its init, when not its roster. */
-const READY = { 'ca-ngua': 'body[data-ready]', 'hai-chien': '#view', 'ban-trung': '#view' };
+const READY = {
+  'ca-ngua': 'body[data-ready]',
+  'hai-chien': '#view',
+  'ban-trung': '#view',
+  'vua-lua': '#view',
+};
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung']);
+const SOLO = new Set(['ban-trung', 'vua-lua']);
 
 const SCENARIOS = {
+  'vua-lua': async ({ page, state }) => {
+    const farm = async () => (await state()).players[0]?.view?.state;
+    await until('the farm on the server', farm);
+    // Each tap does the next piece of work of the plot: till, sow, water.
+    const tap = async (plot) => {
+      const at = await page.evaluate((n) => window.vuaLua.at({ plot: n }), plot);
+      await page.mouse.click(at.x, at.y);
+    };
+    const grown = await until(
+      'rice to grow',
+      async () => {
+        await tap(0);
+        const plot = (await farm()).plots[0];
+        return plot.stage === 'grow' && plot.grown > 0 && plot;
+      },
+      30,
+    );
+    for (const [tab, name] of ['ruong', 'xuong', 'cho', 'sam', 'nha'].entries()) {
+      await page.keyboard.press(String(tab + 1));
+      await page.waitForSelector(`#panel[data-tab="${name}"]:not([hidden])`);
+    }
+    await page.keyboard.press('Escape');
+    await sleep(800);
+    return `grew ${grown.crop} on the first plot and opened the five panels`;
+  },
   'ban-trung': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view;
     await until('the run on the server', async () => (await run())?.tick > 0);
