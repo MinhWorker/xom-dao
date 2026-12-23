@@ -1,4 +1,4 @@
-/** The panel beside the scene: the fields, the workshops, the market, purchases and the family. */
+/** The pages of the book: orders, fields, workshops, market, purchases and the family. */
 import {
   CROP_IDS,
   CROPS,
@@ -37,7 +37,7 @@ import {
   timeOf,
 } from '../server/game/works.js';
 import { money, number } from './format.js';
-import type { Desk } from './hud.js';
+import { type Desk, orderCards } from './hud.js';
 import { CROP_ICON, type IconId } from './icons.js';
 import { el, type Live, pic } from './live.js';
 import { opensAt } from './words.js';
@@ -55,7 +55,7 @@ export interface Picks {
 type Build = (live: Live, desk: Desk, picks: Picks) => HTMLElement[];
 
 /** A button with a price on it. */
-function buy(
+export function buy(
   live: Live,
   desk: Desk,
   text: string,
@@ -92,6 +92,11 @@ const JOB_NAMES = {
   sau: 'Có sâu',
   gat: 'Chín rồi',
 };
+
+/** One column of a page. */
+const column = (...parts: (HTMLElement | false)[]) => el('div', { class: 'column' }, ...parts);
+
+const orders: Build = (live, desk) => [orderCards(live, desk)];
 
 const fields: Build = (live, desk, picks) => {
   const s = desk.state;
@@ -260,7 +265,7 @@ const fields: Build = (live, desk, picks) => {
           ]
         : [],
   );
-  return [seeds, el('div', { class: 'pair' }, all, feedAll), about, crew, land];
+  return [column(seeds, el('div', { class: 'pair' }, all, feedAll), land), column(about, crew)];
 };
 
 const goods = (bag: Recipe['takes']) =>
@@ -268,7 +273,7 @@ const goods = (bag: Recipe['takes']) =>
     el('span', { class: 'part', title: ITEMS[item].name }, pic(item), el('b', {}, String(n))),
   );
 
-const statusOf = (state: State, id: StationId) => {
+export const statusOf = (state: State, id: StationId) => {
   const halt = haltOf(state, id);
   if (halt) return HALTS[halt];
   return RECIPES[
@@ -521,22 +526,14 @@ function workshop(live: Live, desk: Desk, picks: Picks, id: StationId): HTMLElem
       pic('do:tay'),
       el('span', {}, 'Tự tay làm'),
     );
-  return [
-    back,
-    head,
-    recipes,
-    ...(crew ? [crew] : []),
-    speed,
-    stops,
-    ...(poke ? [poke] : []),
-    raise,
-  ];
+  return [column(back, head, crew, speed, stops, poke, raise), column(recipes)];
 }
 
 const market: Build = (live, desk, picks) => {
   const s = desk.state;
   const known = [...s().known].sort((a, b) => ITEMS[b].price - ITEMS[a].price);
   if (!known.length) return [el('p', { class: 'cap' }, 'Kho còn trống.')];
+  picks.item ??= known.find((item) => s().store[item] > 0) ?? known[0] ?? null;
   const shelf = el('div', { class: 'shelf' });
   for (const item of known) {
     const level = el('i');
@@ -637,9 +634,11 @@ const market: Build = (live, desk, picks) => {
     },
   );
   return [
-    live.text(el('p', { class: 'cap' }), () => `Kho chứa được ${number(cap(s()))} mỗi loại`),
-    sale,
-    shelf,
+    column(
+      sale,
+      live.text(el('p', { class: 'cap' }), () => `Kho chứa được ${number(cap(s()))} mỗi loại`),
+    ),
+    column(shelf),
   ];
 };
 
@@ -825,7 +824,7 @@ const family: Build = (live, desk, picks) => {
     parts.push(list);
   }
   const met = CUSTOMER_IDS.filter((id) => CUSTOMERS[id].level <= level);
-  parts.push(
+  const guests = column(
     el('h3', {}, 'Khách quen'),
     el(
       'div',
@@ -853,10 +852,11 @@ const family: Build = (live, desk, picks) => {
       }),
     ),
   );
-  return parts;
+  return [column(...parts), guests];
 };
 
 export const PANELS = {
+  don: { title: 'Đơn hàng', build: orders, key: () => '' },
   ruong: {
     title: 'Ruộng',
     build: fields,

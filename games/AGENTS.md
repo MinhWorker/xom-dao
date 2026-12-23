@@ -164,18 +164,22 @@ Where to look:
   pictures in two more calls (`sprites.ts`) and the gun from planks of board (`gun.ts`).
   `npm run simulate -w @xomdao/game-ban-trung` prints how long runs last at several speeds of
   hand; run it after changing `tuning.ts`. `?demo[=seed]&auto` lets the computer play with no server.
-- **Vựa Lúa** (`games/vua-lua`) is the solo Game that never ends: a rice farm run from panels. Its rules
+- **Vựa Lúa** (`games/vua-lua`) is the solo Game that never ends: a rice farm. Its rules
   tick 10 times a second in `server/game/`: `content.ts` lists every good, crop, workshop, recipe,
   upgrade, customer and goal, `tuning.ts` the numbers, `farm.ts`, `works.ts` and `trade.ts` a tick of each
   part, `rules.ts` the inputs, and `goneFor` what the family earned while the player was away (one
   sum, never a replay). Money is in thousands of đồng. `player.ts` is a computer player: `npm run simulate -w
   @xomdao/game-vua-lua -- [--runs 3] [--hours 4] [--taps 2] [--heirs 1]` prints when it reaches each
   level; run it after changing `content.ts` or `tuning.ts`. A change to `State` needs `saveVersion` and
-  `upgrade`: players keep a farm for weeks. The client is a 2D canvas under HTML panels: `scene.ts` keeps
+  `upgrade`: players keep a farm for weeks. The client is a 2D canvas that fills the window, with
+  little over it (`hud.ts`: purse, weather, a face per order, the goal, three buttons); a tap on a workshop
+  puts up a small card (`card.ts`) and all lists are pages of a book (`panels.ts`), over the whole screen on
+  a phone. Keep new things off the scene: they go on a page, and a mark on the scene only shows what waits
+  for the player. In the scene, `scene.ts` keeps
   the land of a season in one picture and every building, crop row and person as a sprite drawn once per
   scale by the painters (`land.ts`, `buildings.ts`, `crops.ts`, `people.ts`), `places.ts` (tested) says where
-  all stands and what a tap means, and `icons.ts` draws the SVG icons. Panels (`panels.ts`, `hud.ts`) are
-  built once and `Live` writes only the texts that changed; a panel is built again when its `key` changes.
+  all stands and what a tap means, and `icons.ts` draws the SVG icons. Pages and HUD are
+  built once and `Live` writes only the texts that changed; a page is built again when its `key` changes.
   The Alegreya fonts have their digits remapped to lining tabular figures. `?demo[=seed]&auto&low` plays
   with no server; there `window.vuaLua.skip(seconds)` plays on at once, and
   `window.vuaLua.at({ plot: 0 })` tells browser tests where a plot or `{ building: 'bep' }` is.
@@ -284,7 +288,7 @@ a refusal exits with 1:
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
-Bắn Trứng's must fire, pause and end its run, and Vựa Lúa's must grow rice and open its panels
+Bắn Trứng's must fire, pause and end its run, and Vựa Lúa's must grow rice and turn its pages
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

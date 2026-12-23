@@ -585,6 +585,11 @@ const UI_ART = {
     p('M14 22V15Q14 5 24 5Q34 5 34 15V22', 'none', 'stroke-width="4"') +
     p('M8 21H40V43H8Z', GOLD) +
     dot(24, 31, 3.4, INK, FLAT),
+  so: () =>
+    p('M5 11Q15 5 24 11V42Q15 36 5 41Z', RICE) +
+    p('M43 11Q33 5 24 11V42Q33 36 43 41Z', '#f1e0b8') +
+    thin('M10 18Q15 15 19 18M10 25Q15 22 19 25M29 18Q34 15 38 18M29 25Q34 22 38 25', INK, 2) +
+    p('M31 5H37V17L34 14L31 17Z', RED),
   dich: () =>
     p('M8 6H33L40 13V42H8Z', RICE) +
     thin('M15 17H32M15 24H32M15 31H25', INK, 2.2) +

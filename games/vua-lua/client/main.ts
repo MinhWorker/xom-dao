@@ -1,6 +1,6 @@
 /**
  * Vựa Lúa's client. `createSoloApp` runs the rules and talks to the Hub; this file turns taps on the
- * scene into work, keeps the panels in step with the state, and says and sounds what happens.
+ * scene into work, keeps the pages in step with the state, and says and sounds what happens.
  */
 import { createSoloApp } from '@xomdao/solo/client';
 import {
@@ -17,8 +17,20 @@ import { jobOf } from '../server/game/farm.js';
 import type { Event, Input, State } from '../server/game/model.js';
 import { decide, hands } from '../server/game/player.js';
 import { RiceGame } from '../server/game/RiceGame.js';
+import { buildCard, type Card, cardKey } from './card.js';
 import { money, span } from './format.js';
-import { buildGoal, buildOrders, buildTabs, buildTop, type Desk, type Tab, toast } from './hud.js';
+import {
+  buildDock,
+  buildGoal,
+  buildGuests,
+  buildTop,
+  type Desk,
+  PAGES,
+  type Page,
+  pageTabs,
+  type Side,
+  toast,
+} from './hud.js';
 import { el, Live, pic } from './live.js';
 import { PANELS, type Picks } from './panels.js';
 import type { Target } from './places.js';
@@ -29,7 +41,8 @@ import { opensAt } from './words.js';
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = byId<HTMLCanvasElement>('view');
-const panelEl = byId('panel');
+const pageEl = byId('panel');
+const cardEl = byId('card');
 const sheetEl = byId('sheet');
 
 /** While a finger stays down it works this often (ms). */
@@ -47,13 +60,17 @@ const picks: Picks = {
   branch: 'ruong',
   heir: false,
 };
-/** A phone starts with the whole field in sight. */
-let tab: Tab | null = innerHeight < 560 || innerWidth < 700 ? null : 'ruong';
+/** The open page of the book; it covers the scene. */
+let page: Page | null = null;
+/** The one thing the small card is about. */
+let card: Card | null = null;
 /** Which half of the farm is in sight. */
-let side: 'ruong' | 'lang' = 'ruong';
+let side: Side = 'ruong';
 let live = new Live();
-let panelLive = new Live();
-let panelKey = '';
+let pageLive = new Live();
+let pageKey = '';
+let cardLive = new Live();
+let cardIs = '';
 let sinceHud = 0;
 let sinceAuto = 0;
 
@@ -65,6 +82,7 @@ const app = createSoloApp({
     picks.plot = null;
     picks.station = null;
     picks.seed = 'te';
+    card = null;
     build();
     if (state.away) welcome(state);
     layout(false);
@@ -74,7 +92,7 @@ const app = createSoloApp({
     if (!state) return;
     if (params.has('auto')) autoplay(state, dt);
     hold(dt);
-    view.draw(state, dt);
+    if (!covered()) view.draw(state, dt);
     sinceHud += dt * 1000;
     if (sinceHud >= HUD_MS) {
       sinceHud = 0;
@@ -99,133 +117,171 @@ const desk: Desk = {
     app.act(input);
   },
   open(next) {
-    if (tab === next && (next !== 'xuong' || !picks.station)) tab = null;
-    else {
-      tab = next;
-      if (next === 'xuong') picks.station = null;
-    }
-    if (next === 'ruong') side = 'ruong';
-    if (next === 'xuong') side = 'lang';
-    layout();
+    if (next === 'xuong' && page === 'xuong') picks.station = null;
+    turnTo(page === next && next !== 'xuong' ? null : next);
+  },
+  sky() {
+    show(card === 'sky' ? null : 'sky');
   },
   find,
 };
 
-/** Goes to where a good is made: its workshop, or the seed it grows from. */
+let openedAt = 0;
+/** On a large window the farm shows around the open book, as in style.css. */
+const roomy = window.matchMedia('(min-width: 1000px) and (min-height: 620px)');
+/** A page covers all of the scene once it has slid up. */
+const covered = () => page !== null && !roomy.matches && performance.now() - openedAt > 400;
+
+/** Opens a page of the book, or closes it. */
+function turnTo(next: Page | null) {
+  if (next && !page) openedAt = performance.now();
+  page = next;
+  if (next) card = null;
+  refresh();
+  if (!next) layout();
+}
+
+/** Puts the small card up about one thing, or takes it down. */
+function show(next: Card | null) {
+  if (card === next) return;
+  card = next;
+  layout();
+}
+
+function turnSide(next: Side) {
+  if (side === next) return;
+  side = next;
+  card = null;
+  picks.plot = null;
+  layout();
+}
+
+/** Goes to the page where a good is made: its workshop's, or the fields' with its seed in hand. */
 function find(item: Item) {
   const state = desk.state();
   const crop = CROP_IDS.find((c) => CROPS[c].item === item);
-  if (crop) {
-    picks.seed = CROPS[crop].level <= state.level ? crop : picks.seed;
-    tab = 'ruong';
-    side = 'ruong';
+  const recipe =
+    RECIPE_IDS.find(
+      (r) => Object.keys(RECIPES[r].makes)[0] === item && RECIPES[r].level <= state.level,
+    ) ?? RECIPE_IDS.find((r) => item in RECIPES[r].makes);
+  if (crop || item === 'rom' || !recipe) {
+    if (crop && CROPS[crop].level <= state.level) picks.seed = crop;
+    turnTo('ruong');
   } else {
-    const recipe =
-      RECIPE_IDS.find(
-        (r) => Object.keys(RECIPES[r].makes)[0] === item && RECIPES[r].level <= state.level,
-      ) ?? RECIPE_IDS.find((r) => item in RECIPES[r].makes);
-    if (item === 'rom' || !recipe) {
-      tab = 'ruong';
-      side = 'ruong';
-    } else {
-      tab = 'xuong';
-      side = 'lang';
-      picks.station = RECIPES[recipe].station;
-    }
+    picks.station = RECIPES[recipe].station;
+    turnTo('xuong');
   }
-  layout();
 }
 
 function build() {
   live = new Live();
   buildTop(live, desk);
-  buildOrders(live, desk);
+  buildGuests(live, desk);
   buildGoal(live, desk);
-  buildTabs(live, desk, () => tab);
-  panelKey = '';
+  buildDock(live, desk, {
+    side: () => side,
+    turn: () => turnSide(side === 'ruong' ? 'lang' : 'ruong'),
+    seed: () => picks.seed,
+    sow: (crop) => {
+      picks.seed = crop;
+    },
+  });
+  pageKey = '';
+  cardIs = '';
   refresh();
 }
 
 function refresh() {
   if (!app.runner.state) return;
   live.run();
-  drawPanel();
-  if (tab === 'xuong' && picks.station !== shownStation) {
-    shownStation = picks.station;
-    layout();
-    return;
-  }
-  view.gauges = tab === 'ruong';
+  drawPage();
+  drawCard();
   view.chosen =
-    tab === 'ruong' && picks.plot !== null
-      ? { plot: picks.plot }
-      : tab === 'xuong' && picks.station
-        ? { building: picks.station }
+    card && card !== 'sky'
+      ? { building: card.station }
+      : side === 'ruong' && picks.plot !== null
+        ? { plot: picks.plot }
         : null;
 }
 
-function drawPanel() {
-  panelEl.hidden = tab === null;
-  if (!tab) {
-    panelKey = '';
+function drawPage() {
+  if (pageEl.hidden !== (page === null)) pageEl.hidden = page === null;
+  if (!page) {
+    pageKey = '';
     return;
   }
-  const { title, build: make, key } = PANELS[tab];
-  const now = `${tab}/${key(desk.state(), picks)}`;
-  if (now === panelKey) {
-    panelLive.run();
+  const { title, build: make, key } = PANELS[page];
+  const now = `${page}/${key(desk.state(), picks)}`;
+  if (now === pageKey) {
+    pageLive.run();
     return;
   }
-  const same = panelKey.split('/')[0] === tab;
-  panelKey = now;
-  panelLive = new Live();
-  const body = el('div', { class: 'body' }, ...make(panelLive, desk, picks));
-  const top = same ? (panelEl.querySelector('.body')?.scrollTop ?? 0) : 0;
-  panelEl.replaceChildren(
+  const same = pageKey.split('/')[0] === page;
+  pageKey = now;
+  pageLive = new Live();
+  const s = desk.state;
+  const body = el('div', { class: 'body' }, ...make(pageLive, desk, picks));
+  const top = same ? (pageEl.querySelector('.body')?.scrollTop ?? 0) : 0;
+  pageEl.replaceChildren(
     el(
       'header',
       {},
+      el('button', { class: 'shut', label: 'Đóng sổ', onclick: () => turnTo(null) }, '‹'),
       el('h2', {}, title),
-      el('button', { class: 'x', label: 'Đóng', onclick: () => tab && close() }, '×'),
+      el(
+        'span',
+        { class: 'till' },
+        pic('ui:tien'),
+        pageLive.text(el('b'), () => money(s().cash)),
+        pageLive.text(el('small'), () =>
+          s().income * 60 >= 1 ? `+${money(s().income * 60)}/phút` : '',
+        ),
+      ),
     ),
+    pageTabs(pageLive, desk, () => page),
     body,
   );
-  panelEl.dataset.tab = tab;
+  pageEl.dataset.tab = page;
   body.scrollTop = top;
 }
 
-function close() {
-  tab = null;
-  layout();
+function drawCard() {
+  if (cardEl.hidden !== (card === null)) cardEl.hidden = card === null;
+  if (!card) {
+    cardIs = '';
+    return;
+  }
+  const now = cardKey(desk.state(), card);
+  if (now === cardIs) {
+    cardLive.run();
+    return;
+  }
+  cardIs = now;
+  cardLive = new Live();
+  cardEl.classList.toggle('high', card === 'sky');
+  cardEl.replaceChildren(
+    ...buildCard(cardLive, desk, card, (id) => {
+      picks.station = id;
+      turnTo('xuong');
+    }),
+  );
 }
 
-let shownStation: Picks['station'] = null;
-
-/** Fits the scene into what the panels leave free. */
+/** Fits the scene to the window, all of which it fills. */
 function layout(glide = true) {
-  if (app.runner.state) refresh();
+  refresh();
   const tall = innerHeight > innerWidth;
-  const orders = byId('orders').getBoundingClientRect();
-  const tabs = byId('tabs').getBoundingClientRect();
-  const top = byId('top').getBoundingClientRect();
-  const panel = panelEl.hidden ? null : panelEl.getBoundingClientRect();
+  const low = card && card !== 'sky' ? cardEl.getBoundingClientRect().height : 0;
   view.look(
     side,
-    tall
-      ? {
-          left: 6,
-          right: innerWidth - 6,
-          top: orders.bottom + 6,
-          bottom: (panel ? panel.top : byId('goal').getBoundingClientRect().top || tabs.top) - 6,
-        }
-      : {
-          left: orders.right + 8,
-          right: (panel ? panel.left : innerWidth) - 8,
-          top: top.bottom + 4,
-          bottom: tabs.top - 4,
-        },
+    {
+      left: tall ? 4 : 58,
+      right: innerWidth - (tall ? 4 : 14),
+      top: tall ? 120 : 34,
+      bottom: innerHeight - Math.max(tall ? 90 : 26, low + 8),
+    },
     glide,
-    tab === 'xuong' ? picks.station : null,
+    card && card !== 'sky' ? card.station : null,
   );
 }
 
@@ -282,7 +338,7 @@ function celebrate(level: number) {
 function happen(event: Event) {
   // A hidden tab plays on, but what it did is not all shown at once on coming back.
   if (document.hidden && event.kind !== 'heir') return;
-  view.happen(event);
+  if (!covered()) view.happen(event);
   const near = (rate = 1) => rate * (0.95 + Math.random() * 0.1);
   switch (event.kind) {
     case 'work': {
@@ -365,9 +421,10 @@ function happen(event: Event) {
       picks.plot = null;
       picks.station = null;
       picks.seed = 'te';
-      tab = 'nha';
+      card = null;
+      side = 'ruong';
       build();
-      layout();
+      turnTo('nha');
       toast(`Đời sau nhận ruộng cùng ${event.gold} hạt vàng`, 'ui:vang', true);
       break;
     case 'no':
@@ -399,17 +456,12 @@ function touch(target: Target, first: boolean) {
   }
   const id = target.building;
   if (id === 'nha' || id === 'kho' || id === 'cho') {
-    if (!first) return;
-    tab = id === 'nha' ? 'nha' : id === 'cho' ? 'cho' : 'sam';
-    if (id === 'kho') picks.branch = 'xuong';
-    layout();
+    if (first) turnTo(id === 'nha' ? 'nha' : id === 'cho' ? 'cho' : 'sam');
     return;
   }
   if (first) {
     if (STATIONS[id].level > state.level) return;
-    picks.station = id;
-    tab = 'xuong';
-    layout();
+    show({ station: id });
   }
   const works = state.works[id];
   if (works && id !== 'san-phoi' && (!first || works.done >= 0 || works.crew === 0))
@@ -419,9 +471,16 @@ function touch(target: Target, first: boolean) {
 canvas.addEventListener('pointerdown', (e) => {
   const state = app.runner.state;
   if (!state || finger) return;
+  if (page) {
+    turnTo(null);
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
   const on = view.at(e.clientX, e.clientY, state.plots.length);
   finger = { id: e.pointerId, x: e.clientX, y: e.clientY, wait: 0.34, on };
+  byId('seeds').hidden = true;
+  if (!on || 'plot' in on) show(null);
+  if (!on) picks.plot = null;
   touch(on, true);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -459,12 +518,15 @@ function hold(dt: number) {
   touch(finger.on, false);
 }
 
-const KEYS: Record<string, Tab> = { 1: 'ruong', 2: 'xuong', 3: 'cho', 4: 'sam', 5: 'nha' };
 window.addEventListener('keydown', (e) => {
   if (!app.runner.state || e.repeat) return;
-  const next = KEYS[e.key];
-  if (next) desk.open(next);
-  else if (e.key === 'Escape' && tab) close();
+  const next = PAGES[Number(e.key) - 1];
+  if (next) desk.open(next.id);
+  else if (e.key === 'Escape') page ? turnTo(null) : show(null);
+  else if (e.key === 'Tab') {
+    e.preventDefault();
+    if (!page) turnSide(side === 'ruong' ? 'lang' : 'ruong');
+  }
 });
 
 function autoplay(state: State, dt: number) {

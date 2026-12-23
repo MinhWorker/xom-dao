@@ -47,6 +47,8 @@ export const CORNER: Spot = {
   y: VILLAGE.y + isoY(3 * LOT, 2 * LOT),
 };
 export const BANYAN: Spot = { x: CORNER.x - 16, y: CORNER.y + 32 };
+/** Where the first of the waiting customers stands, beside the market stall. */
+export const GUESTS: Spot = { x: buildingAt('cho').x - 118, y: buildingAt('cho').y + 6 };
 
 /** The whole painted world. */
 export const WORLD = { left: -620, top: -330, right: 1780, bottom: 560 };
@@ -90,8 +92,8 @@ export interface Camera {
   y: number;
 }
 
-/** A spot is looked at from at least this near, even where the whole view would not fit. */
-const NEAR = 0.88;
+/** A spot is looked at from nearer than its whole view, and from at least this near. */
+const NEAR = 1.05;
 
 /** The camera that fits a view into the free part of the window, or comes near one spot of it. */
 export function cameraOf(
@@ -103,11 +105,12 @@ export function cameraOf(
   const w = free.right - free.left;
   const h = free.bottom - free.top;
   const fit = Math.max(0.42, Math.min(2.2, w / (box.right - box.left), h / (box.bottom - box.top)));
-  if (focus && fit < NEAR) {
+  if (focus) {
+    const near = Math.min(2.2, Math.max(NEAR, fit * 1.3));
     return {
-      scale: NEAR,
-      x: focus.x - (free.left + w / 2) / NEAR,
-      y: focus.y - 14 - (free.top + h / 2) / NEAR,
+      scale: near,
+      x: focus.x - (free.left + w / 2) / near,
+      y: focus.y - 14 - (free.top + h / 2) / near,
     };
   }
   const scale = fit;
