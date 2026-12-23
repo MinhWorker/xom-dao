@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|vua-lua]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|vua-lua|gach-bong]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -248,6 +248,129 @@ function arpeggio(root, notes, seconds, decay = 0.7) {
     mix(out, bell(root * 2 ** (semi / 12), seconds - at, decay), at, gain);
   }
   return out;
+}
+
+/** Gạch Bông: cement tiles knocked into mortar, slid over each other, and small bells for flowers. */
+function tiling() {
+  /** Cement on cement: a dull clack with a little ring of its own. */
+  const clack = (freq, seed, seconds = 0.2) =>
+    mix(
+      knock(freq, { q: 5, decay: 0.022, click: 0.5, seed, seconds }),
+      env(osc(seconds, freq * 2.7), 0.0008, 0.03),
+      0,
+      0.16,
+    );
+  /** The wet thud of the bed under it. */
+  const bed = (seconds, seed) =>
+    mix(
+      env(
+        osc(seconds, (t) => 92 + 70 * Math.exp(-t * 50)),
+        0.002,
+        0.05,
+      ),
+      env(biquad(noise(seconds, seed), 'lowpass', 520), 0.002, 0.035),
+      0,
+      0.8,
+    );
+  const scrape = (seconds, seed, freq) =>
+    env(biquad(noise(seconds, seed), 'bandpass', freq, 1.4), 0.02, seconds * 0.22);
+  return {
+    pick: () => {
+      const out = buffer(0.16);
+      mix(out, scrape(0.16, 701, 2300), 0, 0.5);
+      mix(out, clack(880, 702, 0.14), 0.02, 0.5);
+      return finish(out, 0.3);
+    },
+    put: () => {
+      const out = buffer(0.32);
+      mix(out, bed(0.3, 704), 0, 1);
+      mix(out, clack(610, 705), 0, 0.75);
+      return finish(reverb(out, { wet: 0.12, size: 0.5, tail: 0.25 }), 0.55);
+    },
+    back: () => {
+      const out = buffer(0.3);
+      mix(out, clack(430, 707), 0, 0.9);
+      mix(out, clack(520, 708), 0.055, 0.45);
+      return finish(out, 0.42);
+    },
+    turn: () => {
+      const out = buffer(0.2);
+      mix(
+        out,
+        scrape(0.18, 710, (t) => 1500 + t * 5200),
+        0,
+        0.7,
+      );
+      mix(out, clack(980, 711, 0.1), 0.085, 0.45);
+      return finish(out, 0.32);
+    },
+    no: () => {
+      const out = buffer(0.28);
+      mix(out, clack(300, 713), 0, 0.8);
+      mix(out, clack(270, 714), 0.09, 0.8);
+      return finish(biquad(out, 'lowpass', 1500), 0.42);
+    },
+    hint: () =>
+      finish(
+        reverb(
+          mix(
+            arpeggio(
+              587.33,
+              [
+                [0, 0],
+                [7, 0.09],
+              ],
+              0.9,
+              0.22,
+            ),
+            bed(0.3, 716),
+            0.16,
+            1.1,
+          ),
+          { wet: 0.22, tail: 0.6 },
+        ),
+        0.5,
+      ),
+    knock: () => {
+      const out = buffer(0.55);
+      for (const [at, freq, gain] of [
+        [0, 540, 0.8],
+        [0.12, 575, 0.9],
+        [0.24, 610, 1],
+      ]) {
+        mix(out, bed(0.25, 720 + freq), at, gain);
+        mix(out, clack(freq, 721 + freq), at, gain * 0.6);
+      }
+      return finish(reverb(out, { wet: 0.14, size: 0.6, tail: 0.3 }), 0.55);
+    },
+    fill: () => {
+      const out = buffer(0.85);
+      for (let i = 0; i < 12; i++)
+        mix(out, clack(760 + ((i * 5) % 7) * 46, 740 + i, 0.12), i * 0.055, 0.4 + (i % 3) * 0.1);
+      return finish(reverb(out, { wet: 0.15, size: 0.6, tail: 0.3 }), 0.36);
+    },
+    flower: () => finish(reverb(arpeggio(783.99, [[0, 0]], 0.9, 0.24), { wet: 0.28 }), 0.42),
+    house: () =>
+      finish(
+        reverb(
+          arpeggio(
+            392,
+            [
+              [0, 0],
+              [4, 0.13],
+              [7, 0.26],
+              [9, 0.39],
+              [12, 0.52, 1.2],
+              [7, 0.52, 0.5],
+            ],
+            2.2,
+            0.7,
+          ),
+          { wet: 0.3 },
+        ),
+        0.6,
+      ),
+  };
 }
 
 /** Cá Ngựa: hooves on lacquered wood, a die on a bronze drum, a kick, and horses coming home. */
@@ -2370,6 +2493,7 @@ const SOUNDS = {
   caro: notebook(),
   'ban-trung': eggs(),
   'vua-lua': riceFarm(),
+  'gach-bong': tiling(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),

@@ -183,6 +183,18 @@ Where to look:
   The Alegreya fonts have their digits remapped to lining tabular figures. `?demo[=seed]&auto&low` plays
   with no server; there `window.vuaLua.skip(seconds)` plays on at once, and
   `window.vuaLua.at({ plot: 0 })` tells browser tests where a plot or `{ building: 'bep' }` is.
+- **Gạch Bông** (`games/gach-bong`) is the solo Game of levels: a puzzle where pieces of tiles go on a
+  floor so that each row and column has as many cells of each colour as its number says. The run never
+  ends: its State holds the flowers (1 to 3) of every level and the floor being laid, and the score is
+  their sum. `server/game/level.ts` reads a level and checks it, `rules.ts` has the inputs, hints and which
+  levels are open. `levels.ts` is made by `npm run levels -w @xomdao/game-gach-bong` (about 30 s):
+  `sim/levels.ts` says what each level is drawn from and how hard it should be, `sim/solver.ts` keeps only
+  boards with one solution and rates them. Making them again changes the levels players know, whose
+  flowers go by a level's place in `ALL`; new houses go at the end. The client is a 2D canvas: `scene.ts`
+  bakes what stands still and draws numbers and pieces only while something moves, `art.ts` paints the tiles
+  (`PATTERNS`, `DYES`), `houses.ts` gives each house its tiles and front, `layout.ts` (tested on every level
+  and window shape) places all, and `street.ts` is the page of levels. `?demo&level=<n>&solved=<n>&low` plays
+  with no server; `window.gachBong.piece(i)` and `.cell(x, y)` tell browser tests where to press and drop.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -288,7 +300,8 @@ a refusal exits with 1:
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
-Bắn Trứng's must fire, pause and end its run, and Vựa Lúa's must grow rice and turn its pages
+Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, and Gạch
+Bông's must lay its first floor and go on to the next
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
