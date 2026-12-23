@@ -128,6 +128,18 @@ Where to look:
   are pure and tested; a new thing on the table gets its room in `layout.ts`, whose test checks every
   window shape and seat count for overlaps. `window.mauBinh.slotScreen(row, i)` tells browser tests
   where a card is. `?demo[=seed]&seats=<n>&play&low` plays a Match with no server.
+  `games/mat-chuoc` (Mạt Chược) is played by exactly four: after a discard the State goes to `claim`,
+  where each seat that can take it answers in secret (`claims.options`, `answers`; the strongest claim
+  wins once nobody still thinking could beat it). `server/game/hand.ts` measures how far a hand is
+  from winning (also the client's "Chờ" and hint), `scoring.ts` counts phán, `bot.ts` plays;
+  `npm run simulate -w @xomdao/game-mat-chuoc -- [--games 50] [--min-fan 0]` prints how hands end.
+  Its Three.js client draws all tiles as instances of one block; `TableView.sync` compares any view with
+  what is on the table and sends each tile (known by its number, or an anonymous back) to its place, so a
+  new kind of move needs no animation of its own. The player's tiles are placed in px (`rackSpots` in the
+  tested `layout.ts`) and stand in front of the camera in a second mesh that casts no shadow. The faces
+  are painted by `art.ts`; their characters come from a subset of Noto Serif TC, so a new character needs
+  a new subset (`pyftsubset`). `?demo[=seed]&play&low&fast&skip=<n>` plays a Match with no server,
+  starting `n` moves in; `window.matChuoc.hand()` tells browser tests where to tap.
   `games/trung-thu` (Câu Cá Trung Thu) is a small Realtime Game: fish swim, take floats and bite
   in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`). Its client
   (Three.js) turns each line into a `LineShow` (`client/present.ts`, tested): a phase that runs on
