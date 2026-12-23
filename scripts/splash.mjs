@@ -1,12 +1,12 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|trung-thu|bom-nguyen-to|dat-bom|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|islands]
 //                                                                  (no argument: all of them)
 // Tiến Lên is drawn by the painter of its images (`scripts/lib/tien-len-paint.js`), and Cờ Vua, Cờ Tướng
 // and Cờ Vây by theirs (`co-vua-paint.js`, `co-tuong-paint.js`, `co-vay-paint.js`), in headless Chromium.
 // Cờ Tỷ Phú's is its own Three.js board: the look prototype's `?splash` page, rendered in headless
 // Chromium, under the same dark left side. The Islands' art is a placeholder: the Island's Emblem on a
 // tinted backdrop, until the Games of that Island have a look of their own. Caro, Hải Chiến, Cờ Đam, Bài
-// Cào, Mậu Binh, Đặt Bom and Bom Nguyên Tố are their own clients' `?splash` pages (a staged Match),
+// Cào, Mậu Binh, Mạt Chược, Đặt Bom and Bom Nguyên Tố are their own clients' `?splash` pages (a staged Match),
 // rendered the same way.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -336,6 +336,7 @@ const jobs = {
   'co-tuong': async () => ['games/co-tuong/hub/key-art.png', await boardGame('co-tuong-paint.js')],
   'co-dam': async () => ['games/co-dam/hub/key-art.png', await clientSplash('co-dam')],
   'bai-cao': async () => ['games/bai-cao/hub/key-art.png', await clientSplash('bai-cao')],
+  'mat-chuoc': async () => ['games/mat-chuoc/hub/key-art.png', await clientSplash('mat-chuoc')],
   'mau-binh': async () => ['games/mau-binh/hub/key-art.png', await clientSplash('mau-binh')],
   'trung-thu': async () => ['games/trung-thu/hub/key-art.png', await clientSplash('trung-thu')],
   'bom-nguyen-to': async () => [
