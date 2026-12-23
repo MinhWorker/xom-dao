@@ -19,6 +19,33 @@ export const TOP = GATE + HOME;
 /** Time to roll or to choose a horse before the computer does it for the player. */
 export const TURN_MS = 30_000;
 
+/** How long each thing takes to show (ms), kept by the client and waited for by the computer. */
+export const PACE = {
+  /** The horses are set out. */
+  open: 1700,
+  /** A throw at its longest, with the lift before it, and the heads shaken when nothing can go. */
+  roll: 1350,
+  stuck: 620,
+  /** One square, and coming to a stand. */
+  step: 185,
+  stand: 140,
+  /** A leap out of the stable, a kick until the kicked horse is home, and a horse finishing. */
+  leave: 620,
+  kick: 1350,
+  finish: 950,
+} as const;
+
+/** How long a move takes to show. */
+export function moveMs(move: Move) {
+  const steps = move.from === STABLE ? 0 : move.path.length - (move.kick ? 1 : 0);
+  return (
+    (move.from === STABLE ? PACE.leave : 0) +
+    steps * PACE.step +
+    (move.kick ? PACE.kick : PACE.stand) +
+    (move.finish ? PACE.finish : 0)
+  );
+}
+
 /** A horse's square on the shared track (0–51), or -1 when it is not on the track. */
 export function square(color: number, position: number) {
   if (position < 0 || position >= TRACK) return -1;

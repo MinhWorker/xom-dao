@@ -1,88 +1,120 @@
 /**
- * The table in Three.js: a lacquered board under paper lanterns at night, a bronze drum to throw
- * the die on, and the horses. The board turns so the viewer's yard is at the near left. Every
- * animation returns a promise that settles when it has played (at once while the tab is hidden).
+ * The table in Three.js. The camera never turns, so all that stands still (the table, the board,
+ * the drum) is drawn once into a picture (`bake`), and each frame lays it behind one draw call each
+ * of horses, die, marks and particles. Nothing is drawn while nothing moves. Every animation
+ * returns a promise that settles when it has played (at once while the tab is hidden).
  */
 import {
-  ACESFilmicToneMapping,
-  AdditiveBlending,
   AmbientLight,
-  BoxGeometry,
-  CanvasTexture,
+  type BufferAttribute,
+  type BufferGeometry,
+  CircleGeometry,
   Color,
-  ConeGeometry,
-  CylinderGeometry,
   DirectionalLight,
   DoubleSide,
-  Fog,
-  Group,
+  DynamicDrawUsage,
+  Euler,
+  FramebufferTexture,
+  type Group,
   HemisphereLight,
-  type Material,
-  MathUtils,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
-  MeshPhongMaterial,
   MeshStandardMaterial,
+  NeutralToneMapping,
+  NoColorSpace,
   type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
   Quaternion,
-  Raycaster,
-  RingGeometry,
   Scene,
-  SphereGeometry,
-  SpotLight,
-  Sprite,
-  SpriteMaterial,
+  type ShaderMaterial,
+  ShadowMaterial,
   SRGBColorSpace,
-  TorusGeometry,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { GATE, type Move, STABLE } from '../server/game/model.js';
-import { boardTexture, drumTexture, skyTexture, woodTexture } from './art.js';
-import { Effects, glowTexture } from './fx.js';
-import { type Cell, cellOf, GRID, homeCells, LOOP, yardCentre } from './layout.js';
+import { GATE, type Move, PACE, STABLE } from '../server/game/model.js';
+import { seeded, woodTexture } from './art.js';
+import { GOLD, glowOf, lacquerOf } from './colors.js';
+import { horseGeometry, horseMaterials, withPoses } from './horse.js';
 import {
+  cameraOf,
+  cellOf,
+  DRUM_TOP,
+  FRAME,
+  homeCells,
+  type Lens,
+  lensFor,
+  splashLens,
+  spotOf,
+  TOP,
+  yardCentre,
+} from './layout.js';
+import { cornersMaterial, type Mark, Marks, stillMaterial } from './marks.js';
+import {
+  bump,
+  DROP_MS,
+  dropAt,
+  ease,
+  type Ground,
+  HOME_MS,
+  headingOf,
+  kickedAt,
+  kickerAt,
+  leapAt,
+  lerp,
+  NUDGE_EVERY,
+  NUDGE_MS,
+  type Pose,
+  part,
+  prance,
+  rearAt,
+  runAt,
+  STRIKE_MS,
+  smooth,
+  standAt,
+  standing,
+  sulk,
+  tremble,
+  turnTo,
+} from './motion.js';
+import { Particles } from './particles.js';
+import {
+  buildBlossom,
+  buildBoard,
   buildDie,
-  buildHorse,
-  DIE,
-  faceUp,
-  GOLD,
-  glowOf,
-  type HorseLook,
-  lacquerOf,
+  buildDrum,
+  buildEnvelopes,
+  buildLantern,
 } from './pieces.js';
+import { DIE, DRUM_R, faceUp, throwDie } from './throw.js';
 
-/** The board's top face, above the table. */
-const TOP = 0.42;
-const HALF = GRID / 2;
-/** The drum the die is thrown on, beside the board (world space, not turned with the board). */
-const DRUM = new Vector3(11.2, 0, 1.2);
-const DRUM_R = 2.1;
-const DRUM_TOP = 0.62;
-const DIE_CORNERS = [-1, 1].flatMap((x) =>
-  [-1, 1].flatMap((y) => [-1, 1].map((z) => new Vector3(x, y, z).multiplyScalar(DIE * 0.42))),
-);
-const STEP_MS = 230;
-const LEAP_MS = 640;
+const MOST = 16;
+const SCALE = 1.14;
+/** The board's shadows are drawn only on the squares they fall on, of so many a side. */
+const SHADED = 24;
+const LIFT_MS = 150;
+const HOLD = 2.5;
+/** Where the lamp hangs, seen from the table. */
+const LAMP = new Vector3(-0.42, 0.82, 0.4).normalize();
+const CONFETTI = ['#ffd45e', '#ff8fa6', '#fff3d6'];
+const KICK = '#ff4a30';
 
-/** A cell's centre on the board (board space). */
-export function cellPoint(c: Cell, out = new Vector3()) {
-  return out.set(c.x + 0.5 - HALF, TOP, c.y + 0.5 - HALF);
-}
-
-const ease = (k: number) => 1 - (1 - k) ** 3;
-const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+/** What the player hears, with how hard and where in time it falls (ms from now). */
+export type Cue = (
+  name: 'hoof' | 'leap' | 'die' | 'kick' | 'home' | 'finish' | 'drop' | 'rocket',
+  power: number,
+  delay: number,
+) => void;
 
 interface Tween {
   start: number;
   ms: number;
-  step: (k: number) => void;
+  step: (k: number, ms: number) => void;
   done: () => void;
 }
 
@@ -90,1188 +122,1327 @@ interface HorseView {
   seat: number;
   index: number;
   color: number;
-  look: HorseLook;
-  hit: Mesh;
   position: number;
-  /** Moving or flying: no idle bob. */
+  pose: Pose;
+  /** Playing a move: nothing else moves it. */
   busy: boolean;
-  halo: Sprite;
-  ring: Mesh;
-  movable: boolean;
-  /** About to be kicked: it trembles. */
-  dread: boolean;
+  glow: number;
+  gild: number;
+  hidden: boolean;
+}
+
+/** A passing light: drawn by `at` until its time is up. */
+interface Passing {
+  start: number;
+  ms: number;
+  at: (k: number) => Mark;
 }
 
 export class BoardView {
   readonly renderer: WebGLRenderer;
+  /** What moves, and what is drawn once. */
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(34, 1, 0.5, 200);
-  private readonly board = new Group();
-  private readonly fx: Effects;
-  private readonly raycaster = new Raycaster();
-  private readonly pointer = new Vector2();
+  private readonly still = new Scene();
+  private readonly camera = new PerspectiveCamera();
+  private readonly herd: InstancedMesh<BufferGeometry, ShaderMaterial>;
+  private readonly poses: ReturnType<typeof withPoses>;
+  private readonly die = buildDie();
+  private readonly marks = new Marks();
+  private readonly particles = new Particles();
+  private readonly picture = stillMaterial();
+  private readonly corners = new Mesh(new PlaneGeometry(2, 2), cornersMaterial());
+  private readonly sun: DirectionalLight;
+  private readonly drum = buildDrum();
+  private readonly lantern = buildLantern();
+  private readonly envelopes = buildEnvelopes();
+  private readonly blossom = buildBlossom(seeded(12));
+  private readonly boardShade: Mesh;
+  private readonly dishShade: Mesh;
+  /** The squares of `boardShade` a shadow may fall on in this frame. */
+  private readonly shaded = new Uint8Array(SHADED * SHADED);
+  private board: Group | null = null;
   private readonly tweens = new Set<Tween>();
+  private readonly passing = new Set<Passing>();
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   private horses: HorseView[][] = [];
   private colors: number[] = [];
-  private readonly die: Mesh;
-  private readonly dieMaterials: MeshStandardMaterial[];
-  private readonly dieShadow: Mesh;
-  private readonly key: DirectionalLight;
-  private readonly spot: SpotLight;
-  private readonly lanterns: { group: Group; glow: Sprite; phase: number }[] = [];
-  private readonly yardGlows: Mesh[] = [];
-  private readonly tileGlow = new Map<string, { mesh: Mesh; heat: number; tint: Color }>();
-  private readonly preview: Sprite[] = [];
-  private readonly target: Mesh;
-  private readonly glowMap = glowTexture();
-  private readonly shadowMap: CanvasTexture;
-  private boardMaterial: MeshPhongMaterial | null = null;
-  private active = -1;
-  private canRoll = false;
-  private dieValue = 3;
-  private dieYaw = 0.4;
-  private rolling = false;
-  /** Called when a horse lands, leaves the yard, kicks or lands back home, for its sound. */
-  cue: (name: 'step' | 'leave' | 'bump' | 'return') => void = () => {};
   private viewer = 0;
-  private dieUp = false;
-  private readonly dieHome = new Vector3(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
-  private readonly arrow: Group;
-  private pointed: HorseView | null = null;
-  private readonly corner = new Vector3();
-  private shakeUntil = 0;
-  private shakePower = 0;
+  private lens: Lens = lensFor(16, 9);
+  private readonly flat = new Matrix4();
+  private view = { zoom: 1, x: 0, y: 0 };
+  private shake = { from: 0, ms: 1, power: 0 };
+  private width = 1;
+  private height = 1;
+  private cell = 20;
+  private stale = true;
+  private painted = '';
   private hidden = false;
   private low = false;
   private raf = 0;
-  private last = performance.now();
-  private emberClock = 0;
-  private readonly look = new Vector3();
-  private fitDistance = 30;
-  private orbit = 0;
-  private orbitTarget = 0;
+  private nap = 0;
+  private ticked = 0;
+  private nudged = 0;
+
+  private active = -1;
+  private yards = [0, 0, 0, 0];
+  private canRoll = false;
+  private hover = false;
+  private holding = false;
+  private rolling = false;
+  private value = 1;
+  private moves: { seat: number; move: Move }[] = [];
+  private pointed: number | null = null;
+  /** Splash art: closer, off to the right. */
+  splash = false;
+  private time = () => performance.now();
+  cue: Cue = () => {};
+  /** Called as the hooves strike. */
+  onKick = () => {};
+
+  private readonly m = new Matrix4();
+  private readonly m2 = new Matrix4();
+  private readonly q = new Quaternion();
+  private readonly e = new Euler();
+  private readonly v = new Vector3();
+  private readonly s = new Vector3();
 
   constructor(canvas: HTMLCanvasElement) {
     const r = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = SRGBColorSpace;
-    r.toneMapping = ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.1;
+    r.toneMapping = NeutralToneMapping;
     r.shadowMap.enabled = true;
     r.shadowMap.type = PCFShadowMap;
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.setClearColor('#1c0b0c');
     this.renderer = r;
-    this.fx = new Effects(this.scene);
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.stale = true;
+      this.invalidate();
+    });
 
-    this.scene.background = skyTexture();
-    this.scene.fog = new Fog('#1a0b0e', 34, 80);
-    this.scene.environment = this.environment();
+    const room = this.room();
+    this.scene.environment = this.still.environment = room;
+    this.sun = this.light(this.scene, 1024);
+    const lamp = this.light(this.still, 2048);
+    lamp.shadow.radius = 5;
 
-    this.scene.add(new HemisphereLight('#ffd9b0', '#2a1020', 0.55));
-    this.scene.add(new AmbientLight('#3a2030', 0.35));
-    const key = new DirectionalLight('#ffe2b8', 2.1);
-    key.position.set(-9, 22, 12);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    const sc = key.shadow.camera;
-    sc.left = -16;
-    sc.right = 16;
-    sc.top = 16;
-    sc.bottom = -16;
-    sc.near = 5;
-    sc.far = 60;
-    key.shadow.bias = -0.0004;
-    key.shadow.radius = 4;
-    this.scene.add(key, key.target);
-    this.key = key;
+    const small = Math.min(screen.width, screen.height) < 700;
+    const geometry = horseGeometry(!small);
+    this.poses = withPoses(geometry, MOST);
+    for (const a of Object.values(this.poses)) a.setUsage(DynamicDrawUsage);
+    const { look, shadow } = horseMaterials(LAMP);
+    this.herd = new InstancedMesh(geometry, look, MOST);
+    this.herd.instanceMatrix.setUsage(DynamicDrawUsage);
+    this.herd.customDepthMaterial = shadow;
+    this.herd.castShadow = true;
+    this.herd.frustumCulled = false;
+    this.herd.count = 0;
+    // The colours must be there before the shader is first compiled.
+    this.herd.setColorAt(0, new Color());
 
-    this.spot = new SpotLight('#ffffff', 0, 40, MathUtils.degToRad(22), 0.6, 1.2);
-    this.spot.position.set(0, 18, 0);
-    this.scene.add(this.spot, this.spot.target);
-
-    this.buildTable();
-    this.buildBoard();
-    this.scene.add(this.board);
-
-    const die = buildDie();
-    this.die = die.mesh;
-    this.dieMaterials = die.materials;
-    this.scene.add(this.die);
-    this.shadowMap = glowTexture([
-      [0, 'rgba(0,0,0,0.75)'],
-      [0.6, 'rgba(0,0,0,0.3)'],
-      [1, 'rgba(0,0,0,0)'],
-    ]);
-    this.dieShadow = new Mesh(
-      new PlaneGeometry(1.5, 1.5),
-      new MeshBasicMaterial({ map: this.shadowMap, transparent: true, depthWrite: false }),
-    );
-    this.dieShadow.rotation.x = -Math.PI / 2;
-    this.scene.add(this.dieShadow);
-    this.restDie();
-
-    for (let i = 0; i < 8; i++) {
-      const s = new Sprite(
-        new SpriteMaterial({
-          map: this.glowMap,
-          blending: AdditiveBlending,
-          depthWrite: false,
-          transparent: true,
-          opacity: 0,
-        }),
-      );
-      s.scale.setScalar(0.55);
-      s.visible = false;
-      this.board.add(s);
-      this.preview.push(s);
+    const shade = () => new ShadowMaterial({ color: '#1c0202', opacity: 0.55, depthWrite: false });
+    this.boardShade = new Mesh(new PlaneGeometry(FRAME * 2, FRAME * 2, SHADED, SHADED), shade());
+    this.boardShade.geometry.getIndex()?.setUsage(DynamicDrawUsage);
+    this.dishShade = new Mesh(new CircleGeometry(DRUM_R, 48), shade());
+    this.boardShade.position.y = TOP + 0.004;
+    this.dishShade.position.y = DRUM_TOP + 0.004;
+    for (const plane of [this.boardShade, this.dishShade]) {
+      plane.rotation.x = -Math.PI / 2;
+      plane.receiveShadow = true;
+      plane.renderOrder = 3;
     }
-    this.target = new Mesh(
-      new RingGeometry(0.34, 0.46, 40),
-      new MeshBasicMaterial({
-        color: GOLD,
-        transparent: true,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        side: DoubleSide,
-        toneMapped: false,
-      }),
+    const behind = new Mesh(new PlaneGeometry(2, 2), this.picture);
+    behind.frustumCulled = false;
+    behind.renderOrder = 2;
+    this.scene.add(
+      this.herd,
+      this.die,
+      behind,
+      this.boardShade,
+      this.dishShade,
+      this.marks.mesh,
+      this.particles.points,
     );
-    this.target.rotation.x = -Math.PI / 2;
-    this.target.visible = false;
-    this.board.add(this.target);
-    this.arrow = this.buildArrow();
-    this.board.add(this.arrow);
 
-    this.buildLanterns();
-    void document.fonts?.load('900 40px "Be Vietnam Pro"').then(() => this.repaintBoard());
-    this.frame = this.frame.bind(this);
-  }
-
-  /** A small warm room for the lacquer and gold to reflect. */
-  private environment() {
-    const room = new Scene();
-    room.background = new Color('#1b0e0c');
-    const panel = (color: string, intensity: number, w: number, h: number, p: Vector3) => {
-      const m = new Mesh(
-        new PlaneGeometry(w, h),
-        new MeshBasicMaterial({
-          color: new Color(color).multiplyScalar(intensity),
-          side: DoubleSide,
-        }),
-      );
-      m.position.copy(p);
-      m.lookAt(0, 0, 0);
-      room.add(m);
-    };
-    panel('#ffcf96', 4, 8, 3, new Vector3(-6, 9, 6));
-    panel('#ff7a4a', 2, 3, 3, new Vector3(8, 5, -6));
-    panel('#ff9f5a', 2, 3, 3, new Vector3(-8, 5, -7));
-    panel('#7fa8ff', 0.8, 6, 2, new Vector3(4, 3, 10));
-    panel('#3a1a12', 1, 40, 40, new Vector3(0, -10, 0));
-    const pm = new PMREMGenerator(this.renderer);
-    const env = pm.fromScene(room, 0.04).texture;
-    pm.dispose();
-    return env;
-  }
-
-  private buildTable() {
     const wood = woodTexture();
+    wood.repeat.set(9, 9);
     const table = new Mesh(
-      new PlaneGeometry(120, 120),
-      new MeshLambertMaterial({ map: wood, color: '#9a7a66' }),
+      new PlaneGeometry(150, 150),
+      new MeshStandardMaterial({
+        map: wood,
+        color: '#8f7768',
+        roughness: 0.6,
+        envMapIntensity: 0.4,
+      }),
     );
     table.rotation.x = -Math.PI / 2;
     table.receiveShadow = true;
-    this.scene.add(table);
-
-    const drum = new Group();
-    const bronze = new MeshStandardMaterial({ color: '#a26a32', metalness: 0.85, roughness: 0.38 });
-    const face = new MeshStandardMaterial({
-      map: drumTexture(),
-      metalness: 0.75,
-      roughness: 0.42,
-      color: '#ffffff',
+    this.still.add(table, this.drum, this.lantern, this.envelopes, this.blossom);
+    this.corners.frustumCulled = false;
+    void document.fonts?.load('900 40px "Be Vietnam Pro"', '123456').then(() => {
+      this.painted = '';
+      this.stale = true;
+      this.invalidate();
     });
-    const body = new Mesh(new CylinderGeometry(DRUM_R, DRUM_R * 1.04, DRUM_TOP, 64, 1, false), [
-      bronze,
-      face,
-      bronze,
-    ]);
-    body.position.y = DRUM_TOP / 2;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    const lip = new Mesh(new TorusGeometry(DRUM_R, 0.07, 10, 64), bronze);
-    lip.rotation.x = Math.PI / 2;
-    lip.position.y = DRUM_TOP;
-    drum.add(body, lip);
-    drum.position.copy(DRUM);
-    this.scene.add(drum);
   }
 
-  private buildBoard() {
-    const lacquer = new MeshStandardMaterial({ color: '#2a0b08', roughness: 0.25, metalness: 0.1 });
-    const gold = new MeshStandardMaterial({ color: GOLD, metalness: 1, roughness: 0.3 });
-    const slab = new Mesh(new BoxGeometry(GRID + 1.2, TOP - 0.02, GRID + 1.2), lacquer);
-    slab.position.y = (TOP - 0.02) / 2;
-    slab.castShadow = true;
-    slab.receiveShadow = true;
-    this.board.add(slab);
-    for (const [w, d, x, z] of [
-      [GRID + 1.3, 0.14, 0, HALF + 0.6],
-      [GRID + 1.3, 0.14, 0, -HALF - 0.6],
-      [0.14, GRID + 1.3, HALF + 0.6, 0],
-      [0.14, GRID + 1.3, -HALF - 0.6, 0],
-    ] as const) {
-      const rail = new Mesh(new BoxGeometry(w, 0.1, d), gold);
-      rail.position.set(x, TOP + 0.02, z);
-      rail.castShadow = true;
-      this.board.add(rail);
-    }
-    this.boardMaterial = new MeshPhongMaterial({
-      map: boardTexture(),
-      shininess: 60,
-      specular: '#5a3a2a',
-    });
-    const face = new Mesh(new PlaneGeometry(GRID, GRID), this.boardMaterial);
-    face.rotation.x = -Math.PI / 2;
-    face.position.y = TOP;
-    face.receiveShadow = true;
-    this.board.add(face);
-
-    const slotRing = new TorusGeometry(0.42, 0.045, 5, 28);
-    for (let color = 0; color < 4; color++) {
-      for (let h = 0; h < 4; h++) {
-        const ring = new Mesh(slotRing, gold);
-        cellPoint(cellOf(color, STABLE, h), ring.position).add(new Vector3(-0.5, 0.01, -0.5));
-        ring.position.x += 0.5;
-        ring.position.z += 0.5;
-        ring.rotation.x = Math.PI / 2;
-        this.board.add(ring);
-      }
-      const glow = new Mesh(
-        new PlaneGeometry(6.2, 6.2),
-        new MeshBasicMaterial({
-          map: this.glowMap,
-          color: glowOf(color),
-          transparent: true,
-          opacity: 0,
-          blending: AdditiveBlending,
-          depthWrite: false,
-          toneMapped: false,
-        }),
-      );
-      glow.rotation.x = -Math.PI / 2;
-      const yard = yardCentre(color);
-      cellPoint(yard, glow.position);
-      glow.position.y = TOP + 0.03;
-      glow.renderOrder = 3;
-      this.board.add(glow);
-      this.yardGlows.push(glow);
-    }
-
-    const tileGeometry = new PlaneGeometry(0.92, 0.92);
-    const cells = [...LOOP, ...[0, 1, 2, 3].flatMap((c) => homeCells(c))];
-    for (const cell of cells) {
+  /** The warm room the lacquer, the gold and the bronze reflect. */
+  private room() {
+    const room = new Scene();
+    room.background = new Color('#5a3a2c');
+    const panel = (color: string, power: number, w: number, h: number, at: Vector3) => {
       const mesh = new Mesh(
-        tileGeometry,
+        new PlaneGeometry(w, h),
         new MeshBasicMaterial({
-          color: '#000',
-          transparent: true,
-          blending: AdditiveBlending,
-          depthWrite: false,
-          toneMapped: false,
+          color: new Color(color).multiplyScalar(power),
+          side: DoubleSide,
         }),
       );
-      mesh.rotation.x = -Math.PI / 2;
-      cellPoint(cell, mesh.position);
-      mesh.position.y = TOP + 0.015;
-      mesh.renderOrder = 2;
-      mesh.visible = false;
-      this.board.add(mesh);
-      this.tileGlow.set(`${cell.x},${cell.y}`, { mesh, heat: 0, tint: new Color() });
-    }
+      mesh.position.copy(at);
+      mesh.lookAt(0, 0, 0);
+      room.add(mesh);
+    };
+    panel('#ffe2b4', 7, 5, 2.6, new Vector3(-4, 8, 3));
+    panel('#ffb27a', 3.2, 9, 1.6, new Vector3(6, 6, -4));
+    panel('#ffd8a8', 2.4, 3, 5, new Vector3(-8, 3, -3));
+    panel('#9fc4ff', 1.4, 6, 2, new Vector3(5, 4, 8));
+    const maker = new PMREMGenerator(this.renderer);
+    const { texture } = maker.fromScene(room, 0.03);
+    maker.dispose();
+    return texture;
   }
 
-  /** Redraws the board's face once its lettering's font has loaded. */
-  private repaintBoard() {
-    if (!this.boardMaterial) return;
-    this.boardMaterial.map?.dispose();
-    this.boardMaterial.map = boardTexture();
-    this.boardMaterial.needsUpdate = true;
+  private light(scene: Scene, size: number) {
+    const sun = new DirectionalLight('#ffe9c8', 2.5);
+    sun.position.copy(LAMP).multiplyScalar(40);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(size, size);
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3;
+    scene.add(
+      sun,
+      sun.target,
+      new HemisphereLight('#fff0dc', '#7a4030', 0.7),
+      new AmbientLight('#ffe0c8', 0.25),
+    );
+    return sun;
   }
 
-  /** Red paper lanterns hanging beside the table. */
-  private buildLanterns() {
-    const paper = new MeshStandardMaterial({
-      color: '#b8180f',
-      emissive: '#e8300f',
-      emissiveIntensity: 0.75,
-      roughness: 0.7,
-      transparent: true,
-      opacity: 0.95,
-    });
-    const gold = new MeshStandardMaterial({ color: GOLD, metalness: 1, roughness: 0.3 });
-    const tassel = new MeshStandardMaterial({ color: '#b3171a', roughness: 0.8 });
-    const spots = [
-      [-12.4, 3.3, 0.6, 0.8],
-      [15.4, 3.6, -4.6, 0.85],
-    ] as const;
-    for (const [i, [x, y, z, s]] of spots.entries()) {
-      const group = new Group();
-      const body = new Mesh(new SphereGeometry(0.9, 16, 10), paper);
-      body.scale.set(1, 0.82, 1);
-      const cap = new Mesh(new CylinderGeometry(0.42, 0.5, 0.18, 20), gold);
-      cap.position.y = 0.78;
-      const foot = cap.clone();
-      foot.position.y = -0.78;
-      const cord = new Mesh(new CylinderGeometry(0.02, 0.02, 12, 4), tassel);
-      cord.position.y = 6.8;
-      const tail = new Mesh(new CylinderGeometry(0.08, 0.14, 0.9, 8), tassel);
-      tail.position.y = -1.3;
-      for (let k = 0; k < 6; k++) {
-        const rib = new Mesh(new TorusGeometry(0.9, 0.015, 3, 24), gold);
-        rib.rotation.y = (k / 6) * Math.PI;
-        rib.scale.set(1, 0.82, 1);
-        group.add(rib);
+  /** Turns a light's shadow map on what `lens` shows. */
+  private cover(sun: DirectionalLight, tall: boolean) {
+    const [w, h] = tall ? [11, 14.5] : [15, 11];
+    sun.target.position.set(tall ? 0 : 3, 0, tall ? 2.6 : 0);
+    sun.position.copy(LAMP).multiplyScalar(40).add(sun.target.position);
+    Object.assign(sun.shadow.camera, { left: -w, right: w, top: h, bottom: -h, near: 10, far: 70 });
+    sun.shadow.camera.updateProjectionMatrix();
+  }
+
+  // ------------------------------------------------------------------------------ What stands still
+
+  /** Draws all that stands still into one picture the size of the window. */
+  private bake() {
+    this.stale = false;
+    const small = Math.min(screen.width, screen.height) < 700;
+    const key = `${this.viewer}`;
+    if (key !== this.painted) {
+      this.painted = key;
+      if (this.board) {
+        this.still.remove(this.board);
+        this.board.traverse((o: Object3D) => {
+          if (!(o instanceof Mesh)) return;
+          o.geometry.dispose();
+          const material = o.material as MeshStandardMaterial;
+          material.map?.dispose();
+          material.dispose();
+        });
       }
-      group.add(body, cap, foot, cord, tail);
-      group.scale.setScalar(s);
-      group.position.set(x, y, z);
-      const glow = new Sprite(
-        new SpriteMaterial({
-          map: this.glowMap,
-          color: '#ff7a3a',
-          blending: AdditiveBlending,
-          depthWrite: false,
-          transparent: true,
-          opacity: 0.55,
-        }),
-      );
-      glow.scale.setScalar(7 * s);
-      glow.position.copy(group.position);
-      this.scene.add(group, glow);
-      this.lanterns.push({ group, glow, phase: i * 1.7 });
+      this.board = buildBoard(this.viewer, small && !this.splash ? 1536 : 2048);
+      this.still.add(this.board);
     }
+    const { tall, drum } = this.lens;
+    this.drum.position.set(drum.x, 0, drum.z);
+    if (tall) {
+      this.envelopes.position.set(-6, 0, drum.z + 0.4);
+      this.envelopes.rotation.y = 0.5;
+      this.lantern.position.set(-6.4, 0, -FRAME - 3.4);
+      this.blossom.position.set(5.6, 0, drum.z + 0.1);
+      this.blossom.rotation.y = 0.9;
+    } else {
+      this.envelopes.position.set(drum.x + 0.2, 0, 7.2);
+      this.envelopes.rotation.y = 1.15;
+      this.lantern.position.set(drum.x + 1.2, 0, -5.6);
+      this.blossom.position.set(-FRAME - 3.7, 0, 0.4);
+      this.blossom.rotation.y = 1.35;
+    }
+    this.still.traverse((o) => {
+      if (o instanceof DirectionalLight) this.cover(o, tall);
+    });
+    const r = this.renderer;
+    this.camera.projectionMatrix.copy(this.flat);
+    this.camera.projectionMatrixInverse.copy(this.flat).invert();
+    const shadows = r.shadowMap.enabled;
+    r.shadowMap.enabled = true;
+    r.render(this.still, this.camera);
+    r.autoClear = false;
+    r.render(this.corners, this.camera);
+    r.autoClear = true;
+    r.shadowMap.enabled = shadows;
+    const { width, height } = r.domElement;
+    let map = this.picture.uniforms.map?.value as FramebufferTexture | null;
+    if (!map || map.image.width !== width || map.image.height !== height) {
+      map?.dispose();
+      map = new FramebufferTexture(width, height);
+      map.colorSpace = NoColorSpace;
+      (this.picture.uniforms.map as { value: unknown }).value = map;
+    }
+    r.copyFramebufferToTexture(map);
   }
 
-  private worldOf(local: Vector3, out = new Vector3()) {
-    return this.board.localToWorld(out.copy(local));
-  }
+  // ------------------------------------------------------------------------------------ The horses
 
   /** Turns the board so `color`'s yard is at the near left. */
   setViewer(color: number) {
+    if (color === this.viewer) return;
     this.viewer = color;
-    this.board.rotation.y = ((color + 1) * Math.PI) / 2;
-    this.board.updateMatrixWorld(true);
+    this.stale = true;
+    for (const h of this.horses.flat()) this.place(h, h.position);
+    this.invalidate();
   }
 
-  /** Places every horse where `horses` says, at once. */
-  setHorses(colors: number[], horses: number[][]) {
-    const fresh =
-      this.colors.length !== colors.length || colors.some((c, i) => this.colors[i] !== c);
-    if (fresh) {
-      for (const team of this.horses) for (const h of team) this.board.remove(h.look.group);
-      this.colors = [...colors];
-      this.horses = colors.map((color, seat) =>
-        Array.from({ length: 4 }, (_, index) => this.makeHorse(seat, index, color)),
-      );
-    }
-    for (const [seat, team] of this.horses.entries()) {
-      for (const h of team) {
-        h.busy = false;
-        h.look.body.position.set(0, 0, 0);
-        h.look.body.rotation.set(0, 0, 0);
-        h.look.body.scale.set(1, 1, 1);
-        this.place(h, horses[seat]?.[h.index] ?? STABLE);
-      }
-    }
-    this.markFinished(horses);
+  private spot(color: number, position: number, horse: number): Ground {
+    return spotOf(cellOf(color, position, horse), this.viewer);
   }
 
-  private makeHorse(seat: number, index: number, color: number): HorseView {
-    const look = buildHorse(color);
-    const hit = new Mesh(new CylinderGeometry(0.48, 0.48, 1.4, 12), new MeshBasicMaterial());
-    (hit.material as Material).visible = false;
-    hit.position.y = 0.6;
-    hit.userData = { seat, index };
-    look.group.add(hit);
-    const halo = new Sprite(
-      new SpriteMaterial({
-        map: this.glowMap,
-        color: GOLD,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        opacity: 0.85,
-      }),
-    );
-    halo.scale.setScalar(0.5);
-    halo.position.y = 1.25;
-    halo.visible = false;
-    look.group.add(halo);
-    const ring = new Mesh(
-      new RingGeometry(0.4, 0.52, 40),
-      new MeshBasicMaterial({
-        color: glowOf(color),
-        transparent: true,
-        opacity: 0,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        side: DoubleSide,
-        toneMapped: false,
-      }),
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.02;
-    look.group.add(ring);
-    this.board.add(look.group);
-    return {
-      seat,
-      index,
-      color,
-      look,
-      hit,
-      position: STABLE,
-      busy: false,
-      halo,
-      ring,
-      movable: false,
-      dread: false,
-    };
+  /** The heading of a horse at rest: along the track, or toward the middle. */
+  private heading(color: number, position: number, horse: number) {
+    const here = this.spot(color, position, horse);
+    const middle = spotOf({ x: 7, y: 7 }, this.viewer);
+    if (position === STABLE || position > GATE + 5) return headingOf(here, middle) || 0;
+    return headingOf(here, this.spot(color, position + 1, horse));
   }
 
-  /** Puts a horse on its square, facing the way it will go. */
   private place(h: HorseView, position: number) {
     h.position = position;
-    const cell = cellOf(h.color, position, h.index);
-    cellPoint(cell, h.look.group.position);
-    h.look.group.rotation.y = this.facing(h.color, position, h.index);
+    h.pose = standing(
+      this.spot(h.color, position, h.index),
+      this.heading(h.color, position, h.index),
+    );
   }
 
-  /** The heading of a horse at `position`: along the track, or toward the middle. */
-  private facing(color: number, position: number, horse: number) {
-    const here = cellOf(color, position, horse);
-    let next: Cell;
-    if (position === STABLE || position > GATE) next = { x: 7, y: 7 };
-    else if (position === GATE) next = homeCells(color)[0] as Cell;
-    else next = cellOf(color, position + 1, horse);
-    return Math.atan2(-(next.y - here.y), next.x - here.x);
-  }
-
-  private markFinished(horses: number[][]) {
-    for (const [seat, team] of this.horses.entries()) {
-      const positions = horses[seat] ?? [];
+  /** Puts every horse where `horses` says, at once. */
+  setHorses(colors: number[], horses: number[][]) {
+    if (colors.join() !== this.colors.join()) {
+      this.colors = [...colors];
+      this.horses = colors.map((color, seat) =>
+        Array.from({ length: 4 }, (_, index) => ({
+          seat,
+          index,
+          color,
+          position: STABLE,
+          pose: standing({ x: 0, z: 0 }, 0),
+          busy: false,
+          glow: 0,
+          gild: 0,
+          hidden: false,
+        })),
+      );
+    }
+    for (const h of this.horses.flat()) {
+      const team = horses[h.seat] ?? [];
+      h.busy = h.hidden = false;
+      h.glow = 0;
+      this.place(h, team[h.index] ?? STABLE);
       let done = 0;
-      while (done < 4 && positions.includes(GATE + 6 - done)) done++;
-      for (const h of team) h.halo.visible = h.position > GATE && h.position >= GATE + 7 - done;
+      while (done < 4 && team.includes(GATE + 6 - done)) done++;
+      h.gild = h.position > GATE + 6 - done ? 1 : 0;
     }
+    this.invalidate();
   }
 
-  /** Whose turn it is: their yard glows and the spotlight finds it. */
-  setActive(color: number) {
-    this.active = color;
-  }
-
-  /** The die bobs and glows, waiting for the viewer's tap. */
-  setCanRoll(on: boolean) {
-    this.canRoll = on;
-  }
-
-  /** Lights the horses the viewer can move. */
-  setMovable(list: { seat: number; horse: number }[]) {
-    for (const team of this.horses) for (const h of team) h.movable = false;
-    for (const { seat, horse } of list) {
-      const h = this.horses[seat]?.[horse];
-      if (h) h.movable = true;
-    }
-  }
-
-  /** A glowing arrow over the viewer's horse under the pointer; null hides it. */
-  setPointed(seat: number, index: number | null) {
-    this.pointed = index === null ? null : (this.horses[seat]?.[index] ?? null);
-  }
-
-  private buildArrow() {
-    const material = new MeshBasicMaterial({ color: GOLD, toneMapped: false });
-    const head = new Mesh(new ConeGeometry(0.26, 0.4, 24), material);
-    head.rotation.x = Math.PI;
-    const shaft = new Mesh(new CylinderGeometry(0.09, 0.09, 0.34, 16), material);
-    shaft.position.y = 0.36;
-    const glow = new Sprite(
-      new SpriteMaterial({
-        map: this.glowMap,
-        color: GOLD,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        transparent: true,
-        opacity: 0.9,
+  /** Sets the horses out at the start of a Match, one after another round the board. */
+  async open() {
+    const all = this.horses.flat();
+    const gap = (PACE.open - DROP_MS - 60) / Math.max(1, all.length);
+    const order = [...all].sort((a, b) => a.index - b.index || a.color - b.color);
+    for (const h of order) h.hidden = h.busy = true;
+    await Promise.all(
+      order.map(async (h, i) => {
+        await this.tween(i * gap, () => {});
+        h.hidden = false;
+        const rest = { ...h.pose };
+        this.cue('drop', 0.5 + (i % 4) * 0.12, DROP_MS * 0.62);
+        let down = false;
+        await this.tween(DROP_MS, (k) => {
+          h.pose = dropAt({ ...rest }, k);
+          if (down || k < 0.62) return;
+          down = true;
+          this.dust(rest, 5, 0.8);
+        });
+        h.pose = rest;
+        h.busy = false;
       }),
     );
-    glow.scale.setScalar(1.6);
-    glow.position.y = 0.2;
-    const arrow = new Group();
-    arrow.add(glow, head, shaft);
-    arrow.scale.setScalar(1.8);
-    arrow.visible = false;
-    arrow.userData.glow = glow;
-    return arrow;
   }
 
-  /** Shows where a move would go: dots along its path and a ring where it lands. */
-  showPreview(seat: number, move: Move | null) {
-    for (const s of this.preview) s.visible = false;
-    this.target.visible = false;
-    for (const team of this.horses) for (const h of team) h.dread = false;
-    if (!move) return;
-    const color = this.colors[seat] ?? 0;
-    const tint = move.kick ? '#ff4030' : glowOf(color);
-    for (const [i, p] of move.path.entries()) {
-      const s = this.preview[i];
-      if (!s) break;
-      cellPoint(cellOf(color, p, move.horse), s.position);
-      s.position.y += 0.12;
-      (s.material as SpriteMaterial).color.set(tint);
-      s.userData.order = i;
-      s.visible = true;
-    }
-    cellPoint(cellOf(color, move.to, move.horse), this.target.position);
-    this.target.position.y += 0.03;
-    (this.target.material as MeshBasicMaterial).color.set(move.kick ? '#ff4030' : GOLD);
-    this.target.visible = true;
-    if (move.kick) {
-      const victim = this.horses[move.kick.seat]?.[move.kick.horse];
-      if (victim) victim.dread = true;
-    }
-  }
-
-  /** The horse under a screen point, or null. */
-  horseAt(x: number, y: number) {
-    this.setPointer(x, y);
-    const hits = this.horses.flat().map((h) => h.hit);
-    const found = this.raycaster.intersectObjects(hits, false)[0];
-    if (!found) return null;
-    return found.object.userData as { seat: number; index: number };
-  }
-
-  /** Whether a screen point is on the die or the drum. */
-  dieAt(x: number, y: number) {
-    this.setPointer(x, y);
-    const p = this.raycaster.ray.intersectPlane(
-      new (class {
-        normal = new Vector3(0, 1, 0);
-        constant = -DRUM_TOP;
-        distanceToPoint(v: Vector3) {
-          return v.y - DRUM_TOP;
-        }
-      })() as never,
-      new Vector3(),
-    );
-    const onDrum = !!p && p.distanceTo(new Vector3(DRUM.x, DRUM_TOP, DRUM.z)) < DRUM_R + 0.3;
-    return onDrum || this.raycaster.intersectObject(this.die, false).length > 0;
-  }
-
-  /** The die's spot on screen, in CSS pixels. */
-  dieScreen() {
-    const p = new Vector3(DRUM.x, DRUM_TOP, DRUM.z + DRUM_R * 0.9).project(this.camera);
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    return { x: ((p.x + 1) / 2) * rect.width, y: ((1 - p.y) / 2) * rect.height };
-  }
-
-  private setPointer(x: number, y: number) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.pointer.set(
-      ((x - rect.left) / rect.width) * 2 - 1,
-      -((y - rect.top) / rect.height) * 2 + 1,
-    );
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-  }
-
-  private tween(ms: number, step: (k: number) => void) {
-    return new Promise<void>((done) => {
-      if (this.hidden || ms <= 0) {
-        step(1);
-        done();
-        return;
-      }
-      this.tweens.add({ start: performance.now(), ms, step, done });
+  /** Whose turn it is: their yard glows. */
+  setActive(color: number) {
+    if (color === this.active) return;
+    this.active = color;
+    const from = [...this.yards];
+    void this.tween(320, (k) => {
+      this.yards = from.map((v, i) => lerp(v, i === this.active ? 1 : 0, smooth(k)));
     });
   }
 
-  /** Lifts the die to where the viewer's throw starts, or lets it back down. */
+  /** Lights the horses that may go and where each would land. */
+  setMoves(seat: number, moves: Move[]) {
+    if (!moves.length && !this.moves.length) return;
+    this.moves = moves.map((move) => ({ seat, move }));
+    this.pointed = null;
+    this.restless();
+  }
+
+  /** Shows the way of the horse pointed at; null shows none. */
+  setPointed(horse: number | null) {
+    if (horse === this.pointed) return;
+    this.pointed = horse;
+    this.invalidate();
+  }
+
+  /** The horse that may go at (or that would land on) a point of the screen. */
+  moveAt(x: number, y: number): number | null {
+    let best: number | null = null;
+    let near = Math.max(24, this.cell * 0.85);
+    for (const { seat, move } of this.moves) {
+      const h = this.horses[seat]?.[move.horse];
+      if (!h) continue;
+      const to = this.spot(h.color, move.to, h.index);
+      for (const p of [this.screen(h.pose.x, TOP + 0.6, h.pose.z), this.screen(to.x, TOP, to.z)]) {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < near) [near, best] = [d, move.horse];
+      }
+    }
+    return best;
+  }
+
+  /** Whether one of `seat`'s horses is under a point of the screen. */
+  horseAt(seat: number, x: number, y: number): number | null {
+    for (const h of this.horses[seat] ?? []) {
+      const p = this.screen(h.pose.x, TOP + 0.6, h.pose.z);
+      if (Math.hypot(p.x - x, p.y - y) < Math.max(18, this.cell * 0.6)) return h.index;
+    }
+    return null;
+  }
+
+  /** Where a horse is on the screen (px). */
+  horseScreen(seat: number, horse: number) {
+    const h = this.horses[seat]?.[horse];
+    return h ? this.screen(h.pose.x, TOP + 0.6, h.pose.z) : null;
+  }
+
+  /** A horse that may not go shakes its head. */
+  refuse(seat: number, horse: number) {
+    const h = this.horses[seat]?.[horse];
+    if (!h || h.busy) return;
+    const rest = { ...h.pose };
+    h.busy = true;
+    void this.tween(420, (k) => {
+      h.pose = sulk({ ...rest }, k);
+    }).then(() => {
+      if (h.busy) Object.assign(h, { busy: false, pose: rest });
+    });
+  }
+
+  /** Nothing can go with the roll: the team hang their heads. */
+  async stuck(seat: number) {
+    const team = (this.horses[seat] ?? []).filter((h) => h.gild === 0);
+    const rest = team.map((h) => ({ ...h.pose }));
+    await this.tween(PACE.stuck, (k) => {
+      for (const [i, h] of team.entries())
+        h.pose = sulk({ ...(rest[i] as Pose) }, part(k, i * 0.06, 0.82 + i * 0.06));
+    });
+    for (const [i, h] of team.entries()) h.pose = rest[i] as Pose;
+  }
+
+  /** Plays a move from start to end, in `moveMs(move)`. */
+  async move(seat: number, move: Move) {
+    const h = this.horses[seat]?.[move.horse];
+    if (!h) return;
+    const { color } = h;
+    const tint = glowOf(color);
+    const victim = move.kick && this.horses[move.kick.seat]?.[move.kick.horse];
+    const to = this.spot(color, move.to, h.index);
+    h.busy = true;
+    h.gild = 0;
+    this.setMoves(seat, []);
+    if (move.from === STABLE) await this.leave(h, to, victim ?? null);
+    else {
+      const path = [move.from, ...move.path].map((p) => this.spot(color, p, h.index));
+      const run = victim ? path.slice(0, -1) : path;
+      if (run.length > 1) await this.run(h, run, tint);
+      if (victim) {
+        const yaw = this.heading(color, move.to, h.index);
+        await this.kick(h, run[run.length - 1] as Ground, to, yaw, victim);
+      }
+    }
+    if (!victim) {
+      const from = h.pose.yaw;
+      const yaw = this.heading(color, move.to, h.index);
+      await this.tween(PACE.stand, (k) => {
+        h.pose = standAt(to, from, yaw, k);
+      });
+    }
+    this.place(h, move.to);
+    if (move.to === GATE) this.lightHome(color);
+    if (move.finish) await this.arrive(h);
+    h.busy = false;
+  }
+
+  private async run(h: HorseView, path: Ground[], tint: string) {
+    const yaw = h.pose.yaw;
+    const steps = path.length - 1;
+    let done = 0;
+    for (let i = 0; i < steps; i++) this.cue('hoof', 0.75 + (i % 2) * 0.25, (i + 1) * PACE.step);
+    await this.tween(steps * PACE.step, (_, ms) => {
+      h.pose = runAt(path, yaw, ms);
+      while (done < Math.floor(ms / PACE.step + 0.001) && done < steps) {
+        const at = path[++done] as Ground;
+        this.lit(at, tint);
+        this.dust(at, 4, 0.7);
+      }
+    });
+  }
+
+  /** Lights a square as a horse passes, and lets it fade. */
+  private lit(at: Ground, tint: string, power = 0.7, ms = 750, wait = 0) {
+    const until = ms + wait;
+    this.pass(until, (k) => {
+      const t = k * until;
+      return {
+        kind: 'glow',
+        x: at.x,
+        y: TOP + 0.012,
+        z: at.z,
+        w: 0.4,
+        round: 0.16,
+        soft: 0.13,
+        color: tint,
+        power: t < wait ? 0 : power * (1 - part(t, wait, until)) ** 1.5,
+        cover: 0.4,
+      };
+    });
+  }
+
+  /** Out of the stable: a leap onto the start square, on top of whoever stands there. */
+  private async leave(h: HorseView, to: Ground, victim: HorseView | null) {
+    const from = { x: h.pose.x, z: h.pose.z };
+    const yaw = h.pose.yaw;
+    const tint = glowOf(h.color);
+    this.ring(from, tint, 1.1, 420);
+    this.cue('leap', 1, 60);
+    let mote = 0;
+    await this.tween(PACE.leave, (k, ms) => {
+      h.pose = leapAt(from, to, yaw, k, 2.1);
+      if (ms > mote && k > 0.2) {
+        mote = ms + 34;
+        this.mote(h.pose, tint);
+      }
+    });
+    this.cue('hoof', 1.3, 0);
+    this.ring(to, tint, 1.5, 520);
+    this.lit(to, tint, 0.9);
+    this.dust(to, 12, 1.2);
+    this.jolt(0.35, 200);
+    if (!victim) return;
+    const away = this.fling(victim, to);
+    const back = h.pose.yaw;
+    const ahead = this.heading(h.color, 0, h.index);
+    await this.tween(420, (k) => {
+      h.pose = rearAt(standing(to, lerp(back, turnTo(back, ahead), smooth(k * 2))), k, 0.8);
+    });
+    h.pose = standing(to, ahead);
+    await away;
+    await this.tween(PACE.kick - HOME_MS + STRIKE_MS, () => {});
+  }
+
+  /** The horse turns its back on the one in its way, kicks it home and takes the square, looking
+   * along `yaw`. */
+  private async kick(h: HorseView, at: Ground, to: Ground, yaw: number, victim: HorseView) {
+    const ahead = headingOf(at, to);
+    const from = h.pose.yaw;
+    const fear = { ...victim.pose };
+    let struck: Promise<void> | null = null;
+    victim.busy = true;
+    this.focus(to, 0.16, PACE.kick);
+    await this.tween(PACE.kick, (_, ms) => {
+      h.pose = kickerAt(at, to, ms);
+      h.pose.yaw +=
+        (turnTo(ahead, from) - ahead) * (1 - part(ms, 0, 120)) +
+        (turnTo(ahead, yaw) - ahead) * smooth(part(ms, 780, 980));
+      if (ms < STRIKE_MS) victim.pose = tremble({ ...fear }, 0.2 + (0.6 * ms) / STRIKE_MS);
+      else struck ??= this.fling(victim, to);
+    });
+    await struck;
+    this.lit(to, glowOf(h.color), 0.8);
+  }
+
+  /** The hooves have struck: the horse flies home over the board. */
+  private async fling(victim: HorseView, at: Ground) {
+    const hurt = glowOf(victim.color);
+    victim.busy = true;
+    victim.gild = 0;
+    this.cue('kick', 1, 0);
+    this.onKick();
+    this.jolt(1, 380);
+    this.ring(at, '#fff2d0', 2.6, 460);
+    this.ring(at, hurt, 1.7, 640);
+    this.sparks(at, TOP + 0.5, ['#fff6d8', hurt, GOLD], 46, 7);
+    this.dust(at, 14, 1.6);
+    const yaw = victim.pose.yaw;
+    const home = this.spot(victim.color, STABLE, victim.index);
+    const back = this.heading(victim.color, STABLE, victim.index);
+    const flight = HOME_MS - STRIKE_MS;
+    let mote = 0;
+    let down = false;
+    this.cue('home', 1, flight);
+    await this.tween(flight + 480, (_, ms) => {
+      victim.pose = kickedAt(at, home, yaw, back, ms);
+      if (ms < flight && ms > mote) {
+        mote = ms + 26;
+        this.mote(victim.pose, hurt);
+      }
+      if (down || ms < flight) return;
+      down = true;
+      this.dust(home, 12, 1.2);
+      this.ring(home, hurt, 1.2, 420);
+      this.jolt(0.3, 180);
+    });
+    this.place(victim, STABLE);
+    victim.busy = false;
+  }
+
+  /** The way home lights up, square by square, once a horse stands at its gate. */
+  private lightHome(color: number) {
+    for (const [i, cell] of homeCells(color).entries())
+      this.lit(spotOf(cell, this.viewer), glowOf(color), 0.8, 620, i * 80);
+  }
+
+  /** Home for good: the horse rears in a pillar of light and turns to gold. */
+  private async arrive(h: HorseView) {
+    const at = { x: h.pose.x, z: h.pose.z };
+    const tint = glowOf(h.color);
+    this.cue('finish', 1, 0);
+    this.focus(at, 0.1, PACE.finish + 200);
+    this.pass(1500, (k) => ({
+      kind: 'pillar',
+      x: at.x,
+      y: TOP,
+      z: at.z,
+      w: 0.5 + 0.25 * k,
+      h: 3.4 * ease(k * 4),
+      soft: 0.25,
+      color: '#ffdf8e',
+      power: 0.95 * (1 - k) ** 1.2,
+    }));
+    this.ring(at, GOLD, 2.4, 760);
+    this.sparks(at, TOP + 0.4, [GOLD, tint, '#fff6d8'], 44, 4.6);
+    this.confetti(at, [lacquerOf(h.color), ...CONFETTI], 34, 0.75);
+    const rest = { ...h.pose };
+    await this.tween(PACE.finish, (k) => {
+      h.pose = rearAt({ ...rest }, k);
+      h.gild = smooth(k * 1.4);
+      h.glow = bump(k) * 0.7;
+    });
+    h.pose = rest;
+    h.glow = 0;
+    h.gild = 1;
+  }
+
+  /** A team is home: it rears in turn under fireworks. `big` for the end of the Match. */
+  async celebrate(seat: number, big: boolean) {
+    const team = this.horses[seat] ?? [];
+    const color = team[0]?.color ?? 0;
+    const tints = [lacquerOf(color), glowOf(color), ...CONFETTI];
+    const shells = big ? 8 : 3;
+    const { tall } = this.lens;
+    for (let i = 0; i < shells; i++) {
+      const [x, z] = [(((i * 0.618) % 1) - 0.5) * (tall ? 11 : 17), -3.5 + ((i * 0.37) % 1) * 5];
+      this.cue('rocket', 0.6 + ((i * 0.41) % 0.4), i * 270);
+      void this.tween(i * 270, () => {}).then(() =>
+        this.burst(x, 4.5 + (i % 3), z, tints[i % tints.length] as string),
+      );
+    }
+    this.confetti({ x: 0, z: 0 }, tints, big ? 150 : 60, big ? 1.5 : 1.1);
+    const rest = team.map((h) => ({ ...h.pose }));
+    for (const h of team) h.busy = true;
+    await this.tween(big ? 2500 : 1300, (k, ms) => {
+      for (const [i, h] of team.entries()) {
+        const t = ms / 620 - i * 0.22;
+        h.pose =
+          t <= 0 || k >= 1
+            ? { ...(rest[i] as Pose) }
+            : rearAt({ ...(rest[i] as Pose) }, t % 1, 0.9);
+        h.glow = 0.45 * bump(k);
+      }
+    });
+    for (const [i, h] of team.entries())
+      Object.assign(h, { pose: rest[i] as Pose, glow: 0, busy: false });
+  }
+
+  // --------------------------------------------------------------------------------------- The die
+
+  /** The die waits for the viewer's throw. */
+  setCanRoll(on: boolean) {
+    if (on === this.canRoll) return;
+    this.canRoll = on;
+    this.restless();
+  }
+
+  /** Lifts the die a little under the pointer. */
   setDieUp(on: boolean) {
-    this.dieUp = on;
-  }
-
-  /** Where `color`'s throw starts: high over the drum's edge on their side. */
-  private launchPoint(color: number) {
-    const yard = this.worldOf(cellPoint(yardCentre(color)));
-    const toward = new Vector3(yard.x - DRUM.x, 0, yard.z - DRUM.z).normalize();
-    const from = new Vector3(DRUM.x, 0, DRUM.z).addScaledVector(toward, DRUM_R * 1.1);
-    from.y = 3.4;
-    return { from, toward };
-  }
-
-  private restDie() {
-    this.dieHome.set(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
-    this.die.position.set(DRUM.x, DRUM_TOP + DIE / 2, DRUM.z);
-    this.die.quaternion.copy(faceUp(this.dieValue, this.dieYaw));
+    if (on === this.hover) return;
+    this.hover = on;
+    this.invalidate();
   }
 
   /** Shows `value` on the die at once. */
   setDie(value: number) {
-    this.dieValue = value;
-    if (!this.rolling) this.restDie();
+    if (this.rolling || value === this.value) return;
+    this.value = value;
+    this.die.quaternion.copy(faceUp(value, 0.5));
+    this.invalidate();
   }
 
-  /**
-   * Throws the die from `color`'s side of the table: it flies up, tumbles, bounces twice on the
-   * drum and settles on `value`. A six flares gold.
-   */
-  async roll(color: number, value: number) {
-    this.rolling = true;
+  /** Picks the die up over the side `color` throws from, shaking it until the throw. */
+  async hold(color: number) {
+    if (this.holding) return;
+    this.holding = true;
     this.canRoll = false;
-    const { from, toward } = this.launchPoint(color);
-    const rest = new Vector3(
-      DRUM.x + (Math.random() - 0.5) * 1.2,
-      DRUM_TOP + DIE / 2,
-      DRUM.z + (Math.random() - 0.5) * 1.2,
-    );
-    const yaw = Math.random() * Math.PI * 2;
-    const final = faceUp(value, yaw);
-    const axis = new Vector3(toward.z, (Math.random() - 0.5) * 0.6, -toward.x).normalize();
-    const turns = Math.PI * (5 + Math.random() * 2);
-    const tumble = (k: number) =>
-      new Quaternion().setFromAxisAngle(axis, turns * (1 - ease(k))).multiply(final);
-    const startPos = this.die.position.clone();
-    const startTurn = this.die.quaternion.clone();
-    const launch = tumble(0);
-    const lifted = startPos.distanceTo(from) < 1;
-    await this.tween(lifted ? 140 : 200, (k) => {
-      this.die.position.lerpVectors(startPos, from, ease(k));
-      this.die.quaternion.slerpQuaternions(startTurn, launch, ease(k));
+    const from = this.die.position.clone();
+    const to = this.launch(color);
+    const turn = this.die.quaternion.clone();
+    await this.tween(LIFT_MS, (k) => {
+      this.die.position.lerpVectors(from, to, ease(k));
+      this.die.quaternion.copy(turn).multiply(this.q.setFromEuler(this.e.set(k * 2, k, k * 1.4)));
     });
-    let bounced = 0;
-    await this.tween(950, (k) => {
-      const flat = ease(Math.min(1, k * 1.25));
-      this.die.position.x = MathUtils.lerp(from.x, rest.x, flat);
-      this.die.position.z = MathUtils.lerp(from.z, rest.z, flat);
-      this.die.quaternion.copy(tumble(k));
-      this.die.position.y = Math.max(rest.y + this.bounce(k, from.y - rest.y), this.floorOf());
-      const landings = k < 0.42 ? 0 : k < 0.72 ? 1 : k < 0.9 ? 2 : 3;
-      if (landings > bounced) {
-        bounced = landings;
-        this.fx.dust(this.die.position.clone().setY(DRUM_TOP), 6, 0.7);
-        if (bounced === 1) this.shake(0.08, 120);
-      }
-    });
-    this.dieValue = value;
-    this.dieYaw = yaw;
-    this.die.position.copy(rest);
-    this.die.quaternion.copy(final);
-    this.dieHome.copy(rest);
-    this.rolling = false;
-    if (value === 6) {
-      const at = rest.clone();
-      this.fx.sparks(at, GOLD, 60, 5, { up: 1.2, size: 0.2 });
-      this.fx.ring(at.clone().setY(DRUM_TOP), GOLD, 3, 700);
-      void this.tween(1100, (k) => {
-        const glow = Math.sin(k * Math.PI);
-        for (const m of this.dieMaterials) m.emissiveIntensity = glow * 0.9;
+    if (this.holding) void this.rattle(to);
+  }
+
+  /** Still no answer from the server: the die goes on being shaken. */
+  private async rattle(at: Vector3) {
+    while (this.holding && !this.hidden) {
+      const turn = this.die.quaternion.clone();
+      await this.tween(260, (k) => {
+        if (!this.holding) return;
+        const s = Math.sin(k * Math.PI * 2);
+        this.die.position.set(at.x + s * 0.12, at.y + Math.abs(s) * 0.16, at.z - s * 0.1);
+        this.die.quaternion
+          .copy(turn)
+          .multiply(this.q.setFromEuler(this.e.set(k * 3.1, k * 1.7, k * 2.3)));
       });
     }
   }
 
-  /** The lowest the die's centre can sit on the drum in its current turn, so no corner sinks in. */
-  private floorOf() {
-    let low = 0;
-    for (const c of DIE_CORNERS)
-      low = Math.min(low, this.corner.copy(c).applyQuaternion(this.die.quaternion).y);
-    return DRUM_TOP - low;
+  /** The roll was refused: the die goes back down. */
+  letGo() {
+    if (!this.holding) return;
+    this.holding = false;
+    this.restDie();
+    this.invalidate();
   }
 
-  /** Height of something dropped from `top` at time k: a fall and two smaller bounces. */
-  private bounce(k: number, top: number) {
-    if (k < 0.42) {
-      const t = k / 0.42;
-      return top * (1 - t * t);
-    }
-    if (k < 0.72) {
-      const t = (k - 0.42) / 0.3;
-      return 0.9 * 4 * t * (1 - t);
-    }
-    if (k < 0.9) {
-      const t = (k - 0.72) / 0.18;
-      return 0.3 * 4 * t * (1 - t);
-    }
-    return 0;
+  /** Over the drum's edge, on `color`'s side. */
+  private launch(color: number) {
+    const { drum } = this.lens;
+    const yard = spotOf(yardCentre(color), this.viewer);
+    const far = Math.hypot(yard.x - drum.x, yard.z - drum.z);
+    const k = (DRUM_R * 0.75) / far;
+    return new Vector3(
+      drum.x + (yard.x - drum.x) * k,
+      DRUM_TOP + HOLD,
+      drum.z + (yard.z - drum.z) * k,
+    );
   }
 
-  /** The die rolled but nothing can move: every horse of the seat gives a little shrug. */
-  async stuck(seat: number) {
-    const team = this.horses[seat] ?? [];
-    await this.tween(420, (k) => {
-      for (const h of team) {
-        if (h.busy) continue;
-        h.look.body.rotation.z = Math.sin(k * Math.PI * 4) * 0.12 * (1 - k);
+  private restDie() {
+    const { drum } = this.lens;
+    this.die.position.set(drum.x, DRUM_TOP + DIE / 2, drum.z);
+    this.die.quaternion.copy(faceUp(this.value, 0.5));
+  }
+
+  /** Throws the die from `color`'s side: it falls, bounces and tumbles to rest on `value`. */
+  async roll(color: number, value: number) {
+    this.rolling = true;
+    if (!this.holding) await this.hold(color);
+    this.holding = false;
+    const { drum } = this.lens;
+    const middle = this.v.set(drum.x, DRUM_TOP, drum.z).clone();
+    const thrown = throwDie(value, this.die.position.clone().sub(middle), Math.random);
+    for (const hit of thrown.hits) this.cue('die', hit.power, hit.ms);
+    const start = this.die.quaternion.clone();
+    let struck = 0;
+    await this.tween(thrown.ms, (_, ms) => {
+      thrown.at(ms, this.die.position, this.die.quaternion);
+      this.die.position.add(middle);
+      // Out of the hand's turn into the throw's.
+      if (ms < 110) this.die.quaternion.copy(start.clone().slerp(this.die.quaternion, ms / 110));
+      while (struck < thrown.hits.length && ms >= (thrown.hits[struck]?.ms ?? 0)) {
+        const hit = thrown.hits[struck++] as (typeof thrown.hits)[number];
+        const at = { x: drum.x + hit.x, z: drum.z + hit.z };
+        this.ring(at, '#ffcf7a', 0.5 + hit.power * 1.1, 380, 0.7 * hit.power, DRUM_TOP);
+        if (hit.power > 0.3) this.dust(at, Math.round(hit.power * 7), 0.7, DRUM_TOP);
       }
+    });
+    this.value = value;
+    this.rolling = false;
+    if (value !== 6) return;
+    const at = { x: this.die.position.x, z: this.die.position.z };
+    this.ring(at, GOLD, 2.6, 700, 1, DRUM_TOP);
+    this.sparks(at, DRUM_TOP + 0.5, [GOLD, '#fff6d8'], 34, 4.4);
+    void this.tween(900, (k) => {
+      this.die.material.emissiveIntensity = bump(k) * 0.8;
     });
   }
 
-  /**
-   * Plays a move: the horse leaps out of its yard or hops square by square, lighting each tile.
-   * Landing on an opponent sends it flying home; reaching its last square raises a pillar of
-   * light.
-   */
-  async move(seat: number, move: Move) {
-    const h = this.horses[seat]?.[move.horse];
-    if (!h) return;
-    const color = h.color;
-    const tint = glowOf(color);
-    h.busy = true;
-    const kicked = move.kick ? this.horses[move.kick.seat]?.[move.kick.horse] : undefined;
-    if (move.from === STABLE) {
-      await this.leap(h, cellPoint(cellOf(color, 0, h.index)));
-      h.position = 0;
-    } else {
-      for (const [i, p] of move.path.entries()) {
-        const lastStep = i === move.path.length - 1;
-        const to = cellPoint(cellOf(color, p, h.index));
-        const big = lastStep && !!kicked;
-        await this.hop(h, to, big ? 1.4 : 0.42, big ? 380 : STEP_MS, tint);
-        h.position = p;
-        if (!big) this.cue('step');
-        this.flashTile(cellOf(color, p, h.index), tint);
-        if (!big) this.fx.dust(this.worldOf(to), 4, 0.55);
-      }
+  /** The die under the pointer: anywhere on the drum. */
+  dieAt(x: number, y: number) {
+    const { drum } = this.lens;
+    const p = this.screen(drum.x, DRUM_TOP, drum.z);
+    const side = this.screen(drum.x + DRUM_R + 0.3, DRUM_TOP, drum.z);
+    return Math.hypot(p.x - x, p.y - y) < side.x - p.x;
+  }
+
+  /** Where words go over the board (px): beyond its middle, clear of the viewer's way home. */
+  wordScreen() {
+    return this.screen(0, TOP, -3.4);
+  }
+
+  /** The near edge of the drum on the screen (px), for the button. */
+  dieScreen() {
+    const { drum } = this.lens;
+    return this.screen(drum.x, DRUM_TOP, drum.z + DRUM_R);
+  }
+
+  private screen(x: number, y: number, z: number) {
+    const p = this.v.set(x, y, z).applyMatrix4(this.camera.matrixWorldInverse);
+    p.applyMatrix4(this.flat);
+    return { x: ((p.x + 1) / 2) * this.width, y: ((1 - p.y) / 2) * this.height };
+  }
+
+  // --------------------------------------------------------------------------- Lights and particles
+
+  private pass(ms: number, at: Passing['at']) {
+    if (this.hidden) return;
+    this.passing.add({ start: this.time(), ms, at });
+    this.invalidate();
+  }
+
+  private ring(at: Ground, color: string, radius: number, ms: number, power = 1, y = TOP) {
+    this.pass(ms, (k) => ({
+      kind: 'ring',
+      x: at.x,
+      y: y + 0.03,
+      z: at.z,
+      w: 0.15 + ease(k) * radius,
+      round: 0.05 * (1 - k),
+      soft: 0.06 + 0.12 * k,
+      color,
+      power: power * (1 - k) ** 1.4,
+    }));
+  }
+
+  private few(n: number) {
+    return this.hidden ? 0 : this.low ? Math.ceil(n / 3) : n;
+  }
+
+  private dust(at: Ground, n: number, power: number, y = TOP) {
+    for (let i = this.few(n); i > 0; i--) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.7 + Math.random()) * power;
+      this.particles.add(at.x + Math.cos(a) * 0.25, y + 0.08, at.z + Math.sin(a) * 0.25, {
+        shape: 'dust',
+        color: '#e8cfa4',
+        size: 0.26 * (0.7 + Math.random() * 0.6),
+        grow: 2,
+        ms: 380 + Math.random() * 260,
+        opacity: 0.42,
+        out: [Math.cos(a) * s, 0.5 + Math.random() * 0.6, Math.sin(a) * s],
+        drag: 4,
+      });
     }
-    h.look.group.rotation.y = this.facing(color, move.to, h.index);
-    if (kicked) await this.kick(h, kicked);
-    if (move.to > GATE) {
-      const at = this.worldOf(cellPoint(cellOf(color, move.to, h.index)));
-      if (move.finish) {
-        this.fx.pillar(at, tint, 1800);
-        this.fx.sparks(at.clone().setY(at.y + 0.6), GOLD, 70, 4.5, { up: 1.4, size: 0.2 });
-        this.fx.confettiBurst(at, [lacquerOf(color), GOLD, '#fff3d6'], 50, 0.8);
-        this.fx.ring(at, GOLD, 2.6, 800);
-        h.halo.visible = true;
-        await this.glowHorse(h, 900);
-      } else {
-        for (const [i, cell] of homeCells(color).entries()) {
-          if (i < move.to - GATE) this.flashTile(cell, tint, 0.7);
-        }
-      }
+    this.invalidate();
+  }
+
+  private mote(at: Pose, color: string) {
+    if (this.hidden || this.low) return;
+    this.particles.add(at.x, TOP + at.y + 0.45, at.z, {
+      shape: 'spark',
+      color,
+      size: 0.42,
+      grow: 0.3,
+      ms: 380,
+      opacity: 0.8,
+      out: [(Math.random() - 0.5) * 0.6, 0.2, (Math.random() - 0.5) * 0.6],
+      drag: 2,
+    });
+  }
+
+  private sparks(at: Ground, y: number, colors: string[], n: number, speed: number) {
+    for (let i = this.few(n); i > 0; i--) {
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.25 + Math.random() * 0.75);
+      this.particles.add(at.x, y, at.z, {
+        shape: 'spark',
+        color: colors[i % colors.length] as string,
+        size: 0.16 + Math.random() * 0.2,
+        grow: 0.3,
+        ms: 420 + Math.random() * 420,
+        out: [Math.cos(a) * s, speed * (0.3 + Math.random() * 0.8), Math.sin(a) * s],
+        gravity: 9,
+        drag: 1.8,
+        floor: TOP + 0.03,
+      });
     }
-    h.busy = false;
+    this.invalidate();
   }
 
-  /** Out of the yard: a high leap with a twirl, a burst where it lands. */
-  private async leap(h: HorseView, to: Vector3) {
-    const from = h.look.group.position.clone();
-    const tint = glowOf(h.color);
-    this.fx.ring(this.worldOf(from), tint, 1.4, 500);
-    const yaw0 = h.look.group.rotation.y;
-    const yaw1 = this.facing(h.color, 0, h.index);
-    let trail = 0;
-    await this.tween(LEAP_MS, (k) => {
-      const e = easeInOut(k);
-      h.look.group.position.lerpVectors(from, to, e);
-      h.look.group.position.y = TOP + 2.2 * 4 * e * (1 - e);
-      h.look.group.rotation.y = MathUtils.lerp(yaw0, yaw1 + Math.PI * 2, e);
-      if (k > trail) {
-        trail = k + 0.05;
-        this.fx.trail(
-          this.worldOf(h.look.group.position.clone().setY(h.look.group.position.y + 0.4)),
-          tint,
-        );
-      }
-    });
-    h.look.group.position.copy(to);
-    h.look.group.rotation.y = yaw1;
-    const at = this.worldOf(to);
-    this.cue('leave');
-    this.fx.ring(at, tint, 2.2, 600);
-    this.fx.sparks(at, tint, 36, 3.5, { up: 1 });
-    this.fx.dust(at, 10, 1);
-    this.flashTile(cellOf(h.color, 0, h.index), tint);
-    await this.squash(h);
-  }
-
-  /** One hop to `to`, turning to face it, with a squash on landing. */
-  private async hop(h: HorseView, to: Vector3, height: number, ms: number, tint: string) {
-    const from = h.look.group.position.clone();
-    const yaw = Math.atan2(-(to.z - from.z), to.x - from.x);
-    const g = h.look.group;
-    let turn = yaw - g.rotation.y;
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    const yaw0 = g.rotation.y;
-    await this.tween(ms, (k) => {
-      g.position.lerpVectors(from, to, k);
-      g.position.y = TOP + height * 4 * k * (1 - k);
-      g.rotation.y = yaw0 + turn * Math.min(1, k * 3);
-      const stretch = 1 + 0.12 * Math.sin(k * Math.PI);
-      h.look.body.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
-      if (height > 1 && Math.random() < 0.5) {
-        this.fx.trail(this.worldOf(g.position.clone().setY(g.position.y + 0.4)), tint, 0.18);
-      }
-    });
-    g.position.copy(to);
-    await this.squash(h, height > 1 ? 0.62 : 0.82, height > 1 ? 160 : 70);
-  }
-
-  private async squash(h: HorseView, depth = 0.75, ms = 110) {
-    await this.tween(ms, (k) => {
-      const s = 1 - (1 - depth) * Math.sin(k * Math.PI);
-      h.look.body.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
-    });
-    h.look.body.scale.set(1, 1, 1);
-  }
-
-  /** The mover slams down; the victim is flung spinning across the board back to its yard. */
-  private async kick(mover: HorseView, victim: HorseView) {
-    const at = this.worldOf(mover.look.group.position);
-    const hurt = glowOf(victim.color);
-    this.cue('bump');
-    this.shake(0.45, 420);
-    this.fx.ring(at, '#fff0d0', 3.2, 520);
-    this.fx.ring(at, hurt, 2.2, 700);
-    this.fx.sparks(at.clone().setY(at.y + 0.3), hurt, 70, 6, { up: 0.9, size: 0.2 });
-    this.fx.sparks(at.clone().setY(at.y + 0.3), '#fff6d8', 24, 7, { up: 0.6, size: 0.12 });
-    this.fx.dust(at, 16, 1.6);
-    victim.busy = true;
-    victim.dread = false;
-    const from = victim.look.group.position.clone();
-    const home = cellPoint(cellOf(victim.color, STABLE, victim.index));
-    const g = victim.look.group;
-    const spinX = (Math.random() < 0.5 ? -1 : 1) * Math.PI * 4;
-    const spinZ = (Math.random() < 0.5 ? -1 : 1) * Math.PI * 2;
-    let trail = 0;
-    await this.tween(1050, (k) => {
-      const e = easeInOut(k);
-      g.position.lerpVectors(from, home, e);
-      g.position.y = TOP + 4.2 * 4 * e * (1 - e);
-      victim.look.body.rotation.set(spinX * e, 0, spinZ * e);
-      if (k > trail) {
-        trail = k + 0.03;
-        this.fx.trail(this.worldOf(g.position.clone().setY(g.position.y + 0.4)), hurt, 0.26);
-      }
-    });
-    victim.look.body.rotation.set(0, 0, 0);
-    this.place(victim, STABLE);
-    const land = this.worldOf(home);
-    this.cue('return');
-    this.fx.dust(land, 12, 1.1);
-    this.fx.ring(land, hurt, 1.4, 450);
-    this.shake(0.15, 160);
-    await this.squash(victim, 0.6, 180);
-    victim.busy = false;
-  }
-
-  private async glowHorse(h: HorseView, ms: number) {
-    await this.tween(ms, (k) => {
-      h.look.lacquer.emissiveIntensity = Math.sin(k * Math.PI) * 0.8;
-      h.look.body.position.y = Math.sin(k * Math.PI) * 0.5;
-      h.look.body.rotation.y = ease(k) * Math.PI * 2;
-    });
-    h.look.lacquer.emissiveIntensity = 0;
-    h.look.body.position.y = 0;
-    h.look.body.rotation.y = 0;
-  }
-
-  /** A team has finished: fireworks over the board, confetti and the horses dancing. */
-  async celebrate(seat: number, big: boolean) {
-    const team = this.horses[seat] ?? [];
-    const color = team[0]?.color ?? 0;
-    const tints = [lacquerOf(color), glowOf(color), GOLD, '#fff3d6'];
-    const shells = big ? 9 : 4;
-    for (let i = 0; i < shells; i++) {
-      window.setTimeout(() => {
-        const at = new Vector3(
-          (Math.random() - 0.5) * 14,
-          7 + Math.random() * 4,
-          -4 + (Math.random() - 0.5) * 8,
-        );
-        this.fx.firework(at, tints[i % tints.length] as string);
-      }, i * 260);
+  private confetti(at: Ground, colors: string[], n: number, power: number) {
+    for (let i = this.few(n); i > 0; i--) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.6 + Math.random() * 3) * power;
+      this.particles.add(at.x, TOP + 0.4, at.z, {
+        shape: 'scrap',
+        color: colors[i % colors.length] as string,
+        size: 0.26 + Math.random() * 0.12,
+        ms: 1700 + Math.random() * 1100,
+        out: [Math.cos(a) * s, (6 + Math.random() * 6) * power, Math.sin(a) * s],
+        gravity: 9,
+        drag: 1.5,
+        floor: TOP + 0.04,
+      });
     }
-    this.fx.confettiBurst(new Vector3(0, TOP, 0), tints, big ? 220 : 90, big ? 1.4 : 1);
-    if (big) this.orbitTarget = 0.35;
-    for (const h of team) h.busy = true;
-    await this.tween(big ? 2600 : 1600, (k) => {
-      for (const [i, h] of team.entries()) {
-        const t = k * Math.PI * 6 + i * 0.8;
-        h.look.body.position.y = Math.abs(Math.sin(t)) * 0.6;
-        h.look.body.rotation.y = k * Math.PI * 4;
-        h.look.lacquer.emissiveIntensity = 0.3 + 0.3 * Math.sin(t);
-      }
-    });
-    for (const h of team) {
-      h.look.body.position.y = 0;
-      h.look.body.rotation.y = 0;
-      h.look.lacquer.emissiveIntensity = 0;
-      h.busy = false;
+    this.invalidate();
+  }
+
+  private burst(x: number, y: number, z: number, color: string) {
+    for (let i = this.few(54); i > 0; i--) {
+      // Evenly over a ball.
+      const up = 1 - (2 * i) / 54;
+      const r = Math.sqrt(Math.max(0, 1 - up * up));
+      const a = i * 2.39996;
+      const s = 5.4 * (0.85 + Math.random() * 0.3);
+      this.particles.add(x, y, z, {
+        shape: 'spark',
+        color: i % 5 ? color : '#fff6d8',
+        size: 0.32,
+        grow: 0.25,
+        ms: 760 + Math.random() * 420,
+        out: [Math.cos(a) * r * s, up * s, Math.sin(a) * r * s],
+        gravity: 3.4,
+        drag: 2.4,
+      });
     }
+    this.invalidate();
   }
 
-  private flashTile(cell: Cell, tint: string, heat = 1) {
-    const t = this.tileGlow.get(`${cell.x},${cell.y}`);
-    if (!t) return;
-    t.heat = Math.max(t.heat, heat);
-    t.tint.set(tint);
+  /** Knocks the view about. */
+  private jolt(power: number, ms: number) {
+    if (this.calm) return;
+    this.shake = { from: this.time(), ms, power };
   }
 
-  private shake(power: number, ms: number) {
-    this.shakePower = Math.max(this.shakePower, power);
-    this.shakeUntil = Math.max(this.shakeUntil, performance.now() + ms);
+  /** Leans the view in on a place and back out. */
+  private focus(at: Ground, amount: number, ms: number) {
+    if (this.calm) return;
+    const p = this.screen(at.x, TOP, at.z);
+    const [x, y] = [(p.x / this.width) * 2 - 1, 1 - (p.y / this.height) * 2];
+    void this.tween(ms, (k) => {
+      const zoom = 1 + amount * smooth(part(k, 0, 0.22)) * (1 - smooth(part(k, 0.55, 1)));
+      this.view = { zoom, x: x * (1 - zoom), y: y * (1 - zoom) };
+    });
   }
 
-  /** Fewer particles, no shadows and no lantern lights on the Hub's low graphics. */
+  // -------------------------------------------------------------------------------------- The clock
+
+  private tween(ms: number, step: Tween['step']) {
+    return new Promise<void>((done) => {
+      if (this.hidden || ms <= 0) {
+        step(1, ms);
+        done();
+        return;
+      }
+      this.tweens.add({ start: this.time(), ms, step, done });
+      this.invalidate();
+    });
+  }
+
+  /** Ends every animation at once, where it was going. */
+  cancel() {
+    this.holding = this.rolling = false;
+    // Ending one can start the next.
+    const hidden = this.hidden;
+    this.hidden = true;
+    for (const t of [...this.tweens]) {
+      this.tweens.delete(t);
+      t.step(1, t.ms);
+      t.done();
+    }
+    this.hidden = hidden;
+    this.passing.clear();
+    this.particles.clear();
+    this.view = { zoom: 1, x: 0, y: 0 };
+    this.shake.power = 0;
+    this.die.material.emissiveIntensity = 0;
+    this.restDie();
+    this.invalidate();
+  }
+
+  /** Fewer particles, no shadows and a coarser picture on the Hub's low graphics. */
   setGraphics(low: boolean) {
     this.low = low;
-    this.fx.low = low;
-    this.renderer.shadowMap.enabled = !low;
-    this.renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    this.scene.traverse((o: Object3D) => {
-      if (o instanceof Mesh && o.material instanceof MeshStandardMaterial)
-        o.material.needsUpdate = true;
-    });
-    this.resizeRenderer();
+    this.sun.castShadow = !low;
+    this.resize(this.width, this.height);
+  }
+
+  private ratio() {
+    return this.low ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   }
 
   /** Stops drawing while the tab is hidden; animations then finish at once. */
   pause(hidden: boolean) {
-    this.hidden = hidden;
+    if (hidden === this.hidden) return;
     if (hidden) {
       cancelAnimationFrame(this.raf);
+      clearTimeout(this.nap);
       this.raf = 0;
-      for (const t of [...this.tweens]) {
-        t.step(1);
-        t.done();
-      }
-      this.tweens.clear();
-    } else if (!this.raf) {
-      this.last = performance.now();
-      this.raf = requestAnimationFrame(this.frame);
+      this.cancel();
     }
+    this.hidden = hidden;
+    if (!hidden) this.invalidate();
   }
 
-  private size = { w: 1, h: 1, rect: { x: 0, y: 0, w: 1, h: 1 } };
-
-  /** Fits the board and the drum into `rect`, a part of the w × h canvas. */
-  resize(w: number, h: number, rect: { x: number; y: number; w: number; h: number }) {
-    this.size = { w, h, rect };
-    this.resizeRenderer();
-  }
-
-  private resizeRenderer() {
-    const { w, h, rect } = this.size;
-    this.renderer.setSize(w, h, false);
-    const cam = this.camera;
-    cam.aspect = rect.w / rect.h;
-    cam.setViewOffset(rect.w, rect.h, -rect.x, -rect.y, w, h);
-    this.fit();
-    const scale =
-      (h * this.renderer.getPixelRatio()) / (2 * Math.tan(MathUtils.degToRad(cam.fov / 2)));
-    this.fx.setScale(scale * (rect.h / h));
-  }
-
-  /** The camera's distance that keeps the board and the drum inside the frame. */
-  private fit() {
-    const xs = [-HALF - 0.7, HALF + 0.7, DRUM.x + DRUM_R];
-    const zs = [-HALF - 0.7, HALF + 0.7];
-    const points: Vector3[] = [];
-    for (const x of xs) for (const z of zs) points.push(new Vector3(x, TOP, z));
-    points.push(new Vector3(0, 1.4, -HALF), new Vector3(DRUM.x, 1.5, DRUM.z - DRUM_R));
-    const minX = Math.min(...points.map((p) => p.x));
-    const maxX = Math.max(...points.map((p) => p.x));
-    this.look.set((minX + maxX) / 2, 0, 0.6);
-    let lo = 8;
-    let hi = 120;
-    for (let i = 0; i < 30; i++) {
-      const d = (lo + hi) / 2;
-      this.placeCamera(d, 0);
-      this.camera.updateMatrixWorld(true);
-      const inside = points.every((p) => {
-        const q = p.clone().project(this.camera);
-        return Math.abs(q.x) < 0.97 && Math.abs(q.y) < 0.95;
-      });
-      if (inside) hi = d;
-      else lo = d;
-    }
-    this.fitDistance = hi;
-    this.placeCamera(hi, 0);
-  }
-
-  private placeCamera(distance: number, orbit: number) {
-    const pitch = MathUtils.degToRad(46);
-    const yaw = orbit;
-    const cam = this.camera;
-    cam.position.set(
-      this.look.x + Math.sin(yaw) * Math.cos(pitch) * distance,
-      this.look.y + Math.sin(pitch) * distance,
-      this.look.z + Math.cos(yaw) * Math.cos(pitch) * distance,
+  resize(w: number, h: number) {
+    this.width = Math.max(1, w);
+    this.height = Math.max(1, h);
+    const r = this.renderer;
+    r.setPixelRatio(this.ratio());
+    r.setSize(this.width, this.height, false);
+    this.lens = (this.splash ? splashLens : lensFor)(this.width, this.height);
+    cameraOf(this.lens, this.width, this.height, this.camera);
+    this.flat
+      .makeTranslation(
+        (this.lens.shift.x / this.width) * 2,
+        (-this.lens.shift.y / this.height) * 2,
+        0,
+      )
+      .multiply(this.camera.projectionMatrix);
+    this.cell = this.screen(0.5, TOP, 0).x - this.screen(-0.5, TOP, 0).x;
+    this.particles.setScale(
+      (this.height * r.getPixelRatio()) / (2 * Math.tan((this.lens.fov * Math.PI) / 360)),
     );
-    cam.lookAt(this.look);
-    cam.updateProjectionMatrix();
+    this.cover(this.sun, this.lens.tall);
+    const { drum } = this.lens;
+    this.dishShade.position.set(drum.x, this.dishShade.position.y, drum.z);
+    if (!this.rolling && !this.holding) this.restDie();
+    this.stale = true;
+    this.invalidate();
   }
 
-  frame() {
-    const now = performance.now();
-    const dt = Math.min(0.05, (now - this.last) / 1000);
-    this.last = now;
+  /** Whatever may be tapped next stirs now, and again every little while. */
+  private restless() {
+    this.nudged = this.time();
+    this.invalidate();
+  }
+
+  private waiting() {
+    return (this.canRoll || this.moves.length > 0) && !this.rolling && !this.holding;
+  }
+
+  /** Asks for a frame; frames go on by themselves while something moves. */
+  invalidate() {
+    if (!this.raf && !this.hidden) this.raf = requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /** Moves everything on to `now`; returns the seconds since the last time. */
+  private advance(now: number) {
+    const dt = Math.min(0.05, Math.max(0, (now - this.ticked) / 1000));
+    this.ticked = now;
     for (const t of [...this.tweens]) {
-      const k = Math.min(1, (now - t.start) / t.ms);
-      t.step(k);
-      if (k >= 1) {
+      const ms = Math.min(t.ms, Math.max(0, now - t.start));
+      t.step(ms / t.ms, ms);
+      if (ms >= t.ms) {
         this.tweens.delete(t);
         t.done();
       }
     }
-    this.animate(now, dt);
-    this.fx.update(dt, now);
-    this.renderer.render(this.scene, this.camera);
-    if (!this.hidden) this.raf = requestAnimationFrame(this.frame);
+    if (this.particles.busy) this.particles.update(dt);
+    for (const p of this.passing) if (now - p.start >= p.ms) this.passing.delete(p);
+    if (this.shake.power && now - this.shake.from > this.shake.ms) this.shake.power = 0;
+    return dt;
   }
 
-  private animate(now: number, dt: number) {
-    const t = now / 1000;
-    this.orbit += (this.orbitTarget - this.orbit) * Math.min(1, dt * 0.8);
-    this.orbitTarget *= 0.995;
-    this.placeCamera(this.fitDistance, this.orbit + Math.sin(t * 0.13) * 0.012);
-    if (now < this.shakeUntil) {
-      const p = this.shakePower * ((this.shakeUntil - now) / 400);
-      this.camera.position.x += (Math.random() - 0.5) * p;
-      this.camera.position.y += (Math.random() - 0.5) * p;
-    } else this.shakePower = 0;
-
-    for (const [color, glow] of this.yardGlows.entries()) {
-      const m = glow.material as MeshBasicMaterial;
-      const want = color === this.active ? 0.3 + 0.1 * Math.sin(t * 3) : 0;
-      m.opacity += (want - m.opacity) * Math.min(1, dt * 5);
-      glow.visible = m.opacity > 0.01;
-    }
-    if (this.active >= 0) {
-      const yard = this.worldOf(cellPoint(yardCentre(this.active)));
-      this.spot.target.position.lerp(yard, Math.min(1, dt * 4));
-      this.spot.position.set(
-        this.spot.target.position.x * 0.6,
-        16,
-        this.spot.target.position.z * 0.6 + 4,
-      );
-      this.spot.color.set(glowOf(this.active));
-      this.spot.intensity += ((this.low ? 0 : 150) - this.spot.intensity) * Math.min(1, dt * 3);
-    }
-
-    for (const team of this.horses) {
-      for (const h of team) {
-        const ring = h.ring.material as MeshBasicMaterial;
-        const want = h.movable ? 0.75 + 0.25 * Math.sin(t * 6 + h.index) : 0;
-        ring.opacity += (want - ring.opacity) * Math.min(1, dt * 8);
-        h.ring.visible = ring.opacity > 0.01;
-        h.ring.scale.setScalar(h.movable ? 1 + 0.12 * Math.sin(t * 6 + h.index) : 1);
-        if (h.halo.visible) {
-          h.halo.position.y = 1.25 + Math.sin(t * 2 + h.index) * 0.05;
-          (h.halo.material as SpriteMaterial).opacity = 0.6 + 0.3 * Math.sin(t * 3 + h.index);
-        }
-        if (h.busy) continue;
-        const body = h.look.body;
-        if (h.movable) {
-          body.position.y = 0.12 + Math.sin(t * 6 + h.index) * 0.08;
-          h.look.lacquer.emissiveIntensity = 0.18 + 0.12 * Math.sin(t * 6 + h.index);
-        } else {
-          body.position.y *= 0.8;
-          h.look.lacquer.emissiveIntensity *= 0.9;
-        }
-        body.rotation.z = h.dread ? Math.sin(t * 40) * 0.06 : body.rotation.z * 0.85;
-      }
-    }
-
-    for (const [i, s] of this.preview.entries()) {
-      if (!s.visible) continue;
-      const wave = 0.5 + 0.5 * Math.sin(t * 8 - i * 0.7);
-      (s.material as SpriteMaterial).opacity = 0.35 + 0.5 * wave;
-      s.scale.setScalar(0.4 + 0.2 * wave);
-    }
-    const pointed = this.pointed;
-    this.arrow.visible = !!pointed;
-    if (pointed) {
-      const tint = pointed.movable ? GOLD : glowOf(pointed.color);
-      for (const part of this.arrow.children) {
-        (part as Mesh<never, MeshBasicMaterial | SpriteMaterial>).material.color.set(tint);
-      }
-      this.arrow.position.copy(pointed.look.group.position);
-      this.arrow.position.y += 2.4 + Math.sin(t * 6) * 0.18;
-      this.arrow.rotation.y = t * 2.5;
-      const glow = this.arrow.userData.glow as Sprite;
-      (glow.material as SpriteMaterial).opacity = 0.8 + 0.2 * Math.sin(t * 6);
-    }
-    if (this.target.visible) {
-      this.target.scale.setScalar(1 + 0.15 * Math.sin(t * 7));
-      this.target.rotation.z = t;
-    }
-
-    for (const tile of this.tileGlow.values()) {
-      if (tile.heat <= 0.01) {
-        tile.mesh.visible = false;
-        continue;
-      }
-      tile.mesh.visible = true;
-      (tile.mesh.material as MeshBasicMaterial).color
-        .copy(tile.tint)
-        .multiplyScalar(tile.heat * 0.9);
-      tile.heat *= Math.exp(-dt * 2.2);
-    }
-
-    if (!this.rolling) {
-      const rest = DRUM_TOP + DIE / 2;
-      const die = this.die.position;
-      if (this.canRoll && this.dieUp) {
-        const { from, toward } = this.launchPoint(this.viewer);
-        from.y += Math.sin(t * 3) * 0.1;
-        die.lerp(from, Math.min(1, dt * 7));
-        this.die.rotateOnWorldAxis(this.corner.set(toward.z, 0.5, -toward.x).normalize(), dt * 2.4);
+  private frame(now: number) {
+    this.raf = 0;
+    const dt = this.advance(now);
+    let moving =
+      this.tweens.size > 0 || this.passing.size > 0 || this.particles.busy || this.shake.power > 0;
+    let nudge = 0;
+    if (this.waiting() && !this.calm) {
+      const at = Math.max(0, now - this.nudged) % NUDGE_EVERY;
+      if (at < NUDGE_MS) {
+        nudge = at / NUDGE_MS;
+        moving = true;
       } else {
-        die.x += (this.dieHome.x - die.x) * Math.min(1, dt * 7);
-        die.z += (this.dieHome.z - die.z) * Math.min(1, dt * 7);
-        if (this.canRoll) {
-          const bob = rest + 0.35 + Math.sin(t * 4) * 0.12;
-          die.y += (bob - die.y) * Math.min(1, dt * 8);
-          this.die.rotateOnWorldAxis(new Vector3(0, 1, 0), dt * 0.8);
-        } else {
-          die.y += (rest - die.y) * Math.min(1, dt * 10);
-        }
+        clearTimeout(this.nap);
+        this.nap = window.setTimeout(() => this.invalidate(), NUDGE_EVERY - at + 4);
       }
     }
-    this.dieShadow.position.set(this.die.position.x, DRUM_TOP + 0.01, this.die.position.z);
-    const lift = Math.max(0, this.die.position.y - DRUM_TOP - DIE / 2);
-    this.dieShadow.scale.setScalar(1 + lift * 0.25);
-    (this.dieShadow.material as MeshBasicMaterial).opacity = Math.max(0.15, 0.9 - lift * 0.18);
-
-    for (const l of this.lanterns) {
-      l.group.rotation.z = Math.sin(t * 0.7 + l.phase) * 0.04;
-      l.group.rotation.x = Math.sin(t * 0.5 + l.phase * 2) * 0.03;
-      const flicker =
-        0.85 + 0.1 * Math.sin(t * 9 + l.phase) + 0.05 * Math.sin(t * 23 + l.phase * 3);
-      (l.glow.material as SpriteMaterial).opacity = 0.45 * flicker;
+    if (!this.rolling && !this.holding) {
+      const rest = DRUM_TOP + DIE / 2;
+      const hop = 0.42 * Math.abs(Math.sin(nudge * Math.PI * 2)) * (1 - nudge);
+      const up = this.canRoll ? (this.hover ? 0.55 : hop) : 0;
+      const p = this.die.position;
+      const goal = rest + up;
+      p.y = this.hover || nudge === 0 ? lerp(p.y, goal, 1 - Math.exp(-14 * dt)) : goal;
+      if (Math.abs(p.y - goal) > 0.004) moving = true;
+      else p.y = goal;
     }
+    this.render(now, nudge);
+    if (moving) this.invalidate();
+  }
 
-    if (!this.low) {
-      this.emberClock -= dt;
-      if (this.emberClock <= 0) {
-        this.emberClock = 0.12;
-        const a = Math.random() * Math.PI * 2;
-        const r = 9 + Math.random() * 6;
-        const at = new Vector3(
-          Math.cos(a) * r + 2,
-          0.4 + Math.random() * 2,
-          Math.sin(a) * r * 0.7 - 2,
-        );
-        this.fx.ember(
-          at,
-          Math.random() < 0.7 ? '#ffb45a' : '#ffe08a',
-          0.08 + Math.random() * 0.06,
-          4 + Math.random() * 3,
-        );
+  private render(now: number, nudge: number) {
+    if (this.stale) this.bake();
+    this.aim(now);
+    this.write(now, nudge);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Draws only the moment `ms` from now, and stays there (splash art). */
+  async freeze(ms: number) {
+    let now = performance.now();
+    this.time = () => now;
+    for (let left = ms; left > 0; left -= 16) {
+      now += 16;
+      this.advance(now);
+      // What waited for a move to end goes on before the next step.
+      for (let i = 0; i < 5; i++) await null;
+    }
+    cancelAnimationFrame(this.raf);
+    this.hidden = true;
+    this.render(now, 0);
+  }
+
+  /** Moves the finished picture, the still part and the moving part alike. */
+  private aim(now: number) {
+    let { zoom, x, y } = this.view;
+    if (this.shake.power) {
+      const u = (now - this.shake.from) / this.shake.ms;
+      const swing = this.shake.power * 0.012 * (1 - u) ** 2;
+      // A little closer, so no edge of the picture shows.
+      const nearer = 1 + 2 * swing;
+      zoom *= nearer;
+      x = x * nearer + Math.sin(u * 31) * swing;
+      y = y * nearer + Math.cos(u * 25) * swing;
+    }
+    const { uniforms } = this.picture;
+    (uniforms.zoom as { value: number }).value = zoom;
+    uniforms.shift?.value.set(x, y);
+    this.m.makeScale(zoom, zoom, 1).setPosition(x, y, 0);
+    this.camera.projectionMatrix.multiplyMatrices(this.m, this.flat);
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+  }
+
+  /** Fills the instances with where everything is now. */
+  private write(now: number, nudge: number) {
+    const { marks } = this;
+    marks.start();
+    for (const [color, power] of this.yards.entries()) {
+      if (power <= 0.01) continue;
+      const at = spotOf(yardCentre(color), this.viewer);
+      const glow = { x: at.x, y: TOP + 0.01, z: at.z, w: 2.86, round: 0.55, color: glowOf(color) };
+      marks.add({ ...glow, kind: 'glow', soft: 0.6, power: 0.3 * power });
+    }
+    this.writeMoves(nudge);
+    if (this.canRoll && !this.rolling && !this.holding) {
+      const { drum } = this.lens;
+      const glow = { x: drum.x, y: DRUM_TOP + 0.012, z: drum.z, color: glowOf(this.viewer) };
+      marks.add({ ...glow, kind: 'ring', w: DRUM_R - 0.22, round: 0.05, soft: 0.16, power: 0.85 });
+      marks.add({ ...glow, kind: 'glow', w: 0.9, round: 0.9, soft: 0.7, power: 0.4 });
+    }
+    for (const p of this.passing) marks.add(p.at(Math.min(1, Math.max(0, (now - p.start) / p.ms))));
+
+    let n = 0;
+    const paint = new Color();
+    const dread = new Set(
+      this.moves
+        .filter(({ move }) => this.pointed === null || move.horse === this.pointed)
+        .map(({ move }) => move.kick && this.horses[move.kick.seat]?.[move.kick.horse]),
+    );
+    const ready = new Set(this.moves.map(({ seat, move }) => this.horses[seat]?.[move.horse]));
+    for (const h of this.horses.flat()) {
+      if (h.hidden) continue;
+      let { pose, glow } = h;
+      if (!h.busy && ready.has(h)) {
+        glow = 0.22 + 0.2 * bump(nudge) + (this.pointed === h.index ? 0.35 : 0);
+        pose = prance({ ...pose }, nudge);
+      } else if (!h.busy && dread.has(h)) pose = tremble({ ...pose }, nudge);
+      this.shadeUnder(pose);
+      this.herd.setMatrixAt(n, this.compose(pose));
+      this.herd.setColorAt(n, paint.set(lacquerOf(h.color)));
+      this.poses.limbs.setXYZW(n, pose.front, pose.hind, pose.nod, pose.shake);
+      this.poses.look.setXYZW(n, glow, h.gild * 0.42, pose.tail, 1);
+      n++;
+      // Where it touches the board, and all of its shadow when there are no real ones.
+      const near = Math.max(0, 1 - pose.y * (this.low ? 0.25 : 0.9));
+      marks.add({
+        kind: 'glow',
+        x: pose.x + (this.low ? 0.1 + pose.y * 0.4 : 0),
+        y: TOP + 0.006,
+        z: pose.z - (this.low ? pose.y * 0.4 : 0),
+        w: 0.4,
+        h: 0.16,
+        round: 0.16,
+        soft: 0.22,
+        turn: pose.yaw,
+        color: '#000000',
+        power: (this.low ? 0.62 : 0.42) * near,
+        cover: 1,
+      });
+    }
+    this.herd.count = n;
+    this.herd.instanceMatrix.needsUpdate = true;
+    if (this.herd.instanceColor) this.herd.instanceColor.needsUpdate = true;
+    this.poses.limbs.needsUpdate = this.poses.look.needsUpdate = true;
+    if (!this.low) this.writeShade();
+    const die = this.die.position;
+    const high = Math.max(0, die.y - DRUM_TOP - DIE / 2);
+    marks.add({
+      kind: 'glow',
+      x: die.x + (this.low ? high * 0.5 : 0),
+      y: DRUM_TOP + 0.006,
+      z: die.z - (this.low ? high * 0.5 : 0),
+      w: 0.36,
+      round: 0.2,
+      soft: 0.26 + high * 0.1,
+      color: '#000000',
+      power: 0.6 / (1 + high * 1.4),
+      cover: 1,
+    });
+    marks.finish();
+  }
+
+  /** Notes the squares a horse's shadow falls on. */
+  private shadeUnder(pose: Pose) {
+    const high = pose.y + 0.6;
+    const size = (FRAME * 2) / SHADED;
+    const at = (v: number) => Math.min(SHADED - 1, Math.max(0, Math.floor((v + FRAME) / size)));
+    const x = pose.x - (LAMP.x / LAMP.y) * high;
+    const z = pose.z - (LAMP.z / LAMP.y) * high;
+    for (let j = at(z - 1.15); j <= at(z + 1.15); j++)
+      this.shaded.fill(1, j * SHADED + at(x - 1.15), j * SHADED + at(x + 1.15) + 1);
+  }
+
+  private writeShade() {
+    const { geometry } = this.boardShade;
+    const index = geometry.getIndex() as BufferAttribute;
+    let n = 0;
+    for (let i = 0; i < this.shaded.length; i++) {
+      if (!this.shaded[i]) continue;
+      const a = Math.floor(i / SHADED) * (SHADED + 1) + (i % SHADED);
+      const c = a + SHADED + 1;
+      for (const v of [a, c, a + 1, c, c + 1, a + 1]) index.setX(n++, v);
+    }
+    this.shaded.fill(0);
+    geometry.setDrawRange(0, n);
+    index.needsUpdate = true;
+  }
+
+  /** The horses that may go, where they would land and the way of the one pointed at. */
+  private writeMoves(nudge: number) {
+    const { marks } = this;
+    const only = this.moves.length === 1 ? this.moves[0]?.move.horse : null;
+    const shown = this.pointed ?? only;
+    for (const { seat, move } of this.moves) {
+      const h = this.horses[seat]?.[move.horse];
+      if (!h) continue;
+      // On a square of the team's own colour, its glow would not show.
+      const own = move.to === 0 || move.to > GATE;
+      const tint = move.kick ? KICK : own ? '#fff0c0' : lacquerOf(h.color);
+      const lit = shown === null || shown === move.horse;
+      marks.add({
+        kind: 'ring',
+        x: h.pose.x,
+        y: TOP + 0.02,
+        z: h.pose.z,
+        w: 0.62 + 0.07 * bump(nudge),
+        round: 0.045,
+        soft: 0.07,
+        color: '#fff0c0',
+        power: lit ? 1 : 0.45,
+        cover: 0.6,
+      });
+      const arrow = {
+        kind: 'arrow',
+        x: h.pose.x,
+        y: TOP + 1.95 + 0.22 * Math.abs(Math.sin(nudge * Math.PI * 2)),
+        z: h.pose.z,
+        w: 0.27,
+        soft: 0.03,
+        power: lit ? 1 : 0.35,
+        cover: 1,
+      } as const;
+      marks.add({ ...arrow, w: 0.33, round: 0.115, color: '#4a0f08' });
+      marks.add({ ...arrow, round: 0.06, color: '#fff0c0' });
+      const to = this.spot(h.color, move.to, h.index);
+      marks.add({
+        kind: 'spot',
+        x: to.x,
+        y: TOP + 0.02,
+        z: to.z,
+        w: 0.4 + 0.05 * bump(nudge),
+        round: 0.05,
+        soft: 0.04,
+        turn: nudge * Math.PI * 0.5,
+        color: tint,
+        power: lit ? 1 : 0.4,
+        cover: 1,
+      });
+      if (shown !== move.horse) continue;
+      for (const [i, p] of move.path.slice(0, -1).entries()) {
+        const at = this.spot(h.color, p, h.index);
+        marks.add({
+          kind: 'glow',
+          x: at.x,
+          y: TOP + 0.02,
+          z: at.z,
+          w: 0.13 + 0.05 * bump(nudge * 2 - i * 0.16),
+          round: 0.13,
+          soft: 0.04,
+          color: tint,
+          power: 1,
+          cover: 1,
+        });
       }
     }
-    this.key.position.x = -9 + Math.sin(t * 0.05) * 0.5;
+  }
+
+  /** A pose as a matrix: about its hooves when it rears or bucks, about its middle in the air. */
+  private compose(p: Pose) {
+    const wide = 1 / Math.sqrt(p.squash);
+    this.m.compose(
+      this.v.set(p.x, TOP + p.y, p.z),
+      this.q.setFromEuler(this.e.set(0, p.yaw, 0)),
+      this.s.setScalar(SCALE),
+    );
+    const about = (x: number, y: number, turn: Euler) => {
+      this.m.multiply(this.m2.makeTranslation(x, y, 0));
+      this.m.multiply(this.m2.makeRotationFromEuler(turn));
+      this.m.multiply(this.m2.makeTranslation(-x, -y, 0));
+    };
+    if (p.tumble || p.roll) about(0, 0.55, this.e.set(p.roll, 0, p.tumble, 'XYZ'));
+    if (p.pitch) about(p.y > 0.02 ? 0 : p.pitch > 0 ? -0.24 : 0.22, 0, this.e.set(0, 0, p.pitch));
+    return this.m.scale(this.s.set(wide, p.squash, wide));
   }
 }

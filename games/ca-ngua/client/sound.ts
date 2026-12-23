@@ -2,20 +2,21 @@
 import type { BridgeSettings } from '@xomdao/bridge';
 
 const FILES = {
-  'dice-roll': new URL('../assets/dice-roll.wav', import.meta.url).href,
+  die: new URL('../assets/die.wav', import.meta.url).href,
   'dice-six': new URL('../assets/dice-six.wav', import.meta.url).href,
-  'token-step': new URL('../assets/token-step.wav', import.meta.url).href,
-  'token-leave': new URL('../assets/token-leave.wav', import.meta.url).href,
-  'token-bump': new URL('../assets/token-bump.wav', import.meta.url).href,
-  'token-return': new URL('../assets/token-return.wav', import.meta.url).href,
-  'token-finish': new URL('../assets/token-finish.wav', import.meta.url).href,
   'token-select': new URL('../assets/token-select.wav', import.meta.url).href,
+  hoof: new URL('../assets/hoof.wav', import.meta.url).href,
+  leap: new URL('../assets/leap.wav', import.meta.url).href,
+  kick: new URL('../assets/kick.wav', import.meta.url).href,
+  home: new URL('../assets/home.wav', import.meta.url).href,
+  finish: new URL('../assets/finish.wav', import.meta.url).href,
+  drop: new URL('../assets/drop.wav', import.meta.url).href,
+  rocket: new URL('../assets/rocket.wav', import.meta.url).href,
   turn: new URL('../assets/turn.wav', import.meta.url).href,
   win: new URL('../assets/win.wav', import.meta.url).href,
   lose: new URL('../assets/lose.wav', import.meta.url).href,
   'no-move': new URL('../assets/no-move.wav', import.meta.url).href,
   'game-start': new URL('../assets/game-start.wav', import.meta.url).href,
-  'final-lap': new URL('../assets/final-lap.wav', import.meta.url).href,
 };
 
 export type Sound = keyof typeof FILES;
@@ -56,15 +57,23 @@ export class Sounds {
     void this.ctx?.suspend();
   }
 
+  /** Plays what is heard of a movement: as loud as it is hard, and never twice at one pitch. */
+  cue(sound: Sound, power: number, delay: number) {
+    this.play(sound, delay, Math.min(1, 0.2 + power * 0.8), 0.93 + Math.random() * 0.14);
+  }
+
   /** Plays a sound `delay` ms from now; dropped if audio is not available yet. */
-  play(sound: Sound, delay = 0) {
+  play(sound: Sound, delay = 0, loud = 1, pitch = 1) {
     this.start();
     const { ctx, gain } = this;
     const buffer = this.buffers.get(sound);
     if (!ctx || !gain || !buffer || this.hidden || this.level === 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(gain);
+    source.playbackRate.value = pitch;
+    const own = ctx.createGain();
+    own.gain.value = loud;
+    source.connect(own).connect(gain);
     source.onended = () => this.playing.delete(source);
     this.playing.add(source);
     source.start(ctx.currentTime + delay / 1000);

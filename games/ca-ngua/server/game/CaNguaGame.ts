@@ -17,7 +17,9 @@ import {
   HORSES,
   type Last,
   legalMoves,
+  moveMs,
   type Options,
+  PACE,
   progress,
   STABLE,
   type State,
@@ -26,13 +28,9 @@ import {
 
 /** Roughly how long the clients take to show `last`, so clocks and the computer wait for it. */
 export function showMs(last: Last | null) {
-  if (!last) return 1500;
-  if (last.kind === 'roll') return last.stuck ? 2000 : 1100;
-  let ms = 500 + last.path.length * 260;
-  if (last.from === STABLE) ms += 400;
-  if (last.kick) ms += 1300;
-  if (last.finish) ms += 1100;
-  return ms;
+  if (!last) return PACE.open;
+  if (last.kind === 'roll') return PACE.roll + (last.stuck ? PACE.stuck : 0);
+  return moveMs(last);
 }
 
 /** Seats' places: in ranked order, or the winner first and the rest by how far they came. */
