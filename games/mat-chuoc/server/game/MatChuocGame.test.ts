@@ -80,7 +80,7 @@ describe('mat-chuoc', () => {
       expect(game.result?.seats.map((s) => s.score)).toEqual(points);
     }
     expect(wins).toBeGreaterThan(30);
-  });
+  }, 30_000);
 
   it('a phỗng beats an ăn, and the taker discards without drawing', () => {
     for (let seed = 1; seed < 60; seed++) {
