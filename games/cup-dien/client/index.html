@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#101c31" />
+    <title>Cúp Điện</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Mạng điện của xóm"></canvas>
+    <section class="notes" id="notes">
+      <button class="plate" id="address" type="button" aria-label="Chọn màn"></button>
+      <div class="where"><b id="place"></b><span id="total"></span></div>
+      <ul class="goals">
+        <li id="clean"><i class="bulb"></i><span>Không chập</span></li>
+        <li id="neat"><i class="bulb"></i><span id="moves"></span></li>
+      </ul>
+    </section>
+    <section class="tools" id="tools">
+      <button id="hint" type="button">Gợi ý</button>
+      <button id="reset" type="button">Làm lại</button>
+    </section>
+    <p class="tip" id="tip" role="status" hidden></p>
+    <section class="win" id="win" aria-live="polite" hidden>
+      <h2 id="cheer">Có điện rồi!</h2>
+      <ul id="earned"></ul>
+      <div class="row">
+        <button id="again" type="button">Chơi lại</button>
+        <button id="next" type="button" class="main"></button>
+      </div>
+    </section>
+    <section class="streets" id="streets" aria-label="Chọn màn" hidden>
+      <header>
+        <button id="back" type="button" aria-label="Về màn đang chơi">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg>
+        </button>
+        <h1>Cúp Điện</h1>
+        <p id="sum"></p>
+      </header>
+      <div id="list"></div>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
