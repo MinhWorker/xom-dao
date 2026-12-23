@@ -72,7 +72,7 @@ describe('Sounds', () => {
     expect(ctx.gain.gain.value).toBeCloseTo(0.4);
     sounds.apply({ volume: 0.8, muted: true });
     expect(ctx.gain.gain.value).toBe(0);
-    sounds.play('place');
+    sounds.play('x');
     expect(ctx.sources).toHaveLength(0);
   });
 
@@ -82,11 +82,11 @@ describe('Sounds', () => {
     sounds.setHidden(true);
     expect(ctx.sources[0]?.stopped).toBe(true);
     expect(ctx.state).toBe('suspended');
-    sounds.play('other');
+    sounds.play('o');
     expect(ctx.sources).toHaveLength(1);
     sounds.setHidden(false);
     expect(ctx.state).toBe('running');
-    sounds.play('other');
+    sounds.play('o');
     expect(ctx.sources).toHaveLength(2);
   });
 });

@@ -2,30 +2,32 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#3a2213" />
     <title>Caro</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <canvas id="board" aria-label="Bàn cờ"></canvas>
+    <div id="veil" aria-hidden="true"></div>
     <main class="table">
-      <section class="seat" id="seat-left" data-mark="X">
+      <section class="seat" id="seat-left" data-mark="X" hidden>
         <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
         <span class="mark"><span class="glyph" aria-hidden="true"></span><span class="wins"></span></span>
-        <span class="name"></span>
-        <span class="who"></span>
+        <span class="named"><span class="name"></span><span class="who"></span></span>
         <span class="turn">Đến lượt</span>
         <button class="swap" type="button" hidden>Đổi bên</button>
       </section>
-      <canvas id="board" aria-label="Bàn cờ"></canvas>
-      <section class="seat" id="seat-right" data-mark="O">
+      <div id="space"></div>
+      <section class="seat" id="seat-right" data-mark="O" hidden>
         <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
         <span class="mark"><span class="glyph" aria-hidden="true"></span><span class="wins"></span></span>
-        <span class="name"></span>
-        <span class="who"></span>
+        <span class="named"><span class="name"></span><span class="who"></span></span>
         <span class="turn">Đến lượt</span>
         <button class="swap" type="button" hidden>Đổi bên</button>
       </section>
     </main>
+    <canvas id="loupe" aria-hidden="true"></canvas>
     <p class="toast" id="toast" role="status"></p>
     <script type="module" src="./main.ts"></script>
   </body>

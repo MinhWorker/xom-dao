@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { grow, newBoard, place } from '../server/game/board.js';
+import { grow, isDraw, newBoard, place, winningLine } from '../server/game/board.js';
 import type { Point } from '../server/game/model.js';
-import { continues } from './present.js';
+import { nearlyTied } from './demo.js';
+import { added, continues, grew } from './present.js';
 
 /** A Match after these marks, X first, the board growing as they reach its edges. */
 const played = (marks: Point[], players: [string, string] = ['a', 'b']) => ({
@@ -23,5 +24,25 @@ describe('continues', () => {
     expect(continues(played([A, B]), played([]))).toBe(false);
     expect(continues(played([A]), played([C, A]))).toBe(false);
     expect(continues(played([A]), played([A], ['b', 'a']))).toBe(false);
+  });
+});
+
+describe('added and grew', () => {
+  it('finds the new marks, also when the board grew for them', () => {
+    expect(added(played([A]), played([A, B]))).toEqual([B]);
+    expect(grew(played([A]), played([A, B]))).toBe(true);
+    expect(added(played([A]), played([A]))).toEqual([]);
+    expect(grew(played([A]), played([A, C]))).toBe(false);
+  });
+});
+
+describe('the demo of a draw', () => {
+  it('is one O before it', () => {
+    const { board } = nearlyTied({});
+    expect(winningLine(board)).toBeNull();
+    expect(isDraw(board)).toBe(false);
+    const last = place(board, A, 'O');
+    expect(winningLine(last)).toBeNull();
+    expect(isDraw(last)).toBe(true);
   });
 });

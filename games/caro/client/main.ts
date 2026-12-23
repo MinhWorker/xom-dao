@@ -4,20 +4,28 @@ import {
   BRIDGE_UNAVAILABLE,
   BridgeError,
   type BridgeSeat,
+  type BridgeSettings,
   createGameBridge,
 } from '@xomdao/bridge';
-import { at, isDraw, keyOf, markOf, points } from '../server/game/board.js';
+import { at, isDraw, markOf } from '../server/game/board.js';
 import type { Mark, Point, State } from '../server/game/model.js';
-import { continues } from './present.js';
-import { BoardView, END_MS, type Ending, LINE_AT, MARK_MS, type Scene } from './render.js';
-import { Sounds } from './sound.js';
+import type { Demo } from './demo.js';
+import { planOf } from './layout.js';
+import { added, continues, grew } from './present.js';
+import { type Cue, type Ending, type Scene, SceneView, STRUCK_MS } from './scene.js';
+import { type Sound, Sounds } from './sound.js';
+import { loadSprites } from './sprites.js';
 
 /** How soon a Match that ended without a winner or a draw (aborted) hands over to the Hub. */
 const ABORT_MS = 400;
 /** How long a refusal stays on screen. */
 const TOAST_MS = 2200;
-/** The turn cue waits for the other side's mark to land first. */
-const TURN_CUE_MS = MARK_MS + 160;
+/** The turn cue waits until the other side's ink is dry. */
+const TURN_CUE_MS = 60;
+/** Below this many CSS pixels a cell, a finger that stays down for a while aims with the loupe. */
+const SMALL_CELL = 44;
+const LOUPE_MS = 140;
+const LOUPE = 116;
 
 /** The part of a `match:state` push the client reads. */
 interface MatchPush {
@@ -27,17 +35,22 @@ interface MatchPush {
   result?: { seats: { player: string; place: number }[] };
 }
 
-const canvas = document.getElementById('board') as HTMLCanvasElement;
+const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = byId<HTMLCanvasElement>('board');
 const table = document.querySelector('.table') as HTMLElement;
-const seatLeft = document.getElementById('seat-left') as HTMLElement;
-const seatRight = document.getElementById('seat-right') as HTMLElement;
-const toast = document.getElementById('toast') as HTMLElement;
-const view = new BoardView(canvas);
+const space = byId('space');
+const seatLeft = byId('seat-left');
+const seatRight = byId('seat-right');
+const veil = byId('veil');
+const loupe = byId<HTMLCanvasElement>('loupe');
+const toast = byId('toast');
+const query = new URLSearchParams(location.search);
+
+const view = new SceneView(canvas, await loadSprites());
 const sounds = new Sounds();
 
 let me = '';
 let seats: BridgeSeat[] = [];
-let matchId: string | null = null;
 let status: MatchPush['status'] = 'loading';
 /** The Match whose view the board shows, `null` from an `init` until the first push with a view. The
  * server's first pushes of a Match have none: its players are still loading. */
@@ -46,60 +59,71 @@ let doneSentFor: string | null = null;
 let donePendingFor: string | null = null;
 let doneTimer = 0;
 let hidden = false;
+let low = query.has('low');
 /** The player's mark in the last Match shown, to tell them when sides swap. */
 let lastMine: Mark | null = null;
-const scene: Scene = {
-  state: null,
-  pending: null,
-  hover: null,
-  mine: null,
-  placedAt: new Map(),
-  overAt: null,
-  ending: null,
-};
+/** The mark the player just made, until the server answers. */
+let pending: Point | null = null;
+/** When the last ink is dry, on the page's clock. */
+let dryAt = 0;
+/** How the Match ended, and when all of it has played. */
+let ending: Ending | null = null;
+let endsAt = 0;
+/** Whether the cards tell who won: they wait until the line is struck. */
+let told = true;
+let toldTimer = 0;
+let mouse: { x: number; y: number } | null = null;
+let press: { id: number; from: Point | null; loupe: boolean; x: number; y: number } | null = null;
+let pressTimer = 0;
+const scene: Scene = { state: null, mine: null, aim: null, turn: null };
+
+const cue = (name: Cue, delay: number) => sounds.play(name as Sound, Math.max(0, delay));
+
+function applySettings(settings: BridgeSettings) {
+  sounds.apply(settings);
+  const next = settings.graphics === 'low' || query.has('low');
+  if (next === low) return;
+  low = next;
+  layout();
+}
 
 const bridge = createGameBridge({
   onInit(init) {
-    sounds.apply(init.settings);
+    applySettings(init.settings);
     me = init.player.id;
     seats = init.room.seats;
-    matchId = null;
     viewed = null;
     status = 'loading';
     clearTimeout(doneTimer);
     donePendingFor = null;
-    scene.placedAt.clear();
-    scene.overAt = null;
-    scene.ending = null;
     const match = (init.match as State | null) ?? null;
     // Play goes on at once: after a reconnect no push may follow until someone moves.
     if (match) status = match.line || isDraw(match.board) ? 'over' : 'playing';
     show(match, false);
   },
   onMessage(event, data) {
-    if (event !== 'match:state') return;
-    const push = data as MatchPush;
-    const first = !!push.view && viewed !== push.matchId;
-    // The first push after an `init` goes on from the Match that the `init` showed.
-    const follows =
-      viewed === null && !!scene.state && (!push.view || continues(scene.state, push.view));
-    if ((first || push.matchId !== matchId) && !follows) {
-      scene.placedAt.clear();
-      scene.overAt = null;
-      scene.ending = null;
-    }
-    matchId = push.matchId;
-    status = push.status;
-    if (push.view) viewed = push.matchId;
-    if (push.view || status !== 'over') show(push.view ?? null, !first || follows);
-    if (first && status === 'playing' && scene.state && !scene.state.last && myTurn()) {
-      sounds.play('turn');
-    }
-    if (status === 'over') finish(push);
+    if (event === 'match:state') take(data as MatchPush);
   },
-  onSettings: (settings) => sounds.apply(settings),
+  onSettings: applySettings,
   onVisibility: pause,
 });
+
+function take(push: MatchPush) {
+  const first = !!push.view && viewed !== push.matchId;
+  // The first push after an `init` goes on from the Match that the `init` showed.
+  const follows =
+    viewed === null && !!scene.state && (!push.view || continues(scene.state, push.view));
+  status = push.status;
+  if (push.view) {
+    viewed = push.matchId;
+    if (first && !follows && !push.view.last) begin(push.view);
+    else show(push.view, !first || follows);
+  } else if (status !== 'over' && !follows) idle();
+  if (first && status === 'playing' && scene.state && !scene.state.last && myTurn()) {
+    sounds.play('turn', 500);
+  }
+  if (status === 'over') finish(push);
+}
 
 /** Mutes and stops every animation while the Hub's tab is hidden; redraws when it shows again. */
 function pause(paused: boolean) {
@@ -113,39 +137,77 @@ function pause(paused: boolean) {
   }
 }
 
-/** Shows a state; `animate` draws what changed since the last one. */
+/** Forgets how the last Match ended. */
+function reset() {
+  pending = null;
+  ending = null;
+  endsAt = dryAt = 0;
+  told = true;
+  clearTimeout(toldTimer);
+  document.documentElement.classList.remove('lost');
+}
+
+/** A new Match is loading: the last one stays on the desk until its first view. */
+function idle() {
+  scene.aim = null;
+  scene.turn = null;
+  frame();
+}
+
+/** Lays out a new Match on a fresh sheet. */
+function begin(state: State) {
+  reset();
+  const now = performance.now();
+  view.begin(state.board, now, cue);
+  scene.state = state;
+  sides(state, true);
+  updateSeats();
+  refresh();
+}
+
+/** Shows a state; `animate` plays what changed since the last one. */
 function show(state: State | null, animate: boolean) {
   const now = performance.now();
   const before = scene.state;
-  if (state && animate && before) {
-    let theirs = false;
-    for (const p of points(state.board)) {
-      const mark = at(state.board, p);
-      if (!mark || at(before.board, p)) continue;
-      scene.placedAt.set(keyOf(p), now);
-      if (mark !== markOf(state, me)) theirs = true;
-      else if (!placedByHand(p)) sounds.play('place');
-    }
-    if (theirs) {
-      sounds.play('other');
-      if (status === 'playing' && state.turn === me && !endingOf(state)) {
-        sounds.play('turn', TURN_CUE_MS);
-      }
-    }
-  }
   scene.state = state;
-  scene.pending = null;
-  const mine = state && markOf(state, me);
+  const news = state && animate && before ? added(before, state) : [];
+  if (!state || !animate || !before || news.length > 1) {
+    reset();
+    view.settle(state?.board ?? null);
+    if (state?.last) view.ring(state.last, 0);
+  } else if (news[0]) moved(before, state, news[0], now);
+  pending = null;
+  if (state) sides(state, animate);
+  const how = state && endingOf(state);
+  if (state && how && !ending) end(state, how, animate);
+  updateSeats();
+  refresh();
+}
+
+/** Plays the mark `p` between two states, and what it brings. */
+function moved(before: State, state: State, p: Point, now: number) {
+  const mark = at(state.board, p) as Mark;
+  const theirs = mark !== scene.mine;
+  // The player's own is on the paper since the tap.
+  if (!view.has(p)) dryAt = view.write(p, mark, false, now, cue);
+  const dry = Math.max(now, dryAt);
+  if (!state.line) view.ring(p, dry);
+  if (grew(before, state)) view.grow(state.board, dry + 40, now, cue);
+  if (theirs && status === 'playing' && state.turn === me && !endingOf(state)) {
+    sounds.play('turn', dry - now + TURN_CUE_MS);
+  }
+}
+
+/** Seats the player's mark on their side of the desk, and tells them when it changed. */
+function sides(state: State, animate: boolean) {
+  const mine = markOf(state, me);
+  scene.mine = mine;
+  view.seat(mine ?? 'X', performance.now(), animate);
   if (mine && lastMine && mine !== lastMine && status === 'playing' && !state.last) {
     say(mine === 'X' ? 'Đổi bên: bạn cầm X, đi trước' : 'Đổi bên: bạn cầm O');
+    if (animate) sounds.play('pen');
   }
   if (mine) lastMine = mine;
-  scene.mine = mine;
-  const ending = state && endingOf(state);
-  if (ending) end(ending, animate);
-  if (state) view.track(state.board, now, animate);
-  updateSeats();
-  frame();
 }
 
 /** How the Match on the board ended for this player, `null` while it goes on. */
@@ -157,31 +219,63 @@ function endingOf(state: State): Ending | null {
   return isDraw(state.board) ? 'draw' : null;
 }
 
-/** Starts the end of the Match: the winning line and its sound, or the draw; at once on a redraw. */
-function end(ending: Ending, animate: boolean) {
-  if (scene.overAt !== null) return;
+/** Plays the end of the Match: the winning line, or the draw; at once on a redraw. */
+function end(state: State, how: Ending, animate: boolean) {
   const now = performance.now();
-  scene.overAt = animate ? now : now - END_MS;
-  scene.ending = ending;
-  if (animate) sounds.play(ending === 'watch' ? 'win' : ending, LINE_AT);
+  ending = how;
+  const from = animate ? Math.max(now, dryAt) : 0;
+  let until = 0;
+  if (state.line) {
+    until = view.win(state, state.line, how !== 'lose', from, cue);
+    if (how === 'lose') dim(state.line, animate ? from + STRUCK_MS + 150 - now : 0);
+  } else if (how === 'draw') until = view.tie(from, cue);
+  else if (how === 'lose') until = now + 900;
+  else if (animate) until = view.cheer(now, cue);
+  endsAt = animate ? until : now;
+  if (animate && state.line) {
+    told = false;
+    toldTimer = window.setTimeout(
+      () => {
+        told = true;
+        updateSeats();
+      },
+      from + STRUCK_MS - now,
+    );
+  }
+  if (animate)
+    sounds.play(how === 'watch' ? 'win' : how, from - now + (state.line ? STRUCK_MS : 300));
+}
+
+let dimTimer = 0;
+/** The light goes down around the line that beat the player. */
+function dim(line: readonly Point[], delay: number) {
+  clearTimeout(dimTimer);
+  dimTimer = window.setTimeout(() => {
+    if (ending !== 'lose') return;
+    const [a, b] = [view.spot(line[0] as Point), view.spot(line[line.length - 1] as Point)];
+    veil.style.setProperty('--line-x', `${(a.x + b.x) / 2}px`);
+    veil.style.setProperty('--line-y', `${(a.y + b.y) / 2}px`);
+    veil.style.setProperty('--line-r', `${Math.hypot(a.x - b.x, a.y - b.y) / 2 + a.cell * 0.7}px`);
+    document.documentElement.classList.add('lost');
+  }, delay);
 }
 
 /**
  * The Match is over: once its end has played out, tells the Hub, once per Match. The end starts
- * here when the last view did not show it (an older server), from the result.
+ * here when the last view did not show it (someone left), from the result.
  */
 function finish(push: MatchPush) {
   const id = push.matchId;
   if (doneSentFor === id || donePendingFor === id) return;
-  if (scene.overAt === null && push.result) {
+  if (!ending && scene.state && push.result) {
     const places = push.result.seats;
     const mine = places.find((seat) => seat.player === me);
     const draw = places.every((seat) => seat.place === places[0]?.place);
-    end(draw ? 'draw' : !mine ? 'watch' : mine.place === 1 ? 'win' : 'lose', true);
+    if (!draw) end(scene.state, !mine ? 'watch' : mine.place === 1 ? 'win' : 'lose', true);
     updateSeats();
-    frame();
+    refresh();
   }
-  const left = scene.overAt === null ? ABORT_MS : scene.overAt + END_MS - performance.now();
+  const left = ending ? endsAt - performance.now() : ABORT_MS;
   donePendingFor = id;
   clearTimeout(doneTimer);
   doneTimer = window.setTimeout(
@@ -194,17 +288,13 @@ function finish(push: MatchPush) {
   );
 }
 
-/** Whether the player's own tap already played the sound of the mark on `p`. */
-function placedByHand(p: Point) {
-  return scene.pending?.x === p.x && scene.pending?.y === p.y;
-}
-
 const myTurn = () =>
   status === 'playing' &&
   !!scene.state &&
-  !scene.pending &&
-  scene.ending === null &&
-  scene.state.turn === me;
+  !pending &&
+  ending === null &&
+  scene.state.turn === me &&
+  scene.mine !== null;
 
 /** Fills the seat cards: the player's own on the left (X for a spectator), with the series score. */
 function updateSeats() {
@@ -221,12 +311,18 @@ function updateSeats() {
       continue;
     }
     const mark = index ? 'O' : 'X';
-    el.dataset.mark = mark;
+    if (el.dataset.mark !== mark) {
+      el.dataset.mark = mark;
+      el.classList.remove('swapped');
+      void el.offsetWidth;
+      el.classList.add('swapped');
+    }
     const seat = seats.find((s) => s.id === id);
     (el.querySelector('.name') as HTMLElement).textContent = seat?.name ?? '';
     showAvatar(el, seat);
     const wins = el.querySelector('.wins') as HTMLElement;
-    const score = String(state.wins?.[id] ?? 0);
+    const won = !!state.line && at(state.board, state.line[0] as Point) === mark;
+    const score = String((state.wins?.[id] ?? 0) - (won && !told ? 1 : 0));
     if (wins.dataset.player === id && wins.textContent !== score) {
       wins.classList.remove('bump');
       void wins.offsetWidth;
@@ -234,12 +330,11 @@ function updateSeats() {
     }
     wins.dataset.player = id;
     wins.textContent = score;
-    const won = !!state.line && at(state.board, state.line[0] as Point) === mark;
     el.classList.toggle(
       'active',
-      won || (status === 'playing' && scene.ending === null && state.turn === id),
+      (won && told) || (status === 'playing' && ending === null && state.turn === id),
     );
-    el.classList.toggle('won', won);
+    el.classList.toggle('won', won && told);
     (el.querySelector('.turn') as HTMLElement).textContent = won ? 'Thắng' : 'Đến lượt';
     el.classList.toggle('me', id === me);
     (el.querySelector('.swap') as HTMLElement).hidden = !(id === me && canSwap());
@@ -272,66 +367,170 @@ for (const img of document.querySelectorAll<HTMLImageElement>('.avatar img')) {
   });
 }
 
+/** What follows from the state: whose pen is up, and what the player points at. */
+function refresh() {
+  const { state } = scene;
+  scene.turn =
+    state && status === 'playing' && ending === null && !pending ? markOf(state, state.turn) : null;
+  if (!press) aimMouse();
+  else if (!myTurn()) letGo();
+  frame();
+}
+
 let raf = 0;
 function frame() {
   if (raf || hidden) return;
-  raf = requestAnimationFrame((now) => {
+  raf = requestAnimationFrame(() => {
     raf = 0;
-    view.draw(scene, now);
-    if (view.animating(scene, now)) frame();
+    const more = view.draw(scene, performance.now());
+    if (press?.loupe) drawLoupe();
+    if (more) frame();
   });
 }
 
-function cellUnder(event: PointerEvent): Point | null {
-  if (!scene.state) return null;
-  const rect = canvas.getBoundingClientRect();
-  return view.cellAt(
-    scene.state.board,
-    event.clientX - rect.left,
-    event.clientY - rect.top,
-    performance.now(),
-  );
+// ---- Pointing ----------------------------------------------------------------------------------
+
+const cellAt = (x: number, y: number) =>
+  scene.state ? view.cellAt(scene.state.board, x, y) : null;
+
+/** Points the player's pen at the cell under the mouse. */
+function aimMouse() {
+  const cell = mouse && myTurn() ? cellAt(mouse.x, mouse.y) : null;
+  scene.aim = cell && !view.has(cell) ? { cell, touch: false } : null;
+  canvas.classList.toggle('aiming', !!scene.aim && view.hasPens);
 }
 
-canvas.addEventListener('pointermove', (event) => {
-  if (event.pointerType !== 'mouse') return;
-  const cell = myTurn() ? cellUnder(event) : null;
-  if (cell?.x === scene.hover?.x && cell?.y === scene.hover?.y) return;
-  scene.hover = cell;
-  frame();
-});
-
-canvas.addEventListener('pointerleave', () => {
-  scene.hover = null;
-  frame();
-});
-
-canvas.addEventListener('pointerdown', (event) => {
-  if (!myTurn() || !scene.state) return;
-  const cell = cellUnder(event);
-  if (!cell || at(scene.state.board, cell) !== null) return;
-  scene.pending = cell;
-  scene.hover = null;
-  sounds.play('place');
-  frame();
-  bridge.send('place', cell).catch((error: unknown) => {
-    if (scene.pending?.x === cell.x && scene.pending?.y === cell.y) scene.pending = null;
+/** Marks a cell: the player's pen writes at once, and the server's answer follows. */
+function put(cell: Point) {
+  if (!myTurn()) return;
+  const now = performance.now();
+  if (view.has(cell)) {
+    view.poke(cell, now);
+    sounds.play('refused');
     frame();
+    return;
+  }
+  pending = cell;
+  dryAt = view.write(cell, scene.mine as Mark, true, now, cue);
+  updateSeats();
+  refresh();
+  if (played) {
+    played.place(cell);
+    return;
+  }
+  bridge.send('place', cell).catch((error: unknown) => {
+    if (pending?.x === cell.x && pending.y === cell.y) {
+      pending = null;
+      view.erase(cell);
+    }
+    updateSeats();
+    refresh();
     const refusal = error instanceof BridgeError ? error.code : '';
     if (refusal && refusal !== BRIDGE_RESET && refusal !== BRIDGE_UNAVAILABLE) {
       sounds.play('refused');
       say(refusal);
     }
   });
+}
+
+canvas.addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'mouse') {
+    mouse = { x: event.clientX, y: event.clientY };
+    const before = scene.aim;
+    aimMouse();
+    const { aim } = scene;
+    if (aim?.cell.x !== before?.cell.x || aim?.cell.y !== before?.cell.y) frame();
+    return;
+  }
+  if (press?.id !== event.pointerId) return;
+  press.x = event.clientX;
+  press.y = event.clientY;
+  aimFinger();
 });
+
+canvas.addEventListener('pointerleave', (event) => {
+  if (event.pointerType !== 'mouse') return;
+  mouse = null;
+  refresh();
+});
+
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse') {
+    if (event.button) return;
+    mouse = { x: event.clientX, y: event.clientY };
+    const cell = cellAt(event.clientX, event.clientY);
+    if (cell) put(cell);
+    return;
+  }
+  mouse = null;
+  if (press || !myTurn()) return;
+  const { clientX: x, clientY: y } = event;
+  press = { id: event.pointerId, from: cellAt(x, y), loupe: false, x, y };
+  canvas.setPointerCapture(event.pointerId);
+  aimFinger();
+  clearTimeout(pressTimer);
+  pressTimer = window.setTimeout(openLoupe, LOUPE_MS);
+});
+
+/** A finger marks the cell where it is lifted. */
+canvas.addEventListener('pointerup', (event) => {
+  if (press?.id !== event.pointerId) return;
+  const cell = cellAt(event.clientX, event.clientY);
+  letGo();
+  if (cell) put(cell);
+  frame();
+});
+
+canvas.addEventListener('pointercancel', (event) => {
+  if (press?.id !== event.pointerId) return;
+  letGo();
+  frame();
+});
+
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+function aimFinger() {
+  if (!press) return;
+  const cell = cellAt(press.x, press.y);
+  scene.aim = cell && !view.has(cell) ? { cell, touch: true } : null;
+  if (cell && press.from && (cell.x !== press.from.x || cell.y !== press.from.y)) openLoupe();
+  frame();
+}
+
+function openLoupe() {
+  if (!press || press.loupe || view.spot({ x: 0, y: 0 }).cell >= SMALL_CELL) return;
+  press.loupe = true;
+  frame();
+}
+
+function letGo() {
+  clearTimeout(pressTimer);
+  press = null;
+  scene.aim = null;
+  loupe.classList.remove('shown');
+}
+
+/** Shows what lies under the finger, above it (or beside it at the top of the screen). */
+function drawLoupe() {
+  if (!press) return;
+  const size = Math.round(LOUPE * Math.min(devicePixelRatio || 1, 2));
+  if (loupe.width !== size) loupe.width = loupe.height = size;
+  view.magnify(loupe, press.x, press.y, 1.7);
+  const above = press.y - LOUPE - 34;
+  const beside = press.x > innerWidth / 2 ? press.x - LOUPE - 40 : press.x + 40;
+  const x = above < 4 ? beside : press.x - LOUPE / 2;
+  const left = Math.max(4, Math.min(innerWidth - LOUPE - 4, x));
+  loupe.style.transform = `translate(${left}px, ${Math.max(4, above)}px)`;
+  loupe.classList.add('shown');
+}
 
 /** Before the first mark, the player may hand the other side X or take it, with no question. */
 const canSwap = () =>
   status === 'playing' &&
   !!scene.state &&
   !scene.state.last &&
-  !scene.pending &&
-  scene.ending === null &&
+  !pending &&
+  ending === null &&
   scene.mine !== null;
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('.swap')) {
@@ -351,7 +550,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('.swap')) {
 }
 
 let toastTimer = 0;
-/** Shows the server's refusal of a move. */
+/** Says something to the player, such as the server's refusal of a move. */
 function say(message: string) {
   toast.textContent = message;
   toast.classList.add('shown');
@@ -359,20 +558,41 @@ function say(message: string) {
   toastTimer = window.setTimeout(() => toast.classList.remove('shown'), TOAST_MS);
 }
 
-/** Gives the board the space the seat cards leave. */
+/** Shares the window between the cards, the pens and the sheet. */
 function layout() {
-  const style = getComputedStyle(table);
-  const width = table.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const height =
-    table.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const portrait = matchMedia('(orientation: portrait)').matches;
-  const [w, h] = portrait
-    ? [width, height - 2 * (seatLeft.offsetHeight + 12)]
-    : [width - 2 * (Math.max(seatLeft.offsetWidth, 120) + 12), height];
-  view.resize(Math.max(120, Math.floor(w)), Math.max(120, Math.floor(h)));
+  if (query.has('splash')) return;
+  const box = space.getBoundingClientRect();
+  const [w, h] = [window.innerWidth, window.innerHeight];
+  if (!w || !h) return;
+  const plan = planOf(
+    { x: box.left, y: box.top, w: box.width, h: box.height },
+    matchMedia('(orientation: portrait)').matches,
+    Math.min(w, h),
+  );
+  view.resize(w, h, plan, low);
   frame();
 }
 
+declare global {
+  interface Window {
+    /** Where the middle of a cell is on the page, for browser tests. */
+    caro: { at(x: number, y: number): { x: number; y: number } };
+  }
+}
+window.caro = { at: (x, y) => view.spot({ x, y }) };
+
+// The cards stay hidden, but keep their room, until the first state: the sheet's place is known.
 new ResizeObserver(layout).observe(table);
+new ResizeObserver(layout).observe(space);
 layout();
-bridge.ready();
+
+let played: Demo | null = null;
+if (query.has('splash')) {
+  const { splash } = await import('./splash.js');
+  splash(view);
+} else if (query.has('demo')) {
+  const { demo } = await import('./demo.js');
+  played = demo(query, take);
+  me = played.me;
+  seats = played.seats;
+} else bridge.ready();

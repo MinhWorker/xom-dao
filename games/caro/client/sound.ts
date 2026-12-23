@@ -2,8 +2,14 @@
 import type { BridgeSettings } from '@xomdao/bridge';
 
 const FILES = {
-  place: new URL('../assets/mark-drop.wav', import.meta.url).href,
-  other: new URL('../assets/caro-o-place.wav', import.meta.url).href,
+  x: new URL('../assets/pen-x.wav', import.meta.url).href,
+  o: new URL('../assets/pen-o.wav', import.meta.url).href,
+  strike: new URL('../assets/pen-strike.wav', import.meta.url).href,
+  marker: new URL('../assets/marker.wav', import.meta.url).href,
+  doodle: new URL('../assets/doodle.wav', import.meta.url).href,
+  unfold: new URL('../assets/unfold.wav', import.meta.url).href,
+  sheet: new URL('../assets/sheet.wav', import.meta.url).href,
+  pen: new URL('../assets/pens-swap.wav', import.meta.url).href,
   turn: new URL('../assets/caro-select.wav', import.meta.url).href,
   refused: new URL('../assets/caro-invalid.wav', import.meta.url).href,
   win: new URL('../assets/caro-win.wav', import.meta.url).href,
