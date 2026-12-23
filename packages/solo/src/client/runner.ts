@@ -25,6 +25,8 @@ export interface SoloRunnerDeps<Event> {
   onEvent?(event: Event): void;
   /** The server's copy differed and replaced this one: draw the state from scratch. */
   onReset?(): void;
+  /** The most time one `advance` plays out (ms), instead of `MAX_FRAME_MS`. */
+  maxFrameMs?: number;
 }
 
 /**
@@ -47,6 +49,8 @@ export class SoloRunner<State, Input, Options, Event> {
   private sinceFlush = 0;
   private wait = 0;
   private closed = false;
+  /** Counts the runs played: an answer to an earlier one's batch says nothing of this one. */
+  private runs = 0;
 
   constructor(
     private readonly game: SoloGame<State, Input, Options, Event>,
@@ -81,6 +85,8 @@ export class SoloRunner<State, Input, Options, Event> {
 
   /** Plays on from a run, fresh or under way. */
   load(run: Run<State>) {
+    this.runs++;
+    this.sending = false;
     this.run = structuredClone(run);
     this.log = [];
     this.queued = [];
@@ -90,6 +96,12 @@ export class SoloRunner<State, Input, Options, Event> {
     this.sinceFlush = 0;
     this.wait = 0;
     this.closed = false;
+  }
+
+  /** Forgets the run: the next one from the server is played whatever it is. */
+  clear() {
+    this.run = null;
+    this.paused = false;
   }
 
   /** The Match is over on the server: nothing more is sent. */
@@ -132,7 +144,7 @@ export class SoloRunner<State, Input, Options, Event> {
     const run = this.run;
     if (!run) return;
     if (!this.paused && !this.game.over(run.state)) {
-      this.owed += Math.min(ms, MAX_FRAME_MS);
+      this.owed += Math.min(ms, this.deps.maxFrameMs ?? MAX_FRAME_MS);
       const tickMs = 1000 / this.game.tickRate;
       while (this.owed >= tickMs && !this.game.over(run.state)) {
         this.owed -= tickMs;
@@ -167,15 +179,16 @@ export class SoloRunner<State, Input, Options, Event> {
     this.check = to === run.tick ? { tick: to, json: JSON.stringify(run.state) } : null;
     this.sending = true;
     this.sinceFlush = 0;
-    const { seed } = run;
+    const { runs } = this;
     deps.send(batch).then(
       () => {
+        if (this.runs !== runs) return;
         this.sending = false;
-        if (this.run?.seed !== seed) return;
         this.confirm(to);
         this.wait = CATCH_UP_MS;
       },
       () => {
+        if (this.runs !== runs) return;
         this.sending = false;
         this.wait = RETRY_MS;
       },

@@ -3,6 +3,7 @@ import {
   Game,
   type GameContext,
   type GameManifest,
+  type GameSave,
   type GameServer,
   isSolo,
   type StartContext,
@@ -16,6 +17,11 @@ import {
   replay,
   type SoloGame,
 } from './game.js';
+
+/** What is kept of a run between plays. */
+interface Saved<State> extends Run<State> {
+  version: number;
+}
 
 /** A `SoloGame` as the Turn-based game the server hosts: its moves are batches of play. */
 class SoloMatch<State, Input, Options, Event> extends Game<Run<State>, Options> {
@@ -38,6 +44,11 @@ class SoloMatch<State, Input, Options, Event> extends Game<Run<State>, Options> 
   }
 
   onStart(ctx: StartContext<Options>): Run<State> {
+    const saved = ctx.save && this.open(ctx.save.data as Saved<State>);
+    if (saved && ctx.save) {
+      this.solo.resume(saved.state, Math.max(0, ctx.save.awayMs) / 1000);
+      return saved;
+    }
     const seed = Math.floor(ctx.rng() * 0x1_0000_0000);
     return { seed, tick: 0, state: this.solo.start(seed, ctx.options) };
   }
@@ -56,9 +67,14 @@ class SoloMatch<State, Input, Options, Event> extends Game<Run<State>, Options> 
     return ctx.state;
   }
 
-  onLeave(ctx: GameContext<Run<State>, Options>): Run<State> {
-    this.settle(ctx, ctx.state);
-    return ctx.state;
+  save({ state }: GameContext<Run<State>, Options>): GameSave {
+    const data: Saved<State> = { ...state, version: this.solo.saveVersion };
+    return { data, score: this.solo.score(state.state) };
+  }
+
+  private open({ version, seed, tick, state }: Saved<State>): Run<State> | null {
+    const now = version === this.solo.saveVersion ? state : this.solo.upgrade(state, version);
+    return now && !this.solo.over(now) ? { seed, tick, state: structuredClone(now) } : null;
   }
 
   private settle(ctx: GameContext<Run<State>, Options>, { state }: Run<State>) {

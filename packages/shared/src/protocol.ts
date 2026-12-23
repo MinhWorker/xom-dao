@@ -16,7 +16,7 @@ import { avatarSchema, frameSchema, profileSchema } from './account.js';
  * `PROTOCOL_MISMATCH` (the reply's `protocol` is the server's version). CI fails when this file changes without a bump, unless the PR has the
  * `protocol:compatible` label.
  */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 
 /** Error when the client's PROTOCOL_VERSION differs from the server's. */
 export const PROTOCOL_MISMATCH = 'protocol-mismatch';
@@ -206,6 +206,14 @@ export const RankingEntry = z.object({
 });
 export type RankingEntry = z.infer<typeof RankingEntry>;
 
+/** A solo Game's run kept for later. */
+export const SaveInfo = z.object({
+  score: z.int(),
+  /** Epoch milliseconds. */
+  savedAt: z.number(),
+});
+export type SaveInfo = z.infer<typeof SaveInfo>;
+
 /** A board's top players (`ranking:get`), and your own row when you are on it. */
 export const Ranking = z.object({
   board: z.string(),
@@ -377,7 +385,16 @@ export const requests = {
    * Host only: starts a Match with everyone seated (at least the Game's `minPlayers`).
    * `version` is checked like `room:create`'s.
    */
-  'match:start': { req: z.object({ version: z.string() }), res: z.object({ matchId: z.string() }) },
+  'match:start': {
+    /** A solo Game goes on from the player's save; `fresh` drops it for a new run. */
+    req: z.object({ version: z.string(), fresh: z.boolean().optional() }),
+    res: z.object({ matchId: z.string() }),
+  },
+  /** Your saved run of a solo Game, if there is one. */
+  'save:get': {
+    req: z.object({ gameId: z.string() }),
+    res: z.object({ save: SaveInfo.nullable() }),
+  },
   /** A player tells the server that their Game iframe loaded this Match. */
   'match:ready': { req: z.object({ matchId: z.string() }), res: Empty },
   /** The Hub forwards one player's Game event to the server-authoritative rules. */
@@ -430,7 +447,8 @@ export const events = {
     matchId: z.string(),
     gameId: z.string(),
     status: z.enum(['loading', 'playing', 'over']),
-    outcome: z.enum(['settled', 'aborted']).optional(),
+    /** `saved`: a solo Match its player can go on with (`match:start`). */
+    outcome: z.enum(['settled', 'aborted', 'saved']).optional(),
     disconnectedPlayerIds: z.array(z.string()),
     /** The seats whose Game has loaded this Match; older servers send none. */
     readyPlayerIds: z.array(z.string()).optional(),

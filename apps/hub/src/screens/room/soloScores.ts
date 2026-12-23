@@ -1,4 +1,4 @@
-import type { Ranking } from '@xomdao/shared/client';
+import type { Ranking, SaveInfo } from '@xomdao/shared/client';
 import { useEffect, useRef, useState } from 'react';
 import { hub, useHub } from '../../net/hub.js';
 
@@ -49,4 +49,26 @@ export function useSoloScores(gameId: string | null) {
     match?.status === 'over' && mine !== undefined ? { score: mine, before: now.before } : null;
   if (last) now.value = Math.max(now.value, last.score);
   return { board, best: now.value, last };
+}
+
+/** Your saved run of a solo Game; asked again after each Match. `undefined` until it is known. */
+export function useSave(gameId: string | null) {
+  const connection = useHub((s) => s.connection);
+  const playing = useHub((s) => s.match !== null && s.match.status !== 'over');
+  const [save, setSave] = useState<SaveInfo | null | undefined>(undefined);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `connection` only says when to ask again
+  useEffect(() => {
+    if (!gameId || playing) return;
+    let live = true;
+    setSave(undefined);
+    hub
+      .request('save:get', { gameId })
+      .then((reply) => live && setSave(reply.save))
+      .catch(() => live && setSave(null));
+    return () => {
+      live = false;
+    };
+  }, [gameId, playing, connection]);
+  return save;
 }

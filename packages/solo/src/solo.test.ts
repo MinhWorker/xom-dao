@@ -1,4 +1,4 @@
-import { defineManifest, testGame } from '@xomdao/sdk';
+import { defineManifest, seededRng, testGame, turnRules } from '@xomdao/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { SoloRunner } from './client/runner.js';
@@ -76,20 +76,47 @@ describe('soloServer', () => {
     expect(game.error('a', 'play', { from: 10, to: 20, inputs: [[4, { press: 1 }]] })).toBeTruthy();
   });
 
-  it('settles the score at the end, and what there is when the player quits or leaves', () => {
+  it('settles the score at the end, and what there is when the player quits', () => {
     const over = host();
     over.send('a', 'play', { from: 0, to: 120, inputs: [[0, { press: 100 }]] });
     expect(over.result?.seats[0]?.score).toBeGreaterThanOrEqual(100);
     expect(over.result?.stats?.[0]).toMatchObject({ name: 'points' });
-    for (const end of [
-      (g: ReturnType<typeof host>) => g.send('a', 'quit', {}),
-      (g: ReturnType<typeof host>) => g.leave('a'),
-    ]) {
-      const game = host();
-      game.send('a', 'play', { from: 0, to: 5, inputs: [[0, { press: 7 }]] });
-      end(game);
-      expect(game.result?.seats[0]?.score).toBeGreaterThanOrEqual(7);
+    const game = host();
+    game.send('a', 'play', { from: 0, to: 5, inputs: [[0, { press: 7 }]] });
+    game.send('a', 'quit', {});
+    expect(game.result?.seats[0]?.score).toBeGreaterThanOrEqual(7);
+  });
+
+  it('saves a run and goes on from it, after `resume`', () => {
+    const { game } = soloServer(manifest, new Toy());
+    const rules = turnRules(game);
+    const players = [{ id: 'a', name: 'A', bot: false }];
+    const rng = seededRng(1);
+    const setup = (g: typeof rules, save?: unknown) =>
+      g.setup(
+        { players, options: undefined, save: save ? { data: save, awayMs: 90_000 } : null },
+        rng,
+      );
+    const batch = { event: 'play', payload: { from: 0, to: 9, inputs: [[0, { press: 7 }]] } };
+    const played = rules.applyMove(setup(rules), batch, 'a', rng);
+    const save = rules.save?.(played);
+    const data = JSON.parse(JSON.stringify(save?.data));
+    expect(save?.score).toBeGreaterThanOrEqual(7);
+    expect(setup(rules, data).state).toEqual(played.state);
+
+    class Later extends Toy {
+      override readonly saveVersion: number = 2;
+      override upgrade(state: unknown, version: number) {
+        return version === 1 ? { ...(state as State), points: 1000 } : null;
+      }
+      override resume(state: State, awaySeconds: number) {
+        state.points += awaySeconds;
+      }
     }
+    const later = turnRules(soloServer(manifest, new Later()).game);
+    expect(setup(later, data).state).toMatchObject({ tick: 9, state: { points: 1090 } });
+    expect(setup(later, { ...data, version: 0 }).state).toMatchObject({ tick: 0 });
+    expect(setup(rules, { ...data, state: { ...data.state, ticks: 100 } }).state.tick).toBe(0);
   });
 });
 
@@ -165,6 +192,20 @@ describe('SoloRunner', () => {
     expect(resets).toHaveLength(1);
     expect(runner.state?.points).toBe(before + 7);
     expect(runner.tick).toBe(20);
+  });
+
+  it('goes on from a saved run it had just been playing', async () => {
+    const { runner, copy, play } = served();
+    await play(20);
+    const saved = structuredClone(copy);
+    saved.state.points += 50;
+    runner.close();
+    runner.clear();
+    expect(runner.state).toBeNull();
+    expect(runner.receive(saved)).toBe(true);
+    expect(runner.state).toEqual(saved.state);
+    await play(200);
+    expect(runner.settled).toBe(true);
   });
 
   it('starts over for another run', () => {

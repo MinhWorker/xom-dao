@@ -10,6 +10,7 @@ import {
   doublePrecision,
   index,
   integer,
+  json,
   pgTable,
   primaryKey,
   text,
@@ -317,6 +318,24 @@ export const letterReceipts = pgTable(
     claimed: boolean('claimed').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.letterId, t.userId] })],
+);
+
+/**
+ * Bản lưu (apps/server/src/saves): the run each account can go on with in each solo Game. `json`
+ * keeps the order of the state's keys, which `jsonb` does not. Only the Saves module writes it.
+ */
+export const soloSaves = pgTable(
+  'solo_saves',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    gameId: text('game_id').notNull(),
+    data: json('data').notNull(),
+    score: integer('score').notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.gameId] })],
 );
 
 /** Games switched off without a deploy (`npm run games`): gone from the lobby, no new Rooms. */

@@ -22,6 +22,8 @@ export interface StatRow {
 export interface StatsStore {
   /** Adds one game's counts for an account; a game already counted changes nothing. */
   addMatch(userId: string, matchId: string, counts: StatCount[], tx?: DbTx): Promise<boolean>;
+  /** Adds one count outside any game. */
+  add(userId: string, count: StatCount): Promise<void>;
   counts(userId: string): Promise<StatRow[]>;
   /** The highest counts of a stat of a game, most first (ties by account id); above 0 only. */
   top(gameId: string, name: string, limit: number): Promise<{ userId: string; value: number }[]>;
@@ -45,20 +47,26 @@ export class PgStatsStore implements StatsStore {
       .onConflictDoNothing()
       .returning({ matchId: statMatches.matchId });
     if (!counted) return false;
-    for (const { gameId, name, amount, best } of counts) {
-      await tx
-        .insert(playerStats)
-        .values({ userId, gameId, name, value: amount })
-        .onConflictDoUpdate({
-          target: [playerStats.userId, playerStats.gameId, playerStats.name],
-          set: {
-            value: best
-              ? sql`greatest(${playerStats.value}, ${amount})`
-              : sql`${playerStats.value} + ${amount}`,
-          },
-        });
-    }
+    for (const count of counts) await this.write(tx, userId, count);
     return true;
+  }
+
+  add(userId: string, count: StatCount) {
+    return this.write(this.db, userId, count);
+  }
+
+  private async write(db: Db | DbTx, userId: string, { gameId, name, amount, best }: StatCount) {
+    await db
+      .insert(playerStats)
+      .values({ userId, gameId, name, value: amount })
+      .onConflictDoUpdate({
+        target: [playerStats.userId, playerStats.gameId, playerStats.name],
+        set: {
+          value: best
+            ? sql`greatest(${playerStats.value}, ${amount})`
+            : sql`${playerStats.value} + ${amount}`,
+        },
+      });
   }
 
   counts(userId: string) {
@@ -103,7 +111,7 @@ export class MemoryStatsStore implements StatsStore {
   async addMatch(userId: string, matchId: string, counts: StatCount[]) {
     if (this.matches.has(`${userId} ${matchId}`)) return false;
     this.matches.add(`${userId} ${matchId}`);
-    for (const count of counts) this.add(userId, count);
+    for (const count of counts) await this.add(userId, count);
     return true;
   }
 
@@ -130,7 +138,7 @@ export class MemoryStatsStore implements StatsStore {
     );
   }
 
-  private add(userId: string, { gameId, name, amount, best }: StatCount) {
+  async add(userId: string, { gameId, name, amount, best }: StatCount) {
     const key = `${userId} ${gameId} ${name}`;
     const row = this.values.get(key) ?? { userId, gameId, name, value: 0 };
     this.values.set(key, {

@@ -3,6 +3,7 @@ import {
   defineManifest,
   type EventContext,
   Game,
+  type GameContext,
   type LeaveContext,
   type StartContext,
   type TimerContext,
@@ -15,6 +16,8 @@ import { MemoryAccountsStore } from '../accounts/accounts.store.js';
 import { MatchesService } from '../matches/matches.service.js';
 import { MemoryMatchesStore } from '../matches/matches.store.js';
 import { ResultsService } from '../results/results.service.js';
+import { SavesService } from '../saves/saves.service.js';
+import { MemorySavesStore } from '../saves/saves.store.js';
 import { StatsService } from '../stats/stats.service.js';
 import { MemoryStatsStore } from '../stats/stats.store.js';
 import { GameHostService, LOADING_TIMEOUT_MS, MATCH_LIMITS } from './game-host.service.js';
@@ -27,11 +30,15 @@ function memoryResults() {
     new MemoryStatsStore(),
     new AccountsService(new MemoryAccountsStore()),
   );
-  return { matches, results: new ResultsService(null, matches, stats) };
+  const saves = new SavesService(new MemorySavesStore(), stats);
+  return { matches, saves, results: new ResultsService(null, matches, stats) };
 }
 
-const hostOf = (servers: HostedGame[], results = memoryResults().results) =>
-  new GameHostService(servers, results);
+const hostOf = (
+  servers: HostedGame[],
+  results = memoryResults().results,
+  saves = memoryResults().saves,
+) => new GameHostService(servers, results, saves);
 
 const manifest = defineManifest({
   id: 'fake-game',
@@ -460,31 +467,105 @@ describe('GameHostService', () => {
     expect(host.match('match-1')).toBeUndefined();
   });
 
-  it('settles a solo Match its player leaves when the Game ends it, else aborts it', () => {
+  describe('a solo Match', () => {
     const solo = { ...manifest, minPlayers: 1, maxPlayers: 1 };
-    const leaveWith = (game: Game<{ turn: number }>) => {
-      const updates: { status: string; outcome?: string }[] = [];
-      const host = hostOf([{ manifest: solo, version: 'v1', game }]);
+
+    /** Counts presses and goes on from a save; `win` ends it. */
+    class SavedGame extends RaceGame {
+      override onStart(ctx?: StartContext) {
+        return (ctx?.save?.data as { turn: number } | undefined) ?? { turn: 0 };
+      }
+      override onPass(ctx: EventContext<{ turn: number }>) {
+        return { turn: ctx.state.turn + 1 };
+      }
+      save({ state }: GameContext<{ turn: number }>) {
+        return { data: state, score: state.turn };
+      }
+    }
+
+    function open(game: Game<{ turn: number }> = new SavedGame()) {
+      vi.useFakeTimers();
+      const { results, saves } = memoryResults();
+      const host = hostOf([{ manifest: solo, version: 'v1', game }], results, saves);
+      const updates: MatchState[] = [];
       host.onState((match) => updates.push(match));
-      host.startMatch({ ...matchStart, players: matchStart.players.slice(0, 1) });
-      host.ready('match-1', 'lan');
+      const start = async (matchId = 'match-1') => {
+        const save = await saves.open('lan', solo.id);
+        host.startMatch({ ...matchStart, matchId, players: matchStart.players.slice(0, 1), save });
+        host.ready(matchId, 'lan');
+      };
+      const kept = async () => (await saves.info('lan', solo.id))?.score;
+      return { host, updates, start, kept };
+    }
+    const pass = { event: 'pass', payload: {} };
+
+    it('is saved while it goes on and when its player leaves, and goes on from there', async () => {
+      const { host, updates, start, kept } = open();
+      await start();
+      host.move('match-1', 'lan', pass);
+      expect(await kept()).toBeUndefined();
+      vi.advanceTimersByTime(MATCH_LIMITS.saveMs);
+      expect(await kept()).toBe(1);
+      host.move('match-1', 'lan', pass);
       host.leave('match-1', 'lan');
-      return updates.at(-1);
-    };
-    class DeafGame extends RaceGame {
-      onLeave(ctx: LeaveContext<{ turn: number }>) {
-        return ctx.state;
+      expect(updates.at(-1)).toMatchObject({ status: 'over', outcome: 'saved' });
+      expect(await kept()).toBe(2);
+
+      await start('match-2');
+      expect(host.view('match-2', 'lan')).toEqual({ turn: 2 });
+    });
+
+    it('is saved when the connection drops, nobody plays, or the server stops', async () => {
+      const { host, updates, start, kept } = open();
+      await start();
+      host.move('match-1', 'lan', pass);
+      host.disconnect('match-1', 'lan');
+      expect(await kept()).toBe(1);
+      host.reconnect('match-1', 'lan');
+      host.move('match-1', 'lan', pass);
+      vi.advanceTimersByTime(MATCH_LIMITS.idleMs);
+      expect(updates.at(-1)).toMatchObject({ outcome: 'saved' });
+      expect(await kept()).toBe(2);
+
+      await start('match-2');
+      host.move('match-2', 'lan', pass);
+      await host.onModuleDestroy();
+      expect(await kept()).toBe(3);
+    });
+
+    it('outlasts the time limit of other Matches', async () => {
+      const { host, start } = open();
+      await start();
+      for (let ms = 0; ms <= MATCH_LIMITS.matchMs; ms += 60_000) {
+        vi.advanceTimersByTime(60_000);
+        host.move('match-1', 'lan', pass);
       }
-    }
-    class ScoreGame extends RaceGame {
-      onLeave(ctx: LeaveContext<{ turn: number }>) {
-        ctx.finish([1]);
-        return ctx.state;
-      }
-    }
-    expect(leaveWith(new ScoreGame())).toMatchObject({ outcome: 'settled' });
-    expect(leaveWith(new DeafGame())).toMatchObject({ outcome: 'aborted' });
-    expect(leaveWith(new RaceGame())).toMatchObject({ outcome: 'aborted' });
+      expect(host.match('match-1')).toBeDefined();
+    });
+
+    it('drops its save once it ends', async () => {
+      const { host, updates, start, kept } = open();
+      await start();
+      host.move('match-1', 'lan', pass);
+      vi.advanceTimersByTime(MATCH_LIMITS.saveMs);
+      host.move('match-1', 'lan', pass);
+      host.move('match-1', 'lan', { event: 'win', payload: {} });
+      expect(updates.at(-1)).toMatchObject({ outcome: 'settled' });
+      vi.advanceTimersByTime(MATCH_LIMITS.saveMs);
+      expect(await kept()).toBeUndefined();
+    });
+
+    it('is aborted when it was never played or its Game has no saves', async () => {
+      const unplayed = open();
+      await unplayed.start();
+      unplayed.host.leave('match-1', 'lan');
+      expect(unplayed.updates.at(-1)).toMatchObject({ outcome: 'aborted' });
+      const plain = open(new RaceGame());
+      await plain.start();
+      plain.host.move('match-1', 'lan', pass);
+      plain.host.leave('match-1', 'lan');
+      expect(plain.updates.at(-1)).toMatchObject({ outcome: 'aborted' });
+    });
   });
 
   it('stops a Match once, ending its timers and bot turns', () => {

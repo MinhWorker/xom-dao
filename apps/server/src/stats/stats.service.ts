@@ -25,6 +25,9 @@ export class StatsError extends Error {}
 const soloGame = (gameId: string) =>
   serverGames.some(({ manifest }) => manifest.id === gameId && isSolo(manifest));
 
+/** A score as the boards keep it: a whole number the database's `integer` holds. */
+const wholeScore = (score = 0) => Math.min(2_147_483_647, Math.floor(score));
+
 /** A board's stat: experience on `core`, wins on a game's, the best score on a solo Game's. */
 const boardStat = (board: string) =>
   board === CORE_BOARD
@@ -59,7 +62,7 @@ export class StatsService {
         { gameId, name: 'played', amount: 1 },
         { gameId: CORE_BOARD, name: 'xp', amount: XP_PER_GAME },
       ];
-      const score = Math.floor(seatOf(game, seat.id)?.score ?? 0);
+      const score = wholeScore(seatOf(game, seat.id)?.score);
       if (soloGame(gameId) && score > 0) {
         counts.push({ gameId, name: 'best', amount: score, best: true });
       }
@@ -68,6 +71,13 @@ export class StatsService {
         if (stat.player === seat.id) counts.push({ gameId, name: stat.name, amount: stat.amount });
       }
       await this.store.addMatch(seat.id, matchId, counts, tx);
+    }
+  }
+
+  /** A solo run still going on is kept: its score counts for the player's best already. */
+  async recordBest(userId: string, gameId: string, score: number) {
+    if (soloGame(gameId) && score > 0) {
+      await this.store.add(userId, { gameId, name: 'best', amount: wholeScore(score), best: true });
     }
   }
 

@@ -9,6 +9,7 @@ import { GameHostError, GameHostService } from '../game-host/game-host.service.j
 import type { MatchState } from '../game-host/game-host.types.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { MatchesService } from '../matches/matches.service.js';
+import { SavesService } from '../saves/saves.service.js';
 import { StatsError, StatsService } from '../stats/stats.service.js';
 import { type Room, RoomError, RoomsService } from './rooms.service.js';
 
@@ -79,6 +80,7 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     private readonly ledger: LedgerService,
     private readonly stats: StatsService,
     private readonly friends: FriendsService,
+    private readonly saves: SavesService,
     @Inject(DEV_MODE) private readonly devEnabled: boolean,
   ) {}
 
@@ -199,6 +201,13 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
   @On('ranking:get')
   rankingGet(socket: Client, req: { board?: unknown }) {
     return this.handle(() => this.stats.ranking(String(req?.board ?? ''), socket.data.user.id));
+  }
+
+  @On('save:get')
+  saveGet(socket: Client, req: { gameId?: unknown }) {
+    return this.handle(async () => ({
+      save: await this.saves.info(socket.data.user.id, String(req?.gameId ?? '')),
+    }));
   }
 
   @On('history:recent')
@@ -388,12 +397,16 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
   }
 
   @On('match:start')
-  start(socket: Client, req: { version?: unknown }) {
-    return this.handle(() => {
+  start(socket: Client, req: { version?: unknown; fresh?: unknown }) {
+    return this.handle(async () => {
       const code = this.requireRoom(socket);
-      this.gameHost.checkVersion(this.rooms.stateOf(code).gameId, req?.version);
+      const { gameId, seats } = this.rooms.stateOf(code);
+      this.gameHost.checkVersion(gameId, req?.version);
+      const player = seats.length === 1 ? seats[0]?.id : undefined;
+      const save = player && req?.fresh !== true ? await this.saves.open(player, gameId) : null;
       const start = this.rooms.start(code, socket.data.user.id);
-      this.gameHost.startMatch(start);
+      this.gameHost.startMatch({ ...start, save });
+      if (player && !save) this.saves.drop(player, gameId);
       this.broadcastCode(code);
       this.membersMoved(code);
       return { matchId: start.matchId };
