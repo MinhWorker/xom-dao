@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|vua-lua|gach-bong]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|vua-lua|cup-dien|gach-bong]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -2259,6 +2259,130 @@ function mahjong() {
   };
 }
 
+/** Cúp Điện: porcelain boxes, mains hum, lamps, and a breaker that drops. */
+function powerLines() {
+  /** Porcelain on iron: a short, dry ring. */
+  const china = (freq, seed, decay = 0.03) =>
+    mix(
+      knock(freq, { q: 12, decay, click: 0.35, seed, seconds: 0.2 }),
+      env(osc(0.2, freq * 2.76), 0.0006, decay * 0.7),
+      0,
+      0.25,
+    );
+  /** Mains: 100 Hz and what rides on it. */
+  const mains = (seconds, amount) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain] of [
+      [1, 1],
+      [2, 0.7],
+      [3, 0.35],
+      [6, 0.2],
+    ])
+      mix(out, osc(seconds, 100 * ratio), 0, gain);
+    return drive(out, amount);
+  };
+  const crackle = (seconds, seed, count) => {
+    const out = buffer(seconds);
+    const r = random(seed);
+    for (let i = 0; i < count; i++) {
+      const at = Math.abs(r()) ** 1.7 * seconds * 0.8;
+      const snap = env(biquad(noise(0.03, seed + i), 'highpass', 2200), 0.0003, 0.004);
+      mix(out, snap, at, 0.4 + Math.abs(r()) * 0.6);
+    }
+    return out;
+  };
+  return {
+    turn: () => {
+      const out = buffer(0.26);
+      mix(out, china(1450, 901), 0, 0.6);
+      mix(out, china(980, 903, 0.04), 0.075, 1);
+      return finish(reverb(out, { wet: 0.08, size: 0.5, tail: 0.15 }), 0.4);
+    },
+    gear: () => {
+      const out = buffer(0.32);
+      for (let i = 0; i < 5; i++) mix(out, china(720 + i * 35, 905 + i, 0.018), i * 0.026, 0.6);
+      mix(out, china(560, 911, 0.05), 0.14, 1);
+      return finish(reverb(out, { wet: 0.08, size: 0.5, tail: 0.15 }), 0.42);
+    },
+    stuck: () => {
+      const out = buffer(0.3);
+      mix(out, knock(310, { q: 6, decay: 0.035, click: 0.5, seed: 913 }), 0, 1);
+      mix(out, knock(290, { q: 6, decay: 0.045, click: 0.4, seed: 915 }), 0.085, 0.8);
+      return finish(out, 0.42);
+    },
+    hum: () => {
+      const out = env(biquad(mains(0.7, 1.4), 'lowpass', 900), 0.09, 0.16, 0.08);
+      mix(out, env(biquad(noise(0.4, 917), 'highpass', 5200), 0.04, 0.05), 0.02, 0.05);
+      return finish(out, 0.2);
+    },
+    lamp: () => {
+      const out = buffer(0.8);
+      mix(out, china(2600, 919, 0.008), 0, 0.5);
+      mix(out, bell(1318.5, 0.75, 0.22), 0.02, 0.55);
+      mix(out, bell(1976, 0.6, 0.12), 0.03, 0.2);
+      return finish(reverb(out, { wet: 0.2, size: 0.8, tail: 0.4 }), 0.3);
+    },
+    dark: () =>
+      finish(
+        env(
+          biquad(
+            osc(0.4, (t) => 190 * Math.exp(-t * 4), 'tri'),
+            'lowpass',
+            700,
+          ),
+          0.004,
+          0.09,
+        ),
+        0.3,
+      ),
+    trip: () => {
+      const out = buffer(1.1);
+      const arc = env(
+        mix(biquad(noise(0.35, 921), 'bandpass', 2400, 0.7), mains(0.35, 6), 0, 0.5),
+        0.001,
+        0.07,
+      );
+      mix(out, arc, 0, 1);
+      mix(out, crackle(0.8, 931, 26), 0.03, 0.55);
+      // The breaker drops.
+      mix(out, knock(170, { q: 4, decay: 0.07, click: 0.8, seed: 923 }), 0.19, 1.3);
+      mix(out, china(640, 925, 0.05), 0.2, 0.5);
+      return finish(reverb(out, { wet: 0.16, size: 0.9, tail: 0.5 }), 0.62);
+    },
+    win: () => {
+      const out = buffer(2.6);
+      mix(out, env(biquad(mains(1, 1.4), 'lowpass', 700), 0.2, 0.25, 0.15), 0, 0.16);
+      mix(
+        out,
+        arpeggio(
+          392,
+          [
+            [0, 0],
+            [4, 0.11],
+            [7, 0.22],
+            [12, 0.33, 1.1],
+            [16, 0.52, 0.7],
+            [19, 0.63, 0.6],
+            [24, 0.74, 0.5],
+          ],
+          2.5,
+          0.75,
+        ),
+        0.05,
+        0.7,
+      );
+      return finish(reverb(out, { wet: 0.32 }), 0.6);
+    },
+    bulb: () => {
+      const out = buffer(0.6);
+      mix(out, china(2100, 927, 0.01), 0, 0.6);
+      mix(out, bell(1046.5, 0.55, 0.2), 0.01, 0.6);
+      return finish(reverb(out, { wet: 0.18, size: 0.7, tail: 0.3 }), 0.34);
+    },
+    tap: () => finish(china(1150, 929, 0.02), 0.26),
+  };
+}
+
 /** Vựa Lúa: earth, water, straw and a pestle, with a zither's five notes for good news. */
 function riceFarm() {
   /** One plucked string that settles down onto its note. */
@@ -2493,6 +2617,7 @@ const SOUNDS = {
   caro: notebook(),
   'ban-trung': eggs(),
   'vua-lua': riceFarm(),
+  'cup-dien': powerLines(),
   'gach-bong': tiling(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),

@@ -3,8 +3,9 @@
 // Đặt Bom must draw the arena, walk and drop a bomb on the arrow keys and Space. Cờ Tỷ Phú must
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
-// solo Game, must fire, pause and end the run with the server's score, Vựa Lúa plant, water
-// and turn the pages of its book, and Gạch Bông lay its first floor and go on to the next. The server
+// solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
+// and turn the pages of its book. Cúp Điện must solve its first level and open the next, and Gạch Bông lay its
+// first floor and go on to the next. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -20,7 +21,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const games =
   process.argv.length > 2
     ? process.argv.slice(2)
-    : ['dat-bom', 'co-ty-phu', 'ca-ngua', 'hai-chien', 'ban-trung', 'vua-lua', 'gach-bong'];
+    : [
+        'dat-bom',
+        'co-ty-phu',
+        'ca-ngua',
+        'hai-chien',
+        'ban-trung',
+        'vua-lua',
+        'cup-dien',
+        'gach-bong',
+      ];
 const children = [];
 const output = [];
 
@@ -158,10 +168,11 @@ const READY = {
   'hai-chien': '#view',
   'ban-trung': '#view',
   'vua-lua': '#view',
+  'cup-dien': '#view',
   'gach-bong': '#view',
 };
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung', 'vua-lua', 'gach-bong']);
+const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong']);
 
 const SCENARIOS = {
   'gach-bong': async ({ page, state }) => {
@@ -187,6 +198,32 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#street:not([hidden]) .floor.done');
     return 'laid the first floor, went on to the second and looked down the street';
+  },
+  'cup-dien': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the run on the server', run);
+    // Turns the next box the answer has another way, until the house is lit.
+    const solved = await until(
+      'the first level to be solved',
+      async () => {
+        const at = await page.evaluate(() => {
+          const next = window.cupDien.hint();
+          return next && window.cupDien.at(next.cell);
+        });
+        if (at) await page.mouse.click(at.x, at.y);
+        const now = await run();
+        return now.solved && now;
+      },
+      30,
+    );
+    if (solved.bulbs[0] !== 7) throw new Error(`Earned the bulbs ${solved.bulbs[0]}, not all`);
+    await page.locator('#win:not([hidden]) #next').click({ timeout: 15000 });
+    await until('the next level', async () => (await run()).level === 1);
+    await page.locator('#address').click();
+    await page.waitForSelector('#streets:not([hidden]) [aria-current]');
+    await page.locator('#back').click();
+    await sleep(800);
+    return `lit the first level in ${solved.moves} turns, for three bulbs, and opened the next`;
   },
   'vua-lua': async ({ page, state }) => {
     const farm = async () => (await state()).players[0]?.view?.state;
