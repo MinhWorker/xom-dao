@@ -51,6 +51,11 @@ describe('fire', () => {
     ];
     for (const fire of fires) {
       const paths = rays(fire);
+      const spots: (readonly [t: number, x: number, y: number])[] = [];
+      for (const ray of paths)
+        for (let t = 0; t <= fire.life; t += 0.1)
+          spots.push([t, ...sparkAt(fire, ray, t / fire.life)]);
+      const ends = paths.map((ray) => sparkAt(fire, ray, 1));
       for (let i = 0; i < 400; i++) {
         const mark = {
           x: sin(i * 1.7) * 160,
@@ -58,19 +63,17 @@ describe('fire', () => {
           vx: sin(i) * 0.3,
           vy: 0,
         };
-        let nearest = Number.POSITIVE_INFINITY;
-        for (const ray of paths) {
-          for (let t = 0; t <= fire.life; t += 0.05) {
-            const [x, y] = sparkAt(fire, ray, t / fire.life);
-            nearest = Math.min(nearest, Math.hypot(mark.x + mark.vx * t - x, mark.y - y) - 15);
-          }
-          const [x, y] = sparkAt(fire, ray, 1);
-          if (fire.pop)
-            nearest = Math.min(
-              nearest,
-              Math.hypot(mark.x + mark.vx * fire.life - x, mark.y - y) - fire.pop,
-            );
-        }
+        const away = (t: number, x: number, y: number) => {
+          const dx = mark.x + mark.vx * t - x;
+          const dy = mark.y - y;
+          return dx * dx + dy * dy;
+        };
+        let least = Number.POSITIVE_INFINITY;
+        for (const [t, x, y] of spots) least = Math.min(least, away(t, x, y));
+        let nearest = Math.sqrt(least) - 15;
+        if (fire.pop)
+          for (const [x, y] of ends)
+            nearest = Math.min(nearest, Math.sqrt(away(fire.life, x, y)) - fire.pop);
         const t = touches(fire, paths, mark, 15);
         if (nearest < -0.8) expect(t).toBeGreaterThan(0);
         if (nearest > 0.8) expect(t).toBe(0);
