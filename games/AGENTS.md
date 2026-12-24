@@ -580,7 +580,7 @@ naming the Game, when the manifest breaks the schema or its `id` is not the fold
 `RULES.md` or `hub/key-art.png` is missing, when the art is not a 20:9 PNG of at least
 2560×1152, or when the optional `hub/loop.mp4` (copied to `dist/hub/`) is over 2 MB or 8 s.
 **Island and Emblem.** The manifest's `island` is the Game's Island, one of `ISLANDS` in
-`packages/sdk/src/manifest.ts` (`co`, `bai`, `xuc-xac`, `nao-nhiet`); the Hub's names and order
+`packages/sdk/src/manifest.ts` (`co`, `bai`, `xuc-xac`, `nao-nhiet`, and `mot-minh` for every Game with `maxPlayers: 1`); the Hub's names and order
 for them are in `apps/hub/src/islands.ts`. `hub/emblem.svg` is a hand-written SVG with a `viewBox`
 that paints only with `currentColor` (or `none`): the Hub inlines and tints it. Draw it like the
 Islands' (`apps/hub/src/emblems/`, `/dev/kit#emblems`): a 64-unit grid, a hexagon frame of radius 29

@@ -8,18 +8,31 @@ import { rovingKeyDown } from '../../kit/roving.js';
 import { hub, useHub } from '../../net/hub.js';
 import { navigate } from '../../router.js';
 import { prefersReducedMotion } from '../../settings/graphics.js';
+import { recentGames } from '../../settings/recent.js';
 import { playSound } from '../../sound/index.js';
 import { tilt, untilt } from '../kit/GameTiles.js';
 import { RulesPager } from '../rules/RulesPager.js';
-import { type ChartCard, islandCards } from './chart.js';
+import { type ChartCard, islandCards, recentCards } from './chart.js';
 import styles from './SeaChart.module.css';
 import { sail, sailError } from './sail.js';
 import { durationLabel, focusPosition, playersLabel } from './summary.js';
 
-const CODES: Record<Island, string> = { co: 'CO', bai: 'BA', 'xuc-xac': 'XX', 'nao-nhiet': 'NN' };
+const CODES: Record<Island, string> = {
+  co: 'CO',
+  bai: 'BA',
+  'xuc-xac': 'XX',
+  'nao-nhiet': 'NN',
+  'mot-minh': 'MM',
+};
 
 /** Each Island's hue for its accents. */
-const HUES: Record<Island, number> = { co: 196, bai: 352, 'xuc-xac': 150, 'nao-nhiet': 24 };
+const HUES: Record<Island, number> = {
+  co: 196,
+  bai: 352,
+  'xuc-xac': 150,
+  'nao-nhiet': 24,
+  'mot-minh': 262,
+};
 
 const cardsOf = (island: HubIsland) => islandCards(island.id, GAMES, SOON_GAMES, island.art);
 
@@ -292,15 +305,24 @@ export function SeaChart() {
     select,
   } = useSnapTrack(island.id, cards.length, focus, onFocus);
 
-  const pickIsland = (id: Island) => {
+  /** Opens another Island on one of its cards; the new track scrolls to it as it mounts. */
+  const pickIsland = (id: Island, index = 0) => {
     if (id === islandId) return;
     playSound('flip');
     setIslandId(id);
-    setFocus(0);
+    setFocus(index);
     setError('');
-    focusRef.current = 0;
-    lockRef.current = { index: 0, until: 0 };
-    track.current?.scrollTo({ left: 0, behavior: 'instant' });
+    focusRef.current = index;
+    lockRef.current = { index, until: 0 };
+  };
+
+  const [recent] = useState(() => recentCards(recentGames.list(), GAMES));
+  const pickRecent = ({ manifest }: HubGame) => {
+    const home = ISLANDS.find((i) => i.id === manifest.island);
+    if (!home) return;
+    const index = cardsOf(home).findIndex((c) => c.id === manifest.id);
+    if (home.id === island.id) select(index);
+    else pickIsland(home.id, index);
   };
 
   const game = current?.game;
@@ -332,7 +354,11 @@ export function SeaChart() {
   }, [rulesOpen]);
 
   return (
-    <main className={styles.chart} style={{ '--hue': HUES[island.id] } as CSSProperties}>
+    <main
+      className={styles.chart}
+      data-island={island.id}
+      style={{ '--hue': HUES[island.id] } as CSSProperties}
+    >
       <div className={styles.backdrop} aria-hidden="true" key={island.id}>
         {cards.map((card, index) => (
           <Splash key={card.id} card={card} on={index === focus} />
@@ -355,6 +381,28 @@ export function SeaChart() {
           <span className={styles.kicker}>Bến</span>
           Hải đồ
         </h1>
+        {recent.length > 0 && (
+          <section className={styles.recent} aria-labelledby="recent-title">
+            <h2 id="recent-title" className={styles.recentTitle}>
+              Chơi gần đây
+            </h2>
+            <ul>
+              {recent.map((item) => (
+                <li key={item.manifest.id}>
+                  <button
+                    type="button"
+                    className={styles.recentGame}
+                    aria-current={item.manifest.id === current?.id || undefined}
+                    onClick={() => pickRecent(item)}
+                  >
+                    <Svg markup={item.emblem} className={styles.recentEmblem} />
+                    <span>{item.manifest.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </header>
 
       <nav className={styles.islands} aria-label="Đảo">

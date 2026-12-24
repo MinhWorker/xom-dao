@@ -9,6 +9,6 @@ export default defineManifest({
   duration: { min: 3, max: 25 },
   status: 'ready',
   bots: false,
-  island: 'nao-nhiet',
+  island: 'mot-minh',
   focus: { x: 76, y: 52 },
 });

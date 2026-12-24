@@ -98,7 +98,7 @@ async function boardGame(painter) {
   return { board: splash, svg: frame(`<defs>${SHADE_DEFS}</defs>`) };
 }
 
-const ISLANDS = { co: 196, bai: 352, 'xuc-xac': 150, 'nao-nhiet': 24 };
+const ISLANDS = { co: 196, bai: 352, 'xuc-xac': 150, 'nao-nhiet': 24, 'mot-minh': 262 };
 
 function hsl(h, s, l) {
   const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
@@ -218,6 +218,16 @@ const MOTIFS = {
     () => `<polygon points="${starPoints(4, 30, 7)}" fill="#ffd479"/>`,
     () =>
       `<rect x="-11" y="-34" width="22" height="68" rx="5" fill="#c43d2f" stroke="#7d2018" stroke-width="2.5"/><path d="M-11-14H11M-11 6H11" stroke="#f0c46a" stroke-width="3"/><path d="M0-34Q4-44 12-46" stroke="#8a6a43" stroke-width="3" fill="none"/>`,
+  ],
+  'mot-minh': [
+    () =>
+      `<path d="M-38 6H38L24 28H-24Z" fill="#f1ead8" stroke="#b9ad92" stroke-width="2.5" stroke-linejoin="round"/><path d="M-20 6L0-32L20 6Z" fill="#fffaf0" stroke="#b9ad92" stroke-width="2.5" stroke-linejoin="round"/><path d="M0-32V6L20 6Z" fill="#d8cdb2"/>`,
+    () =>
+      `<path d="M-32 30Q0 6 32 30Z" fill="#e3c88f"/><path d="M-4 22Q-6-4 4-18" stroke="#8a6238" stroke-width="7" fill="none" stroke-linecap="round"/><g fill="#4f9a6b"><path d="M4-18Q-14-36-32-20Q-14-22 4-18Z"/><path d="M4-18Q-2-40-18-42Q-6-32 4-18Z"/><path d="M4-18Q12-40 28-38Q14-32 4-18Z"/><path d="M4-18Q24-32 36-12Q22-20 4-18Z"/></g>${dot(0, -14, 4, '#6b4526')}${dot(8, -13, 4, '#6b4526')}`,
+    () =>
+      `<path d="M-10-20V-36H10V-20Q18-14 18-4V30Q18 36 12 36H-12Q-18 36-18 30V-4Q-18-14-10-20Z" fill="#7fc4c0" fill-opacity="0.55" stroke="#a9dedb" stroke-width="3"/><rect x="-7" y="-44" width="14" height="12" rx="2" fill="#a8743f"/><rect x="-9" y="-6" width="18" height="34" rx="4" fill="#f5edd9" stroke="#c9bb97" stroke-width="2"/>`,
+    () => `<path d="M12-32A34 34 0 1 0 32 14A28 28 0 0 1 12-32Z" fill="#ffe3a1"/>`,
+    () => `<polygon points="${starPoints(4, 26, 6)}" fill="#d9c8ff"/>`,
   ],
 };
 
