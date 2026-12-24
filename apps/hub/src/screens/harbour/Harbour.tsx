@@ -64,7 +64,6 @@ interface LockedPanel {
 const BOTTOM_ROW: LockedPanel[] = [
   { area: 'cho', name: 'Chợ', code: 'Cửa hàng', icon: IconBuildingStore, compact: true },
   { area: 'kho', name: 'Kho', code: 'Kho đồ', icon: IconBox, compact: true },
-  { area: 'bv', name: 'Bảng vàng', code: 'Thành tích', icon: IconTrophy },
 ];
 
 /** A panel that is only a shell for now: dimmed, locked, not interactive. */
@@ -159,7 +158,8 @@ function Home() {
 
 /**
  * The Bến at `/`: the player's Nhà, their character on the quay, and a tilted cluster of panels
- * leading to each function. Ra khơi opens the Sea chart, the Đình the news; Chợ, Kho and Bảng vàng are locked shells.
+ * leading to each function. Ra khơi opens the Sea chart, the Đình the news; Bảng vàng the rankings; Chợ and Kho are
+ * locked shells.
  */
 export function Harbour() {
   const closed = useHub((s) => s.closed);
@@ -350,6 +350,25 @@ export function Harbour() {
           {BOTTOM_ROW.map((panel) => (
             <Locked key={panel.area} panel={panel} />
           ))}
+
+          <button
+            type="button"
+            className={`${styles.panel} ${styles.gold} glass cut-br`}
+            style={{ gridArea: 'bv' }}
+            aria-label="Bảng vàng: xếp hạng"
+            onClick={() => {
+              playSound('click');
+              navigate('/rankings');
+            }}
+          >
+            <span className={styles.goldIcon}>
+              <Icon icon={IconTrophy} size={28} />
+            </span>
+            <span className={styles.dinhText}>
+              <span className={styles.dinhName}>Bảng vàng</span>
+              <span className={styles.code}>Xếp hạng</span>
+            </span>
+          </button>
         </div>
       </nav>
 

@@ -238,7 +238,10 @@ export const SaveInfo = z.object({
 });
 export type SaveInfo = z.infer<typeof SaveInfo>;
 
-/** A board's top players (`ranking:get`), and your own row when you are on it. */
+/**
+ * A board's top players (`ranking:get`), and your own row when you are on it. Among friends, ranks
+ * count only your friends and you.
+ */
 export const Ranking = z.object({
   board: z.string(),
   entries: z.array(RankingEntry),
@@ -396,7 +399,10 @@ export const requests = {
   /** Someone's level and ranks (yours without `userId`). */
   'stats:get': { req: z.object({ userId: z.string().optional() }), res: PlayerStats },
   /** The top `RANKING_LIMIT` of a board: `core` (by experience) or a game's id (by wins). */
-  'ranking:get': { req: z.object({ board: z.string() }), res: Ranking },
+  'ranking:get': {
+    req: z.object({ board: z.string(), friends: z.boolean().optional() }),
+    res: Ranking,
+  },
   /** Your most recent finished games (`HISTORY_LIMIT`), newest first. */
   'history:recent': { req: Empty, res: z.object({ matches: z.array(MatchRecord) }) },
   /**

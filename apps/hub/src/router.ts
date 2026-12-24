@@ -9,6 +9,7 @@ export type Route =
   | { name: 'sea' }
   /** Today's challenge of a Game, from a shared result. */
   | { name: 'daily'; gameId: string }
+  | { name: 'rankings' }
   | { name: 'kit' };
 
 /** The screen a path shows; unknown paths show the Harbour (Bến). */
@@ -21,6 +22,7 @@ export function parseRoute(path: string): Route {
     return { name: 'daily', gameId: parts[1] };
   }
   if (parts[0] === 'sea' && parts.length === 1) return { name: 'sea' };
+  if (parts[0] === 'rankings' && parts.length === 1) return { name: 'rankings' };
   if (parts[0] === 'profile' && parts.length === 1) return { name: 'profile' };
   if (parts[0] === 'profile' && parts[1] && parts.length === 2) {
     return { name: 'profile', userId: decodeURIComponent(parts[1]) };
