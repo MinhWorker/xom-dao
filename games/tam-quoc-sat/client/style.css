@@ -369,6 +369,10 @@ canvas {
   font-size: calc(10.5 * var(--px));
 }
 
+.seat:not(.wide) .long {
+  white-space: normal;
+}
+
 .seat .name {
   display: block;
   overflow: hidden;

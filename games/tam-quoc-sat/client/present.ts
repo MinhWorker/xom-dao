@@ -378,6 +378,8 @@ export function promptOf(v: View, me: number, choice: Choice, nameOf: NameOf): s
       return ask.dying === me ? 'Bạn đang hấp hối!' : `Cứu ${nameOf(ask.dying)}?`;
     case 'revenge':
       return `Cương Liệt với ${nameOf(ask.from)}?`;
+    case 'harvest':
+      return 'Chọn một lá';
     default:
       return '';
   }
