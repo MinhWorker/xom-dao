@@ -15,6 +15,19 @@ export const drop = (u: number) => u * u;
 /** How far a ring has spread. */
 export const swell = (u: number) => 1 - (1 - u) * (1 - u);
 
+const lines = new Map<number, { reach: number[]; drop: number[] }>();
+
+/** `reach` and `drop` at each tick of a life. */
+function line(life: number) {
+  let found = lines.get(life);
+  if (!found) {
+    const us = Array.from({ length: life + 1 }, (_, t) => t / life);
+    found = { reach: us.map(reach), drop: us.map(drop) };
+    lines.set(life, found);
+  }
+  return found;
+}
+
 const fans = new Map<string, (readonly [number, number])[]>();
 
 /** The turn (cosine, sine) from a fire's direction to each of its sparks. */
@@ -72,18 +85,28 @@ export function touches(
     for (let t = 1; t <= life; t++) if (far * swell(t / life) >= d) return t;
     return 0;
   }
+  const table = line(life);
+  // How far to a side of the mark a spark can be and still touch it, wherever the mark drifts.
+  const side = room + Math.abs(mark.vx) * life + 1;
   let first = 0;
   for (const [rx, ry] of paths) {
     const until = first ? first - 1 : life;
-    let px = 0;
-    let py = 0;
     // A spark that does not fall flies straight: most marks are nowhere near its line.
     if (!fall && !pop && Math.abs(dx * ry - dy * rx) > near + 24) continue;
-    for (let t = 1; t <= until; t++) {
-      const u = t / life;
-      const d = far * reach(u);
+    // Only the ticks in which the spark passes the mark's column can touch it.
+    const wide = Math.abs(rx) * far;
+    const ahead = rx < 0 ? -dx : dx;
+    if (wide < ahead - side || ahead < -side) continue;
+    let from = 1;
+    while (from <= until && wide * (table.reach[from] as number) < ahead - side) from++;
+    const gone = far * (table.reach[from - 1] as number);
+    let px = rx * gone;
+    let py = ry * gone + fall * (table.drop[from - 1] as number);
+    for (let t = from; t <= until; t++) {
+      if (Math.abs(px) > ahead + side) break;
+      const d = far * (table.reach[t] as number);
       const x = rx * d;
-      const y = ry * d + fall * drop(u);
+      const y = ry * d + fall * (table.drop[t] as number);
       // The nearest point of the step from (px, py) to (x, y).
       const mx = dx + mark.vx * t;
       const my = dy + mark.vy * t;
