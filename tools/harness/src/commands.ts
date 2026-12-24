@@ -54,6 +54,10 @@ const commands = {
     args: z.object({ player, hidden: z.boolean() }),
     run: (h: Harness, a: { player: number; hidden: boolean }) => h.visibility(a.player, a.hidden),
   },
+  menu: {
+    args: z.object({ player, open: z.boolean() }),
+    run: (h: Harness, a: { player: number; open: boolean }) => h.menu(a.player, a.open),
+  },
   settings: {
     args: BridgeSettings.partial().extend({ player }),
     run: (

@@ -2,6 +2,8 @@
   "$schema": "https://turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
-    "build": { "env": ["XOMDAO_SERVER_URL", "VERCEL_ENV", "XOMDAO_SHIP"] }
+    "build": {
+      "env": ["XOMDAO_SERVER_URL", "VERCEL_ENV", "VERCEL_PROJECT_PRODUCTION_URL", "XOMDAO_SHIP"]
+    }
   }
 }

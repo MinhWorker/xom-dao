@@ -1,15 +1,14 @@
 import {
-  AVATARS,
   type Avatar,
   CARD_BACKS,
-  DEFAULT_AVATAR,
+  currentAvatar,
   DEFAULT_CARD_BACK,
   DEFAULT_FRAME,
   FRAMES,
   type Frame,
   type User,
 } from '@xomdao/shared';
-import { eq } from 'drizzle-orm';
+import { and, DrizzleQueryError, eq } from 'drizzle-orm';
 import type { Db } from '../db/db.module.js';
 import { sessions, users } from '../db/schema.js';
 
@@ -19,6 +18,7 @@ export interface NewUser {
   name: string;
   avatar: Avatar;
   frame: Frame;
+  guest?: boolean;
 }
 
 /** What a player may change about themselves; a missing `frame` keeps the current one. */
@@ -38,6 +38,8 @@ export interface AccountsStore {
   deleteSession(tokenHash: string): Promise<void>;
   updateProfile(userId: string, profile: ProfileChange): Promise<User | null>;
   userById(userId: string): Promise<User | null>;
+  /** Gives a guest its own username and password; `null` when it is no guest or the name is taken. */
+  claimGuest(userId: string, username: string, passwordHash: string): Promise<User | null>;
 }
 
 type UserRow = typeof users.$inferSelect;
@@ -46,14 +48,18 @@ const toUser = (row: UserRow): User => ({
   id: row.id,
   username: row.username,
   name: row.name,
-  avatar: (AVATARS as readonly string[]).includes(row.avatar)
-    ? (row.avatar as Avatar)
-    : DEFAULT_AVATAR,
+  avatar: currentAvatar(row.avatar),
   frame: (FRAMES as readonly string[]).includes(row.frame) ? (row.frame as Frame) : DEFAULT_FRAME,
   cardBack: (CARD_BACKS as readonly string[]).includes(row.cardBack)
     ? row.cardBack
     : DEFAULT_CARD_BACK,
+  ...(row.guest && { guest: true }),
 });
+
+/** Postgres's `unique_violation`, which Drizzle wraps in its own error. */
+const isTaken = (err: unknown) =>
+  err instanceof DrizzleQueryError &&
+  (err.cause as { code?: string } | undefined)?.code === '23505';
 
 export class PgAccountsStore implements AccountsStore {
   constructor(private readonly db: Db) {}
@@ -97,6 +103,20 @@ export class PgAccountsStore implements AccountsStore {
   async userById(userId: string) {
     const [row] = await this.db.select().from(users).where(eq(users.id, userId));
     return row ? toUser(row) : null;
+  }
+
+  async claimGuest(userId: string, username: string, passwordHash: string) {
+    try {
+      const [row] = await this.db
+        .update(users)
+        .set({ username, passwordHash, guest: false })
+        .where(and(eq(users.id, userId), eq(users.guest, true)))
+        .returning();
+      return row ? toUser(row) : null;
+    } catch (err) {
+      if (isTaken(err)) return null;
+      throw err;
+    }
   }
 }
 
@@ -142,5 +162,13 @@ export class MemoryAccountsStore implements AccountsStore {
   async userById(userId: string) {
     const found = this.users.get(userId);
     return found ? { ...found.user } : null;
+  }
+
+  async claimGuest(userId: string, username: string, passwordHash: string) {
+    const found = this.users.get(userId);
+    if (!found?.user.guest || (await this.findLogin(username))) return null;
+    const { guest: _guest, ...user } = found.user;
+    this.users.set(userId, { user: { ...user, username }, passwordHash });
+    return { ...user, username };
   }
 }

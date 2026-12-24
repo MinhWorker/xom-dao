@@ -3,6 +3,7 @@
 // Alice opens a Room and invites Bob from its empty seat, and Bob takes the invite into the Room;
 // he leaves, comes back through the door beside Alice in Hàng xóm, gets up to watch and sits again,
 // then opens the Bảng vàng.
+// Chi, with no account, opens the Room's link, goes in with only a name and then claims the account.
 // Then every built Game's rules pages are looked at for cut titles and pictures.
 // Needs a built server and at least one built Game, and Chromium (`npx playwright-core install
 // chromium`) or an installed Chrome. Saves screenshots to smoke-hub/.
@@ -50,6 +51,9 @@ async function closeNews(page) {
   await news.waitFor({ state: 'hidden' });
 }
 
+/** A phone held sideways. */
+const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Polls `read` until it returns something truthy; throws `what` after `seconds`. */
@@ -92,7 +96,7 @@ async function main() {
         username: `${name.toLowerCase()}${tag}`,
         password: 'smoke123',
         name,
-        avatar: 'boy',
+        avatar: 'scout',
         frame: 'gold',
       }),
     });
@@ -106,23 +110,22 @@ async function main() {
   const browser = await launch();
   try {
     const problems = [];
+    const watch = (page) => {
+      page.on('pageerror', (error) => problems.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error') problems.push(message.text());
+      });
+    };
     /** A signed-in page, as a phone held sideways. */
     async function open(who) {
-      const context = await browser.newContext({
-        viewport: { width: 844, height: 390 },
-        hasTouch: true,
-        isMobile: true,
-      });
+      const context = await browser.newContext(PHONE);
       await context.addInitScript(
         (token) => localStorage.setItem('xomdao:token', token),
         who.token,
       );
       const page = await context.newPage();
       page.setDefaultTimeout(15000);
-      page.on('pageerror', (error) => problems.push(error.message));
-      page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(message.text());
-      });
+      watch(page);
       await page.goto(hub);
       await page.getByRole('button', { name: /^Nhà/ }).waitFor();
       await closeNews(page);
@@ -221,12 +224,35 @@ async function main() {
     await sleep(600); // the View Transition into the screen
     await b.screenshot({ path: resolve(shots, 'profile.png') });
 
+    // Chi has no account: she opens Alice's link, goes in with only a name, then keeps the account.
+    const chi = await (await browser.newContext(PHONE)).newPage();
+    chi.setDefaultTimeout(15000);
+    watch(chi);
+    await chi.goto(`${hub}/room/${code}`);
+    await chi.getByText('Alice mời bạn chơi').waitFor();
+    await chi.getByRole('heading', { name: 'Caro' }).waitFor();
+    await chi.getByLabel('Tên của bạn').fill('Chi');
+    await chi.screenshot({ path: resolve(shots, 'invite-link.png') });
+    await chi.getByRole('button', { name: 'Vào chơi' }).click();
+    await a.getByRole('list', { name: 'Người chơi' }).getByText('Chi', { exact: true }).waitFor();
+    await chi.getByRole('button', { name: 'Rời phòng' }).click();
+    await closeNews(chi);
+    await chi.getByRole('button', { name: /^Nhà/ }).click();
+    await chi.getByRole('button', { name: 'Giữ tài khoản' }).click();
+    const claim = chi.getByRole('dialog', { name: 'Giữ tài khoản' });
+    await claim.getByLabel('Tên đăng nhập').fill(`chi${tag}`);
+    await claim.getByLabel('Mật khẩu').fill('smoke123');
+    await sleep(400); // the dialog fading in
+    await chi.screenshot({ path: resolve(shots, 'claim.png') });
+    await claim.getByRole('button', { name: 'Giữ', exact: true }).click();
+    await chi.getByText(`@chi${tag}`, { exact: true }).waitFor();
+
     const rules = await checkRules(browser, hub, { screens: PHONES });
     if (rules.problems.length) throw new Error(`Rules pages:\n${rules.problems.join('\n')}`);
 
     if (problems.length) throw new Error(`The pages reported errors:\n${problems.join('\n')}`);
     console.log(
-      `OK: Alice and Bob became friends, Alice invited Bob to Room ${code}, he joined, came back through Hàng xóm and changed seats; ${rules.pages} rules pages fit`,
+      `OK: Alice and Bob became friends, Alice invited Bob to Room ${code}, he joined, came back through Hàng xóm and changed seats; Chi came by the link as a guest and kept the account; ${rules.pages} rules pages fit`,
     );
   } finally {
     await browser.close();

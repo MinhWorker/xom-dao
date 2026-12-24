@@ -1,0 +1,19 @@
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.form > [role="alert"] {
+  grid-column: 1 / -1;
+}
+
+.form > *,
+.form input {
+  min-width: 0;
+}
+
+.form input {
+  width: 100%;
+}

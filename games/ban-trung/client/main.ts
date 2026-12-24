@@ -347,6 +347,9 @@ addEventListener('keydown', (event) => {
 addEventListener('keyup', (event) => {
   if (TURN[event.code]) turning = 0;
 });
+addEventListener('blur', () => {
+  turning = 0;
+});
 
 pauseBtn.addEventListener('click', () => {
   app.pause(true);

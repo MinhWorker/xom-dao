@@ -149,6 +149,10 @@
   color: inherit;
 }
 
+.claim {
+  justify-self: start;
+}
+
 .logout {
   justify-self: start;
   color: var(--danger);

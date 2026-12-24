@@ -678,7 +678,7 @@ const SCENARIOS = {
     await sleep(800);
     return `reaped, watched ${shown.length} parts of the screen come and bought the first branch`;
   },
-  'ban-trung': async ({ page, state }) => {
+  'ban-trung': async ({ page, state, command }) => {
     const run = async () => (await state()).players[0]?.view;
     await until('the run on the server', async () => (await run())?.tick > 0);
     const eggs = (view) => view.state.rows.flat().filter((cell) => cell >= 0).length;
@@ -696,6 +696,13 @@ const SCENARIOS = {
       const now = await run();
       return (eggs(now) !== eggs(before) || now.state.score > 0) && now;
     });
+    await command('menu', { player: 0, open: true });
+    await sleep(600);
+    const covered = (await run()).tick;
+    await sleep(800);
+    if ((await run()).tick !== covered) throw new Error("The run went on under the Hub's menu");
+    await command('menu', { player: 0, open: false });
+    await until('the run to go on', async () => (await run()).tick > covered);
     await page.locator('#pause').click();
     await sleep(600);
     const held = (await run()).tick;
@@ -708,7 +715,7 @@ const SCENARIOS = {
     });
     const score = over.result?.seats?.[0]?.score;
     if (!(score >= shot.state.score)) throw new Error(`Ended with the score ${score}`);
-    return `fired three eggs, held still while paused and ended with ${score} points`;
+    return `fired three eggs, held still under the Hub's menu and while paused, and ended with ${score} points`;
   },
   'dat-bom': async ({ page, state }) => {
     const me = async () => (await state()).players[0]?.view?.players?.[0];

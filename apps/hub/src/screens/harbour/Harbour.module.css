@@ -252,6 +252,11 @@
   line-height: 1;
 }
 
+.title .code {
+  color: var(--text);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.9);
+}
+
 .titleName {
   margin: 0;
   font-family: var(--font-display);

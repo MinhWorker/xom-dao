@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { avatarSchema, frameSchema, profileSchema } from './account.js';
+import { avatarSchema, claimSchema, frameSchema, profileSchema } from './account.js';
 
 /**
  * The contract between clients and the server, written once as zod schemas. The server
@@ -41,6 +41,8 @@ export const User = z.object({
   frame: frameSchema,
   /** The back of their cards in card games (`CardBack`); older servers send none. */
   cardBack: z.string().optional(),
+  /** Has only a name: `account:claim` gives it a username and password. */
+  guest: z.boolean().optional(),
 });
 export type User = z.infer<typeof User>;
 
@@ -83,6 +85,22 @@ export const RoomState = z.object({
   matchId: z.string().nullable(),
 });
 export type RoomState = z.infer<typeof RoomState>;
+
+/** What anyone holding a Room's link may see before logging in (`GET /api/rooms/<code>`). */
+export const RoomPreview = z.object({
+  code: z.string(),
+  gameId: z.string(),
+  host: z.object({ name: z.string(), avatar: z.string().optional(), frame: z.string().optional() }),
+  /** How many of the `seats` are taken, the computer's included. */
+  seated: z.int(),
+  seats: z.int(),
+  status: RoomStatus,
+});
+export type RoomPreview = z.infer<typeof RoomPreview>;
+
+/** `GET /api/rooms/<code>`; `null` when there is no such Room. */
+export const RoomPreviewReply = z.object({ room: RoomPreview.nullable() });
+export type RoomPreviewReply = z.infer<typeof RoomPreviewReply>;
 
 export const JoinedRoom = z.object({
   roomCode: z.string(),
@@ -346,6 +364,8 @@ export const requests = {
   'session:resume': { req: Empty, res: SessionInfo },
   /** Change display name, avatar and frame (also updates your name in your current room). */
   'profile:update': { req: profileSchema, res: z.object({ user: User }) },
+  /** A guest picks a username and password, and keeps the account with all it has. */
+  'account:claim': { req: claimSchema, res: z.object({ user: User }) },
   /** Someone's level and ranks (yours without `userId`). */
   'stats:get': { req: z.object({ userId: z.string().optional() }), res: PlayerStats },
   /** The top `RANKING_LIMIT` of a board: `core` (by experience) or a game's id (by wins). */

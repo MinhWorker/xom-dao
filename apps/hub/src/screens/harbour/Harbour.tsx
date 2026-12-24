@@ -128,7 +128,7 @@ function Home() {
         <img src={frameSrc(user.frame)} alt="" draggable={false} />
       </span>
       <span className={styles.homeText}>
-        <span className={styles.code}>Nhà</span>
+        <span className={styles.code}>{user.guest ? 'Nhà · Khách' : 'Nhà'}</span>
         <span className={styles.homeName}>{user.name}</span>
       </span>
       {stats && (

@@ -16,6 +16,8 @@ import { z } from 'zod';
  *               `settings`  volume, mute, music, effects, graphics or the Game's preferences
  *                           changed in the Hub's menu, or its buttons take another `corner`
  *               `visibility` the tab was hidden or shown
+ *               `menu`      something of the Hub (its menu, settings, rules, the question before
+ *                           leaving) opened over the Game or closed: a solo Game stands still
  *
  * In-match payloads (`data`, `match`) are opaque: the Hub passes them on as they are.
  * Every message carries `bridge: 'xomdao'` so other `postMessage` traffic is ignored.
@@ -125,6 +127,7 @@ export const HubToGame = z.discriminatedUnion('type', [
   z.object({ ...tag, type: z.literal('message'), event: z.string(), data: z.unknown().optional() }),
   z.object({ ...tag, type: z.literal('settings'), settings: BridgeSettings }),
   z.object({ ...tag, type: z.literal('visibility'), hidden: z.boolean() }),
+  z.object({ ...tag, type: z.literal('menu'), open: z.boolean() }),
 ]);
 export type HubToGame = z.infer<typeof HubToGame>;
 

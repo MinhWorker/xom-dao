@@ -6,6 +6,7 @@ import {
   type GameHost,
   windowPort,
 } from '@xomdao/bridge';
+import { isSolo } from '@xomdao/sdk';
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { gameById } from '../../games.js';
 import { Button } from '../../kit/index.js';
@@ -14,6 +15,7 @@ import { HubError } from '../../net/store.js';
 import { graphics, useGraphics } from '../../settings/graphics.js';
 import { preferences } from '../../settings/preferences.js';
 import { sounds, useSoundState } from '../../sound/index.js';
+import { homeward } from '../homeward/homeward.js';
 import { loadingSeats, MatchLoading } from './MatchLoading.js';
 import styles from './Room.module.css';
 
@@ -101,6 +103,8 @@ export interface GameFrameProps {
   best?: number;
   /** The Hub's buttons over the Game's top right, which the Game keeps clear of. */
   buttons: RefObject<HTMLElement | null>;
+  /** A menu, dialog or page of the Hub is open over the Game: a solo Game stands still meanwhile. */
+  covered: boolean;
   /** The Game's end-of-match animation is over for this Match. */
   onDone(matchId: string): void;
 }
@@ -110,7 +114,15 @@ export interface GameFrameProps {
  * reports `match:ready` once per Match, passes every `match:state` on as a `message`, and sends
  * a fresh `init` after a reconnect or when the next Match starts in the same iframe.
  */
-export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: GameFrameProps) {
+export function GameFrame({
+  gameId,
+  gameName,
+  emblem,
+  best,
+  buttons,
+  covered,
+  onDone,
+}: GameFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const host = useRef<GameHost | null>(null);
   const reported = useRef<string | null>(null);
@@ -118,6 +130,10 @@ export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: G
   const [ready, setReady] = useState(false);
   const [progress, setProgress] = useState(0);
   const [refused, setRefused] = useState(false);
+  /** `covered`, and until what covered the Game has closed. */
+  const [held, setHeld] = useState(false);
+  const heldRef = useRef(held);
+  heldRef.current = held;
   const match = useHub((s) => s.match);
   const connection = useHub((s) => s.connection);
   const room = useHub((s) => s.room);
@@ -153,6 +169,7 @@ export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: G
       onReady() {
         setReady(true);
         sendInit(game);
+        if (heldRef.current) game.menu(true);
         reportReady(reported);
       },
       onProgress: setProgress,
@@ -207,6 +224,32 @@ export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: G
     if (ready && match) host.current?.message('match:state', match);
   }, [ready, match]);
 
+  useEffect(() => {
+    if (ready) host.current?.menu(held);
+  }, [ready, held]);
+
+  // Keys go to the Game only while its iframe has the focus, and a closing dialog gives the focus back
+  // to the menu's button: the Game takes it once nothing is open.
+  useEffect(() => {
+    if (covered) {
+      frame.current?.blur();
+      setHeld(true);
+      return;
+    }
+    if (!held) return;
+    let next = 0;
+    const release = () => {
+      if (document.querySelector('dialog:modal') || homeward.snapshot()) {
+        next = requestAnimationFrame(release);
+        return;
+      }
+      setHeld(false);
+      if (hub.getState().match?.status !== 'over') frame.current?.focus({ preventScroll: true });
+    };
+    release();
+    return () => cancelAnimationFrame(next);
+  }, [covered, held]);
+
   const loading = refused || !ready || match?.status === 'loading';
   const [loadingShown, setLoadingShown] = useState(loading);
   useEffect(() => {
@@ -218,6 +261,8 @@ export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: G
     return () => clearTimeout(timer);
   }, [loading]);
 
+  const game = gameById(gameId);
+  const solo = !!game && isSolo(game.manifest);
   const seats = loadingSeats(
     room?.seats ?? [],
     meId,
@@ -231,6 +276,7 @@ export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: G
       <iframe
         ref={frame}
         className={styles.frame}
+        data-held={(held && solo) || undefined}
         src={`/games/${gameId}/`}
         title={gameName}
         allow="autoplay; fullscreen"

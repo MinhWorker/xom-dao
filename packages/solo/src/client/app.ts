@@ -27,6 +27,15 @@ export interface SoloAppOptions<State, Input, Options, Event> {
 /** How often a hidden tab plays on (browsers slow it down further), and the most it catches up at once (ms). */
 const HIDDEN_MS = 1000;
 const CATCH_UP_MS = 120_000;
+/** While held, how long a Game still draws after its window or settings changed (ms). */
+const REDRAW_MS = 500;
+
+/** Stops a page's CSS animations while the Hub's menu is open. */
+function stillPage() {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync('*, ::before, ::after { animation-play-state: paused !important; }');
+  return sheet;
+}
 
 interface MatchPush<State> {
   matchId: string;
@@ -38,6 +47,8 @@ interface MatchPush<State> {
 /**
  * Everything around a one-player Game's screen: the Bridge, the runner, the frame loop, pausing
  * (by hand, when the tab is hidden, and after a reload) and ending. The Game draws and takes taps.
+ * While the Hub's menu is open the run and its picture stand still, `background` or not, and go on
+ * by themselves once it closes; the Game hears nothing of it.
  *
  * `?demo[=seed]` plays with no Hub and no server, and starts a new run after each.
  */
@@ -57,7 +68,7 @@ export function createSoloApp<State, Input, Options, Event>(
           onInit(init) {
             best = init.best ?? 0;
             matchId = null;
-            options.onSettings(init.settings);
+            applySettings(init.settings);
             // Between two Matches: the next may go on from the very run just left.
             if (init.match) receive(init.match as Run<State>);
             else runner.clear();
@@ -76,11 +87,12 @@ export function createSoloApp<State, Input, Options, Event>(
               } else end(false);
             }
           },
-          onSettings: options.onSettings,
+          onSettings: applySettings,
           onVisibility(hidden) {
             options.onHidden(hidden);
             if (hidden && !options.background) pause(true);
           },
+          onMenu: hold,
         })
       : null;
 
@@ -88,8 +100,31 @@ export function createSoloApp<State, Input, Options, Event>(
     ...(bridge && { send: (batch) => bridge.send('play', batch) }),
     ...(options.background && { maxFrameMs: CATCH_UP_MS }),
     onEvent: options.onEvent,
-    onReset: () => runner.state && options.onRun(runner.state, false),
+    onReset() {
+      redraw();
+      if (runner.state) options.onRun(runner.state, false);
+    },
   });
+
+  const still = stillPage();
+  let drawUntil = 0;
+  /** Lets a held Game draw what has just changed. */
+  function redraw() {
+    drawUntil = performance.now() + REDRAW_MS;
+  }
+
+  function hold(held: boolean) {
+    if (runner.held === held) return;
+    runner.held = held;
+    document.adoptedStyleSheets = held
+      ? [...document.adoptedStyleSheets, still]
+      : document.adoptedStyleSheets.filter((sheet) => sheet !== still);
+  }
+
+  function applySettings(settings: BridgeSettings) {
+    redraw();
+    options.onSettings(settings);
+  }
 
   function receive(run: Run<State>) {
     if (!runner.receive(run) || !runner.state) return;
@@ -99,6 +134,7 @@ export function createSoloApp<State, Input, Options, Event>(
   function begin(state: State, fresh: boolean) {
     ended = false;
     quitting = false;
+    redraw();
     options.onRun(state, fresh);
     if (game.over(state)) end(true);
     else pause(!fresh && !options.background);
@@ -138,7 +174,8 @@ export function createSoloApp<State, Input, Options, Event>(
     if (!ended) runner.advance(ms);
     else if (!runner.settled) runner.advance(ms);
     if (runner.over) end(false);
-    options.onFrame(runner.state, Math.min(ms, 100) / 1000, runner.alpha);
+    if (runner.held && now > drawUntil) return;
+    options.onFrame(runner.state, runner.held ? 0 : Math.min(ms, 100) / 1000, runner.alpha);
   }
 
   return {
@@ -179,6 +216,7 @@ export function createSoloApp<State, Input, Options, Event>(
     /** Call once the Game can draw. */
     start() {
       requestAnimationFrame(frame);
+      window.addEventListener('resize', redraw);
       if (options.background) {
         window.setInterval(() => document.hidden && play(performance.now()), HIDDEN_MS);
       }

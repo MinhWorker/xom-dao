@@ -190,6 +190,13 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  @On('account:claim')
+  claim(socket: Client, req: unknown) {
+    return this.handle(async () => ({
+      user: this.changed(await this.accounts.claim(socket.data.user.id, req)),
+    }));
+  }
+
   @On('stats:get')
   statsGet(socket: Client, req: { userId?: unknown } | undefined) {
     return this.handle(() => {

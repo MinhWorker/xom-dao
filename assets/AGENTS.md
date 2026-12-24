@@ -21,6 +21,11 @@
   - A scene seen at an angle uses a real perspective camera, not a rotate-and-squash (that is a
     parallel projection: the far edge is as long as the near one and the picture looks flat).
     Caro's `?splash` page (`games/caro/client/splash.ts`) tilts its flat canvas with a CSS `perspective`.
+- **The Bến's painted backdrops** (`apps/hub/src/harbour-art/harbour-{hoang-hon,nang,mua,sao,xuan}.webp`, 2400×1080)
+  are drawn in code: `node scripts/harbour-backdrops.mjs [id ...] [--scale=0.5] [--out=<dir>]` (a small `--scale`
+  to try things out). A scene there is a list of layers: `lib/backdrop-paint.mjs` paints sky, clouds, rocks, mirroring
+  water and the deck, `lib/backdrop-props.mjs` has the boats, houses and things on the quay. The Bến shows them
+  from `position` in `arts.ts`; the panels cover the right half and the character stands about a quarter in.
 - **Harbour art** (`apps/hub/src/harbour-art/`: the Bến's standing characters, listed in `arts.ts`,
   and `harbour-night.webp`, its night backdrop) is the one place AI image generation is allowed. Each
   character is one of the owner's friends drawn as an Arknights-style operator: `harbour-master`
@@ -59,21 +64,27 @@
 - **Avatars and frames are separate images** of the same 256×256 canvas: `avatar-<id>.webp` is a
   round, frameless picture (a disc of radius 100), `frame-<id>.webp` the ring drawn over it. The ids
   are `AVATARS` and `FRAMES` in `packages/shared/src/account.ts`; `avatar-bot` keeps its own frame.
-  - `avatar-boy`, `avatar-girl` and `avatar-long` had the gold frame cut off (`frame-gold` is the
-    generated ring). `avatar-harbour`, the default avatar, is the Bến character's face looking straight
-    at the viewer (generated with `agy` like the Harbour art above, keyed from green, on the same blue disc
-    as `avatar-boy`; original in `assets/shared/images/avatar-harbour-raw.png`). `avatar-long` is a real photo (`assets/shared/images/Long-look-at-u.jpg`), not
-    generated art.
-    `avatar-dang` and `avatar-nam` are the Bến's Đăng and Nam drawn the same way: generate a portrait
-    with their `harbour-<id>-raw.png` and `avatar-harbour-raw.png` as references (originals in
-    `assets/shared/images/avatar-<id>-raw.png`), then
+  - `avatar-harbour`, the default avatar, is the Bến character's face looking straight
+    at the viewer (generated with `agy` like the Harbour art above, keyed from green, on a blue disc;
+    original in `assets/shared/images/avatar-harbour-raw.png`). `avatar-long` is a real photo
+    (`assets/shared/images/Long-look-at-u.jpg`), not generated art.
+    `avatar-nam` is the Bến's Nam drawn the same way: generate a portrait
+    with `harbour-nam-raw.png` and `avatar-harbour-raw.png` as references (original in
+    `assets/shared/images/avatar-nam-raw.png`), then
     `python3 scripts/harbour-character.py avatar <portrait.png> assets/app/images/avatar-<id>.webp`.
+  - The anime avatars (`scout` to `android`) are drawn in code: `node scripts/avatars.mjs anime` writes every
+    entry of `ANIME` in `scripts/lib/anime-avatars.mjs` (hair is a list of locks; eyes, mouth, clothes and
+    backdrop are picked by name).
+  - To take an avatar out, move its id from `AVATARS` to `RETIRED_AVATARS` with the one that replaces it, and
+    delete its picture: accounts keep the old id in the database and are shown the replacement.
   - `node scripts/avatars.mjs gold` draws `frame-gold` (a flat octagonal ring in the Hub's style: accent
     yellow, dark outline, a pointer on each side); then `node scripts/avatars.mjs frames` recolors it into the other frames;
     `node scripts/avatars.mjs emoji <dir>` makes the animal avatars from Microsoft's Fluent Emoji 3D
-    (MIT, notice in `assets/app/images/LICENSE-FluentEmoji.txt`). Add avatar ids to `AVATARS` and the generation script;
+    (MIT, notice in `assets/app/images/LICENSE-FluentEmoji.txt`). Add avatar ids to `AVATARS`, `FIRST` in the Hub's `AvatarPicker` if it is a person, and the generation script;
     add frame ids to `FRAMES` in `account.ts` and the script's `FRAMES` map.
 
+- **The link preview** (`apps/hub/public/link-preview.jpg`, 1200×630), which chat apps show under a link to the Hub, is
+  `harbour-night.webp` with the Hub's Emblem and name: `node scripts/link-preview.mjs` (`--chrome=<path>` as above).
 - **The hand cursor** (`cursor-hand.png`, `cursor-hand@2x.png`) wears a black fingerless glove and is drawn as SVG in
   `scripts/cursor.mjs`; `node scripts/cursor.mjs` writes both. Its hotspot is (7, 2).
 
