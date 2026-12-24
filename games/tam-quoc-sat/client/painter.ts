@@ -72,7 +72,8 @@ export class Painter {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
-      preserveDrawingBuffer: false,
+      // The splash is drawn once and photographed.
+      preserveDrawingBuffer: location.search.includes('splash'),
     });
     this.gl = gl as WebGL2RenderingContext;
     this.ok = !!gl;
@@ -172,6 +173,15 @@ export class Painter {
   }
   ready(id: GeneralId) {
     return !!this.paintings.get(id);
+  }
+
+  /** Settles once these generals and all marks can be drawn, or after `most` ms. */
+  async loaded(ids: readonly GeneralId[], most: number) {
+    const until = performance.now() + most;
+    for (const id of ids) this.prepare(id);
+    const missing = () => !this.sheets[0] || !this.sheets[1] || ids.some((id) => !this.ready(id));
+    while (this.ok && missing() && performance.now() < until)
+      await new Promise((done) => setTimeout(done, 40));
   }
 
   begin(ratio: number) {

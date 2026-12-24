@@ -2,7 +2,7 @@
  * The referee's hands: `Table` changes a copy of the State. `run` works through the stack until
  * someone has to answer; `answer` takes what they said.
  */
-import { type Rng, type Seat, shuffle } from '@xomdao/sdk';
+import { type Rng, shuffle } from '@xomdao/sdk';
 import { DECK, faceOf, infoOf, isRed, type Kind, type Slot, type Suit } from './cards.js';
 import type { SkillId } from './generals.js';
 import {

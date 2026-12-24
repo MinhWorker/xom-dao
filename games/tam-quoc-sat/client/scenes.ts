@@ -539,8 +539,8 @@ export function triumph(b: Board, winners: readonly GeneralId[], mine: boolean) 
   const n = winners.length;
   const high = tall ? Math.min(h * 0.4, (w / n) * 1.5) : h * 0.86;
   const wide = high * 0.8;
-  const step = Math.min(wide * 0.82, (tall ? w * 0.94 : w * 0.56) / n);
-  const cx = tall ? w / 2 : w * 0.33;
+  const step = Math.min(wide * 0.82, (tall ? w * 0.94 : w * 0.5) / n);
+  const cx = tall ? w / 2 : w * 0.3;
   const foot = tall ? h * 0.55 : h * 1.02;
   const color = mine ? GOLD : rgb('#7d8fb8');
   b.fx.show(

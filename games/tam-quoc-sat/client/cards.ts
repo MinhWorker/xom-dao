@@ -25,6 +25,7 @@ export function cardEl(card: number, as?: Kind | null): HTMLElement {
   corner.innerHTML = `${RANKS[rank - 1]}<i>${SUITS[suit]}</i>`;
   const name = document.createElement('span');
   name.textContent = shortName(kind);
+  name.classList.toggle('long', shortName(kind).length > 9);
   el.append(corner, name);
   if (as && as !== kind) {
     const tag = document.createElement('em');

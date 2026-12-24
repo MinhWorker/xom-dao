@@ -151,7 +151,7 @@ void main() {
   vec3 wind = air(p, t) * live;
   // Without its scene the figure melts into the air at its sides, and so does its aura.
   float lone = 1.0 - scenery;
-  float rim = smoothstep(0.0, 0.11, p.x) * smoothstep(1.0, 0.89, p.x);
+  float rim = smoothstep(0.0, 0.11, p.x) * smoothstep(1.0, 0.89, p.x) * smoothstep(1.0, 0.86, p.y);
   float open = mix(1.0, rim * smoothstep(0.0, 0.25, p.y) * smoothstep(0.62, 0.3, length((p - vec2(0.5, 0.55)) * vec2(0.9, 0.7))), lone);
   c.rgb += wind * (0.42 + power * 0.7) * max(c.a, power * 0.6 * open);
 

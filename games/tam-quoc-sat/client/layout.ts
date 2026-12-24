@@ -62,9 +62,10 @@ function wide(w: number, h: number, corner: BridgeCorner): Layout {
   const prompt: Box = {
     x: handX,
     y: actions.y - u(27),
-    w: right.x - gear - u(8) - handX,
+    w: hand.w,
     h: u(24),
   };
+  if (prompt.y < right.y + right.h) prompt.w = right.x - gear - u(8) - handX;
   const midX = left.x + left.w + gear + gap * 2;
   const midY = facing.y + facing.h + u(4);
   return {

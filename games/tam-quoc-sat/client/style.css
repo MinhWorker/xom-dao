@@ -132,6 +132,10 @@ canvas {
   position: fixed;
 }
 
+.splash #table {
+  display: none;
+}
+
 /* ------------------------------------------------------------------------------------------ Cards */
 
 .card {
@@ -178,6 +182,10 @@ canvas {
   font-weight: 400;
   text-align: center;
   white-space: nowrap;
+}
+
+.card > .long {
+  font-size: 0.86em;
 }
 
 .card em {
@@ -355,6 +363,10 @@ canvas {
   display: block;
   font: 400 calc(12.5 * var(--px)) / 1.1 var(--big);
   white-space: nowrap;
+}
+
+.seat .long {
+  font-size: calc(10.5 * var(--px));
 }
 
 .seat .name {
@@ -797,9 +809,15 @@ canvas {
   align-items: center;
   gap: calc(12 * var(--px));
   width: calc(100% - var(--hub-w, 156px));
-  height: calc(var(--hub-h, 52px) - 8px);
+  height: max(calc(var(--hub-h, 52px) - 8px), calc(38 * var(--px)));
   flex: none;
   font: 400 calc(20 * var(--px)) / 1 var(--big);
+  white-space: nowrap;
+}
+
+.tall #pick header {
+  gap: calc(8 * var(--px));
+  font-size: calc(17 * var(--px));
 }
 
 #pick header span {

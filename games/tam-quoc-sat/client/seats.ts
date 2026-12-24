@@ -101,6 +101,7 @@ export class Seats {
       el.classList.toggle('weak', !f.dead && f.hp === 1);
       el.classList.toggle('friend', look.friend(seat));
       at('.general').textContent = info.name;
+      at('.general').classList.toggle('long', info.name.length > 11);
       at('.name').textContent = look.nameOf(seat);
       el.ariaLabel = `${info.name}, ${look.nameOf(seat)}`;
       const count = at('.count');

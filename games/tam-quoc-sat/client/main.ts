@@ -303,6 +303,11 @@ async function pump() {
           shown = blank(v);
           arrange();
         }
+        if (fresh(v, seen)[0]?.e === 'begin') {
+          const cast = v.fighters.flatMap((f) => f.general ?? []);
+          await Promise.all([fx.painter, stage.painter].map((p) => p.loaded(cast, 2500)));
+          if (now !== era) continue;
+        }
         for (const h of fresh(v, seen)) {
           seen = h.id;
           await show(h);
@@ -946,7 +951,7 @@ function say(message: string) {
 const query = new URLSearchParams(location.search);
 if (query.has('splash')) {
   const { splash } = await import('./splash.js');
-  splash(fx.painter);
+  void splash(fx.painter);
 } else {
   window.addEventListener('resize', arrange);
   arrange();
