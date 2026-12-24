@@ -208,6 +208,20 @@ Where to look:
   (`PATTERNS`, `DYES`), `houses.ts` gives each house its tiles and front, `layout.ts` (tested on every level
   and window shape) places all, and `street.ts` is the page of levels. `?demo&level=<n>&solved=<n>&low` plays
   with no server; `window.gachBong.piece(i)` and `.cell(x, y)` tell browser tests where to press and drop.
+- **Nối Thú Chợ Nổi** (`games/noi-thu`) is the solo Game of pairs against the clock: a rope with at most two
+  bends joins two boats with the same animal (`server/game/path.ts`), and then the rest drift with the
+  level's current (`current.ts`: every current is a list of lanes, head first, which poles and water
+  hyacinth cut). The run never ends: the score is the sum of each level's best coins. Animals are dealt anew
+  each time, so a level in `levels.ts` is only a map and numbers, known by its place in `LEVELS`: new ones go at the
+  end. After each pair `rules.ts` mixes the animals if no pair is left, which the test proves on every
+  level. `npm run simulate -w @xomdao/game-noi-thu -- [--runs 30]` plays every level with a quick and a slow
+  player and prints pairs to choose from, stars and lost runs; run it after changing a level or `model.ts`.
+  The client is a 2D canvas: `animals.ts` draws the 24 animals as SVG (awake and happy), `sprites.ts` paints all
+  that floats once per size, `river.ts` the water and what lies around the board, `looks.ts` has the colours of
+  each market, and `scene.ts` moves boats by glides from the rules' state, which is always ahead of the picture.
+  On a tall window the board is turned over its diagonal (`spotOf` in the tested `layout.ts`).
+  `?demo[=seed]&level=<1-48>&low` plays with no server; `window.noiThu.at(cell)` and `.pair()` tell browser tests
+  where to tap.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -314,7 +328,8 @@ a refusal exits with 1:
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
 Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
-must solve its first level and open the next, and Gạch Bông's must lay its first floor and go on to the next
+must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next, and
+Nối Thú Chợ Nổi's must pair its first river empty
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

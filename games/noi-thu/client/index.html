@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1f7480" />
+    <title>Nối Thú Chợ Nổi</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Khúc sông với những chiếc ghe chở thú"></canvas>
+    <section class="hud" id="hud">
+      <button class="board list" id="list" type="button" aria-label="Các chợ"></button>
+      <div class="where">
+        <p id="market"></p>
+        <h1 id="number">Nối Thú Chợ Nổi</h1>
+      </div>
+      <div class="clock" id="clock" role="timer" aria-label="Thời gian còn lại">
+        <div class="track"><i class="left" id="left"></i><i class="mark"></i><i class="mark"></i></div>
+        <i class="sun" id="sun"></i>
+      </div>
+      <div class="purse"><span id="purse"></span></div>
+      <div class="combo" id="combo" aria-live="off"><b id="count"></b><i><i id="fuse"></i></i></div>
+      <div class="flow" id="flow"></div>
+      <div class="tools">
+        <button class="board" id="hint" type="button"></button>
+        <button class="board" id="mix" type="button"></button>
+      </div>
+    </section>
+    <section class="card" id="card" role="status" hidden></section>
+    <main class="markets" id="markets" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
