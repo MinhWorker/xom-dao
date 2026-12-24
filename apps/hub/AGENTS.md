@@ -32,7 +32,7 @@ src/sound/         Interface sounds on Web Audio (`sounds.ts`, faked in tests; `
                    `assets/app/audio/`), `SoundToggle` = the mute button
 src/settings/      Each Game's preferences (`preferences`, `usePreferences`), graphics choices (`graphics`, `useGraphics`, `transitionsAllowed`, level, HUD scale, margin, frame: `frame.ts` has the screen shapes and `fitFrame`) and the Bến's character and backdrop (`harbour`, `useHarbourLook`) and what they have seen of the news (`news`, `newsMemory`), kept in localStorage
 src/styles/        tokens.css (colours, type, spacing, `.cut-br`, `.glass`, `data-loop`), base.css (hand cursor), fonts.ts (@fontsource)
-public/            `manifest.webmanifest` and `icons/` (PWA), copied to the build root
+public/            `manifest.webmanifest`, `icons/` (PWA) and `link-preview.jpg` (drawn by `scripts/link-preview.mjs`), copied to the build root
 vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (minus server/) into the build; /avatars/<id>.webp (the account pictures, from assets/app/images/avatar-<id>.webp) for Games to show a seat's `avatar`
 ```
 
@@ -104,6 +104,8 @@ goes back to the waiting room, so playing again reuses it.
   sent again when they or the frame change size: Games lay themselves out around it (`games/AGENTS.md`, "The Hub's corner").
 - Every `match:state` push → `message('match:state', data)`: the whole push, `view` included.
 - `send` → `match:move { matchId, event, payload }`; the server's refusal goes back in `ack`.
+- `covered` (the corner menu, settings, rules or "Rời ván?" is open) → `menu`, which stops a solo Game; anything new that
+  opens over a Match goes into it in `Room`. Once all has closed the iframe gets the focus back, or keys would not reach the Game.
 - Results show on `done`, or 15 s after the Match is over if the Game never says it. Places come
   from the `match:state` that ends it (`match:result` is not resent after a reconnect).
 - While Results show, the eye button (`screens/room/Peek`) in the corner hides every element marked
@@ -117,8 +119,8 @@ goes back to the waiting room, so playing again reuses it.
 - A reload or a dropped connection mid-Match comes back through `session:resume`; the Game
   gets a fresh `init` with the latest `view` and redraws from it.
 - Rules: `screens/rules/RulesPager` is a modal `<dialog>` over everything, opened from the
-  waiting room's "Luật chơi" button and from the corner menu during a Match (the Match keeps
-  running under it). It is a scroll-snap track, one slide per page of `HubGame.rules`; mount it to
+  waiting room's "Luật chơi" button and from the corner menu during a Match (a Match
+  of several players keeps running under it). It is a scroll-snap track, one slide per page of `HubGame.rules`; mount it to
   open it. It never opens by itself. A slide's title stays outside the part that scrolls, and its picture
   is never cropped (a tap enlarges it). The layout follows container queries on the dialog (`pager`: one bar over
   the whole screen, or arrows and dots around a panel under the HUD's band when there is room) and on
@@ -180,4 +182,11 @@ One Vercel project (`vercel.json` at the root): the Hub at `/`, each Game at `/g
 devDependencies. `XOMDAO_SHIP=1` in that command makes Tiến Lên's build install Godot when it is missing, and
 fails the Hub's build when a Game it would list has no client.
 The build bakes in `XOMDAO_SERVER_URL` (the Render server); the Hub calls it directly for
-`/api` and `/ws`. Every other path serves `index.html`.
+`/api` and `/ws`. `/room/<code>` serves `room.html` and every other path `index.html`.
+
+- **Link previews**: chat apps read the Open Graph tags of `index.html`, or of `room.html` for a Room's link: the same
+  page, written by `linkPreviews` in `vite.config.ts` with an invitation as its title. There is no `og:url`: a chat app
+  would open that instead of the Room. The picture's URL uses `VERCEL_PROJECT_PRODUCTION_URL`.
+- **Caching** (`vercel.json`): files with a content hash in their name are kept for a year (`/assets/`, a Game's `assets/`,
+  its `hub/` pictures and `godot.<hash>.*`); everything else is checked on each visit. Never give a file one of those
+  places or names without a hash in it.

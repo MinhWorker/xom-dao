@@ -38,6 +38,8 @@ export interface GameHost {
   message(event: string, data: unknown): void;
   settings(settings: BridgeSettings): void;
   visibility(hidden: boolean): void;
+  /** Something of the Hub opened over the Game, or closed. */
+  menu(open: boolean): void;
   close(): void;
 }
 
@@ -98,6 +100,7 @@ export function createGameHost(options: GameHostOptions): GameHost {
     message: (event, data) => post({ type: 'message', event, data }),
     settings: (settings) => post({ type: 'settings', settings }),
     visibility: (hidden) => post({ type: 'visibility', hidden }),
+    menu: (open) => post({ type: 'menu', open }),
     close() {
       closed = true;
       stop();
