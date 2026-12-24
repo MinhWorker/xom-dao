@@ -32,7 +32,7 @@ src/sound/         Interface sounds on Web Audio (`sounds.ts`, faked in tests; `
                    `assets/app/audio/`), `SoundToggle` = the mute button
 src/settings/      Each Game's preferences (`preferences`, `usePreferences`), graphics choices (`graphics`, `useGraphics`, `transitionsAllowed`, level, HUD scale, margin, frame: `frame.ts` has the screen shapes and `fitFrame`) and the Bến's character and backdrop (`harbour`, `useHarbourLook`) and what they have seen of the news (`news`, `newsMemory`), kept in localStorage
 src/styles/        tokens.css (colours, type, spacing, `.cut-br`, `.glass`, `data-loop`), base.css (hand cursor), fonts.ts (@fontsource)
-public/            `manifest.webmanifest` and `icons/` (PWA), copied to the build root
+public/            `manifest.webmanifest`, `icons/` (PWA) and `link-preview.jpg` (drawn by `scripts/link-preview.mjs`), copied to the build root
 vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (minus server/) into the build; /avatars/<id>.webp (the account pictures, from assets/app/images/avatar-<id>.webp) for Games to show a seat's `avatar`
 ```
 
@@ -180,4 +180,11 @@ One Vercel project (`vercel.json` at the root): the Hub at `/`, each Game at `/g
 devDependencies. `XOMDAO_SHIP=1` in that command makes Tiến Lên's build install Godot when it is missing, and
 fails the Hub's build when a Game it would list has no client.
 The build bakes in `XOMDAO_SERVER_URL` (the Render server); the Hub calls it directly for
-`/api` and `/ws`. Every other path serves `index.html`.
+`/api` and `/ws`. `/room/<code>` serves `room.html` and every other path `index.html`.
+
+- **Link previews**: chat apps read the Open Graph tags of `index.html`, or of `room.html` for a Room's link: the same
+  page, written by `linkPreviews` in `vite.config.ts` with an invitation as its title. There is no `og:url`: a chat app
+  would open that instead of the Room. The picture's URL uses `VERCEL_PROJECT_PRODUCTION_URL`.
+- **Caching** (`vercel.json`): files with a content hash in their name are kept for a year (`/assets/`, a Game's `assets/`,
+  its `hub/` pictures and `godot.<hash>.*`); everything else is checked on each visit. Never give a file one of those
+  places or names without a hash in it.

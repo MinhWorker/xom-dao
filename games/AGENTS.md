@@ -499,7 +499,7 @@ Make a Godot Game:
    files Godot writes next to scripts; `.godot/` is ignored.
 2. `scripts.build` starts with `node ../../tools/godot/export.mjs godot --out dist` (before the
    server build and `hub-assets`; nothing there empties `dist/`). It exports to `dist/index.html`
-   plus `godot.js`, `godot.wasm`, `godot.pck` and the audio worklets: the Godot files are named
+   plus `godot.<hash>.js`, `.wasm`, `.pck` and the audio worklets: the Godot files are named
    `godot.*`, so they never overwrite a `dist/index.js` the Game's own build writes. Add
    `--optional` when the Game server must still build where Godot is missing (Render builds every
    Game server and has no Godot): the export is then skipped with a warning and `dist/` has no
