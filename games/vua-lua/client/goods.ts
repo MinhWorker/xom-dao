@@ -1,6 +1,10 @@
-/** The goods the farm knows, always in sight: small chips in three columns that only grow downwards. */
+/**
+ * The goods the farm knows and how many of each the store holds, always in sight: small chips in
+ * three columns that only grow downwards.
+ */
 import { ITEMS, type Item } from '../server/game/content.js';
 import { cap } from '../server/game/house.js';
+import type { State } from '../server/game/model.js';
 import type { Desk } from './hud.js';
 import type { Ledger } from './ledger.js';
 import { el, type Live, pic } from './live.js';
@@ -62,12 +66,19 @@ export const brief = (n: number) =>
 export const fullness = (have: number, most: number) =>
   have >= most ? 'full' : have >= most * 0.85 ? 'near' : '';
 
+/** The shelves change their size when this does. */
+export const shelfKey = (state: State) => `${state.known.length}:${brief(cap(state)).length}`;
+
 /** Builds the shelves and gives what writes the amounts anew, for every frame in which one is counted. */
 export function buildGoods(live: Live, desk: Desk, ledger: Ledger): () => void {
   const s = desk.state;
   const box = document.getElementById('goods') as HTMLElement;
   let met: Set<Item> | null = null;
   let writes: (() => void)[] = [];
+  live.watch(
+    () => brief(cap(s())).length,
+    (digits) => box.style.setProperty('--digits', String(digits)),
+  );
   live.watch(
     () => s().known.length,
     () => {
@@ -93,6 +104,7 @@ export function buildGoods(live: Live, desk: Desk, ledger: Ledger): () => void {
   function chipOf(item: Item, fresh: boolean) {
     const level = el('i', { class: 'level' });
     const amount = el('b');
+    const top = el('small');
     const chip = el(
       'button',
       {
@@ -103,10 +115,11 @@ export function buildGoods(live: Live, desk: Desk, ledger: Ledger): () => void {
       },
       level,
       pic(item),
-      amount,
+      el('span', {}, amount, top),
     );
     chip.dataset.good = item;
     let said = '';
+    let limit = 0;
     let share = -1;
     let state = '';
     const write = () => {
@@ -114,6 +127,10 @@ export function buildGoods(live: Live, desk: Desk, ledger: Ledger): () => void {
       const most = cap(s());
       const text = brief(have);
       if (text !== said) amount.textContent = said = text;
+      if (most !== limit) {
+        limit = most;
+        top.textContent = `/${brief(most)}`;
+      }
       const now = Math.round(Math.min(1, have / most) * 40) / 40;
       if (now !== share) {
         share = now;

@@ -181,8 +181,10 @@ Where to look:
   buttons (`hud.ts`) and every good the farm knows (`goods.ts`: three shelves that only grow, so a good
   never moves). `parts.ts` (tested) works out from the State which of these a farm has come to need; a new thing on
   the scene needs an entry there, a `data-part`, and room kept in `layout()` of `main.ts`, never over the field.
-  A tap on a workshop or a good puts up a small card (`card.ts`), lists are pages of a book (`panels.ts`), and the tree is
-  a page of its own (`tree-page.ts`, drawn by `tree-art.ts`, whose `SPOTS` say where each node hangs). `ledger.ts` turns
+  A tap on a workshop, a good or a customer puts up a small card (`card.ts`), lists are pages of a book (`panels.ts`), and the tree is
+  a page of its own (`tree-page.ts`, drawn by `tree-art.ts`, whose `SPOTS` say where each node hangs; a
+  second tap on a node buys it). `beside.ts` (tested) finds a card's place next to what was tapped. Sounds that come often have
+  no notes: the owner found chimes tiring. A new level sounds alone, without the coins of what brought it. `ledger.ts` turns
   events into flights and numbers on one canvas over the window (`fx.ts`); `tally.ts` holds back what is still in the
   air and pools many small changes into few. In the scene, `scene.ts` keeps
   the land of a season in one picture and every building, crop row and person as a sprite drawn once per

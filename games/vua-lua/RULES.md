@@ -44,8 +44,8 @@ Mỗi mùa dài 3 phút và hợp với giống lúa khác nhau.
 
 Dùng tiền mở nhánh: thêm ruộng, người làm, xưởng, máy móc, sạp chợ.
 
-- Nhánh sau mọc ra từ nhánh trước.
-- Bóng mờ là nhánh kế tiếp, chưa mở được.
+- Chạm một nhánh để xem, chạm lần nữa để mua.
+- Bóng mờ chưa mở được, lá vàng là đã đủ cấp.
 - Vài xưởng còn đợi đủ **cấp nhà**.
 - Giống lúa, món và khách mới tự mở theo cấp nhà.
 

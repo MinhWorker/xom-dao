@@ -90,7 +90,7 @@ const LEAF =
   'M-26 8Q-38 4 -32 -8Q-34 -22 -18 -22Q-10 -34 4 -28Q20 -34 26 -18Q40 -12 32 2Q28 14 14 9Q0 18 -10 10Q-20 15 -26 8Z';
 const VEINS = 'M-16 -8Q-8 -14 0 -8M4 -16Q12 -20 18 -12M-2 4Q6 0 14 3';
 const blob = (x: number, y: number, s: number, fill: string) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><path d="${LEAF}" fill="${fill}" stroke-width="${2.4 / s}"/><path d="${VEINS}" fill="none" stroke-width="${1.4 / s}" opacity=".55"/></g>`;
+  `<g transform="translate(${x} ${y}) scale(${s})"><path class="leaf" d="${LEAF}" fill="${fill}" stroke-width="${2.4 / s}"/><path d="${VEINS}" fill="none" stroke-width="${1.4 / s}" opacity=".55"/></g>`;
 
 /** The leaves around one node; roots have grains of gold there. */
 function crown(id: NodeId, seed: number): string {

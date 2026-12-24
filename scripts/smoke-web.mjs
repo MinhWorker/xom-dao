@@ -659,8 +659,10 @@ const SCENARIOS = {
     if (!(await page.locator('#goods .chip[data-good="lua-te"]').isVisible()))
       throw new Error('The rice reaped is not among the goods');
     await page.locator('#dock [data-part="tree"]').click();
+    // The first tap tells about a node beside it, the second buys it.
     await page.locator('.node[data-node="liem"]').click();
-    await page.locator('.tree-about .buy:not(.off)').click();
+    await page.locator('.tree-about .buy:not(.off)').waitFor();
+    await page.locator('.node[data-node="liem"]').click();
     await until('the first branch', async () => (await farm()).ups.liem === 1, 30);
     await page.locator('.node[data-node="liem"].owned').waitFor();
     await page.keyboard.press('Escape');
