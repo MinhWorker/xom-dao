@@ -1,4 +1,4 @@
-import { XP_PER_GAME } from '@xomdao/shared';
+import { RANKING_LIMIT, XP_PER_GAME } from '@xomdao/shared';
 import { describe, expect, it } from 'vitest';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { MemoryAccountsStore } from '../accounts/accounts.store.js';
@@ -95,6 +95,42 @@ describe('Thống kê, xếp hạng', () => {
       { board: 'caro', value: 2, rank: 2 },
     ]);
     await expect(stats.ranking('dua-xe', an)).rejects.toThrow('Không có bảng');
+  });
+
+  it('ranks a player among their friends only', async () => {
+    const { stats, ids } = await setup(['An', 'Bình', 'Chi', 'Dũng']);
+    const [an, binh, chi, dung] = ids as [string, string, string, string];
+    const wins: [string, number][] = [
+      [binh, 4],
+      [chi, 3],
+      [an, 2],
+    ];
+    for (const [player, times] of wins) {
+      for (let i = 0; i < times; i++) await stats.recordMatch(game('caro', [player], player));
+    }
+
+    expect((await stats.ranking('caro', an)).me).toMatchObject({ rank: 3 });
+    const friends = await stats.ranking('caro', an, [chi, dung]);
+    expect(friends.entries.map((e) => [e.id, e.value, e.rank])).toEqual([
+      [chi, 3, 1],
+      [an, 2, 2],
+    ]);
+    expect(friends.me).toMatchObject({ id: an, rank: 2 });
+    expect((await stats.ranking('caro', an, [])).entries.map((e) => e.id)).toEqual([an]);
+    expect(await stats.ranking('caro', dung, [])).toMatchObject({ entries: [], me: null });
+  });
+
+  it("gives a player's rank among friends below the top of the board", async () => {
+    const names = Array.from({ length: RANKING_LIMIT + 2 }, (_, i) => `Bạn ${i}`);
+    const { stats, ids } = await setup(names);
+    const [me, stranger, ...friends] = ids as [string, string, ...string[]];
+    for (const id of [stranger, ...friends]) {
+      for (let i = 0; i < 2; i++) await stats.recordMatch(game('caro', [id], id));
+    }
+    await stats.recordMatch(game('caro', [me], me));
+    const board = await stats.ranking('caro', me, friends);
+    expect(board.entries).toHaveLength(RANKING_LIMIT);
+    expect(board.me).toMatchObject({ id: me, value: 1, rank: RANKING_LIMIT + 1 });
   });
 
   it('keeps the best score of a solo Game and ranks by it', async () => {

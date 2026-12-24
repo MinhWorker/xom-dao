@@ -481,6 +481,20 @@ a.panel:active,
   background: var(--danger);
 }
 
+/* Bảng vàng: the rankings. */
+.gold {
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border-top: 3px solid var(--accent);
+}
+
+.goldIcon {
+  flex: none;
+  display: grid;
+  color: var(--accent);
+}
+
 /* Cài đặt: small, top right, where a player looks for it. */
 .small {
   align-items: center;
