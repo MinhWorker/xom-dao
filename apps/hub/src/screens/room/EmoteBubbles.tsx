@@ -2,9 +2,9 @@ import { useHub } from '../../net/hub.js';
 import { EMOTE_SHOW_MS } from '../../net/store.js';
 import { useEmotesHidden } from '../../settings/emotes.js';
 import { useGraphics } from '../../settings/graphics.js';
-import { avatarSrc, frameSrc } from '../harbour/portrait.js';
 import styles from './EmoteBubbles.module.css';
 import { emoteBubbles } from './emotes.js';
+import { Portrait } from './PlayerSlot.js';
 
 /** The emotes sent in the last moments, over the Game: who, their picture and their words. Taps go through. */
 export function EmoteBubbles({ me }: { me: string }) {
@@ -22,10 +22,7 @@ export function EmoteBubbles({ me }: { me: string }) {
           data-mine={b.mine || undefined}
           style={{ animationDuration: `${EMOTE_SHOW_MS}ms` }}
         >
-          <span className={styles.portrait} aria-hidden="true">
-            <img src={avatarSrc(b.avatar)} alt="" />
-            <img src={frameSrc(b.frame)} alt="" />
-          </span>
+          <Portrait member={b.member} className={styles.portrait} />
           <span className={styles.text}>
             <span className={styles.name}>{b.name}</span>
             <span className={styles.words}>{b.words}</span>

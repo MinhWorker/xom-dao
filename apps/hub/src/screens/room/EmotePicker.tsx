@@ -9,20 +9,23 @@ import styles from './EmotePicker.module.css';
 import { EMOTES } from './emotes.js';
 
 export interface EmotePickerProps {
-  /** The panel closed, and the focus should go back to the Game. */
-  onClose(): void;
+  /** The panel opened or closed; also told `false` when the button goes away. */
+  onOpenChange(open: boolean): void;
 }
 
 /**
  * The corner's emote button and its panel: a tap on an emote sends it and closes the panel, and the
  * next one waits out the cooldown. The switch hides the others' emotes on this device.
  */
-export function EmotePicker({ onClose }: EmotePickerProps) {
+export function EmotePicker({ onOpenChange }: EmotePickerProps) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const hidden = useEmotesHidden();
   const [cooling, setCooling] = useState(false);
+  const changed = useRef(onOpenChange);
+  changed.current = onOpenChange;
+  useEffect(() => () => changed.current(false), []);
 
   useEffect(() => {
     if (!cooling) return;
@@ -34,7 +37,6 @@ export function EmotePicker({ onClose }: EmotePickerProps) {
     playSound('click');
     setCooling(true);
     panel.current?.hidePopover();
-    onClose();
     hub.request('room:emote', { emote }).catch((err: Error) => toast(err.message, 'warning'));
   };
 
@@ -59,9 +61,11 @@ export function EmotePicker({ onClose }: EmotePickerProps) {
         aria-label="Biểu cảm"
         className={`${styles.panel} glass cut-br`}
         data-picker
-        onToggle={(e) =>
-          trigger.current?.setAttribute('aria-expanded', String(e.nativeEvent.newState === 'open'))
-        }
+        onToggle={(e) => {
+          const open = e.nativeEvent.newState === 'open';
+          trigger.current?.setAttribute('aria-expanded', String(open));
+          changed.current(open);
+        }}
       >
         <div className={styles.emotes}>
           {EMOTES.map(({ id: emote, words, still }) => (

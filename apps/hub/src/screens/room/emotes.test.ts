@@ -26,7 +26,7 @@ describe('emotes', () => {
   it('name who sent them and skip those who left', () => {
     expect(emoteBubbles(shown, seats, 'u1', false)).toMatchObject([
       { key: 1, id: 'clap', name: 'Lan', mine: false },
-      { key: 2, id: 'cry', name: 'Bạn', avatar: 'scout', mine: true },
+      { key: 2, id: 'cry', name: 'Bạn', member: { avatar: 'scout' }, mine: true },
     ]);
   });
 

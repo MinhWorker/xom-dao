@@ -86,6 +86,8 @@
 - **Emotes** (`assets/app/images/emotes/`): `<id>.webp` is animated, `<id>-still.webp` its first frame, both from
   Microsoft's animated Fluent Emoji (MIT, same notice) by `node scripts/emotes.mjs <dir>`.
 
+- **The link preview** (`apps/hub/public/link-preview.jpg`, 1200×630), which chat apps show under a link to the Hub, is
+  `harbour-night.webp` with the Hub's Emblem and name: `node scripts/link-preview.mjs` (`--chrome=<path>` as above).
 - **The hand cursor** (`cursor-hand.png`, `cursor-hand@2x.png`) wears a black fingerless glove and is drawn as SVG in
   `scripts/cursor.mjs`; `node scripts/cursor.mjs` writes both. Its hotspot is (7, 2).
 

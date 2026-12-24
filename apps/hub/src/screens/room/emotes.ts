@@ -1,4 +1,4 @@
-import { EmoteId, type RoomState } from '@xomdao/shared/client';
+import { EmoteId, type RoomMember, type RoomState } from '@xomdao/shared/client';
 import type { ShownEmote } from '../../net/store.js';
 
 const images = import.meta.glob<string>('../../../../../assets/app/images/emotes/*.webp', {
@@ -40,8 +40,7 @@ export const EMOTES: readonly Emote[] = EmoteId.options.map(emoteOf);
 export interface EmoteBubble extends Emote {
   key: number;
   name: string;
-  avatar: string;
-  frame: string;
+  member: RoomMember;
   mine: boolean;
 }
 
@@ -61,8 +60,7 @@ export function emoteBubbles(
         ...emoteOf(emote),
         key,
         name: mine ? 'Bạn' : seat.name,
-        avatar: seat.avatar ?? '',
-        frame: seat.frame ?? '',
+        member: seat,
         mine,
       },
     ];
