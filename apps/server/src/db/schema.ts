@@ -21,7 +21,7 @@ import {
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
-  /** Lowercase letters and digits, unique. Never changes. */
+  /** Lowercase letters and digits, unique. Changes once at most: when a guest claims the account. */
   username: text('username').notNull().unique(),
   /** scrypt: `salt:hash`, both hex (see accounts.service.ts). */
   passwordHash: text('password_hash').notNull(),
@@ -32,6 +32,8 @@ export const users = pgTable('users', {
   frame: text('frame').notNull().default('gold'),
   /** The back of their cards (`CardBack` in @xomdao/shared). */
   cardBack: text('card_back').notNull().default('lattice'),
+  /** Made with only a name: the username and password are random until the player claims it. */
+  guest: boolean('guest').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

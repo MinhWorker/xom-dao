@@ -6,6 +6,7 @@ import { navigate, useRoute } from './router.js';
 import { Connecting } from './screens/connecting/Connecting.js';
 import { InviteNotice } from './screens/friends/InviteNotice.js';
 import { Harbour } from './screens/harbour/Harbour.js';
+import { InviteLogin } from './screens/login/InviteLogin.js';
 import { Login } from './screens/login/Login.js';
 import { OfflineOverlay } from './screens/offline/OfflineOverlay.js';
 import { Profile } from './screens/profile/Profile.js';
@@ -78,7 +79,8 @@ export function App() {
       </main>
     );
   }
-  if (phase === 'signed-out') return <Login />;
+  if (phase === 'signed-out')
+    return route.name === 'room' ? <InviteLogin key={route.code} code={route.code} /> : <Login />;
   if (!user || (phase === 'connecting' && route.name !== 'room')) {
     return <Connecting />;
   }

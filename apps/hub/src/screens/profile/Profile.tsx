@@ -10,6 +10,7 @@ import { playSound } from '../../sound/index.js';
 import { avatarSrc, frameSrc } from '../harbour/portrait.js';
 import screen from '../Screen.module.css';
 import { AvatarPicker } from './AvatarPicker.js';
+import { ClaimDialog } from './ClaimDialog.js';
 import { ago, boardLabel, boardUnit, levelProgress, outcomeLabel, winPercent } from './format.js';
 import styles from './Profile.module.css';
 
@@ -104,6 +105,7 @@ export function Profile({ userId }: { userId?: string }) {
   const [matches, setMatches] = useState<MatchRecord[] | null>(null);
   const [error, setError] = useState('');
   const [picking, setPicking] = useState(false);
+  const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -127,7 +129,8 @@ export function Profile({ userId }: { userId?: string }) {
 
   const other = own ? undefined : friends.find((f) => f.id === userId);
   const name = own ? (me?.name ?? '') : (other?.name ?? 'Người chơi');
-  const handle = own ? me?.username : other?.username;
+  const guest = own && !!me?.guest;
+  const handle = guest ? undefined : own ? me?.username : other?.username;
   const avatar = own ? me?.avatar : other?.avatar;
   const frame = own ? me?.frame : other?.frame;
 
@@ -179,6 +182,11 @@ export function Profile({ userId }: { userId?: string }) {
             )}
             <span className={styles.who}>
               <span className={styles.name}>{name}</span>
+              {guest && (
+                <Button className={styles.claim} onClick={() => setClaiming(true)}>
+                  Giữ tài khoản
+                </Button>
+              )}
               {handle && (
                 <span className={styles.handleRow}>
                   <span className={styles.handle}>@{handle}</span>
@@ -227,6 +235,7 @@ export function Profile({ userId }: { userId?: string }) {
         )}
       </div>
       {own && <AvatarPicker open={picking} onClose={() => setPicking(false)} />}
+      {own && <ClaimDialog open={claiming} onClose={() => setClaiming(false)} />}
     </main>
   );
 }

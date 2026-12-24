@@ -1,8 +1,18 @@
 import { IconX } from '@tabler/icons-react';
 import type { GameManifest } from '@xomdao/sdk';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { GAMES } from '../../games.js';
-import { Button, Chip, Choice, Icon, Select, Slider, Tabs, Toggle } from '../../kit/index.js';
+import {
+  Button,
+  Chip,
+  Choice,
+  Dialog,
+  Icon,
+  Select,
+  Slider,
+  Tabs,
+  Toggle,
+} from '../../kit/index.js';
 import { useModal } from '../../kit/modal.js';
 import { hub, useHub } from '../../net/hub.js';
 import { FRAMES, isFrameId } from '../../settings/frame.js';
@@ -15,6 +25,7 @@ import {
   useGraphics,
 } from '../../settings/graphics.js';
 import { playSound, sounds, useEffects, useMusic, useMuted, useVolume } from '../../sound/index.js';
+import { ClaimDialog } from '../profile/ClaimDialog.js';
 import { PreferenceFields } from '../room/RoomOptions.js';
 import styles from './SettingsOverlay.module.css';
 
@@ -110,17 +121,47 @@ function SoundTab() {
 
 function AccountTab() {
   const user = useHub((s) => s.user);
+  const [claiming, setClaiming] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const guest = !!user?.guest;
   return (
     <div className={styles.about}>
       {user && (
         <div className={styles.title}>
           <p className={styles.name}>{user.name}</p>
-          <p className={styles.version}>@{user.username}</p>
+          <p className={styles.version}>{guest ? 'Khách' : `@${user.username}`}</p>
         </div>
       )}
-      <Button sound="close" className={styles.logout} onClick={() => hub.logout()}>
+      {guest && (
+        <Button className={styles.claim} onClick={() => setClaiming(true)}>
+          Giữ tài khoản
+        </Button>
+      )}
+      <Button
+        sound="close"
+        className={styles.logout}
+        onClick={() => (guest ? setLeaving(true) : hub.logout())}
+      >
         Đăng xuất
       </Button>
+      <ClaimDialog open={claiming} onClose={() => setClaiming(false)} />
+      <Dialog
+        open={leaving}
+        onClose={() => setLeaving(false)}
+        look="band"
+        kicker="Xác nhận"
+        title="Đăng xuất?"
+        actions={
+          <>
+            <Button onClick={() => setLeaving(false)}>Ở lại</Button>
+            <Button variant="primary" onClick={() => hub.logout()}>
+              Đăng xuất
+            </Button>
+          </>
+        }
+      >
+        <p>Tài khoản khách này chưa có mật khẩu nên sẽ mất.</p>
+      </Dialog>
     </div>
   );
 }
