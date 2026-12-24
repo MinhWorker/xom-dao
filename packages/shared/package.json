@@ -26,6 +26,7 @@
   "devDependencies": {
     "@xomdao/game-bai-cao": "*",
     "@xomdao/game-ban-trung": "*",
+    "@xomdao/game-banh-mi": "*",
     "@xomdao/game-bom-nguyen-to": "*",
     "@xomdao/game-ca-ngua": "*",
     "@xomdao/game-caro": "*",
