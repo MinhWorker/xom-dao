@@ -2,12 +2,14 @@
 import {
   ARTIFACT_IDS,
   ARTIFACTS,
+  BEASTS,
   K,
   LAYERS,
   RELICS,
   RELICS_EACH,
   TOOL_EVERY,
   TOOLS,
+  TROPHIES,
   toolOf,
   UPGRADE_IDS,
   UPGRADES,
@@ -26,14 +28,23 @@ import {
   priceShare,
   rigCost,
   rigYield,
+  stars,
+  starsOf,
   streakPay,
   streakTop,
   swing,
 } from '../server/game/economy.js';
 import type { Input, State } from '../server/game/model.js';
-import { MOLE, RELIC, RIG } from '../server/game/tuning.js';
+import { BEAST, MOLE, RELIC, RIG } from '../server/game/tuning.js';
 import { coins, decimal } from './format.js';
-import { type IconId, icon, molePicture, thingPicture, toolPicture } from './icons.js';
+import {
+  beastPicture,
+  type IconId,
+  icon,
+  molePicture,
+  thingPicture,
+  toolPicture,
+} from './icons.js';
 import { el, Live } from './live.js';
 import { STRATA } from './looks.js';
 
@@ -116,7 +127,7 @@ export class Camp {
     const gap = s.cash - this.shown;
     this.shown = gap < 1 + s.cash * 0.002 ? s.cash : this.shown + gap * Math.min(1, dt * 4);
     if (this.page === 'rigs' && s.reached < 1) this.page = 'tools';
-    const key = [this.page, s.islands, s.reached, s.relics.length].join();
+    const key = [this.page, s.islands, s.reached, s.relics.length, ...s.slain].join();
     if (key !== this.bodyKey) {
       this.bodyKey = key;
       this.body = new Live();
@@ -258,6 +269,7 @@ export class Camp {
       ),
     );
     const known = s.islands > 0 ? LAYERS.length : s.reached + 1;
+    const relics: Node[] = [];
     LAYERS.slice(0, 7).forEach((layer, i) => {
       if (i >= known) return;
       const shelf = el('div', { class: 'shelf' }, el('em', {}, layer.name));
@@ -274,8 +286,36 @@ export class Camp {
           ),
         );
       }
-      nodes.push(shelf);
+      relics.push(shelf);
     });
+    const zoo = BEASTS.flatMap(({ name }, i) => {
+      if (i >= known) return [];
+      const slain = s.slain[i] ?? 0;
+      const won = starsOf(slain);
+      const next = TROPHIES[won];
+      return el(
+        'figure',
+        { class: slain ? 'found' : 'missing' },
+        image(beastPicture(i)),
+        el('figcaption', {}, slain ? name : ''),
+        el(
+          'span',
+          { class: 'stars' },
+          ...TROPHIES.map((_, star) => el('i', { class: star < won ? 'won' : '' })),
+        ),
+        el('small', {}, slain ? (next ? `${slain}/${next}` : String(slain)) : ''),
+      );
+    });
+    nodes.push(
+      ...relics,
+      el(
+        'h3',
+        {},
+        'Sinh vật đã diệt',
+        el('small', {}, stars(s) ? `Bán giá +${Math.round(BEAST.star * stars(s) * 100)}%` : ''),
+      ),
+      el('div', { class: 'zoo' }, ...zoo),
+    );
     return nodes;
   }
 }

@@ -11,4 +11,15 @@ export default defineManifest({
   bots: false,
   island: 'nao-nhiet',
   focus: { x: 68, y: 50 },
+  preferences: {
+    control: {
+      type: 'choice',
+      label: 'Điều khiển',
+      default: 'mouse',
+      choices: [
+        { value: 'mouse', label: 'Chuột' },
+        { value: 'keys', label: 'Bàn phím' },
+      ],
+    },
+  },
 });

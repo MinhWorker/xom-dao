@@ -67,6 +67,33 @@ export const BOMB = {
 
 export const MOLE = { share: 0.3, more: 0.12, swing: 14, walk: 0.13, sees: 5, leash: 6 } as const;
 
+export const BEAST = {
+  /** How far it smells an ore, and a thief sees the digger. */
+  smells: 6,
+  sees: 7,
+  /** Rows from the digger where it wakes, and above which it is forgotten. */
+  wakes: 9,
+  forgets: 14,
+  /** The share of the bag a bite takes, and a thief's. */
+  bites: 0.08,
+  steals: 0.2,
+  /** What it ate pays this much more when it is struck down. */
+  fattens: 1.25,
+  /** Ticks between two bites, held by a strike, running from one, rolled up and then not. */
+  rest: 200,
+  stun: 9,
+  flight: 45,
+  rolled: 100,
+  unrolled: 80,
+  /** The share of a strike that goes through a rolled up one's scales. */
+  armour: 0.15,
+  /** How often a fiery one leaves lava behind, and the oil it gives. */
+  trail: 0.2,
+  ember: 3 * 60,
+  /** What a star adds to every price. */
+  star: 0.02,
+} as const;
+
 export const PRICE = 0.2;
 export const RELIC = { bonus: 0.04, chance: 0.42 } as const;
 

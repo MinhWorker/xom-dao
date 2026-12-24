@@ -1,6 +1,13 @@
 /** The inputs, the camp's economy and a tick of the run. */
 import { randomInt } from '@xomdao/solo';
-import { ARTIFACT_TOP, type ArtifactId, UPGRADE_IDS, UPGRADES, type UpgradeId } from './content.js';
+import {
+  ARTIFACT_TOP,
+  type ArtifactId,
+  BEASTS,
+  UPGRADE_IDS,
+  UPGRADES,
+  type UpgradeId,
+} from './content.js';
 import { diveStep, meteor, openDive, throwBomb } from './dive.js';
 import {
   artifact,
@@ -37,6 +44,7 @@ export function newRun(seed: number): State {
     dive: null,
     tale: null,
     dives: 0,
+    slain: BEASTS.map(() => 0),
     away: null,
   };
 }
