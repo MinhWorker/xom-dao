@@ -905,3 +905,7 @@ button:focus-visible {
     height: 52px;
   }
 }
+
+body.splash > :not(#view) {
+  display: none;
+}
