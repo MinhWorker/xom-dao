@@ -5,17 +5,20 @@ export const sounds = new Sounds({
   launch: [
     new URL('../assets/launch.wav', import.meta.url).href,
     new URL('../assets/launch-2.wav', import.meta.url).href,
+    new URL('../assets/launch-3.wav', import.meta.url).href,
   ],
   burst: [
     new URL('../assets/burst.wav', import.meta.url).href,
     new URL('../assets/burst-2.wav', import.meta.url).href,
     new URL('../assets/burst-3.wav', import.meta.url).href,
     new URL('../assets/burst-4.wav', import.meta.url).href,
+    new URL('../assets/burst-5.wav', import.meta.url).href,
   ],
   boom: [
     new URL('../assets/boom.wav', import.meta.url).href,
     new URL('../assets/boom-2.wav', import.meta.url).href,
     new URL('../assets/boom-3.wav', import.meta.url).href,
+    new URL('../assets/boom-4.wav', import.meta.url).href,
   ],
   crackle: [
     new URL('../assets/crackle.wav', import.meta.url).href,
@@ -36,7 +39,10 @@ export const sounds = new Sounds({
     new URL('../assets/cheer-2.wav', import.meta.url).href,
     new URL('../assets/cheer-3.wav', import.meta.url).href,
   ],
-  sigh: new URL('../assets/sigh.wav', import.meta.url).href,
+  sigh: [
+    new URL('../assets/sigh.wav', import.meta.url).href,
+    new URL('../assets/sigh-2.wav', import.meta.url).href,
+  ],
   found: new URL('../assets/found.wav', import.meta.url).href,
   buy: new URL('../assets/buy.wav', import.meta.url).href,
   no: new URL('../assets/no.wav', import.meta.url).href,
@@ -45,6 +51,7 @@ export const sounds = new Sounds({
   willow: [
     new URL('../assets/willow.wav', import.meta.url).href,
     new URL('../assets/willow-2.wav', import.meta.url).href,
+    new URL('../assets/willow-3.wav', import.meta.url).href,
   ],
   whistle: [
     new URL('../assets/whistle.wav', import.meta.url).href,
@@ -53,6 +60,7 @@ export const sounds = new Sounds({
   crackler: [
     new URL('../assets/crackler.wav', import.meta.url).href,
     new URL('../assets/crackler-2.wav', import.meta.url).href,
+    new URL('../assets/crackler-3.wav', import.meta.url).href,
   ],
   finale: new URL('../assets/finale.wav', import.meta.url).href,
 });

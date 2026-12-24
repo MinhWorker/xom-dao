@@ -7,9 +7,18 @@ export const sounds = new Sounds({
     new URL('../assets/hoe-2.wav', import.meta.url).href,
     new URL('../assets/hoe-3.wav', import.meta.url).href,
   ],
-  sow: new URL('../assets/sow.wav', import.meta.url).href,
-  water: new URL('../assets/water.wav', import.meta.url).href,
-  cut: new URL('../assets/cut.wav', import.meta.url).href,
+  sow: [
+    new URL('../assets/sow.wav', import.meta.url).href,
+    new URL('../assets/sow-2.wav', import.meta.url).href,
+  ],
+  water: [
+    new URL('../assets/water.wav', import.meta.url).href,
+    new URL('../assets/water-2.wav', import.meta.url).href,
+  ],
+  cut: [
+    new URL('../assets/cut.wav', import.meta.url).href,
+    new URL('../assets/cut-2.wav', import.meta.url).href,
+  ],
   reap: new URL('../assets/reap.wav', import.meta.url).href,
   pound: [
     new URL('../assets/pound.wav', import.meta.url).href,

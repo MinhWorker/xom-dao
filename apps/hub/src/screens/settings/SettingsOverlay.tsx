@@ -133,6 +133,12 @@ function AboutTab() {
         <p className={styles.version}>Phiên bản {__APP_VERSION__}</p>
       </div>
       <p>Chơi game cùng bạn bè ngay trên trình duyệt.</p>
+      <p className={styles.credit}>
+        Một phần âm thanh được tạo bằng{' '}
+        <a href="https://elevenlabs.io" target="_blank" rel="noreferrer">
+          ElevenLabs (elevenlabs.io)
+        </a>
+      </p>
       <ul className={styles.games} aria-label="Các trò">
         {GAMES.map((game) => (
           <li key={game.manifest.id}>

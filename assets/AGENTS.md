@@ -104,4 +104,4 @@
   so reuse a recording before asking for one. A sound may have several takes (`<name>.wav`,
   `<name>-2.wav`...), of which `Sounds` in `packages/solo` plays one at random. The whole takes are not in
   the repo (the license forbids sharing them on their own); the owner has them. The free plan asks
-  for the credit in `LICENSE-ElevenLabs.txt` and no commercial use.
+  for a visible credit (the Hub's settings, Giới thiệu, and `LICENSE-ElevenLabs.txt`) and no commercial use.

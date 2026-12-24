@@ -18,10 +18,6 @@ export const RECORDINGS = {
     say: 'A dud firework spark fizzling out: a short weak hiss and sputter, no explosion',
     seconds: 0.8,
   },
-  cheer: {
-    say: 'A street crowd watching fireworks bursts into cheering, clapping and happy whoops, outdoors at night',
-    seconds: 3,
-  },
   pickaxe: {
     say: 'One pickaxe hit on solid rock: a short hard clink with a tiny chip of stone, dry and close',
     seconds: 0.5,
@@ -68,7 +64,6 @@ export const RECORDINGS = {
     say: 'A small mining machine bolted together and started: wrench ratchet, metal clank, then the engine chugs to life',
     seconds: 1.8,
   },
-  calf: { say: 'One short cute baby calf moo, high pitched, close', seconds: 1 },
   dig: {
     say: 'A shovel jabbing into soft damp earth, five separate short jabs with a pause between each, dry and close, no reverb',
     seconds: 3,
@@ -76,10 +71,6 @@ export const RECORDINGS = {
   plop: {
     say: 'Small stones dropped into calm water one at a time, five separate round plops with a pause between each, close',
     seconds: 3,
-  },
-  splash: {
-    say: 'A big animal falling into a muddy ditch of water, one full splash with drops falling after',
-    seconds: 1.4,
   },
   pour: { say: 'A bucket of water sloshed out in one gentle swirling pour', seconds: 1.3 },
   moo: { say: 'One short friendly water buffalo moo, low pitched, close, outdoors', seconds: 1.5 },
@@ -91,7 +82,6 @@ export const RECORDINGS = {
     say: 'A duck quacking, four separate single quacks with a pause between each, close',
     seconds: 2,
   },
-  munch: { say: 'A cow chewing dry hay with crunchy bites, close', seconds: 1.3 },
   crunch: {
     say: 'Biting into a crispy baguette, four separate big crunchy bites with a pause between each, close',
     seconds: 3,
@@ -149,14 +139,6 @@ export const RECORDINGS = {
     say: 'A close thunder crack rolling away into the distance over open fields',
     seconds: 3,
   },
-  rocket: {
-    say: 'A firework rocket whooshing upward from the ground with a rising whistle, no explosion',
-    seconds: 1.6,
-  },
-  aww: {
-    say: 'A small group of people saying a disappointed awww together, falling in pitch',
-    seconds: 1.8,
-  },
   chitter: { say: 'A giant insect monster chittering and hissing, menacing, close', seconds: 1.5 },
   shell: {
     say: 'One raw egg cracked on the edge of a bowl, crisp wet shell crack, close up',
@@ -191,59 +173,200 @@ export const RECORDINGS = {
     say: 'One crackling firework: a boom, then a second later a dense shower of loud crackling pops all over the sky, dying away',
     seconds: 2.4,
   },
-  mortar: {
-    say: 'A firework shell fired from a mortar tube on the ground: one deep hollow thoomp and a fast airy whoosh going up, no explosion',
+  peony: {
+    say: 'A big aerial firework bursting right overhead: a sharp loud crack, a full round boom, then a faint sizzle of falling sparks',
+    seconds: 2,
+  },
+  salute: {
+    say: 'An enormous firework salute exploding over a city at night: a thunderous deep boom that shakes the chest, echoing off buildings',
+    seconds: 3,
+  },
+  glitter: {
+    say: 'Gold glitter firework: a soft boom, then a long shimmering sizzle of thousands of sparks raining down',
+    seconds: 3,
+  },
+  strobe: {
+    say: 'Dragon egg firework: a pop, then a loud dense burst of crackling explosions across the sky',
+    seconds: 2.4,
+  },
+  barrage: {
+    say: "New Year's Eve fireworks grand finale, dozens of overlapping loud booms, cracks and crackles without a pause",
+    seconds: 5,
+  },
+  'lift-off': {
+    say: 'A firework rocket launched from the ground: a punchy thump, then a loud whoosh climbing quickly into the sky, no explosion',
+    seconds: 1.5,
+  },
+  roar: {
+    say: "A big crowd on New Year's Eve roaring with joy, loud cheering, whistling and applause",
+    seconds: 2.6,
+  },
+  awww: { say: 'A crowd of people groaning ohhh in disappointment', seconds: 1.6 },
+  'bronze-drum': {
+    say: 'One hard strike on a big ancient bronze drum, booming metallic hit with a long ring',
+    seconds: 2.4,
+  },
+  rock: {
+    say: 'A pickaxe striking hard stone once, sharp metallic clang with stone chips, loud and close up',
+    seconds: 1,
+  },
+  'mine-blast': {
+    say: 'Dynamite blast in a stone tunnel, one loud explosion followed by falling rocks',
+    seconds: 2.2,
+  },
+  arc: { say: 'One loud electric arc discharge, a crackling zap', seconds: 1 },
+  engine: {
+    say: 'A small old diesel engine cranked up, coughing twice and starting to run',
+    seconds: 2,
+  },
+  coin: {
+    say: 'Two metal coins clinking into a tin cup, bright and clean, loud and close up',
+    seconds: 1,
+  },
+  slice: {
+    say: 'A bread knife sawing through a crusty baguette in one quick stroke, loud and close up',
+    seconds: 1,
+  },
+  sizzle: { say: 'Meat dropped on a hot charcoal grill, one short loud sizzle', seconds: 1.2 },
+  street: {
+    say: 'A busy Vietnamese street food crowd, lively chatter, scooters passing and a bicycle bell',
+    seconds: 2.5,
+  },
+  mud: {
+    say: 'Something heavy sliding fast through wet mud, squelching, loud and close up',
+    seconds: 1,
+  },
+  'big-splash': { say: 'A heavy animal plunging into a pond, one big deep splash', seconds: 1.5 },
+  'baby-calf': { say: 'A newborn calf mooing once, high and sweet, on a farm', seconds: 1.2 },
+  chew: { say: 'A horse chewing crunchy hay, loud and close up', seconds: 1.3 },
+  cowbell: {
+    say: 'A wooden buffalo bell knocked once, hollow clonk, loud and close up',
     seconds: 1.2,
   },
-  finale: {
-    say: 'The grand finale of a New Year fireworks show: a rapid barrage of huge booms and crackles filling the whole sky, echoing over the city',
-    seconds: 5,
+  looming: {
+    say: 'A giant object falling from the sky towards the listener, a deep whoosh swelling from quiet to loud',
+    seconds: 2.6,
+  },
+  stomp: {
+    say: "A giant's footstep crashing down, one colossal thud with rumbling ground",
+    seconds: 1.5,
+  },
+  grain: {
+    say: 'A handful of rice grains thrown on a wooden floor, pattering, loud and close up',
+    seconds: 1,
+  },
+  sickle: {
+    say: 'A sickle cutting through a bunch of dry straw once, crisp rip, loud and close up',
+    seconds: 1,
+  },
+  cork: { say: 'A cork popping out of a bottle, one loud hollow pop, close up', seconds: 1 },
+  'egg-fall': {
+    say: 'Several raw eggs falling and smashing on a hard floor one after another, wet cracks',
+    seconds: 2,
+  },
+  'egg-tap': {
+    say: 'Two eggs knocked together gently once, small hollow click, close up',
+    seconds: 1,
+  },
+  hulls: {
+    say: 'Wooden canoes bumping into each other on a river, hollow knocks and lapping water',
+    seconds: 1.5,
+  },
+  swirl: { say: 'A strong river current swirling, one rolling rush of water', seconds: 1.3 },
+  coral: {
+    say: 'A dry coral branch snapped in two, one crisp crack, loud and close up',
+    seconds: 1,
+  },
+  sting: { say: 'A burst of underwater bubbles with a heavy muffled thump', seconds: 1.2 },
+  'bolt-stuck': {
+    say: 'A wrench jerking against a rusted bolt, one harsh metal creak, loud and close up',
+    seconds: 1,
+  },
+  'lamp-off': {
+    say: 'An old light switch clicked off, one solid click, loud and close up',
+    seconds: 1,
+  },
+  mallet: {
+    say: 'A rubber mallet hitting a floor tile twice, dull knocks, loud and close up',
+    seconds: 1.2,
+  },
+  'tile-slide': {
+    say: 'A ceramic tile sliding off another one, short gritty scrape and clink, loud and close up',
+    seconds: 1,
   },
 };
 
 /**
  * Each game's recorded sounds. `takes` are files of .dev/sfx/, with their own cuts after them: the first is
  * <sound>.wav, the next <sound>-2.wav and so on, and the game plays one of them at random.
- *   long  seconds to keep          loud  dB of its loudest 100 ms
- *   from  seconds to skip          fade  seconds of fade-out
+ *   long   seconds to keep                    loud     dB of its loudest 100 ms
+ *   from   seconds to skip                    fade     seconds of fade-out
+ *   above  Hz: takes out what is lower        reverse  plays it backwards, so that it swells
  */
 export const SOUNDS = {
   'phao-hoa': {
-    launch: { long: 1.05, loud: -15, takes: [['mortar-1'], ['rocket-1', { from: 0.15 }]] },
-    burst: {
-      long: 1.2,
-      loud: -13.5,
-      takes: [['firework-1'], ['firework-2'], ['firework-3'], ['firework-4']],
+    launch: {
+      long: 1.05,
+      loud: -14,
+      above: 120,
+      takes: [['lift-off-1'], ['lift-off-2'], ['lift-off-4']],
     },
-    willow: { long: 2.4, loud: -12, fade: 1, takes: [['willow-1'], ['willow-2']] },
+    burst: {
+      long: 1.3,
+      loud: -13.5,
+      takes: [['firework-2'], ['firework-3'], ['firework-4'], ['peony-1'], ['peony-2']],
+    },
+    willow: { long: 2.6, loud: -14, fade: 1, takes: [['glitter-1'], ['willow-1'], ['willow-2']] },
     whistle: { long: 1, loud: -15, takes: [['whistler-1'], ['whistler-2']] },
-    crackler: { long: 1.7, loud: -19, takes: [['crackler-1'], ['crackler-2']] },
+    crackler: { long: 1.8, loud: -18, takes: [['crackler-1'], ['crackler-2'], ['strobe-2']] },
     boom: {
-      long: 2,
+      long: 2.4,
       loud: -8,
-      fade: 0.6,
-      takes: [['firework-big-1'], ['firework-big-2'], ['firework-big-3']],
+      fade: 0.8,
+      takes: [['firework-big-1'], ['firework-big-2'], ['salute-1'], ['salute-2']],
     },
     crackle: {
       long: 1.05,
       loud: -25,
       takes: [['crackle-1'], ['crackle-2', { from: 0.55 }], ['crackle-3', { from: 0.62 }]],
     },
-    finale: { long: 4.4, loud: -9, fade: 1.5, takes: [['finale-1']] },
+    finale: { long: 4.6, loud: -9, fade: 1.2, takes: [['barrage-2']] },
     dry: { long: 0.5, loud: -22, takes: [['fizzle-1'], ['fizzle-2']] },
     light: { long: 0.42, loud: -22, takes: [['fuse-1'], ['fuse-2']] },
-    cheer: { long: 2.3, loud: -16, fade: 0.8, takes: [['crowd-1'], ['crowd-2'], ['cheer-1']] },
-    sigh: { long: 1.5, loud: -20, fade: 0.4, takes: [['aww-1']] },
+    cheer: { long: 2.4, loud: -16, fade: 0.8, takes: [['roar-1'], ['roar-3'], ['crowd-1']] },
+    sigh: { long: 1.5, loud: -20, fade: 0.4, takes: [['awww-1'], ['awww-3']] },
   },
   'dao-xuyen-dao': {
     soil: { long: 0.2, loud: -20, takes: [['dig-1', { from: 0.2 }], ['shovel-1'], ['shovel-3']] },
-    stone: { long: 0.2, loud: -24, takes: [['pickaxe-2'], ['pickaxe-3'], ['pickaxe-4']] },
+    stone: {
+      long: 0.2,
+      loud: -24,
+      takes: [
+        ['pickaxe-2'],
+        ['pickaxe-3'],
+        ['rock-2'],
+        ['rock-3', { from: 0.08 }],
+        ['rock-4', { from: 0.15 }],
+      ],
+    },
     open: { long: 0.35, loud: -16, takes: [['crumble-1'], ['crumble-2'], ['crumble-3']] },
     rubble: { long: 0.85, loud: -16, takes: [['rubble-1'], ['rubble-3'], ['rubble-4']] },
-    crit: { long: 0.5, loud: -12, takes: [['pickaxe-big-2', { from: 0.1 }]] },
+    crit: {
+      long: 0.5,
+      loud: -12,
+      takes: [
+        ['pickaxe-big-2', { from: 0.1 }],
+        ['rock-1', { from: 0.15 }],
+      ],
+    },
     fuse: { long: 0.55, loud: -23, takes: [['fuse-3'], ['fuse-1']] },
-    boom: { long: 1.6, loud: -8, fade: 0.5, takes: [['blast-1'], ['blast-2']] },
-    bolt: { long: 0.4, loud: -16, takes: [['zap-1']] },
+    boom: {
+      long: 1.6,
+      loud: -8,
+      fade: 0.5,
+      takes: [['mine-blast-1'], ['mine-blast-3'], ['blast-1']],
+    },
+    bolt: { long: 0.4, loud: -16, takes: [['zap-1'], ['arc-2']] },
     burn: { long: 0.7, loud: -17, takes: [['sear-1'], ['sear-2']] },
     oil: { long: 1, loud: -17, takes: [['oil-1']] },
     core: { long: 0.5, loud: -10, takes: [['lava-1'], ['lava-2']] },
@@ -256,11 +379,25 @@ export const SOUNDS = {
         ['coins-1', { from: 0.35 }],
       ],
     },
-    rig: { long: 1.5, loud: -17, takes: [['ratchet-1']] },
+    rig: { long: 1.9, loud: -16, fade: 0.4, takes: [['engine-2']] },
+    drum: {
+      long: 2,
+      loud: -11,
+      fade: 0.8,
+      above: 90,
+      takes: [['bronze-drum-1'], ['bronze-drum-2']],
+    },
   },
   'banh-mi': {
-    coals: { long: 0.35, loud: -25, takes: [['sear-1'], ['sear-2']] },
-    knife: { long: 0.25, loud: -23, takes: [['shell-2'], ['shell-3']] },
+    coals: { long: 0.45, loud: -25, takes: [['sizzle-1'], ['sizzle-2']] },
+    knife: {
+      long: 0.35,
+      loud: -23,
+      takes: [
+        ['slice-1', { from: 0.45 }],
+        ['slice-3', { from: 0.4 }],
+      ],
+    },
     wrap: {
       ...{ long: 0.35, loud: -22 },
       takes: [
@@ -270,21 +407,29 @@ export const SOUNDS = {
       ],
     },
     coin: {
-      long: 0.4,
+      long: 0.35,
       loud: -22,
       takes: [
+        ['coin-2', { from: 0.15 }],
         ['coins-2', { from: 0.4 }],
-        ['coins-3', { from: 0.36 }],
       ],
     },
     bite: { long: 0.5, loud: -21, takes: [['crunch-1', { from: 0.5 }]] },
     bell: { long: 0.95, loud: -17, fade: 0.4, takes: [['bell-1']] },
     horn: { long: 0.45, loud: -18, takes: [['van-horn-1']] },
-    rush: { long: 1.6, loud: -19, fade: 0.6, takes: [['crowd-1']] },
+    rush: { long: 1.8, loud: -19, fade: 0.6, takes: [['street-1']] },
     stamp: { long: 0.3, loud: -12, takes: [['bump-2', { from: 0.1 }]] },
   },
   'trau-ve-chuong': {
-    slide: { long: 0.45, loud: -20, takes: [['straw-1', { from: 0.6 }]] },
+    slide: {
+      long: 0.4,
+      loud: -20,
+      takes: [
+        ['mud-1', { from: 0.12 }],
+        ['mud-2', { from: 0.1 }],
+        ['straw-1', { from: 0.6 }],
+      ],
+    },
     thud: { long: 0.3, loud: -11, takes: [['bump-2', { from: 0.1 }], ['bump-3']] },
     bonk: {
       ...{ long: 0.2, loud: -14 },
@@ -303,12 +448,9 @@ export const SOUNDS = {
       ],
     },
     calf: {
-      ...{ long: 0.7, loud: -14 },
-      takes: [
-        ['calf-2', { from: 0.2 }],
-        ['calf-3', { from: 0.18 }],
-        ['calf-4', { from: 0.12 }],
-      ],
+      long: 0.9,
+      loud: -14,
+      takes: [['baby-calf-1'], ['baby-calf-2', { from: 0.1 }], ['baby-calf-3', { from: 0.2 }]],
     },
     quack: {
       ...{ long: 0.25, loud: -19 },
@@ -318,19 +460,35 @@ export const SOUNDS = {
         ['quack-1', { from: 1.3 }],
       ],
     },
-    splash: { long: 0.9, loud: -15, takes: [['splash-1'], ['splash-2']] },
-    munch: { long: 0.85, loud: -21, takes: [['munch-1', { from: 0.3 }]] },
+    splash: { long: 1, loud: -15, takes: [['big-splash-1'], ['big-splash-2'], ['big-splash-3']] },
+    munch: { long: 0.9, loud: -21, takes: [['chew-1', { from: 0.15 }], ['chew-2']] },
     stuck: { long: 0.45, loud: -17, takes: [['snort-1', { from: 0.5 }]] },
+    bell: { long: 0.45, loud: -17, takes: [['cowbell-2']] },
   },
   'dan-kien': {
     dig: { long: 0.35, loud: -17, takes: [['crumble-1'], ['crumble-3'], ['dig-1', { from: 0.2 }]] },
-    stomp: { long: 1.1, loud: -7, fade: 0.4, takes: [['blast-3']] },
+    stomp: { long: 1.1, loud: -8, fade: 0.4, above: 100, takes: [['stomp-1'], ['stomp-2']] },
     foe: { long: 1.2, loud: -14, fade: 0.3, takes: [['chitter-1']] },
+    warn: {
+      long: 2.2,
+      loud: -11,
+      fade: 0.2,
+      above: 120,
+      reverse: true,
+      takes: [['looming-1'], ['looming-3']],
+    },
   },
   'vua-lua': {
     hoe: { long: 0.3, loud: -19, takes: [['shovel-1'], ['dig-1', { from: 0.2 }], ['shovel-3']] },
-    water: { long: 0.6, loud: -19, takes: [['pour-1']] },
-    cut: { long: 0.3, loud: -24, takes: [['straw-1', { from: 0.6 }]] },
+    water: { long: 0.6, loud: -19, takes: [['pour-1'], ['swirl-1']] },
+    cut: {
+      long: 0.3,
+      loud: -24,
+      takes: [
+        ['sickle-1', { from: 0.1 }],
+        ['sickle-2', { from: 0.15 }],
+      ],
+    },
     pound: {
       long: 0.2,
       loud: -18,
@@ -340,14 +498,15 @@ export const SOUNDS = {
       ],
     },
     coin: {
-      long: 0.45,
+      long: 0.4,
       loud: -20,
       takes: [
+        ['coin-2', { from: 0.15 }],
         ['coins-3', { from: 0.36 }],
-        ['coins-2', { from: 0.4 }],
       ],
     },
     thunder: { long: 3, loud: -14, fade: 1, takes: [['thunder-1']] },
+    sow: { long: 0.35, loud: -26, takes: [['grain-1'], ['grain-2']] },
   },
   'ban-trung': {
     crack: {
@@ -361,16 +520,51 @@ export const SOUNDS = {
     },
     blast: { long: 0.95, loud: -7, fade: 0.3, takes: [['blast-1'], ['firework-big-2']] },
     over: { long: 1.7, loud: -16, takes: [['egg-crash-1']] },
+    fire: {
+      long: 0.22,
+      loud: -16,
+      takes: [
+        ['cork-1', { from: 0.28 }],
+        ['cork-3', { from: 0.32 }],
+      ],
+    },
+    land: {
+      long: 0.12,
+      loud: -25,
+      takes: [
+        ['egg-tap-1', { from: 0.58 }],
+        ['egg-tap-2', { from: 0.27 }],
+        ['egg-tap-3', { from: 0.4 }],
+      ],
+    },
+    fall: {
+      long: 0.8,
+      loud: -18,
+      takes: [
+        ['egg-fall-1', { from: 0.28 }],
+        ['egg-fall-2', { from: 0.17 }],
+      ],
+    },
   },
   'noi-thu': {
     splash: { long: 0.4, loud: -20, takes: [['drop-1'], ['drop-2'], ['plop-1', { from: 0.28 }]] },
     horn: { long: 1.45, loud: -15, fade: 0.3, takes: [['boat-horn-1']] },
     leaves: { long: 0.3, loud: -26, takes: [['straw-1', { from: 0.6 }]] },
-    turn: { long: 0.75, loud: -20, takes: [['pour-1']] },
+    turn: { long: 0.9, loud: -20, fade: 0.4, takes: [['swirl-1'], ['swirl-2']] },
+    mix: { long: 0.9, loud: -19, takes: [['hulls-1', { from: 0.27 }], ['hulls-2']] },
   },
   'do-san-ho': {
     buoy: { long: 0.35, loud: -15, takes: [['drop-2'], ['plop-1', { from: 0.28 }]] },
     lift: { long: 0.2, loud: -18, takes: [['drop-1']] },
+    crack: {
+      long: 0.2,
+      loud: -21,
+      takes: [
+        ['coral-1', { from: 0.28 }],
+        ['coral-2', { from: 0.38 }],
+      ],
+    },
+    hurt: { long: 0.75, loud: -12, takes: [['sting-1'], ['sting-2']] },
   },
   'cup-dien': {
     turn: {
@@ -389,7 +583,23 @@ export const SOUNDS = {
         ['ratchet-1', { from: 1.12 }],
       ],
     },
-    trip: { long: 1.1, loud: -16, takes: [['sparks-1']] },
+    trip: { long: 1, loud: -16, takes: [['sparks-1'], ['arc-1']] },
+    stuck: {
+      long: 0.3,
+      loud: -22,
+      takes: [
+        ['bolt-stuck-1', { from: 0.15 }],
+        ['bolt-stuck-2', { from: 0.62 }],
+      ],
+    },
+    dark: {
+      long: 0.25,
+      loud: -19,
+      takes: [
+        ['lamp-off-1', { from: 0.09 }],
+        ['lamp-off-2', { from: 0.12 }],
+      ],
+    },
   },
   'gach-bong': {
     put: {
@@ -408,5 +618,14 @@ export const SOUNDS = {
         ['tile-1', { from: 1.45 }],
       ],
     },
+    turn: {
+      long: 0.5,
+      loud: -24,
+      takes: [
+        ['tile-slide-2', { from: 0.22 }],
+        ['tile-slide-3', { from: 0.27 }],
+      ],
+    },
+    knock: { long: 0.45, loud: -16, takes: [['mallet-1', { from: 0.34 }]] },
   },
 };

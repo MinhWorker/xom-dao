@@ -86,9 +86,30 @@ function loudest(samples, seconds = 0.1) {
 const limit = (x) =>
   Math.abs(x) < 0.7 ? x : Math.sign(x) * (0.7 + 0.25 * Math.tanh((Math.abs(x) - 0.7) / 0.25));
 
+/** Takes out what lies below `freq` (Hz), 12 dB an octave: a phone can't play it, and it eats the loudness. */
+function highpass(samples, freq) {
+  if (!freq) return samples;
+  const k = Math.exp((-2 * Math.PI * freq) / RATE);
+  for (let pass = 0; pass < 2; pass++) {
+    let last = 0;
+    let y = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const x = samples[i];
+      y = k * (y + x - last);
+      last = x;
+      samples[i] = y;
+    }
+  }
+  return samples;
+}
+
 /** From the first sound on, `long` seconds at most, its loudest 100 ms at `loud` dB. */
-function cut(raw, { long, loud, from = 0, fade = Math.min(0.25, long / 3) }) {
-  const samples = raw.subarray(Math.round(from * RATE));
+function cut(
+  raw,
+  { long, loud, from = 0, above = 0, reverse = false, fade = Math.min(0.25, long / 3) },
+) {
+  const samples = highpass(raw.slice(Math.round(from * RATE)), above);
+  if (reverse) samples.reverse();
   let peak = 0;
   for (const x of samples) peak = Math.max(peak, Math.abs(x));
   const first = samples.findIndex((x) => Math.abs(x) > peak * 0.03);
@@ -96,14 +117,14 @@ function cut(raw, { long, loud, from = 0, fade = Math.min(0.25, long / 3) }) {
   let end = Math.min(samples.length, start + Math.round(long * RATE));
   while (end > start + 1 && Math.abs(samples[end - 1]) < peak * 0.004) end--;
   const out = samples.slice(start, end);
-  const gain = 10 ** ((loud - loudest(out)) / 20);
   const rise = Math.round(0.002 * RATE);
   const fall = Math.min(out.length, Math.round(fade * RATE));
   for (let i = 0; i < out.length; i++) {
     const left = out.length - 1 - i;
-    out[i] =
-      limit(out[i] * gain) * Math.min(1, i / rise) * (left < fall ? (left / fall) ** 1.5 : 1);
+    out[i] *= Math.min(1, i / rise) * (left < fall ? (left / fall) ** 1.5 : 1);
   }
+  const gain = 10 ** ((loud - loudest(out)) / 20);
+  for (let i = 0; i < out.length; i++) out[i] = limit(out[i] * gain);
   return out;
 }
 

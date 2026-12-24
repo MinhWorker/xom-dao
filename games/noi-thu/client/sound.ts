@@ -15,8 +15,14 @@ export const sounds = new Sounds({
   sun: new URL('../assets/sun.wav', import.meta.url).href,
   leaves: new URL('../assets/leaves.wav', import.meta.url).href,
   hint: new URL('../assets/hint.wav', import.meta.url).href,
-  mix: new URL('../assets/mix.wav', import.meta.url).href,
-  turn: new URL('../assets/turn.wav', import.meta.url).href,
+  mix: [
+    new URL('../assets/mix.wav', import.meta.url).href,
+    new URL('../assets/mix-2.wav', import.meta.url).href,
+  ],
+  turn: [
+    new URL('../assets/turn.wav', import.meta.url).href,
+    new URL('../assets/turn-2.wav', import.meta.url).href,
+  ],
   tick: new URL('../assets/tick.wav', import.meta.url).href,
   win: new URL('../assets/win.wav', import.meta.url).href,
   star: new URL('../assets/star.wav', import.meta.url).href,

@@ -12,7 +12,10 @@ export const sounds = new Sounds({
     new URL('../assets/back.wav', import.meta.url).href,
     new URL('../assets/back-2.wav', import.meta.url).href,
   ],
-  turn: new URL('../assets/turn.wav', import.meta.url).href,
+  turn: [
+    new URL('../assets/turn.wav', import.meta.url).href,
+    new URL('../assets/turn-2.wav', import.meta.url).href,
+  ],
   no: new URL('../assets/no.wav', import.meta.url).href,
   hint: new URL('../assets/hint.wav', import.meta.url).href,
   knock: new URL('../assets/knock.wav', import.meta.url).href,

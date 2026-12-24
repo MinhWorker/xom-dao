@@ -139,6 +139,16 @@
   list-style: none;
 }
 
+.credit {
+  margin: 0;
+  font-size: var(--label);
+  color: var(--text-dim);
+}
+
+.credit a {
+  color: inherit;
+}
+
 .logout {
   justify-self: start;
   color: var(--danger);

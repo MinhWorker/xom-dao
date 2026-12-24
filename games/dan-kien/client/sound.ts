@@ -14,8 +14,14 @@ export const sounds = new Sounds({
     new URL('../assets/dig-3.wav', import.meta.url).href,
   ],
   no: new URL('../assets/no.wav', import.meta.url).href,
-  warn: new URL('../assets/warn.wav', import.meta.url).href,
-  stomp: new URL('../assets/stomp.wav', import.meta.url).href,
+  warn: [
+    new URL('../assets/warn.wav', import.meta.url).href,
+    new URL('../assets/warn-2.wav', import.meta.url).href,
+  ],
+  stomp: [
+    new URL('../assets/stomp.wav', import.meta.url).href,
+    new URL('../assets/stomp-2.wav', import.meta.url).href,
+  ],
   alarm: new URL('../assets/alarm.wav', import.meta.url).href,
   honey: new URL('../assets/honey.wav', import.meta.url).href,
   sweet: new URL('../assets/sweet.wav', import.meta.url).href,

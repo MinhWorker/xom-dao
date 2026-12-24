@@ -11,6 +11,8 @@ export const sounds = new Sounds({
     new URL('../assets/stone.wav', import.meta.url).href,
     new URL('../assets/stone-2.wav', import.meta.url).href,
     new URL('../assets/stone-3.wav', import.meta.url).href,
+    new URL('../assets/stone-4.wav', import.meta.url).href,
+    new URL('../assets/stone-5.wav', import.meta.url).href,
   ],
   open: [
     new URL('../assets/open.wav', import.meta.url).href,
@@ -25,7 +27,10 @@ export const sounds = new Sounds({
   coin: new URL('../assets/coin.wav', import.meta.url).href,
   rich: new URL('../assets/rich.wav', import.meta.url).href,
   crystal: new URL('../assets/crystal.wav', import.meta.url).href,
-  crit: new URL('../assets/crit.wav', import.meta.url).href,
+  crit: [
+    new URL('../assets/crit.wav', import.meta.url).href,
+    new URL('../assets/crit-2.wav', import.meta.url).href,
+  ],
   fuse: [
     new URL('../assets/fuse.wav', import.meta.url).href,
     new URL('../assets/fuse-2.wav', import.meta.url).href,
@@ -33,10 +38,17 @@ export const sounds = new Sounds({
   boom: [
     new URL('../assets/boom.wav', import.meta.url).href,
     new URL('../assets/boom-2.wav', import.meta.url).href,
+    new URL('../assets/boom-3.wav', import.meta.url).href,
   ],
   puff: new URL('../assets/puff.wav', import.meta.url).href,
-  drum: new URL('../assets/drum.wav', import.meta.url).href,
-  bolt: new URL('../assets/bolt.wav', import.meta.url).href,
+  drum: [
+    new URL('../assets/drum.wav', import.meta.url).href,
+    new URL('../assets/drum-2.wav', import.meta.url).href,
+  ],
+  bolt: [
+    new URL('../assets/bolt.wav', import.meta.url).href,
+    new URL('../assets/bolt-2.wav', import.meta.url).href,
+  ],
   burn: [
     new URL('../assets/burn.wav', import.meta.url).href,
     new URL('../assets/burn-2.wav', import.meta.url).href,
