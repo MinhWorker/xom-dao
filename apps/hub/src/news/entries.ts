@@ -49,6 +49,41 @@ export const ENTRIES: readonly NewsEntry[] = [
     ],
   },
   {
+    id: 'dao-xuyen-dao',
+    kind: 'Game mới',
+    title: 'Đào Xuyên Đảo',
+    date: '2026-12-24',
+    gameId: 'dao-xuyen-dao',
+    pictures: [
+      { files: ['dao-xuyen-dao-xuyen-dao'], alt: 'Thợ đào khoan qua Rừng pha lê' },
+      { files: ['dao-xuyen-dao-tang-duoi'], alt: 'Dung nham rực sáng ở Biển lửa' },
+      { files: ['dao-xuyen-dao-loi'], alt: 'Lõi trái đất nứt toác dưới mũi khoan' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Một cái xẻng cùn, một cây đèn dầu và cả trái đất dưới chân. Đào được gì đem bán, sắm đồ xịn hơn rồi lại tụt xuống, sâu thêm một đoạn.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: '8 tầng đất',
+            text: 'từ vườn khoai, mỏ than đầy khí nổ, thành cổ giấu của, tới biển lửa sát lõi trái đất.',
+          },
+          {
+            head: 'Pha lê',
+            text: 'đập một viên là vỡ cả cụm cùng màu, cụm càng to bán càng đắt.',
+          },
+          {
+            head: 'Xuyên lõi',
+            text: 'chọn một cổ vật giữ mãi mãi, rồi chui lên ở hòn đảo bên kia mà đào tiếp.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'trau-ve-chuong',
     kind: 'Game mới',
     title: 'Trâu Về Chuồng',
