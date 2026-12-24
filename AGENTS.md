@@ -37,13 +37,16 @@ the wayfinder map, issue #200, and the decisions linked from it.
 - `npm run setup:godot`, `npm run godot:export`, `npm run godot:verify`: Godot Games' toolchain,
   web export and the Bridge addon check (`games/AGENTS.md`, "Godot Games"). CI runs
   `setup:godot` for Tiến Lên's build, not `godot:verify`.
+- `node scripts/game-shots.mjs <game id>...`: takes the pictures of Games' rules pages from their real
+  clients, by the scenes in `scripts/shots/<game id>.mjs` (`games/AGENTS.md`, "Rules pager").
 - `npm run smoke`: bots log in, make a Room and start a Match against a running server.
 - `npm run smoke:web`: a headless browser plays Đặt Bom's, Cờ Tỷ Phú's, Cá Ngựa's, Hải Chiến's,
   Bắn Trứng's, Bánh Mì's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's, Dò San Hô's,
   Lò Pháo Hoa's, Trâu Về Chuồng's and Đàn Kiến Tha Mồi's clients through the Harness (`games/AGENTS.md`).
   CI runs it.
 - `npm run smoke:hub`: two headless browsers become friends, invite each other into a Room and open
-  a profile on the Hub (`apps/hub/AGENTS.md`). CI runs it.
+  a profile on the Hub, and every built Game's rules pages are checked for cut titles and pictures
+  (`apps/hub/AGENTS.md`). CI runs it.
 - `npm run e2e [caro|tien-len]`: two headless browsers sign in, make a Room and play a Match to its
   result through the Hub (Caro, then Tiến Lên's Godot client); screenshots go to `e2e/`. Needs the
   server and both Games built (Tiến Lên needs Godot: `npm run setup:godot`). CI runs it.

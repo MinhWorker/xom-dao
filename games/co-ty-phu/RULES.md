@@ -1,57 +1,89 @@
-# Cờ Tỷ Phú
+# Luật Cờ Tỷ Phú
 
-Gieo xúc xắc, đi quanh bàn 40 ô, mua đất, xây nhà và khiến đối thủ phá sản. Mỗi người bắt đầu ở Xuất phát với 1.000.
+![Bàn cờ 40 ô giữa ván, nhà cửa quanh bàn, bốn người ở bốn góc với số tiền của mình](hub/rules/muc-tieu.webp)
 
-Gieo hai xúc xắc và đi theo tổng. Đi qua hoặc dừng ở Xuất phát nhận 200. Ra đôi được gieo tiếp; ba lần đôi trong một lượt thì vào tù ngay. Mỗi lựa chọn có 15 giây (Nhanh: 10 giây); hết giờ thì tự gieo, lời mời bị bỏ qua.
+Đi quanh bàn, mua đất, xây nhà và thu tiền thuê. Ai không trả nổi thì phá sản, **người cuối cùng còn lại thắng**.
 
-## Mua đất
+Chơi từ 2 đến 4 người, có thể thêm máy. Mỗi người có 1.000 lúc đầu.
 
-Dừng ở ô chưa có chủ thì được mua. Mua một thành phố là có luôn **một nhà**. Bến xe giá 200, Điện lực và Cấp nước giá 150, không xây được.
+## Gieo và đi
 
-Mỗi lần dừng ở thành phố của mình được nâng một cấp với giá bằng nửa giá đất: thêm một nhà, tới bốn nhà, rồi đổi thành **Khách sạn**.
+![Bạn gieo hai con 5, được thêm lượt, quân đang đi 10 ô](hub/rules/gieo-va-di.webp)
 
-Trong lượt của mình, chạm một ô của bạn rồi bấm Bán để bán cho ngân hàng lấy nửa giá đất và nhà.
+- Chạm xúc xắc để gieo, đi theo tổng hai con.
+- Qua hoặc dừng ở **Xuất phát**: nhận 200.
+- Ra **đôi** được gieo tiếp. Đôi lần thứ ba thì vào tù.
+- Mỗi lựa chọn có 15 giây, tốc độ Nhanh là 10.
 
-## Tiền thuê và mua lại
+## Mua đất, xây nhà
 
-Dừng ở đất người khác thì trả tiền thuê theo cấp; đủ ba ô cùng màu thì gấp đôi. Bến xe độc quyền: thu 50 × số bến chủ có. Điện lực, Cấp nước thu xúc xắc ×4, ×10 nếu chủ có cả hai. Chủ ở tù không thu.
+![Dừng ở Tp. HCM chưa có chủ, chọn Mua 350 hoặc Bỏ qua](hub/rules/mua-va-xay.webp)
 
-Trả xong (hay khi không phải trả), bạn được mua lại ô đó với giá 1,5 × (giá đất + tiền đã xây), kèm nhà, chủ không được từ chối. Bạn được nâng ngay một cấp. Khách sạn không mua lại được.
+- Dừng ở ô chưa có chủ thì được mua. Thành phố có sẵn **một nhà**.
+- Lần sau dừng lại, nâng một cấp với nửa giá đất: tới bốn nhà, rồi **Khách sạn**.
+- Bến xe, Điện lực, Cấp nước không xây được.
 
-## Ô đặc biệt
+## Tiền thuê
 
-- **Sân bay**: trả 100 để bay tới ô bất kỳ.
-- **Thuế thu nhập, Thuế xa xỉ**: nộp 10% tiền mặt, ít nhất 100 và 200.
-- **Vào tù**: tới Nhà tù ngay.
-- **Cơ hội, Khí vận**: rút một thẻ.
+![Hoá đơn tiền thuê Hội An có Khách sạn, Long trả cho Minh 2.500](hub/rules/tien-thue.webp)
 
-Ở tù, mỗi lượt gieo thử: ra đôi thì ra tù và đi, không gieo tiếp. Hai lần đầu có thể trả 50 hoặc dùng vé ra tù trước khi gieo. Lần thứ ba thì ra dù không ra đôi.
+Dừng ở đất người khác thì trả tiền thuê, nhà càng nhiều càng đắt.
 
-## Thẻ
+- Chủ đủ ba ô cùng màu: gấp đôi.
+- Bến xe: 50 × số bến chủ có.
+- Điện lực, Cấp nước: xúc xắc × 4, có cả hai thì × 10.
+- Chủ đang ở tù: không thu.
 
-Mỗi bộ có 16 thẻ, xáo đầu ván. Thẻ dùng ngay rồi xuống cuối bộ; vé ra tù thì giữ lại.
+## Mua lại đất
 
-Thẻ tính tiền theo tiền mặt, số ô hay số cấp nhà; bắt người giàu nhất đưa tiền người nghèo nhất; thu thuế người nhiều Khách sạn nhất; hoặc đưa bạn đi, kể cả đổi chỗ với người khác. Có thẻ cho chọn nhận tiền hay gieo thêm, nhận tiền hay về Xuất phát; hết giờ thì nhận tiền.
+![Dừng ở Thái Bình của Nam, chọn Mua lại hoặc Bỏ qua](hub/rules/mua-lai.webp)
 
-## Thẻ đổi bàn và Đố
+Trả tiền thuê xong, bạn được **mua lại** ô đó với giá 1,5 lần tiền đất và nhà. Chủ không được từ chối.
 
-- **Lễ hội**: một ô đất của bạn thu tiền thuê gấp đôi, tới Lễ hội sau.
-- **Mất điện**: một ô đất của người khác không thu tiền thuê, tới lượt sau của bạn.
-- **Quy hoạch**: một thành phố của bạn được nâng một cấp miễn phí.
-- **Đố**: nhận 100, hoặc giải một bài toán 4 đáp án trong 20 giây để nhận 400; sai hoặc hết giờ thì không nhận gì.
+Mua xong được nâng ngay một cấp. Khách sạn thì không ai mua lại được.
+
+## Sân bay và thuế
+
+![Đang ở Sân bay, đường bay vàng nối tới ô muốn đến](hub/rules/san-bay-va-thue.webp)
+
+- **Sân bay**: trả 100, chạm một ô để bay tới đó.
+- **Thuế thu nhập**: nộp 10% tiền mặt, ít nhất 100.
+- **Thuế xa xỉ**: nộp 10% tiền mặt, ít nhất 200.
+
+## Nhà tù
+
+![Quân bị nhốt ở Nhà tù, có thể gieo, trả 50 hoặc dùng vé ra tù](hub/rules/nha-tu.webp)
+
+Vào tù khi dừng ở ô **Vào tù**, rút thẻ Bị bắt hoặc ra đôi ba lần.
+
+- Ra đôi thì ra tù và đi, không gieo tiếp.
+- Hai lượt đầu có thể trả 50 hoặc dùng vé ra tù trước khi gieo.
+- Lượt thứ ba, gieo gì cũng ra.
+
+## Rút thẻ
+
+![Thẻ Đố của ô Cơ hội, chọn Nhận 100 hoặc Giải đố](hub/rules/rut-the.webp)
+
+Dừng ở **Cơ hội** hoặc **Khí vận** thì rút một thẻ: được hay mất tiền, đi nơi khác, hoặc nhận hiệu ứng. Vé ra tù được giữ lại.
+
+Thẻ **Đố**: nhận 100, hoặc giải toán trong 20 giây để được 400. Sai thì không được gì.
 
 ## Hiệu ứng
 
-Kéo dài theo lượt của chính bạn. Giữ tối đa 2; có thêm thì mất cái cũ nhất, rút lại thì tính lại từ đầu.
+![Thẻ của bạn có Thần tài và Khởi nghiệp, ông Thần tài đứng bên cạnh](hub/rules/hieu-ung.webp)
 
-- **Thần tài**: thu tiền thuê gấp đôi, 2 lượt.
+Giữ nhiều nhất hai, thêm nữa thì mất cái cũ nhất.
+
+- **Thần tài**: thu thuê gấp đôi, 2 lượt.
+- **Khởi nghiệp**: xây nửa giá, 3 lượt.
+- **Miễn thuê**: miễn một lần trả thuê.
 - **Kẹt xe**: gieo một xúc xắc, 2 lượt.
-- **Miễn thuê**: không trả lần tiền thuê tới.
 - **Ốm**: bỏ lượt tới.
-- **Khởi nghiệp**: nâng cấp nhà nửa giá, 3 lượt.
 
 ## Nợ và phá sản
 
-Thiếu tiền trả thì bán cho ngân hàng: bớt cấp nhà (nửa giá cấp đó) hoặc cả ô (nửa giá đất và nhà, ô thành vô chủ). Chạm ô để chọn bán (chạm tiếp: bớt thêm cấp, rồi cả ô), đủ thì bấm Bán. Hết giờ máy bán thay, giữ bộ đủ màu tới cuối.
+![Nợ Long 900, đã chọn đủ đất để bán, nút Bán sáng lên](hub/rules/no-va-pha-san.webp)
 
-Bán hết vẫn thiếu là phá sản: chủ nợ nhận tiền bạn còn, đất về ngân hàng, mất vé ra tù. Người rời ván do máy chơi thay, xếp chót. Người cuối cùng chưa phá sản thắng.
+Thiếu tiền thì chạm nhà, đất để chọn bán nửa giá, đủ thì bấm **Bán**. Hết giờ, máy chọn thay. Trong lượt mình, chạm ô của mình cũng bán được.
+
+Bán hết vẫn thiếu là **phá sản**, đất về ngân hàng. Người rời ván xếp chót, máy chơi thay.

@@ -1,7 +1,7 @@
 /** The plots: soil by its wetness, and rows of rice drawn once per kind and age, then swayed. */
 import type { CropId } from '../server/game/content.js';
-import { type Ctx, Iso, isoX, isoY, scatter } from './iso.js';
-import { SIDE } from './places.js';
+import { type Ctx, Iso, scatter } from './iso.js';
+import { PLOT_D, PLOT_W } from './places.js';
 
 /** Leaf, dark leaf, ear, and how tall it stands. */
 const LOOKS: Record<CropId, { leaf: string; deep: string; ear: string; tall: number }> = {
@@ -12,14 +12,14 @@ const LOOKS: Record<CropId, { leaf: string; deep: string; ear: string; tall: num
   com: { leaf: '#9cc255', deep: '#64963c', ear: '#b9cf6a', tall: 0.98 },
   st: { leaf: '#7da24a', deep: '#4a7a3c', ear: '#db8f3c', tall: 1.16 },
 };
-export const ROWS = 5;
+export const ROWS = 4;
 /** Ages a crop is drawn at: seedling, growing, tall, in ear, ripe. */
 export const AGES = 5;
 export const ageOf = (grown: number, ripe: boolean) =>
   ripe ? 4 : grown < 0.16 ? 0 : grown < 0.42 ? 1 : grown < 0.7 ? 2 : 3;
 
 /** How high each age stands, against the next: crops grow between drawings by stretching. */
-const HEIGHT = [9, 18, 27, 31, 30];
+const HEIGHT = [9, 17, 25, 29, 28];
 
 function clump(iso: Iso, x: number, y: number, crop: CropId, age: number, r: () => number) {
   const { c } = iso;
@@ -77,136 +77,124 @@ function clump(iso: Iso, x: number, y: number, crop: CropId, age: number, r: () 
   }
 }
 
-/** One row of a plot's crop, along u, its middle at (0, 0). */
+/** One row of a plot's crop, level across the plot, its middle at (0, 0). */
 export function paintRow(c: Ctx, crop: CropId, age: number, row: number) {
   const iso = new Iso(c);
   const r = scatter(row * 37 + age * 5 + 3);
-  const n = 6;
+  const n = 10;
   for (let i = 0; i < n; i++) {
-    const u = ((i + 0.5) / n - 0.5) * SIDE * 0.9;
-    clump(iso, isoX(u, 0), isoY(u, 0) + (r() - 0.5) * 2, crop, age, r);
+    const x = ((i + 0.5) / n - 0.5) * (PLOT_W - 12) + (row % 2 ? 3 : -3);
+    clump(iso, x + (r() - 0.5) * 2, (r() - 0.5) * 2, crop, age, r);
   }
 }
-/** Where a row's middle is, from the plot's. */
-export function rowAt(row: number) {
-  const v = ((row + 0.5) / ROWS - 0.5) * SIDE * 0.92;
-  return { x: isoX(0, v), y: isoY(0, v) + 3 };
-}
+/** Where a row stands, from the plot's middle. */
+export const rowAt = (row: number) => ((row + 0.72) / ROWS - 0.5) * PLOT_D;
 
 export type Bed = 'wild' | 'sale' | 'stubble' | 'ploughed' | 'dry' | 'wet';
+
+const [W, D] = [PLOT_W / 2, PLOT_D / 2];
+/** How far the far dyke's inner face shows over a bed. */
+const WALL = 7;
 
 /** The ground of a plot, its middle at (0, 0). `soil` runs from 0 (pale, spent) to 2 (dark, rich). */
 export function paintBed(c: Ctx, bed: Bed, soil: number) {
   const iso = new Iso(c);
-  const e = SIDE / 2;
   const earth = ['#c9a877', '#a87a4a', '#80552f'][soil] ?? '#a87a4a';
   const dark = ['#a5814f', '#825a33', '#5c3a20'][soil] ?? '#825a33';
-  const square = (z: number, k = 1) =>
-    [
-      [-e * k, -e * k, z],
-      [e * k, -e * k, z],
-      [e * k, e * k, z],
-      [-e * k, e * k, z],
-    ] as const;
-  const r = scatter(13 + soil);
-  if (bed === 'wild' || bed === 'sale') {
-    iso.poly(square(0), bed === 'sale' ? '#c6c27a' : '#b5b56e');
+  const block = (x0: number, y0: number, x1: number, y1: number, fill: string, line = iso.line) => {
     c.beginPath();
-    for (let i = 0; i < 26; i++) {
-      const [u, v] = [(r() - 0.5) * 1.75, (r() - 0.5) * 1.75];
-      const [x, y] = [isoX(u, v), isoY(u, v)];
+    c.rect(x0, y0, x1 - x0, y1 - y0);
+    c.fillStyle = fill;
+    c.fill();
+    iso.ink(line);
+  };
+  const r = scatter(13 + soil);
+  /** `n` places strewn evenly over the bed, each a little off its square. */
+  const strewn = (across: number, down: number, draw: (x: number, y: number) => void) => {
+    c.beginPath();
+    for (let row = 0; row < down; row++) {
+      for (let i = 0; i < across; i++) {
+        const x = ((i + 0.5 + (r() - 0.5) * 0.7 + (row % 2 ? 0.2 : -0.2)) / across - 0.5) * 2 * W;
+        draw(x * 0.9, -D + WALL + ((row + 0.6 + (r() - 0.5) * 0.5) / down) * (2 * D - WALL - 3));
+      }
+    }
+  };
+  if (bed === 'wild' || bed === 'sale') {
+    block(-W, -D, W, D, bed === 'sale' ? '#c6c27a' : '#b5b56e');
+    strewn(8, 3, (x, y) => {
       c.moveTo(x - 4, y - 5);
       c.lineTo(x, y);
       c.lineTo(x + 1, y - 8);
       c.moveTo(x + 5, y - 5);
       c.lineTo(x, y);
-    }
+    });
     iso.ink(1.3, '#7f8a45');
     return;
   }
-  // The bed lies a little under the dykes: the far walls show.
-  iso.poly(square(-1), bed === 'wet' ? '#6f9f97' : earth);
-  iso.poly(
-    [
-      [-e, -e, 0],
-      [e, -e, 0],
-      [e, -e + 0.12, -1],
-      [-e + 0.12, -e + 0.12, -1],
-      [-e + 0.12, e, -1],
-      [-e, e, 0],
-    ],
-    dark,
-    1,
-  );
+  block(-W, -D, W, D, bed === 'wet' ? '#6f9f97' : earth);
+  block(-W, -D, W, -D + WALL, dark, 1);
   if (bed === 'wet') {
-    c.beginPath();
-    for (let i = 0; i < 9; i++) {
-      const [u, v] = [(r() - 0.5) * 1.6, (r() - 0.5) * 1.6];
-      const [x, y] = [isoX(u, v), isoY(u, v)];
-      c.moveTo(x - 7, y);
-      c.quadraticCurveTo(x - 3, y - 3, x, y);
-      c.quadraticCurveTo(x + 3, y + 3, x + 7, y);
-    }
+    strewn(7, 4, (x, y) => {
+      c.moveTo(x - 9, y);
+      c.quadraticCurveTo(x - 4.5, y - 3, x, y);
+      c.quadraticCurveTo(x + 4.5, y + 3, x + 9, y);
+    });
     iso.ink(1.2, '#cfe3d6');
     return;
   }
   if (bed === 'ploughed') {
-    for (let i = 0; i < 6; i++) {
-      const v = ((i + 0.5) / 6 - 0.5) * 1.8;
-      iso.poly(
-        [
-          [-0.92, v - 0.1, -1],
-          [0.92, v - 0.1, -1],
-          [0.92, v, 4],
-          [-0.92, v, 4],
-        ],
-        earth,
-        0,
-      );
-      iso.poly(
-        [
-          [-0.92, v, 4],
-          [0.92, v, 4],
-          [0.92, v + 0.12, -1],
-          [-0.92, v + 0.12, -1],
-        ],
-        dark,
-        0,
-      );
-      iso.lines(
-        [
-          [
-            [-0.92, v, 4],
-            [0.92, v, 4],
-          ],
-        ],
-        '#4a2f1b',
-        1,
-      );
+    const ridges = 5;
+    const deep = (2 * D - WALL - 2) / ridges;
+    for (let i = 0; i < ridges; i++) {
+      const top = -D + WALL + 1 + i * deep;
+      const crest = () => {
+        c.beginPath();
+        c.moveTo(-W + 3, top + 3);
+        for (let k = 1; k <= 8; k++) {
+          const x = -W + 3 + ((2 * W - 6) * k) / 8;
+          c.quadraticCurveTo(x - W / 8, top + 0.6 + r() * 2.2, x, top + 2 + r() * 1.6);
+        }
+      };
+      crest();
+      c.lineTo(W - 3, top + deep);
+      c.lineTo(-W + 3, top + deep);
+      c.closePath();
+      c.fillStyle = dark;
+      c.fill();
+      iso.ink(1.1, '#4a2f1b');
+      c.beginPath();
+      for (let k = 0; k < 11; k++) {
+        const x = (r() - 0.5) * 2 * (W - 12);
+        c.moveTo(x, top + deep * 0.62);
+        c.lineTo(x + 6 + r() * 6, top + deep * 0.62);
+      }
+      iso.ink(1.6, earth);
     }
     return;
   }
-  c.beginPath();
-  for (let i = 0; i < 13; i++) {
-    const [u, v] = [(r() - 0.5) * 1.7, (r() - 0.5) * 1.7];
-    const [x, y] = [isoX(u, v), isoY(u, v)];
-    if (bed === 'dry') {
-      c.moveTo(x - 9, y - 2);
-      c.lineTo(x - 2, y + 2);
+  if (bed === 'dry') {
+    strewn(6, 3, (x, y) => {
+      c.moveTo(x - 11, y - 2);
+      c.lineTo(x - 3, y + 2);
       c.lineTo(x + 3, y - 3);
-      c.lineTo(x + 9, y);
-      c.moveTo(x - 2, y + 2);
-      c.lineTo(x, y + 6);
-    } else {
-      for (const d of [-3, 0, 3]) {
-        c.moveTo(x + d, y);
-        c.lineTo(x + d * 1.4, y - 7);
+      c.lineTo(x + 11, y);
+      c.moveTo(x - 3, y + 2);
+      c.lineTo(x - 1, y + 7);
+    });
+    iso.ink(1.4, dark);
+    return;
+  }
+  c.beginPath();
+  for (let row = 0; row < ROWS; row++) {
+    for (let i = 0; i < 12; i++) {
+      const x = ((i + 0.5) / 12 - 0.5) * (PLOT_W - 14) + (row % 2 ? 2 : -2) + (r() - 0.5) * 2;
+      const y = rowAt(row) + 2;
+      for (const d of [-2.6, 0, 2.6]) {
+        c.moveTo(x + d * 0.6, y);
+        c.lineTo(x + d * 1.3, y - 6 - r() * 2);
       }
     }
   }
-  if (bed === 'dry') iso.ink(1.4, dark);
-  else {
-    iso.ink(3, '#4a3a20');
-    iso.ink(1.5, '#e3bd5c');
-  }
+  iso.ink(2.8, '#4a3a20');
+  iso.ink(1.4, '#e3bd5c');
 }

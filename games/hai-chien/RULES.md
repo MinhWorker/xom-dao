@@ -1,9 +1,14 @@
 # Luật Hải Chiến
 
-Hai người, mỗi người một vùng biển 10×10 và một hạm đội năm tàu. Ai bắn chìm hết hạm đội của
-đối phương trước thì thắng. Có thể chơi với bạn hoặc máy ở mức Dễ, Vừa, Khó.
+![Trận đánh giữa chừng: biển đối phương phủ sương, hai tàu đã chìm, một ô đang cháy](hub/rules/tran-danh.webp)
+
+Mỗi người giấu năm tàu trên vùng biển 10×10. Ai bắn chìm cả hạm đội của đối phương trước thì thắng.
+
+Chơi với bạn, hoặc với máy ở mức Dễ, Vừa, Khó.
 
 ## Hạm đội
+
+![Năm tàu nằm trên biển, bên trái là danh sách tên tàu](hub/rules/ham-doi.webp)
 
 | Tàu | Số ô |
 | --- | --- |
@@ -15,27 +20,40 @@ Hai người, mỗi người một vùng biển 10×10 và một hạm đội n�
 
 ## Xếp tàu
 
-- Tàu nằm ngang hoặc dọc, trọn trong vùng biển.
-- Hai tàu không được chồng lên nhau hay nằm sát nhau, kể cả chéo góc.
-- Kéo tàu để dời chỗ, chạm vào tàu (hoặc bấm phím R) để xoay, hoặc bấm "Xếp lại" để xếp ngẫu nhiên.
-- Tàu đặt sai chỗ hiện màu đỏ; chỉ bấm "Sẵn sàng" được khi không còn tàu đỏ. Còn sửa được khi
-  đối phương chưa sẵn sàng.
+![Hai tàu nằm sát nhau hiện màu đỏ, bên phải là nút Xếp lại và Sẵn sàng](hub/rules/xep-tau.webp)
+
+- Kéo tàu để dời, chạm vào tàu để xoay. **Xếp lại** thì tàu nằm ngẫu nhiên.
+- Hai tàu không được chồng hay sát nhau, kể cả chéo góc.
+- Tàu đặt sai hiện màu đỏ. Hết màu đỏ mới bấm được **Sẵn sàng**.
 
 ## Bắn
 
-- Hai bên lần lượt chạm vào một ô trên biển đối phương để bắn. Biển của mình hiện ở góc trên trái.
-- Trượt thì đến lượt đối phương. Trúng thì được bắn tiếp nếu phòng bật "Trúng thì bắn tiếp".
-- Trúng đủ mọi ô của một tàu thì tàu chìm và hiện ra. Các ô quanh tàu chìm chắc chắn không có
-  tàu nên được đánh dấu luôn.
-- Ván đầu, ai bắn trước do tung đồng xu; ván sau, người thua bắn trước.
+![Phao cứu sinh ở các ô bắn trượt, lửa cháy ở ba ô bắn trúng](hub/rules/ban.webp)
+
+- Chạm vào một ô trên biển đối phương để bắn.
+- Phao là bắn trượt, lửa là bắn trúng.
+- Trúng thì bắn tiếp, trượt thì tới lượt đối phương. Chủ phòng có thể tắt **Trúng thì bắn tiếp**.
+
+## Bắn chìm
+
+![Thiết giáp hạm chìm giữa vòng sóng, các ô quanh nó được chấm](hub/rules/chim.webp)
+
+Trúng đủ mọi ô của một tàu thì tàu chìm và hiện ra.
+
+Quanh tàu chìm chắc chắn không có tàu khác, nên các ô đó được chấm sẵn, khỏi phải bắn.
 
 ## Ra-đa
 
-Nếu phòng bật Ra-đa, mỗi người được quét một lần trong ván, thay cho một phát bắn. Ra-đa cho
-biết vùng 3×3 quanh ô đã chọn có bao nhiêu ô có tàu. Vùng không có tàu nào được đánh dấu luôn.
+![Khung 3×3 màu xanh trên biển, ra-đa báo có 3 ô có tàu](hub/rules/ra-da.webp)
 
-## Thắng và tỉ số
+Bấm **Ra-đa** rồi chọn một ô: bạn biết vùng 3×3 quanh đó có mấy ô có tàu.
 
-- Bắn chìm cả năm tàu của đối phương thì thắng ván.
-- Một người rời giữa ván thì người ở lại thắng.
-- Tỉ số đếm số ván thắng của mỗi người từ khi hai người ngồi cùng bàn.
+Mỗi người dùng một lần trong ván, thay cho một phát bắn. Chủ phòng có thể tắt Ra-đa.
+
+## Thắng và ván sau
+
+![Chữ Chiến thắng hiện trên biển, cả năm tàu đối phương đã chìm](hub/rules/thang.webp)
+
+- Bắn chìm đủ năm tàu là thắng. Rời bàn giữa ván là thua.
+- Ván đầu, tung đồng xu chọn người bắn trước. Ván sau, người thua bắn trước.
+- Số trên thẻ tên là số ván đã thắng.

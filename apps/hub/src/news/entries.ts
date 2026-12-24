@@ -1,0 +1,359 @@
+import type { NewsEntry } from './news.js';
+
+/**
+ * Every news entry, newest first. To add one: write it on top and put its pictures (16:9 WebP) in `images/`.
+ * A Game's are taken from its client by `node scripts/game-shots.mjs <id> --set news --out apps/hub/src/news/images`.
+ */
+export const ENTRIES: readonly NewsEntry[] = [
+  {
+    id: 'chin-tro-mot-minh',
+    kind: 'Sự kiện',
+    title: 'Chín trò mới cập bến',
+    date: '2026-12-24',
+    pictures: [
+      {
+        files: [
+          'trau-ve-chuong-ve-chuong',
+          'phao-hoa-chuoi',
+          'do-san-ho-no-lai',
+          'noi-thu-hoang-hon',
+          'cup-dien-xom-cho',
+          'gach-bong-day-pho',
+        ],
+        alt: 'Sáu trong chín trò mới: Trâu Về Chuồng, Lò Pháo Hoa, Dò San Hô, Nối Thú Chợ Nổi, Cúp Điện, Gạch Bông',
+      },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Bạn bè chưa rảnh thì mình chơi trước. Đảo Náo Nhiệt vừa đón chín trò chơi một mình: lùa trâu, đốt pháo hoa, lặn dò san hô, bán bánh mì, lát gạch bông.',
+      },
+      {
+        kind: 'text',
+        text: 'Trò nào cũng tự lưu, đang dở thì nghỉ, lúc nào rảnh chơi tiếp. Điểm cao có bảng xếp hạng để khoe cả xóm.',
+      },
+      {
+        kind: 'entries',
+        ids: [
+          'trau-ve-chuong',
+          'phao-hoa',
+          'do-san-ho',
+          'noi-thu',
+          'banh-mi',
+          'gach-bong',
+          'cup-dien',
+          'vua-lua-cay-ky-nang',
+          'ban-trung',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'trau-ve-chuong',
+    kind: 'Game mới',
+    title: 'Trâu Về Chuồng',
+    date: '2026-12-24',
+    gameId: 'trau-ve-chuong',
+    pictures: [
+      { files: ['trau-ve-chuong-ve-chuong'], alt: 'Ba con trâu ăn mừng trong chuồng của mình' },
+      { files: ['trau-ve-chuong-vit'], alt: 'Đàn trâu và chú vịt ở Đầm vịt' },
+      { files: ['trau-ve-chuong-truot'], alt: 'Trâu lì đứng trong chuồng vàng ở Đồi trâu lì' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Vuốt một cái, cả đàn trâu trượt vèo trên bùn, tông vào bờ mới chịu dừng. Con này về đúng chuồng thì con kia lại trôi tuốt ra mép ruộng.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Trâu lì',
+            text: 'vuốt mỏi tay cũng không nhúc nhích, phải nhờ con khác lấy đà húc cho một phát.',
+          },
+          { head: 'Vịt', text: 'chờ đàn trâu dừng rồi chạy ngược hướng, vừa phá đám vừa cứu bàn.' },
+          {
+            head: '72 ruộng',
+            text: 'trải khắp sáu khu, thêm nghé con, đống rơm và mương nước. Về chuồng ít bước nhất được đủ 3 mõ.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'phao-hoa',
+    kind: 'Game mới',
+    title: 'Lò Pháo Hoa',
+    date: '2026-12-24',
+    gameId: 'phao-hoa',
+    pictures: [
+      { files: ['phao-hoa-chuoi'], alt: 'Chuỗi 100 quả pháo nổ trên Bến Bạch Đằng' },
+      { files: ['phao-hoa-giao-thua'], alt: 'Đêm giao thừa trên Cầu Rồng' },
+      { files: ['phao-hoa-lo'], alt: 'Cây nâng cấp trong lò pháo' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Mỗi đêm một phát bắn. Tia lửa châm quả này, quả này châm quả kia, bắn khéo thì một đốm lửa nhỏ thắp sáng cả bầu trời.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Càng dài càng giàu',
+            text: 'chuỗi nổ càng dài, mỗi quả càng nhiều tiền. Đem hết về lò để đêm sau nổ to hơn.',
+          },
+          {
+            head: '10 kiểu phối',
+            text: 'để hai loại pháo châm nhau rồi xem Mưa vàng, Rồng lửa, Sao chổi hiện ra.',
+          },
+          {
+            head: 'Giao thừa',
+            text: 'có 30 giây cuối năm, pháo mọc liên tục, kịp chỉ tiêu trước 0 giờ thì sang năm được bắn ở nơi mới.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'do-san-ho',
+    kind: 'Game mới',
+    title: 'Dò San Hô',
+    date: '2026-12-24',
+    gameId: 'do-san-ho',
+    pictures: [
+      { files: ['do-san-ho-ran'], alt: 'Rạn san hô đang nở dần ở Luồng Cá' },
+      { files: ['do-san-ho-no-lai'], alt: 'Cả rạn đã sống lại dưới Vực Thẳm' },
+      { files: ['do-san-ho-sua'], alt: 'Cua và sứa chỉ chỗ nhím biển ở Đồng Sứa' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Rạn san hô trắng bệch, bên dưới giấu đầy nhím biển. Mở đúng ô thì màu sắc tràn về, cá bơi thành đàn, cả vùng biển sống lại.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Con nào nhìn kiểu nấy',
+            text: 'cua đếm cả hàng ngang, cá đếm mọi ô trước mặt, sứa đếm hai vòng quanh mình.',
+          },
+          {
+            head: 'Không cần hên xui',
+            text: 'cả 60 rạn đều suy luận ra được từ đầu tới cuối, không ô nào phải đoán bừa.',
+          },
+          {
+            head: 'Sáu vùng biển',
+            text: 'từ Bãi Cạn xuống tận Vực Thẳm, càng sâu càng tối và càng hóc búa.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'noi-thu',
+    kind: 'Game mới',
+    title: 'Nối Thú Chợ Nổi',
+    date: '2026-12-24',
+    gameId: 'noi-thu',
+    pictures: [
+      { files: ['noi-thu-hoang-hon'], alt: 'Dây nối hai chú cò ở chợ Long Xuyên lúc hoàng hôn' },
+      { files: ['noi-thu-dem-ram'], alt: 'Chợ Ngã Bảy đêm rằm với những con thú trốn dưới nón lá' },
+      { files: ['noi-thu-binh-minh'], alt: 'Chợ Cái Răng lúc bình minh' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Nối thú kiểu miền Tây: con nào cũng ngồi ghe, và nước sông thì chảy. Nối xong một cặp, cả bến trôi đi một nhịp, cặp đang nhắm bỗng nằm chỗ khác.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Dòng nước',
+            text: 'khi xuôi một phía, khi tách ra hai bờ, có bến xoáy vòng rồi đổi dòng giữa chừng.',
+          },
+          {
+            head: 'Tù và',
+            text: 'nối liền tay 5 cặp là có, thổi một tiếng cả bầy cùng loài rời bến.',
+          },
+          {
+            head: 'Sáu chợ',
+            text: 'từ Cái Răng lúc bình minh tới Ngã Bảy đêm rằm, 48 màn chạy đua với mặt trời.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'banh-mi',
+    kind: 'Game mới',
+    title: 'Xe Bánh Mì',
+    date: '2026-12-24',
+    gameId: 'banh-mi',
+    pictures: [
+      { files: ['banh-mi-mat-trang'], alt: 'Tiệm bánh mì trên Mặt Trăng đông khách' },
+      { files: ['banh-mi-kep'], alt: 'Kẹp nhân cho ổ bánh chay ở Cổng chùa' },
+      { files: ['banh-mi-mon-bi-mat'], alt: 'Vừa tìm ra một món bí mật' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Bắt đầu từ chiếc xe đẩy bánh vẹo ở đầu hẻm, kết thúc bằng một tiệm trên Mặt Trăng. Ở giữa là rất nhiều bơ, chả lụa và mấy ý tưởng kẹp nhân kỳ quặc.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: '38 món bí mật',
+            text: 'kẹp đúng nhân là ra, mỗi món một cái tên và một câu chuyện. Bí thì đọc câu đố trong sổ.',
+          },
+          {
+            head: 'Mỗi nơi một gu',
+            text: 'Đà Lạt thèm béo, Hội An mê cay, Cổng chùa chỉ ăn chay.',
+          },
+          {
+            head: 'Khách quen',
+            text: 'dặn món theo ý mình, chiều được thì có tim, có quà và nghe họ kể chuyện.',
+          },
+        ],
+      },
+      { kind: 'text', text: 'Đủ ba thợ là tiệm tự chạy, bạn đi ngủ tiền vẫn vào.' },
+    ],
+  },
+  {
+    id: 'gach-bong',
+    kind: 'Game mới',
+    title: 'Gạch Bông',
+    date: '2026-12-24',
+    gameId: 'gach-bong',
+    pictures: [
+      { files: ['gach-bong-day-pho'], alt: 'Những nền gạch đã lát dọc con phố' },
+      { files: ['gach-bong-biet-thu'], alt: 'Đang lát nền Biệt thự bỏ hoang' },
+      { files: ['gach-bong-xong-nen'], alt: 'Một nền gạch vừa lát xong ở Chung cư cũ' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Xoay mảnh gạch, ướm thử, đặt xuống nghe cái cộp. Các con số ở mép cho biết mỗi hàng, mỗi cột cần bao nhiêu ô, khớp hết là nền nhà cũ bừng hoa.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Một lời giải', text: 'mỗi nền chỉ có đúng một cách lát, nghĩ kỹ là ra.' },
+          {
+            head: 'Sáu căn nhà',
+            text: 'từ hiên nhà bà Tư tới biệt thự bỏ hoang, nhà nào hoa văn nấy.',
+          },
+          {
+            head: 'Càng về sau càng gắt',
+            text: 'gạch hai ba màu, chậu cây chắn chỗ, có con số còn nhòe mất.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cup-dien',
+    kind: 'Game mới',
+    title: 'Cúp Điện',
+    date: '2026-12-24',
+    gameId: 'cup-dien',
+    pictures: [
+      { files: ['cup-dien-xom-cho'], alt: 'Hai đường dây thắp sáng cả Xóm Chợ' },
+      { files: ['cup-dien-nga-ba'], alt: 'Dây vàng và dây xanh bắc qua nhau ở Ngã Ba' },
+      { files: ['cup-dien-chap'], alt: 'Đường dây bị chập ở Xóm Trũng' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Cả xóm tối om, chỉ còn mình bạn với mấy hộp nối. Xoay từng hộp cho điện chạy tới từng nhà, nhìn cửa sổ sáng lên lần lượt sướng mắt lắm.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Coi chừng chập',
+            text: 'dây có điện chĩa vào vũng nước, hay hai đường dây khác màu chạm nhau, là cầu dao nhảy.',
+          },
+          { head: 'Bánh răng', text: 'ở Xóm Chợ, xoay hộp này thì hộp kia quay ngược lại.' },
+          {
+            head: '48 màn, 144 bóng đèn',
+            text: 'sáng đèn mới được một bóng. Không chập và xoay gọn mới đủ ba.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'vua-lua-cay-ky-nang',
+    kind: 'Cập nhật',
+    title: 'Vựa Lúa: cây nghề mới',
+    date: '2026-12-24',
+    gameId: 'vua-lua',
+    pictures: [
+      { files: ['vua-lua-nong-trai'], alt: 'Gặt xong, lúa và rơm bay về kho bên phải' },
+      { files: ['vua-lua-cay-ky-nang'], alt: 'Cây nghề với ba cành Ruộng, Xưởng, Bán hàng' },
+      { files: ['vua-lua-lang'], alt: 'Các xưởng trong làng' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Vựa lúa vừa sửa sang lại. Vẫn cày, gieo, gặt, nấu xôi, tráng bánh rồi giao cho cả làng, nhưng giờ nhìn vào là biết nhà mình đang có gì.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Cây nghề',
+            text: 'cây kỹ năng của cả nhà. Mở cành này mới tới cành sau, muốn mạnh hướng nào thì nuôi hướng đó.',
+          },
+          {
+            head: 'Kho ngay trước mắt',
+            text: 'thóc, gạo, rơm và mọi thứ trong nhà hiện luôn trên màn hình chính.',
+          },
+          {
+            head: 'Thấy của bay vào',
+            text: 'gặt xong lúa bay về kho, tiêu bao nhiêu thấy trừ bấy nhiêu.',
+          },
+          {
+            head: 'Mở dần theo sức',
+            text: 'lúc đầu màn hình gọn nhẹ, làm ăn tới đâu bảng hiện thêm tới đó.',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ban-trung',
+    kind: 'Game mới',
+    title: 'Bắn Trứng',
+    date: '2026-12-23',
+    gameId: 'ban-trung',
+    pictures: [
+      { files: ['ban-trung-vo-chum'], alt: 'Một chùm quả vừa vỡ trong thùng' },
+      { files: ['ban-trung-sat-vach'], alt: 'Giàn trứng xuống thấp dần về phía vạch đỏ' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Khẩu súng bìa các tông, một thùng đầy trứng, dưa hấu, thanh long. Bắn chụm ba quả giống nhau là vỡ, quả nào mất chỗ bám rớt theo luôn.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Nảy thành thùng',
+            text: 'góc khuất cỡ nào cũng tới, tính đường cho khéo là ghi điểm to.',
+          },
+          {
+            head: 'Ăn liên tiếp',
+            text: 'cứ ba phát trúng thì hệ số lên một bậc, cao nhất ×5. Trượt một phát là về ×1.',
+          },
+          { head: 'Pháo và đồng hồ', text: 'quả thì nổ lan, quả thì giữ cả giàn đứng yên 6 giây.' },
+        ],
+      },
+      { kind: 'text', text: 'Mỗi lượt vài phút, hợp lúc chờ cơm chín.' },
+    ],
+  },
+];

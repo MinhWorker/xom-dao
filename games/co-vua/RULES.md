@@ -1,41 +1,85 @@
 # Luật Cờ Vua
 
-Hai người cầm quân trắng và đen trên bàn 8×8. Trắng đi trước. Ai chiếu hết vua đối phương thì
-thắng. Có thể chơi với bạn hoặc máy ở mức Dễ, Vừa, Khó.
+![Hậu trắng chiếu hết, vua đen ngã xuống](hub/rules/chieu-het.webp)
 
-## Cách đi của quân
+Tấn công Vua đối phương mà họ không còn cách nào thoát, gọi là **chiếu hết**, là thắng.
 
-- Vua: một ô theo mọi hướng.
-- Hậu: thẳng hoặc chéo, đi xa tuỳ ý.
-- Xe: thẳng theo hàng ngang, dọc. Tượng: theo đường chéo.
-- Mã: hình chữ L, được nhảy qua quân khác.
-- Tốt: tiến một ô, nước đầu được tiến hai ô; ăn chéo một ô về phía trước.
+Trắng đi trước. Chơi với bạn, hoặc với máy ở mức Dễ, Vừa, Khó.
 
-## Nước đặc biệt
+## Hậu, Xe, Tượng, Vua
 
-- Nhập thành: vua đi hai ô về phía xe, xe nhảy qua đứng cạnh vua. Vua và xe đó chưa đi lần nào,
-  giữa hai quân không có gì, và vua không đang bị chiếu, không đi qua hay tới ô bị khống chế.
-- Bắt tốt qua đường: tốt vừa tiến hai ô, đứng cạnh tốt đối phương, thì có thể bị ăn ngay nước sau
-  như thể nó chỉ tiến một ô.
-- Phong cấp: tốt tới hàng cuối được đổi thành hậu, xe, tượng hoặc mã.
+![Hậu trắng được chọn, chấm vàng toả ra mọi hướng, hai tốt đen có vòng đỏ](hub/rules/hau.webp)
 
-## Chiếu và chiếu hết
+Chạm vào quân rồi chạm vào ô muốn tới. Chấm vàng là đi được, vòng đỏ là ăn được.
 
-- Vua bị tấn công là bị chiếu; nước tiếp theo phải gỡ chiếu.
-- Không được đi nước để vua mình bị chiếu.
-- Bị chiếu mà không còn nước gỡ là chiếu hết và thua.
+- Hậu: ngang, dọc, chéo, xa tuỳ ý.
+- Xe: ngang, dọc, xa tuỳ ý.
+- Tượng: chéo, xa tuỳ ý.
+- Vua: một ô, mọi hướng.
 
-## Hoà
+## Mã
 
-- Hết nước đi mà vua không bị chiếu.
-- Cùng một thế cờ lặp lại ba lần.
-- 50 nước liền của mỗi bên không có ăn quân hay đi tốt.
+![Mã trắng giữa bàn với tám ô có thể tới theo hình chữ L](hub/rules/ma.webp)
+
+Mã đi hình chữ L: hai ô thẳng rồi một ô sang bên.
+
+Chỉ có Mã **nhảy qua được** quân khác.
+
+## Tốt
+
+![Tốt trắng có thể tiến một hoặc hai ô, hoặc ăn chéo hai quân đen](hub/rules/tot.webp)
+
+- Tiến thẳng một ô. Nước đầu tiên được tiến hai ô.
+- Ăn chéo một ô phía trước, không ăn thẳng.
+- Không đi lùi.
+
+## Phong cấp
+
+![Bảng chọn Hậu, Mã, Xe, Tượng khi tốt trắng tới hàng cuối](hub/rules/phong-cap.webp)
+
+Tốt tới hàng cuối thì được đổi thành **Hậu, Mã, Xe hoặc Tượng**. Chạm vào quân bạn muốn trong bảng vừa hiện.
+
+## Nhập thành
+
+![Vua trắng được chọn, có chấm vàng cách hai ô ở cả hai phía Xe](hub/rules/nhap-thanh.webp)
+
+Cho Vua đi hai ô về phía Xe, Xe sẽ nhảy sang đứng cạnh Vua. Điều kiện:
+
+- Vua và Xe đó chưa đi lần nào.
+- Giữa hai quân không có quân nào.
+- Vua không bị chiếu, cả ở ô đang đứng, ô đi qua và ô sẽ tới.
+
+## Bắt Tốt qua đường
+
+![Tốt đen vừa tiến hai ô tới cạnh tốt trắng, ô trống phía sau nó có vòng đỏ](hub/rules/qua-duong.webp)
+
+Tốt đối phương vừa tiến hai ô và đứng ngay cạnh Tốt của bạn thì bạn được ăn nó, bằng cách đi chéo vào ô nó vừa bước qua.
+
+Chỉ được bắt **ngay nước sau**.
+
+## Chiếu
+
+![Hậu đen chiếu vua trắng, chữ Chiếu hiện trên vua](hub/rules/chieu.webp)
+
+- Vua bị tấn công là bị chiếu, phải gỡ ngay: chạy Vua, lấy quân che, hoặc ăn quân đang chiếu.
+- Không được đi nước khiến Vua mình bị chiếu.
+- Không còn cách gỡ là chiếu hết.
+
+## Khi nào hoà
+
+![Vua đen không bị chiếu nhưng hết nước đi, chữ Hoà hiện giữa bàn](hub/rules/hoa.webp)
+
+- Hết nước đi mà Vua không bị chiếu.
+- Một thế cờ lặp lại ba lần.
+- Mỗi bên đi 50 nước mà không ăn quân, không đi Tốt.
 - Không bên nào còn đủ quân để chiếu hết.
-- Một bên cầu hoà và bên kia đồng ý.
+- Hai bên đồng ý hoà.
 
-## Xin thua, rời ván và tỉ số
+## Cầu hoà, xin thua
 
-- Bấm "Xin thua" hai lần để chịu thua.
-- Một người rời giữa ván thì người ở lại thắng.
-- Ván sau, người thua cầm trắng, hoặc đổi lần lượt nếu chủ phòng chọn "Lần lượt". Hoà thì đổi màu.
-- Tỉ số đếm số ván thắng của mỗi người từ khi hai người ngồi cùng bàn.
+![Đối phương cầu hoà, hai nút Đồng ý hoà và Từ chối hiện ra](hub/rules/cau-hoa.webp)
+
+- **Cầu hoà**: ván hoà nếu đối phương đồng ý.
+- **Xin thua**: bấm hai lần. Rời bàn giữa ván cũng thua.
+- Ván sau, người thua cầm Trắng. Chủ phòng có thể chọn **Lần lượt** để hai người thay nhau.
+- Hoà thì đổi màu.

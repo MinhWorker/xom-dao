@@ -1,0 +1,105 @@
+.gallery {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-sunken);
+}
+
+.track {
+  display: flex;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  max-block-size: var(--picture-most, none);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track:focus-visible {
+  outline-offset: -2px;
+}
+
+.track > * {
+  flex: 0 0 100%;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Strips lean on one another: each is cut on both sides and laid over the next one's cut. */
+.strips {
+  --lean: clamp(14px, 6cqw, 48px);
+  display: flex;
+  overflow: hidden;
+}
+
+.strips > span {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-inline-end: calc(4px - var(--lean));
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+}
+
+.strips > span:first-child {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+}
+
+.strips > span:last-child {
+  margin-inline-end: 0;
+  clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.strips img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 55% 50%;
+}
+
+.dots {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.55), transparent);
+  pointer-events: none;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap);
+  block-size: var(--tap);
+  padding: 16px 0 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.dot::before {
+  content: "";
+  inline-size: 28px;
+  block-size: 5px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: 0 0 3px rgb(0 0 0 / 0.6);
+  transition: background 200ms;
+}
+
+.dot[aria-current="true"]::before {
+  background: var(--accent);
+}
+
+@media (hover: hover) {
+  .dot:hover:not([aria-current="true"])::before {
+    background: #fff;
+  }
+}

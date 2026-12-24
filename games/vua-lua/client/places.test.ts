@@ -15,6 +15,14 @@ describe('places', () => {
     }
   });
 
+  it('lays the field straight: rows to the right, then downwards', () => {
+    for (let i = 0; i < FIELD.plots; i++) {
+      const { x, y } = plotAt(i);
+      if (i % 4) expect([x > plotAt(i - 1).x, y]).toEqual([true, plotAt(i - 1).y]);
+      if (i > 3) expect([x, y > plotAt(i - 4).y]).toEqual([plotAt(i - 4).x, true]);
+    }
+  });
+
   it('offers only the next plot for sale', () => {
     expect(hit(plotAt(3).x, plotAt(3).y, 3)).toEqual({ plot: 3 });
     expect(hit(plotAt(4).x, plotAt(4).y, 3)).toBeNull();

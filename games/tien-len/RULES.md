@@ -1,56 +1,81 @@
 # Luật Tiến Lên
 
-Tiến Lên miền Nam cho 2–4 người, có thể thêm máy. Một ván đấu gồm 1, 3, 5 hoặc 10 vòng,
-mặc định 5; mỗi vòng chia 13 lá cho từng người.
+![Giữa ván, bạn còn 7 lá, trên bàn đang là đôi 5](hub/rules/muc-tieu.webp)
 
-## Lá bài và người đi trước
+Mỗi người 13 lá. **Hết bài trước** thì về nhất. Hết các vòng, ai nhiều điểm nhất thắng.
 
-Bộ 52 lá, không Joker. Thứ tự số từ nhỏ tới lớn là 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A, 2.
-Cùng số thì so chất: ♠ < ♣ < ♦ < ♥. Lá nhỏ nhất là 3♠, lớn nhất là 2♥.
+Luật miền Nam, từ 2 đến 4 người, có thể thêm máy. Mỗi trận có 1, 3, 5 hoặc 10 vòng.
 
-Vòng đầu, người giữ 3♠ đi trước và nước đầu phải chứa lá ấy; nếu phòng vừa chơi xong một ván
-đấu thì người thắng ván đó đi trước. Các vòng sau do người về nhất vòng trước mở đầu.
+## Lá nào lớn hơn
 
-## Bộ bài và chặn
+![Mười ba lá xếp từ 3 nhỏ nhất tới heo lớn nhất](hub/rules/thu-tu-la-bai.webp)
 
-Các bộ hợp lệ gồm lá lẻ, đôi, ba lá cùng số, tứ quý, sảnh từ 3 lá liên tiếp,
-và đôi thông từ 3 đôi liên tiếp. Sảnh và đôi thông không chứa 2.
+- **3** nhỏ nhất, rồi 4, 5 lên tới K, A. Lớn nhất là **2**, gọi là **heo**.
+- Cùng số thì so chất: ♠ < ♣ < ♦ < ♥.
 
-Người sau chặn bằng bộ cùng loại, cùng số lá, có lá lớn nhất cao hơn, hoặc bỏ lượt.
-Hai bộ cùng loại và cùng số lá so lá lớn nhất, kể cả tứ quý hoặc đôi thông.
+Lá nhỏ nhất là 3♠, lớn nhất là 2♥.
 
-## Chặt khác loại
+## Các bộ bài
 
-Có thể chặt khác loại theo bảng sau:
+![Ba đôi thông 9, 10, J đang được chọn](hub/rules/bo-bai.webp)
 
-| Bộ chặt | Chặn được |
+- **Lá lẻ**.
+- **Đôi**, **ba lá**, **tứ quý**: các lá cùng số.
+- **Sảnh**: từ 3 lá liên tiếp, không cần cùng chất.
+- **Đôi thông**: từ 3 đôi liên tiếp.
+
+Heo không nằm trong sảnh và đôi thông.
+
+## Đánh bài
+
+![Trên bàn là đôi 8, bạn chọn đôi J, nút Đánh sáng lên](hub/rules/danh-bai.webp)
+
+Chạm để chọn lá rồi bấm **Đánh**, hoặc kéo bài lên bàn. **Gợi ý** chọn giúp bạn.
+
+Muốn chặn phải đánh cùng loại, cùng số lá và có lá lớn nhất cao hơn. Đôi J chặn được đôi 8.
+
+## Chặt heo
+
+![Ba đôi thông 6, 7, 8 chặt heo, chữ Chặt heo hiện trên bàn](hub/rules/chat-heo.webp)
+
+Ba bộ này chặt được bài khác loại:
+
+| Bộ chặt | Chặt được |
 | --- | --- |
-| 3 đôi thông | Một lá 2 |
-| Tứ quý | Một lá 2, đôi 2, 3 đôi thông |
-| Từ 4 đôi thông trở lên | Một lá 2, đôi 2, tứ quý, đôi thông ngắn hơn có từ 3 đôi |
+| 3 đôi thông | Heo lẻ |
+| Tứ quý | Heo lẻ, đôi heo, 3 đôi thông |
+| Từ 4 đôi thông | Heo lẻ, đôi heo, tứ quý, đôi thông ngắn hơn |
 
-## Bỏ lượt và mở bộ mới
+Phải tới lượt mới được chặt.
 
-Người đã bỏ lượt ngồi ngoài lượt đánh đó; chặt không cho phép bỏ qua lượt của mình.
+## Bỏ lượt
 
-Khi mọi người khác còn bài đều đã bỏ lượt, người đánh cuối mở bộ mới.
-Nếu người đánh cuối đã hết bài, người tiếp theo còn bài mở bộ mới.
-Người đang mở bộ mới phải đánh, không được bỏ lượt.
+![Long và Đăng đã bỏ lượt, còn bạn và Nam đánh tiếp](hub/rules/bo-luot.webp)
+
+Đã **bỏ lượt** thì ngồi ngoài tới khi có bộ mới.
+
+Mọi người đều bỏ thì người đánh cuối mở bộ mới, đánh gì cũng được nhưng không được bỏ lượt. Nếu người đó vừa hết bài, người kế tiếp mở.
+
+## Ai đi trước
+
+![Bạn có 3♠ nên được đi trước ở vòng 1](hub/rules/di-truoc.webp)
+
+- Vòng đầu, ai có lá nhỏ nhất (thường là 3♠) đi trước và phải đánh lá đó.
+- Các vòng sau, người về nhất vòng trước đi trước.
+- Chơi lại trong cùng phòng thì người thắng trận trước đi trước, đánh gì cũng được.
 
 ## Xếp hạng và điểm
 
-Hết bài trước được hạng cao hơn. Khi chỉ còn một người giữ bài, người đó xếp bét và vòng kết thúc.
-Hạng nhất nhận số người trừ 1 điểm, mỗi hạng sau giảm 1, bét nhận 0. Bàn 4 người nhận 3/2/1/0 điểm.
+![Bảng hết vòng 3: Long về nhất được 3 điểm, Đăng bét được 0 và thối heo](hub/rules/xep-hang.webp)
 
-Hết ván đấu, xếp theo tổng điểm, rồi số vòng về nhất, rồi thứ tự ghế.
-Không thưởng tới trắng hoặc phạt điểm cho bài còn lại, kể cả heo.
+Bàn 4 người: nhất 3 điểm, nhì 2, ba 1, bét 0. Bàn 3 người: 2, 1, 0. Bàn 2 người: 1, 0.
 
-## Thời gian
+Bằng điểm thì ai về nhất nhiều vòng hơn xếp trên. Không có tới trắng, thối heo không bị phạt.
 
-Mỗi lượt có 20 giây khi bàn có ít nhất 2 người thật; bàn chỉ có một người thì không có đồng hồ.
-Hết giờ khi đang chặn thì tự bỏ lượt; khi đang mở bộ mới thì tự đánh lá nhỏ nhất.
+## Đồng hồ và rời bàn
 
-## Rời bàn
+![Vòng vàng quanh hình của bạn cho biết thời gian còn lại](hub/rules/dong-ho.webp)
 
-Người rời giữa ván không làm ván dừng: máy chơi tiếp ghế đó tới hết ván đấu.
-Người rời xếp hạng chót trong bảng tổng kết; ván huỷ nếu không còn ai ở lại.
+Bàn có từ 2 người thật thì mỗi lượt 20 giây. Hết giờ thì tự bỏ lượt, hoặc tự đánh lá nhỏ nhất nếu đang mở bộ mới.
+
+Người rời bàn xếp chót, máy đánh thay tới hết trận.

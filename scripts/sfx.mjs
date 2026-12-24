@@ -3059,6 +3059,27 @@ function riceFarm() {
       mix(out, tune(659.26, [[0, 0]], 0.5, 0.2), 0.13, 0.35);
       return finish(out, 0.42);
     },
+    /** A new branch: leaves that open, then a run of notes upwards. */
+    bloom: () => {
+      const out = buffer(1.3);
+      mix(out, rustle(0.5, 1200, 5200, 875, 0.14), 0, 0.5);
+      mix(
+        out,
+        tune(
+          587.33,
+          [
+            [0, 0.05, 0.8],
+            [5, 0.13, 0.8],
+            [7, 0.21, 0.9],
+            [12, 0.29],
+          ],
+          1.2,
+        ),
+        0,
+        0.7,
+      );
+      return finish(out, 0.45);
+    },
     buy: () => {
       const out = buffer(0.6);
       mix(out, knock(300, { q: 5, decay: 0.03, seed: 871 }), 0, 0.8);

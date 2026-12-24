@@ -171,17 +171,26 @@ Where to look:
   sum, never a replay). Money is in thousands of đồng. `player.ts` is a computer player: `npm run simulate -w
   @xomdao/game-vua-lua -- [--runs 3] [--hours 4] [--taps 2] [--heirs 1]` prints when it reaches each
   level; run it after changing `content.ts` or `tuning.ts`. A change to `State` needs `saveVersion` and
-  `upgrade`: players keep a farm for weeks. The client is a 2D canvas that fills the window, with
-  little over it (`hud.ts`: purse, weather, a face per order, the goal, three buttons); a tap on a workshop
-  puts up a small card (`card.ts`) and all lists are pages of a book (`panels.ts`), over the whole screen on
-  a phone. Keep new things off the scene: they go on a page, and a mark on the scene only shows what waits
-  for the player. In the scene, `scene.ts` keeps
+  `upgrade`: players keep a farm for weeks. What money (or golden grains) buys is a node of the tree of trades:
+  `TREE` in `content.ts` gives its bough and what it needs, `tree.ts` its rank, price and standing, for the rules
+  and the client alike; a node a farm already owns needs nothing more. Crops, recipes and customers come with
+  the family's level. The events of a tick tell every change of goods, money and fame (tested): the client
+  shows them from there.
+  The client is a 2D canvas that fills the window. Over it lie the purse, the weather, a face per order, the goal, four
+  buttons (`hud.ts`) and every good the farm knows (`goods.ts`: three shelves that only grow, so a good
+  never moves). `parts.ts` (tested) works out from the State which of these a farm has come to need; a new thing on
+  the scene needs an entry there, a `data-part`, and room kept in `layout()` of `main.ts`, never over the field.
+  A tap on a workshop or a good puts up a small card (`card.ts`), lists are pages of a book (`panels.ts`), and the tree is
+  a page of its own (`tree-page.ts`, drawn by `tree-art.ts`, whose `SPOTS` say where each node hangs). `ledger.ts` turns
+  events into flights and numbers on one canvas over the window (`fx.ts`); `tally.ts` holds back what is still in the
+  air and pools many small changes into few. In the scene, `scene.ts` keeps
   the land of a season in one picture and every building, crop row and person as a sprite drawn once per
   scale by the painters (`land.ts`, `buildings.ts`, `crops.ts`, `people.ts`), `places.ts` (tested) says where
-  all stands and what a tap means, and `icons.ts` draws the SVG icons. Pages and HUD are
+  all stands and what a tap means (the field is seen straight on, the village at an angle), and `icons.ts` draws the SVG
+  icons. Pages and HUD are
   built once and `Live` writes only the texts that changed; a page is built again when its `key` changes.
   The Alegreya fonts have their digits remapped to lining tabular figures. `?demo[=seed]&auto&low` plays
-  with no server; there `window.vuaLua.skip(seconds)` plays on at once, and
+  with no server; there `window.vuaLua.skip(seconds)` plays on at once, `state()` is the farm, and
   `window.vuaLua.at({ plot: 0 })` tells browser tests where a plot or `{ building: 'bep' }` is.
 - **Xe Bánh Mì** (`games/banh-mi`) is a solo incremental Game: from a sidewalk cart to shops everywhere. A
   sandwich is a bit mask over `FILL_IDS` (`sandwich.ts`), so the order of `FILLINGS`, `COMBOS` and `PLACES` in
@@ -379,10 +388,10 @@ a refusal exits with 1:
   `net --latency <ms> --drop <0-1>` replay what the Hub does around the Game.
 
 `npm run smoke:web` runs the web smoke test: a real server, the Harness and headless Chromium
-(`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
+(`npx playwright-core install chromium` once, or an installed Chrome), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
-Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
+Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next,
 Trâu Về Chuồng's must bring its first herd home and open the village, and Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room
@@ -477,7 +486,7 @@ games/<id>/          src/index.ts is required, unless server/index.ts exists (ne
   godot/               New platform, Godot client instead of client/: the Godot project (above)
   hub/key-art.png      New platform: the Hub's art for the Game (below); optional hub/loop.mp4
   hub/emblem.svg       The Game's Emblem: one colour, currentColor (below)
-  hub/rules/<name>.webp  Optional illustration of one rules page (below)
+  hub/rules/<name>.webp  The picture of one rules page (below)
   assets/              Full-size images/sounds, atlases and normals
   sources/             Optional originals (Git LFS) + prompts.json (see assets/AGENTS.md)
 ```
@@ -515,12 +524,17 @@ or `<foreignObject>`; `tools/hub-assets/src/emblem.ts` is the check.
 workspace and the build, the server and the Hub's game list skip it. `npm run test -w
 @xomdao/hub-assets` checks every Game's manifest and Emblem, and that a soon Game has nothing
 else. Making it a real Game means adding the rest of this folder and dropping `soon`.
-**Rules pager.** The Hub draws `RULES.md` as pages: the text under `#` is the first page and each
-`##` another, named by its heading (a file with no `##` is one scrolling page). A page holds
-paragraphs, `-` lists and tables, with `**bold**`, `*italic*` and `` `code` ``; at most 8 pages and
-400 characters each (marks not counted), so split a long section. A page may carry one image line
-`![alt](hub/rules/<name>.webp)`: a 16:9 WebP of at least 1280×720. `hub-assets` fails the build
-over the same limits, a missing or misnamed image, and writes the pages into `hub.json` (`rules`).
+**Rules pager.** The Hub draws `RULES.md` as pages, each a picture beside its title and text: the
+text under `#` is the first page and each `##` another, named by its heading. A page holds
+paragraphs, `-` lists and tables, with `**bold**`, `*italic*` and `` `code` ``. It must fit a
+640×360 phone with little scrolling, so `hub-assets` holds it to these limits or fails the build, naming the page:
+at most 10 pages; 24 characters in a title; 260 characters on a page (marks not counted, table cells
+counted); 5 items in a list; 5 rows (without the head) and 3 columns in a table. Split a long page or cut words.
+Every page has exactly one line `![alt](hub/rules/<name>.webp)` under its heading: a 16:9 WebP of
+at least 1280×720 and at most 200 KB that shows what the page explains and that no other page of the Game uses.
+Take it from the real client with `node scripts/game-shots.mjs <id>`, whose scenes are in
+`scripts/shots/<id>.mjs` (the runner's header has their format), and look at the pages at
+`/dev/kit#rules/<id>` of a dev Hub after building the Game. The pages go into `hub.json` (`rules`);
 `tools/hub-assets/src/rules.ts` is the parser.
 
 The art is splash art drawn in code to match the Game's client (`scripts/splash.mjs`, `assets/AGENTS.md`), with the subject in the right 60%: the Hub darkens the left for the Game's name. It checks nothing about looks.

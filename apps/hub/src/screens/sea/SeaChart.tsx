@@ -13,6 +13,7 @@ import { tilt, untilt } from '../kit/GameTiles.js';
 import { RulesPager } from '../rules/RulesPager.js';
 import { type ChartCard, islandCards } from './chart.js';
 import styles from './SeaChart.module.css';
+import { sail, sailError } from './sail.js';
 import { durationLabel, focusPosition, playersLabel } from './summary.js';
 
 const CODES: Record<Island, string> = { co: 'CO', bai: 'BA', 'xuc-xac': 'XX', 'nao-nhiet': 'NN' };
@@ -307,17 +308,13 @@ export function SeaChart() {
   const canSail = !!game && !off && !busy;
   const hasRules = !!game && game.rules.length > 0;
 
-  async function sail(target: HubGame) {
+  async function go(target: HubGame) {
     setBusy(true);
     setError('');
     try {
-      const { roomCode } = await hub.request('room:create', {
-        gameId: target.manifest.id,
-        version: target.version,
-      });
-      navigate(`/room/${roomCode}`);
+      await sail(target);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Máy chủ gặp lỗi');
+      setError(sailError(err));
     } finally {
       setBusy(false);
     }
@@ -416,7 +413,7 @@ export function SeaChart() {
                 forward={!!game}
                 disabled={!canSail}
                 className={styles.go}
-                onClick={() => game && void sail(game)}
+                onClick={() => game && void go(game)}
               >
                 {game ? 'Ra khơi' : 'Chưa mở'}
               </Button>

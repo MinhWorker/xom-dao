@@ -437,6 +437,45 @@ a.panel:active,
   color: var(--text-dim);
 }
 
+/* Đình: the news, with a dot while some are unread. */
+.dinh {
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border-left: 3px solid var(--accent);
+}
+
+.dinhIcon {
+  flex: none;
+  display: grid;
+  color: var(--accent);
+}
+
+.dinhText {
+  display: grid;
+  min-width: 0;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.dinhName {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.newsDot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 11px;
+  height: 11px;
+  rotate: 45deg;
+  background: var(--danger);
+}
+
 /* Cài đặt: small, top right, where a player looks for it. */
 .small {
   align-items: center;

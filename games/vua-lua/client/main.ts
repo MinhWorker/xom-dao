@@ -7,6 +7,7 @@ import {
   CROP_IDS,
   CROPS,
   type Item,
+  type NodeId,
   RECIPE_IDS,
   RECIPES,
   SEASONS,
@@ -17,26 +18,32 @@ import { jobOf } from '../server/game/farm.js';
 import type { Event, Input, State } from '../server/game/model.js';
 import { decide, hands } from '../server/game/player.js';
 import { RiceGame } from '../server/game/RiceGame.js';
+import { isOpen, rankOf } from '../server/game/tree.js';
 import { buildCard, type Card, cardKey } from './card.js';
 import { money, span } from './format.js';
+import { Effects } from './fx.js';
+import { buildGoods } from './goods.js';
 import {
   buildDock,
   buildGoal,
   buildGuests,
+  buildParts,
   buildTop,
   type Desk,
   PAGES,
-  type Page,
   pageTabs,
   type Side,
   toast,
 } from './hud.js';
+import { type Account, Ledger } from './ledger.js';
 import { el, Live, pic } from './live.js';
 import { PANELS, type Picks } from './panels.js';
-import type { Target } from './places.js';
+import { type Page, pagesOf } from './parts.js';
+import type { Spot, Target } from './places.js';
 import { FarmView } from './scene.js';
 import { sounds } from './sound.js';
 import { stage } from './splash.js';
+import { TreePage } from './tree-page.js';
 import { opensAt } from './words.js';
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -44,6 +51,8 @@ const canvas = byId<HTMLCanvasElement>('view');
 const pageEl = byId('panel');
 const cardEl = byId('card');
 const sheetEl = byId('sheet');
+const treeEl = byId('tree');
+const goodsEl = byId('goods');
 
 /** While a finger stays down it works this often (ms). */
 const HOLD_MS = 190;
@@ -57,7 +66,6 @@ const picks: Picks = {
   plot: null,
   station: null,
   item: null,
-  branch: 'ruong',
   heir: false,
 };
 /** The open page of the book; it covers the scene. */
@@ -67,6 +75,9 @@ let card: Card | null = null;
 /** Which half of the farm is in sight. */
 let side: Side = 'ruong';
 let live = new Live();
+/** What is written with every frame in which an amount is counted. */
+let numbers = new Live();
+let writeGoods = () => {};
 let pageLive = new Live();
 let pageKey = '';
 let cardLive = new Live();
@@ -79,6 +90,7 @@ const app = createSoloApp({
   demoOptions: undefined,
   onRun(state) {
     view.reset();
+    ledger.reset(state);
     picks.plot = null;
     picks.station = null;
     picks.seed = 'te';
@@ -93,6 +105,11 @@ const app = createSoloApp({
     if (params.has('auto')) autoplay(state, dt);
     hold(dt);
     if (!covered()) view.draw(state, dt);
+    // The place of a new good must be there before the first of it flies in.
+    if (state.known.length !== knew) refresh();
+    if (ledger.step(dt, state)) count();
+    fx.step(dt);
+    lastFrame = performance.now();
     sinceHud += dt * 1000;
     if (sinceHud >= HUD_MS) {
       sinceHud = 0;
@@ -105,9 +122,12 @@ const app = createSoloApp({
   onPause() {},
   onSettings(settings) {
     sounds.apply(settings);
-    view.setGraphics(settings.graphics === 'low' || params.has('low'));
+    setGraphics(settings.graphics === 'low');
   },
-  onHidden: (hidden) => sounds.setHidden(hidden),
+  onHidden(hidden) {
+    sounds.setHidden(hidden);
+    if (!hidden && app.runner.state) ledger.reset(app.runner.state);
+  },
   background: true,
 });
 
@@ -124,16 +144,92 @@ const desk: Desk = {
     show(card === 'sky' ? null : 'sky');
   },
   find,
+  good: (item) => {
+    turnTo(null);
+    show(card && card !== 'sky' && 'good' in card && card.good === item ? null : { good: item });
+  },
+  tree(node) {
+    treeAt = node ?? null;
+    turnTo('cay');
+  },
+  station(id) {
+    picks.station = id;
+    turnTo('xuong');
+  },
 };
+
+const middle = (node: Element | null | undefined): Spot | null => {
+  const box = node?.getBoundingClientRect();
+  return box?.width ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+};
+const one = (selector: string) => document.querySelector(`${selector}:not(.unmet)`);
+/** The button to the half of the farm that is out of sight. */
+const elsewhere = () => middle(one('#dock [data-part="village"]'));
+
+const fx = new Effects(byId<HTMLCanvasElement>('fx'));
+const ledger: Ledger = new Ledger(fx, {
+  account(id) {
+    if (page === 'cay') return id === 'tien' ? tree.spot('till') : null;
+    if (page) return id === 'tien' ? middle(pageEl.querySelector('.till')) : null;
+    if (id === 'tien') return middle(one('.purse'));
+    if (id === 'tieng') return middle(one('.seal'));
+    return middle(document.querySelector(`#goods .chip[data-good="${id}"] .pic`));
+  },
+  plot: (index) => (page ? null : side === 'ruong' ? view.screenOf({ plot: index }) : elsewhere()),
+  building: (id) => (page || side === 'ruong' ? null : view.screenOf({ building: id })),
+  exit: () => (page ? null : elsewhere()),
+  guest: (order) =>
+    page ? null : middle(document.querySelector(`#guests [data-order="${order}"]`)),
+  goal: () => (page ? null : middle(document.querySelector('#goal .disk'))),
+  arrived: (id) => pop(id),
+});
+const tree: TreePage = new TreePage(treeEl, desk, ledger, () => turnTo(null));
+/** The node the tree opens at. */
+let treeAt: NodeId | null = null;
+let knew = -1;
+let lastFrame = 0;
+
+function setGraphics(asked: boolean) {
+  const low = asked || params.has('low');
+  view.setGraphics(low);
+  fx.calm = low || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+setGraphics(false);
+
+/** What has just got more bounces once. */
+function pop(id: Account) {
+  if (fx.calm || page) return;
+  const node = one(
+    id === 'tien' ? '.purse' : id === 'tieng' ? '.seal' : `#goods .chip[data-good="${id}"]`,
+  );
+  if (!node || node.getAnimations().length) return;
+  node.animate([{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], {
+    duration: 230,
+    easing: 'ease-out',
+  });
+}
+
+function count() {
+  numbers.run();
+  writeGoods();
+  tree.runNumbers();
+}
 
 let openedAt = 0;
 /** On a large window the farm shows around the open book, as in style.css. */
 const roomy = window.matchMedia('(min-width: 1000px) and (min-height: 620px)');
 /** A page covers all of the scene once it has slid up. */
-const covered = () => page !== null && !roomy.matches && performance.now() - openedAt > 400;
+const covered = () =>
+  page !== null && (page === 'cay' || !roomy.matches) && performance.now() - openedAt > 400;
 
 /** Opens a page of the book, or closes it. */
 function turnTo(next: Page | null) {
+  if (next && !pagesOf(desk.state()).includes(next)) return;
+  if (page !== next) {
+    if (next === 'cay') tree.show(treeAt);
+    else tree.hide();
+  } else if (next === 'cay' && treeAt) tree.show(treeAt);
+  treeAt = null;
   if (next && !page) openedAt = performance.now();
   page = next;
   if (next) card = null;
@@ -145,6 +241,7 @@ function turnTo(next: Page | null) {
 function show(next: Card | null) {
   if (card === next) return;
   card = next;
+  refresh();
   layout();
 }
 
@@ -153,6 +250,7 @@ function turnSide(next: Side) {
   side = next;
   card = null;
   picks.plot = null;
+  refresh();
   layout();
 }
 
@@ -167,15 +265,19 @@ function find(item: Item) {
   if (crop || item === 'rom' || !recipe) {
     if (crop && CROPS[crop].level <= state.level) picks.seed = crop;
     turnTo('ruong');
-  } else {
-    picks.station = RECIPES[recipe].station;
-    turnTo('xuong');
+    return;
   }
+  const { station } = RECIPES[recipe];
+  if (state.works[station]) desk.station(station);
+  else desk.tree(station);
 }
 
 function build() {
   live = new Live();
-  buildTop(live, desk);
+  numbers = new Live();
+  ledger.reset(desk.state());
+  buildTop(live, numbers, desk, ledger);
+  writeGoods = buildGoods(live, desk, ledger);
   buildGuests(live, desk);
   buildGoal(live, desk);
   buildDock(live, desk, {
@@ -186,6 +288,8 @@ function build() {
       picks.seed = crop;
     },
   });
+  buildParts(live, desk, () => layout());
+  tree.reset();
   pageKey = '';
   cardIs = '';
   refresh();
@@ -194,10 +298,17 @@ function build() {
 function refresh() {
   if (!app.runner.state) return;
   live.run();
+  const { known } = desk.state();
+  if (known.length !== knew) {
+    knew = known.length;
+    layout();
+  }
+  count();
+  tree.refresh();
   drawPage();
   drawCard();
   view.chosen =
-    card && card !== 'sky'
+    card && card !== 'sky' && 'station' in card
       ? { building: card.station }
       : side === 'ruong' && picks.plot !== null
         ? { plot: picks.plot }
@@ -205,13 +316,14 @@ function refresh() {
 }
 
 function drawPage() {
-  if (pageEl.hidden !== (page === null)) pageEl.hidden = page === null;
-  if (!page) {
+  const shut = page === null || page === 'cay';
+  if (pageEl.hidden !== shut) pageEl.hidden = shut;
+  if (!page || page === 'cay') {
     pageKey = '';
     return;
   }
   const { title, build: make, key } = PANELS[page];
-  const now = `${page}/${key(desk.state(), picks)}`;
+  const now = `${page}/${pagesOf(desk.state())}/${key(desk.state(), picks)}`;
   if (now === pageKey) {
     pageLive.run();
     return;
@@ -258,7 +370,7 @@ function drawCard() {
   }
   cardIs = now;
   cardLive = new Live();
-  cardEl.classList.toggle('high', card === 'sky');
+  cardEl.classList.toggle('beside', card === 'sky' || (card !== null && 'good' in card));
   cardEl.replaceChildren(
     ...buildCard(cardLive, desk, card, (id) => {
       picks.station = id;
@@ -267,26 +379,34 @@ function drawCard() {
   );
 }
 
-/** Fits the scene to the window, all of which it fills. */
+/** Fits the scene to the window, all of which it fills, clear of what lies over it. */
 function layout(glide = true) {
-  refresh();
   const tall = innerHeight > innerWidth;
-  const low = card && card !== 'sky' ? cardEl.getBoundingClientRect().height : 0;
+  const station = card && card !== 'sky' && 'station' in card ? card.station : null;
+  const low = station ? cardEl.getBoundingClientRect().height : 0;
+  const shelves = goodsEl.classList.contains('unmet') ? null : goodsEl.getBoundingClientRect();
+  const big = roomy.matches;
+  document.body.style.setProperty(
+    '--goods',
+    `${shelves?.width && !tall ? innerWidth - shelves.left : 0}px`,
+  );
   view.look(
     side,
     {
-      left: tall ? 4 : 58,
-      right: innerWidth - (tall ? 4 : 14),
-      top: tall ? 120 : 34,
-      bottom: innerHeight - Math.max(tall ? 90 : 26, low + 8),
+      left: tall ? 6 : big ? 76 : 56,
+      right: tall ? innerWidth - 6 : (shelves?.width ? shelves.left : innerWidth) - 10,
+      top: tall ? Math.max(118, (shelves?.bottom ?? 0) + 10) : big ? 78 : 52,
+      bottom: innerHeight - Math.max(tall ? 150 : big ? 100 : 68, low + 8),
     },
     glide,
-    card && card !== 'sky' ? card.station : null,
+    station,
   );
 }
 
 function resize() {
   view.resize(innerWidth, innerHeight);
+  fx.resize(innerWidth, innerHeight);
+  if (app.runner.state) refresh();
   layout(false);
 }
 
@@ -307,7 +427,9 @@ function welcome({ away }: State) {
       {
         class: 'buy',
         onclick: () => {
+          const at = middle(document.querySelector('.sum'));
           sheetEl.hidden = true;
+          ledger.gain('tien', away.cash, 've', () => at);
           desk.act({ act: 'back' });
           sounds.play('coin');
         },
@@ -337,8 +459,10 @@ function celebrate(level: number) {
 /** Shows, says and sounds what has just happened. */
 function happen(event: Event) {
   // A hidden tab plays on, but what it did is not all shown at once on coming back.
-  if (document.hidden && event.kind !== 'heir') return;
+  const late = performance.now() - lastFrame > 1500;
+  if ((document.hidden || late) && event.kind !== 'heir') return;
   if (!covered()) view.happen(event);
+  ledger.happen(event);
   const near = (rate = 1) => rate * (0.95 + Math.random() * 0.1);
   switch (event.kind) {
     case 'work': {
@@ -374,11 +498,13 @@ function happen(event: Event) {
       break;
     case 'built':
       sounds.play('level', { gain: 0.7 });
-      if (event.level === 1)
+      grew(event.station);
+      if (event.level === 1 && page !== 'cay')
         toast(`Dựng xong ${STATIONS[event.station].name.toLowerCase()}`, `xuong:${event.station}`);
       break;
     case 'bought':
       sounds.play('buy');
+      grew(event.node);
       break;
     case 'sold':
       sounds.play('coin', { gain: event.auto ? 0.12 : 0.8, rate: near() });
@@ -388,7 +514,7 @@ function happen(event: Event) {
       break;
     case 'delivered':
       sounds.play('deliver');
-      toast(`+${money(event.cash)}`, 'ui:tien');
+      if (page) toast(`+${money(event.cash)}`, 'ui:tien');
       break;
     case 'lost':
       toast('Khách chờ lâu quá nên đi mất');
@@ -416,6 +542,9 @@ function happen(event: Event) {
       if (event.season) sounds.play('season');
       break;
     }
+    case 'waste':
+      if (event.why !== 'bao' && side === 'ruong') sounds.play('cut', { rate: 0.7, gain: 0.25 });
+      break;
     case 'heir':
       sounds.play('level');
       picks.plot = null;
@@ -432,6 +561,13 @@ function happen(event: Event) {
       toast(event.why);
       break;
   }
+}
+
+/** A branch of the tree lights up where the player is looking at it. */
+function grew(node: NodeId) {
+  if (page !== 'cay') return;
+  fx.spark(tree.spot(node));
+  if (rankOf(desk.state(), node) === 1) sounds.play('bloom');
 }
 
 let finger: { id: number; x: number; y: number; wait: number; on: Target } | null = null;
@@ -456,11 +592,13 @@ function touch(target: Target, first: boolean) {
   }
   const id = target.building;
   if (id === 'nha' || id === 'kho' || id === 'cho') {
-    if (first) turnTo(id === 'nha' ? 'nha' : id === 'cho' ? 'cho' : 'sam');
+    if (!first) return;
+    if (id === 'kho') desk.tree('kho');
+    else turnTo(id);
     return;
   }
   if (first) {
-    if (STATIONS[id].level > state.level) return;
+    if (!state.works[id] && !isOpen(state, id)) return;
     show({ station: id });
   }
   const works = state.works[id];
@@ -520,6 +658,11 @@ function hold(dt: number) {
 
 window.addEventListener('keydown', (e) => {
   if (!app.runner.state || e.repeat) return;
+  if (e.key === 'Escape' && page === 'cay' && tree.chosen) {
+    tree.chosen = null;
+    tree.refresh();
+    return;
+  }
   const next = PAGES[Number(e.key) - 1];
   if (next) desk.open(next.id);
   else if (e.key === 'Escape') page ? turnTo(null) : show(null);

@@ -1,30 +1,73 @@
-/** The small card over the scene: one workshop just tapped, or the weather. */
+/** The small card over the scene: one workshop or good just tapped, or the weather. */
 import {
+  IN_SEASON,
   ITEMS,
+  type Item,
   SEASONS,
   STATIONS,
   type StationId,
   WEATHER,
   type Weather,
 } from '../server/game/content.js';
-import { seasonOf, up } from '../server/game/house.js';
+import { cap, seasonOf, up, worth } from '../server/game/house.js';
 import type { State } from '../server/game/model.js';
+import { buildCost, isOpen, lacksOf } from '../server/game/tree.js';
 import { SEASON_DAYS, WORKS } from '../server/game/tuning.js';
-import { buildCost, haltOf, mainOf, recipesOf, tierOf, timeOf } from '../server/game/works.js';
+import { haltOf, mainOf, recipesOf, tierOf, timeOf } from '../server/game/works.js';
+import { money, number } from './format.js';
 import type { Desk } from './hud.js';
 import { el, type Live, pic } from './live.js';
-import { buy, statusOf } from './panels.js';
+import { buy, lots, statusOf } from './panels.js';
+import { lackText } from './words.js';
 
-export type Card = { station: StationId } | 'sky';
+export type Card = { station: StationId } | { good: Item } | 'sky';
 
 /** The card is built again when this changes. */
 export const cardKey = (state: State, card: Card) =>
   card === 'sky'
     ? `sky:${state.day}:${state.weather}:${state.ahead}`
-    : `${card.station}:${state.works[card.station]?.level ?? 0}`;
+    : 'good' in card
+      ? `good:${card.good}`
+      : `${card.station}:${state.works[card.station]?.level ?? 0}:${isOpen(state, card.station)}`;
 
 export const buildCard = (live: Live, desk: Desk, card: Card, more: (id: StationId) => void) =>
-  card === 'sky' ? sky(desk.state()) : station(live, desk, card.station, more);
+  card === 'sky'
+    ? sky(desk.state())
+    : 'good' in card
+      ? good(live, desk, card.good)
+      : station(live, desk, card.station, more);
+
+function good(live: Live, desk: Desk, item: Item) {
+  const s = desk.state;
+  const tone = () =>
+    s().hot === item
+      ? 'Đang sốt hàng'
+      : IN_SEASON[seasonOf(s())]?.includes(item)
+        ? 'Đúng mùa'
+        : s().market[item] < 0.6
+          ? 'Đang rớt giá'
+          : '';
+  return [
+    el(
+      'div',
+      { class: 'big' },
+      pic(item),
+      el(
+        'div',
+        {},
+        el('h2', {}, ITEMS[item].name),
+        live.text(
+          el('small'),
+          () =>
+            `Có ${number(s().store[item])}/${number(cap(s()))} · giá ${money(worth(s(), item) * s().market[item])}`,
+        ),
+        live.text(el('small', { class: 'tone' }), tone),
+      ),
+      el('button', { class: 'plain to', onclick: () => desk.find(item) }, 'Nơi làm'),
+    ),
+    lots(live, desk, item),
+  ];
+}
 
 /** What a day's weather does to the fields and the drying yard. */
 const does = (weather: Weather) => {
@@ -88,7 +131,14 @@ function station(live: Live, desk: Desk, id: StationId, more: (id: StationId) =>
           ),
         ),
       ),
-      buy(live, desk, 'Dựng', () => buildCost(s(), id), { act: 'build', station: id }),
+      isOpen(s(), id)
+        ? buy(live, desk, 'Dựng', () => buildCost(s(), id), { act: 'build', station: id })
+        : el(
+            'button',
+            { class: 'plain', onclick: () => desk.tree(id) },
+            pic('ui:cay'),
+            el('span', {}, `Cần ${lacksOf(s(), id).map(lackText).join(', ')}`),
+          ),
     ];
   const now = () => s().works[id] ?? works;
   const bar = el('i');
