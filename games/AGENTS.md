@@ -253,6 +253,17 @@ Where to look:
   their places only while something moves (`motion.ts`), but the water sways 30 times a second unless graphics are
   low. `wet` in `water.ts` puts the light of the waves on any material, `waters.ts` has each water's colours.
   `?demo&level=<0-59>&solved=<n>&low` plays with no server, `window.sanHo.at(cell)` tells browser tests where to tap.
+- **Trâu Về Chuồng** (`games/trau-ve-chuong`) is the solo Game of sliding: a swipe sends the whole herd one way
+  through the mud until each beast is stopped, and every one must end in its own pen. The run never ends; the score
+  is the bells (1 to 3) of every level, fewer for more swipes than the par and for hints. `server/game/herd.ts` has
+  the swipe (calf, hay, ditch, stubborn buffalo, duck) and the search over all positions (`solve`, used for the hints
+  too), `levels.ts` reads a level's line of text. `data.ts` is made by `npm run levels -w
+  @xomdao/game-trau-ve-chuong` (about 8 minutes): `sim/levels.ts` has a `Plan` for each. Bells go by a level's place
+  in `ALL`, so never make released levels again; new places go at the end. The client (Three.js) draws in 11 to 25
+  calls, only while something moves: `scene.ts` plays the slides of a swipe (`motion.ts`), `beasts.ts` and `actors.ts`
+  are the animals and their faces, `land.ts` the field. On a tall window the field is turned over its diagonal
+  (tested `layout.ts`). `?demo&level=<1-72>&low` plays with no server; `window.trauVeChuong.way()` tells browser
+  tests the swipes left.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -360,7 +371,8 @@ and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer 
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
 Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
-Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, and Lò Pháo Hoa's must set off its first night and open the next
+Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next, and
+Trâu Về Chuồng's must bring its first herd home and open the village
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
