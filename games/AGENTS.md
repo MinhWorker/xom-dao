@@ -208,6 +208,15 @@ Where to look:
   (`PATTERNS`, `DYES`), `houses.ts` gives each house its tiles and front, `layout.ts` (tested on every level
   and window shape) places all, and `street.ts` is the page of levels. `?demo&level=<n>&solved=<n>&low` plays
   with no server; `window.gachBong.piece(i)` and `.cell(x, y)` tell browser tests where to press and drop.
+- **Xe Bánh Mì** (`games/banh-mi`) is a solo incremental Game: from a sidewalk cart to shops everywhere. A
+  sandwich is a bit mask over `FILL_IDS` (`sandwich.ts`), so the order of `FILLINGS`, `COMBOS` and `PLACES` in
+  `content.ts` is part of every save: add at the end only. `shops.ts` has the economy, `guests.ts` the regulars
+  (a wish is only asked if a sandwich grants it), `rules.ts` the inputs, the van, franchising and `goneFor`.
+  `npm run simulate -w @xomdao/game-banh-mi -- [--runs 3] [--hours 3] [--taps 1.5] [--find 90]` prints when a
+  player gets where; run it after changing `content.ts` or `tuning.ts`. The client is a 2D canvas
+  (`scene.ts`: the street, or the board where fillings go in) beside a panel of pages (`panels.ts`, built like Vựa
+  Lúa's); `foods.ts`, `people.ts`, `places.ts` and `stall.ts` paint. `?demo[=seed]&auto&low` plays with no
+  server; there `window.banhMi.skip(seconds)` plays on at once, and `.at('stall')` tells browser tests where to tap.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -314,7 +323,7 @@ a refusal exits with 1:
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
 Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
-must solve its first level and open the next, and Gạch Bông's must lay its first floor and go on to the next
+must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next, and Xe Bánh Mì's must sell and taste a sandwich
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

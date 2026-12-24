@@ -30,6 +30,7 @@ const games =
         'vua-lua',
         'cup-dien',
         'gach-bong',
+        'banh-mi',
       ];
 const children = [];
 const output = [];
@@ -170,11 +171,34 @@ const READY = {
   'vua-lua': '#view',
   'cup-dien': '#view',
   'gach-bong': '#view',
+  'banh-mi': '#view',
 };
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong']);
+const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong', 'banh-mi']);
 
 const SCENARIOS = {
+  'banh-mi': async ({ page, state }) => {
+    const chain = async () => (await state()).players[0]?.view?.state;
+    await until('the cart on the server', chain);
+    await until(
+      'a sandwich to be sold',
+      async () => {
+        const at = await page.evaluate(() => window.banhMi.at('stall'));
+        await page.mouse.click(at.x, at.y);
+        return (await chain()).cash > 0;
+      },
+      30,
+    );
+    // Bơ alone goes in the bread, and is tasted.
+    await page.keyboard.press('2');
+    await page.waitForSelector('#bench:not([hidden])');
+    await page.locator('.fill.on').last().click();
+    await page.locator('#bench .taste').click();
+    await until('the tasting', async () => (await chain()).tried.length > 0);
+    await page.keyboard.press('1');
+    await sleep(600);
+    return 'sold a sandwich by hand and tasted another at the board';
+  },
   'gach-bong': async ({ page, state }) => {
     const floor = async () => (await state()).players[0]?.view?.state;
     await until('the floor on the server', floor);
