@@ -36,6 +36,17 @@ function start(args, options) {
   return child;
 }
 
+/** The pinned Chromium, or an installed Chrome where it is missing. */
+const launch = () => chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+
+/** The news opens by itself over the Bến: waits for it and closes it. */
+async function closeNews(page) {
+  const news = page.getByRole('dialog', { name: /Sự kiện/ });
+  await news.getByRole('tab').first().waitFor();
+  await news.getByRole('button', { name: 'Đóng' }).click();
+  await news.waitFor({ state: 'hidden' });
+}
+
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Polls `read` until it returns something truthy; throws `what` after `seconds`. */
@@ -89,7 +100,7 @@ async function main() {
   const alice = await signUp('Alice');
   const bob = await signUp('Bob');
 
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     const problems = [];
     /** A signed-in page, as a phone held sideways. */
@@ -111,10 +122,20 @@ async function main() {
       });
       await page.goto(hub);
       await page.getByRole('button', { name: /^Nhà/ }).waitFor();
+      await closeNews(page);
       return page;
     }
     const a = await open(alice);
     const b = await open(bob);
+
+    // The Đình opens the news again.
+    await a.getByRole('button', { name: /^Đình/ }).click();
+    const news = a.getByRole('dialog', { name: /Sự kiện/ });
+    await news.getByRole('tab').nth(1).click();
+    await news.getByRole('button', { name: 'Chơi ngay' }).waitFor();
+    await sleep(400); // the panel growing out of the Đình
+    await a.screenshot({ path: resolve(shots, 'news.png') });
+    await closeNews(a);
 
     // Alice asks Bob by username.
     await a.getByRole('button', { name: /^Hàng xóm/ }).click();
