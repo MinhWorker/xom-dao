@@ -447,7 +447,87 @@ function skyline(o: Ground) {
   }
 }
 
-const PLACES = [village, lanterns, dragon, lake, skyline] as const;
+/** Vịnh Hạ Long: limestone islands one behind another, junks and squid boats' lamps between them. */
+function bay(o: Ground) {
+  const { g, w, s, shore, r } = o;
+  const island = (x: number, wide: number, high: number, seed: number) => {
+    const n = 9;
+    g.beginPath();
+    g.moveTo(x - wide / 2, shore);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const bulge = Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.9 + 0.05))) ** 0.45;
+      const y = shore - high * bulge * (0.8 + r(seed + i) * 0.3);
+      const at = x - wide / 2 + wide * t;
+      g.quadraticCurveTo(at - wide * 0.07, y - s * 3 * r(seed + i + 20), at, y);
+    }
+    g.lineTo(x + wide / 2, shore);
+    g.fill();
+  };
+  for (const [row, dark, lit, high] of [
+    [0, '#15233f', '#56708c', 62],
+    [1, '#101b33', '#4a6f74', 84],
+    [2, '#0b1428', '#3f6b52', 58],
+  ] as const) {
+    let x = -s * (20 - row * 30);
+    for (let i = 0; x < w + s * 30; i++) {
+      const seed = row * 50 + i * 7;
+      const wide = s * (34 + r(seed) * 58);
+      o.ink(dark, lit);
+      island(x + wide / 2, wide, s * high * (0.45 + r(seed + 3) * 0.65), seed);
+      if (row === 2) {
+        // Trees on top, bare rock at the foot.
+        o.ink('#1a2440', '#a8a89a');
+        g.fillRect(x + wide * 0.08, shore - s * 4, wide * 0.84, s * 4);
+      }
+      x += wide * (row ? 1.15 + r(seed + 5) * 1.3 : 0.72);
+    }
+  }
+  for (const [at, deep, size] of [
+    [0.2, 0.22, 1],
+    [0.55, 0.12, 0.72],
+    [0.83, 0.34, 1.2],
+  ] as const) {
+    const [x, y, z] = [w * at, shore + (o.h - shore) * deep, s * size];
+    o.ink('#0c0a14', '#6b4028');
+    poly(
+      g,
+      [x - z * 28, y - z * 7],
+      [x + z * 30, y - z * 8],
+      [x + z * 22, y + z * 3],
+      [x - z * 22, y + z * 3],
+    );
+    g.fillRect(x - z * 12, y - z * 13, z * 26, z * 7);
+    for (const [dx, high, wide] of [
+      [-14, 34, 15],
+      [3, 46, 20],
+      [19, 30, 13],
+    ] as const) {
+      o.ink('#3a1a1e', '#d8603a');
+      g.beginPath();
+      g.moveTo(x + dx * z, y - z * 13);
+      g.quadraticCurveTo(
+        x + (dx - wide * 0.7) * z,
+        y - z * high * 0.6,
+        x + (dx + 1) * z,
+        y - z * (13 + high),
+      );
+      g.quadraticCurveTo(
+        x + (dx + wide * 0.95) * z,
+        y - z * (high * 0.75 + 8),
+        x + (dx + wide * 0.7) * z,
+        y - z * 14,
+      );
+      g.fill();
+    }
+    for (let i = 0; i < 4; i++) lamp(o, x + (i * 7 - 9) * z, y - z * 9, z * 1.3, WARM);
+  }
+  for (let i = 0; i < 7; i++)
+    lamp(o, w * (0.06 + 0.135 * i + r(i) * 0.05), shore - s * 1.5, s * 1.5, '170 255 215');
+}
+
+const PLACES = [village, lanterns, dragon, lake, skyline, bay] as const;
+export const LANDS = PLACES.length;
 /** The sky's colours, top to foot. */
 const SKIES = [
   ['#050816', '#0d1a3a', '#223a5c'],
@@ -455,6 +535,7 @@ const SKIES = [
   ['#040a18', '#0a2145', '#1d4a6e'],
   ['#060714', '#141b40', '#3d3358'],
   ['#040613', '#101942', '#343a72'],
+  ['#03101c', '#0b2a45', '#2f5f74'],
 ] as const;
 
 /** The picture of a place at night, and of what fire lights there. */

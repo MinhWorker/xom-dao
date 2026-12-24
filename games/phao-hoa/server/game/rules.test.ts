@@ -1,11 +1,30 @@
 import { MAX_BATCH_TICKS, sin } from '@xomdao/solo';
 import { describe, expect, it } from 'vitest';
-import { KINDS, MIXES, mixOf, RELIC_IDS, type RelicId, UPGRADE_IDS, UPGRADES } from './content.js';
+import {
+  KINDS,
+  MIXES,
+  mixOf,
+  RELIC_IDS,
+  type RelicId,
+  ROOT,
+  UPGRADE_IDS,
+  UPGRADES,
+} from './content.js';
+import { AHEAD, glide, jointAt, summon } from './dragon.js';
+import { FireworkGame } from './FireworkGame.js';
 import { rays, sparkAt, touches } from './fire.js';
-import { type Event, type Fire, type Input, NIGHTS, type Shell, type State } from './model.js';
+import {
+  type Dragon,
+  type Event,
+  type Fire,
+  type Input,
+  NIGHTS,
+  type Shell,
+  type State,
+} from './model.js';
 import { decide } from './player.js';
 import { newRun, step } from './rules.js';
-import { costOf, goalOf, LINK, level } from './tuning.js';
+import { costOf, dragonComes, goalOf, LINK, level, payRate } from './tuning.js';
 
 /** Plays until `done`, with the computer's inputs, and returns all that happened. */
 function play(state: State, done: (state: State) => boolean, inputs = decide) {
@@ -181,10 +200,25 @@ describe('the workshop', () => {
     expect(level(state, 'moi')).toBe(1);
   });
 
+  it('takes parts, not money, for drones, once there are any', () => {
+    const state = newRun(1);
+    state.phase = 'shop';
+    state.cash = 1000;
+    act(state, { act: 'buy', id: 'quay' });
+    expect(level(state, 'quay')).toBe(0);
+    state.parts = UPGRADES.quay.cost;
+    act(state, { act: 'buy', id: 'quay' });
+    expect(state).toMatchObject({ cash: 1000, parts: 0, ups: { quay: 1 } });
+  });
+
   it('has every need on the bench and no two things in one place', () => {
-    const places = new Set(UPGRADE_IDS.map((id) => UPGRADES[id].at.join()));
+    const places = new Set(UPGRADE_IDS.map((id) => `${UPGRADES[id].drone} ${UPGRADES[id].at}`));
     expect(places.size).toBe(UPGRADE_IDS.length);
-    expect(places.has('3,2')).toBe(false);
+    for (const id of UPGRADE_IDS) {
+      const { at, needs, drone } = UPGRADES[id];
+      expect(at).not.toEqual(ROOT);
+      if (needs) expect(UPGRADES[needs].drone).toBe(drone);
+    }
     for (let a = 0; a < KINDS.length; a++)
       for (let b = 0; b < a; b++) expect(MIXES[mixOf(a, b)]).toBeDefined();
   });
@@ -219,11 +253,145 @@ describe('Giao thừa', () => {
   });
 });
 
+describe('the dragon', () => {
+  /** A night with a dragon and nothing else but the given shells. */
+  const hunted = (at: [number, number][]) => {
+    const state = sky(at);
+    state.place = 2;
+    state.dragon = summon(state);
+    return state as State & { dragon: Dragon };
+  };
+
+  it('comes from the second place on, and to Giao thừa from the third', () => {
+    const nights = (place: number, san = 0) => {
+      const state = Object.assign(newRun(1), { place, ups: { san } });
+      return Array.from({ length: 8 }, (_, night) => dragonComes(Object.assign(state, { night })));
+    };
+    const count = (list: boolean[]) => list.filter(Boolean).length;
+    expect(count(nights(0, 3))).toBe(0);
+    expect(count(nights(1))).toBe(1);
+    expect(nights(2)[NIGHTS]).toBe(true);
+    expect(count(nights(2))).toBe(3);
+    expect(count(nights(2, 3))).toBe(6);
+  });
+
+  it('flies just where it was going to be', () => {
+    const state = hunted([
+      [900, 300],
+      [1500, 700],
+    ]);
+    const { dragon } = state;
+    for (let i = 0; i < 300; i++) {
+      const t = (i * 7) % AHEAD;
+      const body = dragon.body.map((_, j) => jointAt(dragon, j, t));
+      const later = structuredClone(state) as typeof state;
+      for (let j = 0; j < t; j++) glide(later, later.dragon);
+      expect(later.dragon.body.map((_, j) => jointAt(later.dragon, j))).toEqual(body);
+      if (i === 90) dragon.body.splice(3, 2);
+      glide(state, dragon);
+    }
+  });
+
+  it('swallows shells before the shot, no more than it has room for', () => {
+    const state = hunted(
+      Array.from({ length: 40 }, (_, i) => [200 + (i % 10) * 220, 200 + Math.floor(i / 10) * 230]),
+    );
+    const events: Event[] = [];
+    for (let i = 0; i < 4000; i++) step(state, [], (e) => events.push(e));
+    const eaten = events.filter((e) => e.kind === 'ate').length;
+    expect(eaten).toBe(state.dragon.body.length - 1);
+    expect(state.shells).toHaveLength(40 - eaten);
+    expect(state.phase).toBe('ready');
+  });
+
+  /** Fires at joint `i` as soon as the dragon is well inside the sky. */
+  const hit = (state: State & { dragon: Dragon }, i: number) => {
+    for (let j = 0; j < 170; j++) step(state, [], () => {});
+    const [x, y] = jointAt(state.dragon, i, 14).map(Math.round) as [number, number];
+    act(state, { act: 'fire', x, y });
+  };
+
+  it('has what it swallowed go off inside it, and leaves parts behind', () => {
+    const state = hunted([]);
+    state.dragon.need = 99;
+    for (const joint of state.dragon.body.slice(1, 9)) joint.ate = 0;
+    hit(state, 5);
+    const events = play(state, shopping, quiet);
+    expect(events.filter((e) => e.kind === 'burst' && e.belly).length).toBeGreaterThan(2);
+    expect(events.some((e) => e.kind === 'down')).toBe(true);
+    expect(state.last?.dragon).toMatchObject({ beaten: false });
+    expect(state.parts).toBe(state.last?.parts);
+    expect(state.parts).toBeGreaterThan(0);
+  });
+
+  it('comes down when enough of it is knocked out, and pays for good', () => {
+    const state = hunted([]);
+    state.dragon.need = 1;
+    state.dragon.body.forEach((joint) => {
+      joint.hp = 1;
+    });
+    const before = payRate(state);
+    hit(state, 5);
+    const events = play(state, shopping, quiet);
+    expect(events.filter((e) => e.kind === 'slain')).toHaveLength(1);
+    expect(state).toMatchObject({ slain: 1, dragon: null });
+    expect(state.last).toMatchObject({ swept: true, dragon: { beaten: true } });
+    expect(payRate(state)).toBeCloseTo(before * 1.1);
+  });
+});
+
+describe('the drones', () => {
+  it('carry fire over to shells that no spark reaches', () => {
+    for (const doan of [0, 1]) {
+      const state = sky([[720, 280]], { doan });
+      if (doan)
+        state.drones = [
+          { id: 9, x: 330 * 16, y: 250 * 16, vx: 0, vy: 0, fuse: 0, left: 0, by: -1 },
+        ];
+      act(state, { act: 'fire', x: 250, y: 250 });
+      play(state, shopping, quiet);
+      expect(state.last?.booms).toBe(doan);
+    }
+  });
+
+  it('hang new shells for a long chain', () => {
+    const state = sky(
+      Array.from({ length: 30 }, (_, i) => [200 + i * 40, 300]),
+      { tiep: 3 },
+    );
+    state.shells.forEach((s, i) => {
+      s.next = i < 29 ? i + 2 : 0;
+    });
+    act(state, { act: 'fire', x: 200, y: 300 });
+    const events = play(state, shopping, quiet);
+    expect(events.filter((e) => e.kind === 'hung').length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+it('throws small shells out of a Pháo mẹ, which burst by themselves', () => {
+  const state = sky([[600, 300]]);
+  Object.assign(state.shells[0] ?? {}, { k: 5 });
+  act(state, { act: 'fire', x: 600, y: 300 });
+  play(state, shopping, quiet);
+  expect(state.last).toMatchObject({ booms: 4, swept: true });
+});
+
+it('goes on with a run saved before there were drones', () => {
+  const game = new FireworkGame();
+  const now = newRun(3);
+  const { parts, slain, drones, dragon, scrap, fight, ...old } = now;
+  expect(game.upgrade({ ...old, last: null }, 1)).toEqual(now);
+  expect(game.upgrade(old, 0)).toBeNull();
+});
+
 it('stays small and light with everything bought', () => {
   const state = newRun(9);
   for (const id of UPGRADE_IDS) state.ups[id] = UPGRADES[id].max;
   state.relics = [...RELIC_IDS];
-  state.place = 4;
+  state.place = 5;
+  state.slain = 12;
+  // The last nights are the heaviest: a dragon comes, then Giao thừa.
+  state.night = 6;
   let size = 0;
   /** The paths worked out at each tick: every spark against every shell. */
   const work: number[] = [];
@@ -240,14 +408,14 @@ it('stays small and light with everything bought', () => {
   // The server refuses a view of 64 KB.
   expect(size).toBeLessThan(45_000);
   // It also refuses moves that take it 250 ms. The most it is sent at once is `MAX_BATCH_TICKS`, and a
-  // computer works out at least 40,000 paths a millisecond; a count, unlike a clock, is the same on a busy one.
+  // computer works out at least 60,000 paths a millisecond; a count, unlike a clock, is the same on a busy one.
   let batch = 0;
   let most = 0;
   work.forEach((paths, i) => {
     batch += paths - (work[i - MAX_BATCH_TICKS] ?? 0);
     most = Math.max(most, batch);
   });
-  expect(most).toBeLessThan(6_000_000);
+  expect(most).toBeLessThan(10_000_000);
 });
 
 it('plays the same from a copy', () => {

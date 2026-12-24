@@ -62,5 +62,9 @@ export const sounds = new Sounds({
     new URL('../assets/crackler-2.wav', import.meta.url).href,
     new URL('../assets/crackler-3.wav', import.meta.url).href,
   ],
+  roar: new URL('../assets/roar.wav', import.meta.url).href,
+  gulp: new URL('../assets/gulp.wav', import.meta.url).href,
+  splash: new URL('../assets/splash.wav', import.meta.url).href,
+  zap: new URL('../assets/zap.wav', import.meta.url).href,
   finale: new URL('../assets/finale.wav', import.meta.url).href,
 });

@@ -216,6 +216,26 @@ button:focus-visible {
     700 14px / 20px "Saira Semi Condensed",
     sans-serif;
 }
+.boss {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: 56px;
+  display: grid;
+  gap: 4px;
+  width: 168px;
+}
+.boss b {
+  font:
+    400 16px / 1.1 Bungee,
+    sans-serif;
+  color: #ffb27a;
+}
+.boss .goal i {
+  background: #b3261e;
+}
+.eve:not([hidden]) + .boss {
+  top: 118px;
+}
 .shout {
   position: absolute;
   inset: calc(clamp(44px, 13vmin, 84px) + 34px) 0 auto;
@@ -234,6 +254,9 @@ button:focus-visible {
 }
 .shout .blend {
   color: #9fe9ff;
+}
+.shout .fierce {
+  color: #ff8a5c;
 }
 .shout .long {
   animation-duration: 3.4s;
@@ -354,6 +377,15 @@ button:focus-visible {
     sans-serif;
   color: var(--gold);
   white-space: nowrap;
+}
+.parts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font:
+    400 21px / 1 Bungee,
+    sans-serif;
+  color: #a9d6ff;
 }
 .last {
   display: flex;
@@ -497,6 +529,38 @@ button:focus-visible {
   justify-content: flex-end;
   min-height: 0;
 }
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 9px;
+  background: var(--deep);
+  color: #f0b89c;
+  font-weight: 700;
+}
+.tabs .on {
+  background: var(--paper);
+  color: var(--ink);
+}
+.tabs .can:not(.on)::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+}
 /* Pops up beside its label; the tail points at it */
 .card {
   position: absolute;
@@ -611,6 +675,11 @@ button:focus-visible {
   font-weight: 700;
   font-size: 17px;
 }
+.buy b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .buy:disabled {
   background: #cdb58f;
   color: #7c5b45;
@@ -636,6 +705,12 @@ button:focus-visible {
   background: #17265c;
   color: var(--gold);
 }
+.go.hunted .icon {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  font-size: 26px;
+}
 .go small {
   font-size: 15px;
   font-weight: 700;
@@ -657,6 +732,11 @@ button:focus-visible {
 .nights .tonight {
   background: #fff;
 }
+.nights .hunt {
+  border-radius: 2px;
+  rotate: 45deg;
+  scale: 0.9;
+}
 .nights i:last-child {
   width: 15px;
   height: 15px;
@@ -667,6 +747,14 @@ button:focus-visible {
   .buy:not(:disabled):hover,
   .secret:hover {
     filter: brightness(1.08);
+  }
+}
+@media (orientation: landscape) and (max-height: 400px), (max-height: 600px) and (max-width: 400px) {
+  .tabs {
+    margin-bottom: 6px;
+  }
+  .go {
+    padding-block: 7px 8px;
   }
 }
 .go:active,
@@ -763,7 +851,7 @@ button:focus-visible {
 }
 .mixes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 8px;
 }
 .mix,
@@ -865,6 +953,13 @@ button:focus-visible {
   font-size: 19px;
 }
 
+.tall .boss {
+  top: 58px;
+  width: 132px;
+}
+.tall .eve:not([hidden]) + .boss {
+  top: 112px;
+}
 .tall .shout {
   top: 132px;
 }

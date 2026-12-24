@@ -51,7 +51,7 @@ function place(state: State, form: (typeof FORMATIONS)[number], turn: number[]):
   }
 }
 
-const OFTEN = [10, 6, 4, 4, 1.6];
+const OFTEN = [10, 6, 4, 4, 1.6, 1.1];
 
 /** Which kinds the workshop makes, each as often as its weight. */
 function pickKind(state: State) {
@@ -70,6 +70,7 @@ function pickKind(state: State) {
 
 function newShell(state: State, x: number, y: number): Shell {
   const wet = random(state) < wetShare(state);
+  const gold = random(state) < level(state, 'vang') * 0.02;
   return {
     id: state.nextId++,
     k: pickKind(state),
@@ -80,10 +81,11 @@ function newShell(state: State, x: number, y: number): Shell {
     fuse: 0,
     by: -1,
     wet: wet ? 1 : 0,
-    gold: random(state) < level(state, 'vang') * 0.02,
+    gold,
     safe: 0,
     next: 0,
-    twice: random(state) < level(state, 'kep') * 0.06,
+    twice:
+      random(state) < level(state, 'kep') * 0.06 || (gold && state.relics.includes('song-sinh')),
   };
 }
 
@@ -112,6 +114,23 @@ export function hang(state: State, form: (typeof FORMATIONS)[number], turn: numb
   const shell = newShell(state, ...best);
   state.shells.push(shell);
   return shell;
+}
+
+/** Small shells thrown out of one that bursts, soon to burst themselves. */
+export function sprout(state: State, x: number, y: number, n: number) {
+  const { w, h } = skySize(state.place, state.tall);
+  const turn = random(state) * TAU;
+  for (let i = 0; i < n && state.shells.length < MOST; i++) {
+    const at = turn + (i / n) * TAU;
+    const far = 70 + random(state) * 60;
+    const inside = (v: number, size: number) => Math.max(MARGIN, Math.min(size - MARGIN, v));
+    const shell = newShell(state, inside(x + cos(at) * far, w), inside(y + sin(at) * far, h));
+    Object.assign(shell, {
+      ...{ k: randomInt(state, 2), wet: 0, gold: false, twice: false },
+      ...{ safe: 10, fuse: 14 + randomInt(state, 18) },
+    });
+    state.shells.push(shell);
+  }
 }
 
 /** A string of shells tied fuse to fuse, sagging between its ends. */
