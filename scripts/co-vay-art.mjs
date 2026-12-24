@@ -1,6 +1,6 @@
 // Renders Cờ Vây's images (`scripts/lib/co-vay-paint.js`) into games/co-vay/assets/: the stones, their
-// shadow and turns, the board, the bowls, the rocks and the leaves.
-//   node scripts/co-vay-art.mjs [stones|tumble|shadow|board|bowls|bowl-shadows|rocks|leaves]     (no argument: all of them)
+// shadow and turns, the board, the bowls and the leaves.
+//   node scripts/co-vay-art.mjs [stones|tumble|shadow|board|bowls|bowl-shadows|leaves]     (no argument: all of them)
 // `--chrome=<path>`: a Chromium to render with, if Playwright's own is missing. `--draft`: fewer
 // lights, quicker. `--out=<folder>`: write there instead.
 import { resolve } from 'node:path';
@@ -15,7 +15,6 @@ const QUALITY = {
   board: 84,
   bowls: 88,
   'bowl-shadows': 80,
-  rocks: 86,
   leaves: 86,
 };
 

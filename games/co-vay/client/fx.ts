@@ -1,8 +1,8 @@
-/** Dust, glints and falling leaves: small particles in one pool, in canvas pixels. */
+/** Dust and falling leaves: small particles in one pool, in canvas pixels. */
 import { clamp, easeOut } from './motion.js';
 import { LEAVES } from './sprites.js';
 
-type Kind = 'dust' | 'glint' | 'leaf';
+type Kind = 'dust' | 'leaf';
 
 interface Bit {
   kind: Kind;
@@ -15,9 +15,6 @@ interface Bit {
   size: number;
   turn: number;
 }
-
-/** Speeds are in steps per second. */
-const GRAVITY = { dust: 0, glint: 5.5, leaf: 0 };
 
 export class Particles {
   private bits: Bit[] = [];
@@ -41,30 +38,16 @@ export class Particles {
       const v = (0.7 + Math.random() * 0.6) * strength;
       this.add('dust', now, 380 + Math.random() * 180, {
         x: x + Math.cos(a) * step * 0.4,
-        y: y + Math.sin(a) * step * 0.34,
+        y: y + Math.sin(a) * step * 0.4,
         vx: Math.cos(a) * v * step,
-        vy: Math.sin(a) * v * step * 0.8,
+        vy: Math.sin(a) * v * step,
         size: step * (0.11 + Math.random() * 0.1),
       });
     }
   }
 
-  glints(x: number, y: number, step: number, now: number, n = 10) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const v = 1.4 + Math.random() * 2.4;
-      this.add('glint', now, 320 + Math.random() * 300, {
-        x,
-        y,
-        vx: Math.cos(a) * v * step,
-        vy: (Math.sin(a) * v * 0.8 - 1.5) * step,
-        size: step * (0.04 + Math.random() * 0.035),
-      });
-    }
-  }
-
   /** Maple leaves falling over a box from its top. */
-  shed(x: number, y: number, w: number, h: number, step: number, now: number, n = 34) {
+  shed(x: number, y: number, w: number, h: number, step: number, now: number, n = 20) {
     for (let i = 0; i < n; i++) {
       const life = 2300 + Math.random() * 1300;
       this.add('leaf', now + Math.random() * 1100, life, {
@@ -103,7 +86,7 @@ export class Particles {
         bit,
         k,
         x: bit.x + bit.vx * t + sway,
-        y: bit.y + bit.vy * t + (GRAVITY[bit.kind] * step * t * t) / 2,
+        y: bit.y + bit.vy * t,
         r: bit.kind === 'dust' ? bit.size * (1 + 1.5 * easeOut(k)) : bit.size,
       };
     }
@@ -119,14 +102,8 @@ export class Particles {
     now: number,
   ) {
     if (bit.kind === 'dust') {
-      ctx.globalAlpha = 0.4 * (1 - k);
+      ctx.globalAlpha = 0.22 * (1 - k);
       ctx.drawImage(this.cloud(), x - r, y - r, r * 2, r * 2);
-    } else if (bit.kind === 'glint') {
-      ctx.globalAlpha = 1 - k * k;
-      ctx.fillStyle = '#fff4d2';
-      ctx.beginPath();
-      ctx.arc(x, y, r * (1 - k * 0.6), 0, Math.PI * 2);
-      ctx.fill();
     } else {
       const age = (now - bit.born) / 1000;
       const a = bit.turn + Math.sin(age * 2.6 + bit.turn) * 0.9 + age * 0.5;

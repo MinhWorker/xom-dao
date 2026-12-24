@@ -40,7 +40,7 @@ Trong hình, Trắng vừa bắt một quân ở ô vuông đỏ. Đen chưa đ�
 
 ## Dừng để đếm
 
-![Quân chết mờ đi, hai nút Đánh tiếp và Đồng ý ở góc phải](hub/rules/dem.webp)
+![Quân chết mờ đi, hai nút Đánh tiếp và Đồng ý ở bên trái](hub/rules/dem.webp)
 
 - Hai bên **Bỏ lượt** liền nhau thì dừng để đếm.
 - Quân mờ là quân chết. Chạm vào một nhóm để đổi chết hay sống.
