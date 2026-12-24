@@ -148,6 +148,12 @@ export const loginSchema = z.object({
   password: z.string(),
 });
 
+/** `account:password`: the password now, and the one to have instead. */
+export const passwordChangeSchema = z.object({
+  current: z.string(),
+  next: passwordSchema,
+});
+
 /** `frame` is optional so an older page that doesn't know frames keeps the player's frame. */
 export const profileSchema = z.object({
   name: displayNameSchema,

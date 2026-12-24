@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { avatarSchema, claimSchema, frameSchema, profileSchema } from './account.js';
+import {
+  avatarSchema,
+  claimSchema,
+  frameSchema,
+  passwordChangeSchema,
+  profileSchema,
+} from './account.js';
 
 /**
  * The contract between clients and the server, written once as zod schemas. The server
@@ -366,6 +372,8 @@ export const requests = {
   'profile:update': { req: profileSchema, res: z.object({ user: User }) },
   /** A guest picks a username and password, and keeps the account with all it has. */
   'account:claim': { req: claimSchema, res: z.object({ user: User }) },
+  /** Change the password; every other device is logged out. */
+  'account:password': { req: passwordChangeSchema, res: Empty },
   /** Someone's level and ranks (yours without `userId`). */
   'stats:get': { req: z.object({ userId: z.string().optional() }), res: PlayerStats },
   /** The top `RANKING_LIMIT` of a board: `core` (by experience) or a game's id (by wins). */
