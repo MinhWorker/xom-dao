@@ -37,10 +37,22 @@
 }
 
 .top {
+  container: top / inline-size;
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  white-space: nowrap;
+}
+
+.top > * {
+  flex: none;
+}
+
+@container top (max-width: 700px) {
+  .codeLabel {
+    display: none;
+  }
 }
 
 .back {
@@ -72,8 +84,12 @@
   gap: var(--space-2);
 }
 
-.game {
+.top > .game {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-mono);
   font-size: var(--label);
   letter-spacing: 0.14em;
@@ -104,18 +120,20 @@
   overflow-y: auto;
 }
 
+/* One line whatever its width, so it never climbs over the seats on a phone: the list scrolls sideways. */
 .watchers {
+  container: watchers / inline-size;
   grid-column: 1;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3);
   width: min(100%, 560px);
   min-width: 0;
 }
 
 .watchersTitle {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
   margin: 0;
@@ -132,23 +150,37 @@
   height: 18px;
 }
 
+@container watchers (max-width: 500px) {
+  .watchersWord {
+    display: none;
+  }
+}
+
 .watcherList {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
+  overflow-x: auto;
   list-style: none;
+  scrollbar-width: none;
 }
 
 .watcherList li {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
   min-height: 36px;
-  padding: 0 var(--space-1) 0 var(--space-3);
+  padding: 0 var(--space-2) 0 var(--space-1);
   border: 1px solid var(--line-strong);
   background: rgb(11 13 16 / 0.6);
+}
+
+.watcherPicture {
+  width: 32px;
+  height: 32px;
 }
 
 .watcherName {
@@ -164,6 +196,7 @@
 }
 
 .stand {
+  flex: none;
   margin-left: auto;
 }
 
@@ -226,6 +259,11 @@
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* A tap beside the menu closes it, instead of going to a Game that stands still. */
+.frame[data-held] {
+  pointer-events: none;
 }
 
 .corner {

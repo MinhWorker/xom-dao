@@ -30,6 +30,7 @@ export class Player {
   result: MatchResultNotice | null = null;
   settings: BridgeSettings = { volume: 1, muted: false };
   hidden = false;
+  menuOpen = false;
   /** How many `init`s the Game client was sent. */
   inits = 0;
   /** The Match whose end-of-match animation the Game client reported finished (`done`). */
@@ -90,6 +91,7 @@ export class Player {
       onReady: () => {
         this.loaded = true;
         this.sendInit();
+        if (this.menuOpen) host.menu(true);
         this.reportReady();
       },
       onDone: () => {
@@ -148,6 +150,11 @@ export class Player {
   setHidden(hidden: boolean) {
     this.hidden = hidden;
     this.client?.visibility(hidden);
+  }
+
+  setMenu(open: boolean) {
+    this.menuOpen = open;
+    this.client?.menu(open);
   }
 
   setSettings(settings: BridgeSettings) {

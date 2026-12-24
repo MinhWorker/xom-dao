@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -9,6 +9,8 @@ const version = (
   JSON.parse(readFileSync(resolve(games, '../package.json'), 'utf8')) as { version: string }
 ).version;
 const server = process.env.XOMDAO_SERVER_URL ?? '';
+/** Where players open the Hub: chat apps only take a link preview's picture from a full URL. */
+const site = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'xomdao.vercel.app'}`;
 const devServer = process.env.XOMDAO_DEV_SERVER ?? 'http://localhost:8033';
 
 /** Games that ship to the Hub: a manifest and a built bundle. */
@@ -116,8 +118,37 @@ function avatarImages(): Plugin {
   };
 }
 
+const ROOM_PREVIEW = {
+  'og:title': 'Vào phòng chơi cùng mình nhé!',
+  'og:description': 'Bạn bè đang đợi ở Xóm Đảo, chơi ngay trên trình duyệt.',
+};
+
+/**
+ * What chat apps show under a link to the Hub. They run no script, so a Room's link gets a page of its own:
+ * `room.html`, the same app with an invitation for a preview (`vercel.json` serves it at `/room/<code>`).
+ */
+function linkPreviews(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'xomdao-link-previews',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', site),
+    closeBundle() {
+      let html = readFileSync(join(outDir, 'index.html'), 'utf8');
+      for (const [property, content] of Object.entries(ROOM_PREVIEW)) {
+        const tag = new RegExp(`(<meta\\s+property="${property}"\\s+content=")[^"]*`);
+        if (!tag.test(html)) this.error(`index.html has no ${property}`);
+        html = html.replace(tag, `$1${content}`);
+      }
+      writeFileSync(join(outDir, 'room.html'), html);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), gameBundles(), avatarImages()],
+  plugins: [react(), gameBundles(), avatarImages(), linkPreviews()],
   resolve: { conditions: ['xomdao-source'] },
   define: {
     /** The repo's version, which release-please keeps. */

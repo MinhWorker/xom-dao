@@ -7,6 +7,7 @@ import {
 } from '@tabler/icons-react';
 import type { RoomMember } from '@xomdao/shared/client';
 import { Button } from '../../kit/index.js';
+import { avatarSrc, frameSrc } from '../harbour/portrait.js';
 import styles from './PlayerSlot.module.css';
 
 export interface PlayerSlotProps {
@@ -63,6 +64,16 @@ export function BefriendButton({
       <IconUserPlus stroke={2} aria-hidden />
       Kết bạn
     </Button>
+  );
+}
+
+/** Someone's account picture in their frame; `className` sets its size. */
+export function Portrait({ member, className }: { member: RoomMember; className?: string }) {
+  return (
+    <span className={`${styles.picture} ${className ?? ''}`} aria-hidden="true">
+      <img src={avatarSrc(member.avatar ?? '')} alt="" draggable={false} />
+      <img src={frameSrc(member.frame ?? '')} alt="" draggable={false} />
+    </span>
   );
 }
 
@@ -126,9 +137,13 @@ export function PlayerSlot({
   ];
   return (
     <li className={classes.filter(Boolean).join(' ')}>
-      <span className={styles.face} aria-hidden="true">
-        {member.bot ? <IconRobot stroke={2} /> : member.name.slice(0, 1).toUpperCase()}
-      </span>
+      {member.bot ? (
+        <span className={styles.face} aria-hidden="true">
+          <IconRobot stroke={2} />
+        </span>
+      ) : (
+        <Portrait member={member} className={styles.portrait} />
+      )}
       <span className={styles.text}>
         <span className={styles.name}>{member.name}</span>
         <span className={`${styles.status} ${lit ? styles.statusReady : ''}`}>
