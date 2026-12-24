@@ -6,7 +6,8 @@
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
 // and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
 // first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
-// reef without touching an urchin, and Trâu Về Chuồng herd its first buffaloes home. The server
+// reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade, and
+// Trâu Về Chuồng herd its first buffaloes home. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -34,6 +35,7 @@ const games =
         'gach-bong',
         'noi-thu',
         'do-san-ho',
+        'phao-hoa',
         'trau-ve-chuong',
       ];
 const children = [];
@@ -178,6 +180,7 @@ const READY = {
   'gach-bong': '#view',
   'noi-thu': '#view',
   'do-san-ho': '#view',
+  'phao-hoa': '#view',
   'trau-ve-chuong': '#view',
 };
 /** Games for one: no computer takes a seat. */
@@ -189,10 +192,40 @@ const SOLO = new Set([
   'gach-bong',
   'noi-thu',
   'do-san-ho',
+  'phao-hoa',
   'trau-ve-chuong',
 ]);
 
 const SCENARIOS = {
+  'phao-hoa': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the sky on the server', async () => (await run())?.phase === 'ready');
+    const spot = await until('the sky on the page', () =>
+      page.evaluate(() => window.phaoHoa.best()),
+    );
+    await page.mouse.click(spot.x, spot.y);
+    const { last } = await until(
+      'the workshop on the server',
+      async () => {
+        const now = await run();
+        return now.phase === 'shop' && now;
+      },
+      30,
+    );
+    if (last.booms < 1) throw new Error('the shot set nothing off');
+    await page.waitForSelector('#workshop:not([hidden]) .go');
+    if (last.cash >= 6) {
+      // The cheapest upgrade is on the card already.
+      await page.click('.buy');
+      await until('the upgrade', async () => (await run()).ups.phao === 1);
+    }
+    await page.click('.go');
+    await until('the second night', async () => {
+      const now = await run();
+      return now.phase === 'ready' && now.night === 1;
+    });
+    return `set off ${last.booms} shells and opened the second night`;
+  },
   'noi-thu': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the river on the server', run);
