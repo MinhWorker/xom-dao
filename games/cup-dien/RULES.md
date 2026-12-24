@@ -1,34 +1,49 @@
 # Cúp Điện
 
-Chơi một mình. Cả xóm mất điện. Xoay các **hộp nối** để dẫn điện từ **trạm biến áp** về mọi ngôi nhà. Nhà nào cũng sáng là xong màn.
+![Xóm nhỏ ban đêm, ba căn nhà đã sáng đèn, mấy căn còn tối](hub/rules/xom.webp)
 
-## Xoay hộp
+Chơi một mình. Cả xóm mất điện. Xoay các **hộp nối** để dẫn điện từ **trạm biến áp** về từng nhà. Nhà nào cũng sáng là xong màn.
 
-- Chạm vào một hộp nối để xoay nó một nấc theo chiều kim đồng hồ.
-- Hai dây nối với nhau khi đầu dây của hai hộp cạnh nhau chạm nhau.
-- **Hộp bắt bu lông** không xoay được.
-- Bàn phím: mũi tên để chọn hộp, phím cách để xoay, H để xem gợi ý, R để làm lại.
+## Xoay hộp nối
+
+![Dây điện vàng chạy qua các hộp nối tròn](hub/rules/xoay.webp)
+
+- Chạm vào hộp để xoay **một nấc** theo chiều kim đồng hồ.
+- Hai đầu dây chạm nhau thì điện chạy qua.
+- Đầu dây hở chĩa vào chỗ trống thì không sao.
+- Bàn phím: mũi tên để chọn, phím cách để xoay.
 
 ## Chập điện
 
-Chập thì cầu dao nhảy, cả đường dây đó mất điện cho tới khi gỡ được chỗ chập. Có hai cách chập:
+![Đường dây đỏ lên vì một đầu dây chĩa vào vũng nước](hub/rules/chap.webp)
 
-- Đầu dây đang có điện chĩa vào **vũng nước**.
-- Hai **đường dây** khác màu chạm nhau.
+Cả đường dây mất điện, tới khi gỡ được chỗ chập. Có hai kiểu chập:
 
-Đầu dây hở chĩa vào chỗ trống thì không sao.
+- Đầu dây có điện chĩa vào **vũng nước**.
+- Hai đường dây **khác màu** chạm nhau.
 
 ## Hai đường dây
 
-Từ khu Ngã Ba có hai trạm: dây vàng (một chấm) và dây xanh (hai chấm). Nhà màu nào chỉ sáng với dây màu nấy.
+![Dây vàng và dây xanh chạy cạnh nhau tới nhà cùng màu](hub/rules/hai-day.webp)
 
-Dây bọc nhựa đen bắc qua dây khác trong cùng một hộp mà không chạm nhau.
+Từ khu Ngã Ba có hai trạm: dây **vàng** một chấm và dây **xanh** hai chấm. Nhà màu nào chỉ sáng với dây màu nấy.
+
+## Hộp đặc biệt
+
+![Dây bọc nhựa đen bắc chéo qua dây khác, cạnh đó là hộp bắt bu lông](hub/rules/boc-nhua.webp)
+
+- **Dây bọc nhựa đen** bắc qua dây khác trong cùng một hộp mà không chạm nhau.
+- **Hộp bắt bu lông** không xoay được.
 
 ## Bánh răng
 
-Ở Xóm Chợ, hai hộp có bánh răng ăn khớp với nhau. Xoay hộp này một nấc thì hộp kia xoay một nấc theo chiều ngược lại.
+![Hai hộp nối có bánh răng xanh lá ăn khớp với nhau](hub/rules/banh-rang.webp)
 
-## Bóng đèn
+Ở Xóm Chợ, có những cặp hộp gắn **bánh răng** ăn khớp. Xoay hộp này một nấc thì hộp kia xoay một nấc theo **chiều ngược lại**.
+
+## Ba bóng đèn
+
+![Bảng cuối màn với đủ ba bóng đèn sáng](hub/rules/bong.webp)
 
 | Bóng | Cách lấy |
 | --- | --- |
@@ -36,8 +51,16 @@ Dây bọc nhựa đen bắc qua dây khác trong cùng một hộp mà không c
 | Không chập | Không làm chập lần nào |
 | Xoay gọn | Không quá số lượt của màn |
 
-Dùng **gợi ý** thì lần chơi đó chỉ được bóng Sáng đèn. Chơi lại để lấy nốt, bóng đã có thì không mất.
+Bóng đã lấy thì giữ luôn, chơi lại để lấy nốt.
 
-## Các màn
+## Gợi ý
 
-Có bốn khu, mỗi khu mười hai màn. Lúc nào cũng có sẵn ba màn chưa giải để chọn, nên kẹt màn này thì sang màn khác. Điểm xếp hạng là tổng số bóng, nhiều nhất 144.
+![Nút Gợi ý hỏi lại: Mất 2 bóng?](hub/rules/goi-y.webp)
+
+Mỗi lần **Gợi ý** xoay giúp một hộp về đúng chiều. Đã dùng thì lần chơi đó chỉ còn được bóng Sáng đèn. **Làm lại** để chơi màn từ đầu.
+
+## Bốn khu
+
+![Bảng màn chơi, các màn đã giải có bóng đèn, ba màn đang mở](hub/rules/khu.webp)
+
+Có bốn khu, mỗi khu mười hai màn. Lúc nào cũng có **ba màn** chưa giải được mở, kẹt màn này thì sang màn khác. Điểm là tổng số bóng, nhiều nhất 144.
