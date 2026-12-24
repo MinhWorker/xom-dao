@@ -332,6 +332,22 @@ export const RECORDINGS = {
   },
   'guzheng-note': { say: 'One soft plucked guzheng note, warm and clear', seconds: 1.2 },
   'soft-gong': { say: 'One soft hit on a small Chinese gong, mellow, fading away', seconds: 2.2 },
+  'go-stones': {
+    say: 'Go stones placed one at a time on a solid thick wooden board, five separate short crisp clicks of polished stone on hard wood with a pause between each, dry and close, no reverb',
+    seconds: 3,
+  },
+  'go-drop': {
+    say: 'Two small polished stones dropped gently on other small stones, two light clear clicks, close up',
+    seconds: 0.8,
+  },
+  'go-stir': {
+    say: 'Fingers stirring through a bowl of small smooth polished stones, soft gentle clicking rustle, close up',
+    seconds: 1.6,
+  },
+  'koto-win': {
+    say: 'A calm solo koto phrase, five slow warm plucked notes rising and ringing out, peaceful',
+    seconds: 3,
+  },
   'mahjong-storm': {
     say: 'Hundreds of hard plastic dominoes swirled around on a table by many hands, dense bright continuous clacking and clattering, loud, close up',
     seconds: 2.5,
@@ -714,6 +730,31 @@ export const SOUNDS = {
     garden: { long: 1.9, loud: -17, fade: 0.8, takes: [['guzheng-flower-1']] },
     win: { long: 2.9, loud: -13, fade: 1, takes: [['guzheng-win-2'], ['guzheng-win-3']] },
     lose: { long: 2.4, loud: -15, fade: 1, takes: [['guzheng-lose-1'], ['guzheng-lose-2']] },
+  },
+  'co-vay': {
+    stone: {
+      long: 0.3,
+      loud: -21,
+      above: 150,
+      takes: [
+        ['go-stones-1', { from: 0.2 }],
+        ['go-stones-1', { from: 1.9 }],
+        ['go-stones-2', { from: 1.78 }],
+      ],
+    },
+    lid: {
+      long: 0.2,
+      loud: -29,
+      above: 150,
+      takes: [
+        ['go-drop-1', { from: 0.4 }],
+        ['go-drop-3', { from: 0.22 }],
+        ['mahjong-tap-2', { from: 0.23 }],
+      ],
+    },
+    stir: { long: 1.2, loud: -33, fade: 0.5, above: 200, takes: [['go-stir-1', { from: 0.28 }]] },
+    win: { long: 2.9, loud: -20, fade: 1.2, takes: [['koto-win-1']] },
+    lose: { long: 2.4, loud: -23, fade: 1.2, takes: [['guzheng-lose-1']] },
   },
   'mat-chuoc': {
     draw: {

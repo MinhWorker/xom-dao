@@ -94,8 +94,9 @@ Where to look:
   `paint-studio.js`), with one more layer: with up to 361 stones, those at rest are kept in a picture of
   their own (`base` in `scene.ts`), mended only around the points whose code in `rest` changes, so what a
   point shows at rest must be in its code. Things on their way are `Track`s that stand in for the stone on
-  their `point`. The gravel is computed per window size (`garden.ts`, tested), taken stones lie in the lids
-  (`lidSpot` in `layout.ts`), and the final count goes over the board by `sweepAt` in the tested
+  their `point`. The board is seen from straight above, so that it is square and its stones are round (the owner
+  found a tilted, squashed one ugly); a lifted stone grows and its shadow slides off. The table, with a window's light through
+  bamboo, is painted per window size (`table.ts`), taken stones lie in the lids (`lidSpot` in `layout.ts`), and the final count goes over the board by `sweepAt` in the tested
   `present.ts`, whose `tryPlay` also places the player's stone before the server answers. A finger aims with
   a loupe and confirms with a second tap or "Đặt quân"; a mouse click places at once. `?demo[=seed]&as=<b|w>&low`
   plays two computers with no server; `&skip=<n>` starts `n` moves in, `&end=<n>` ends it there by counting
@@ -515,9 +516,10 @@ Make a Godot Game:
    `godot.*`, so they never overwrite a `dist/index.js` the Game's own build writes. Add
    `--optional` when the Game server must still build where Godot is missing (Render builds every
    Game server and has no Godot): the export is then skipped with a warning and `dist/` has no
-   client. Add `"@xomdao/godot": "*"` and a `turbo.json` whose `build` inputs list
-   `$TURBO_ROOT$/tools/godot/...` (`games/tien-len/turbo.json`), so a change to the addon
-   rebuilds the Game. The preset
+   client. The Hub's build on Vercel sets `XOMDAO_SHIP=1`, which installs Godot instead. Add
+   `"@xomdao/godot": "*"` and a `turbo.json` whose `build` inputs list `$TURBO_ROOT$/tools/godot/...`
+   and whose `env` has `XOMDAO_SHIP` (`games/tien-len/turbo.json`), so a change to the addon rebuilds
+   the Game. The preset
    and the page shell (`web_shell.html`, which also reports loading `progress` to the Hub) come
    from `tools/godot`; the export runs on a copy under `.tools/export/` that follows symlinks.
    `--debug` makes a debug build.

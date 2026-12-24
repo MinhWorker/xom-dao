@@ -51,17 +51,17 @@ export default [
   { name: 'ban-co', query: 'demo=3&skip=170', play: ({ sleep }) => sleep(300) },
   {
     name: 'dat-quan',
-    crop: { x: 374, y: 210, w: 480 },
+    crop: { x: 0, y: 210, w: 480 },
     harness: { bots: 1 },
     play: async (s) => {
-      await play(s, '3.3 15.3 15.15 3.15 16.5 13.2 5.2 2.5 9.3 16.13');
-      await tap(s, '14.13');
+      await play(s, '3.3 15.3 15.15 3.15 16.5 13.2 5.2 2.5 9.3 2.13');
+      await tap(s, '4.13');
       await names(s);
     },
   },
   {
     name: 'bat-quan',
-    crop: { x: 150, y: 155, w: 320 },
+    crop: { x: 297, y: 161, w: 320 },
     harness: { bots: 1 },
     play: async (s) => {
       await play(s, '9.8 9.9 8.9 10.9 10.8 10.10 11.9 12.8 11.10 12.11 10.11 8.11');
@@ -71,7 +71,7 @@ export default [
   },
   {
     name: 'het-khi',
-    crop: { x: 136, y: 150, w: 320 },
+    crop: { x: 267, y: 157, w: 320 },
     harness: { bots: 1 },
     play: async (s) => {
       await play(s, '7.8 9.8 7.9 8.9 11.9 10.9 8.10 9.10 9.11 8.8 8.7 10.10');
@@ -81,7 +81,7 @@ export default [
   },
   {
     name: 'cuop',
-    crop: { x: 150, y: 150, w: 320 },
+    crop: { x: 278, y: 150, w: 320 },
     harness: { bots: 1 },
     play: async (s) => {
       await play(s, '9.8 10.8 8.9 11.9 9.10 10.10 10.9 9.9');
@@ -90,7 +90,7 @@ export default [
   },
   {
     name: 'dem',
-    crop: { x: 304, y: 171, w: 550 },
+    crop: { x: 0, y: 171, w: 550 },
     query: 'demo=3&skip=262&end=260',
     play: ({ sleep }) => sleep(1500),
   },
@@ -106,7 +106,7 @@ export default [
   },
   {
     name: 'xin-thua',
-    crop: { x: 374, y: 210, w: 480 },
+    crop: { x: 0, y: 210, w: 480 },
     harness: { bots: 1 },
     play: async (s) => {
       await play(s, '15.3 3.15 15.15 3.3 2.13 5.16');
