@@ -168,7 +168,7 @@ export const ENTRIES: readonly NewsEntry[] = [
     body: [
       {
         kind: 'text',
-        text: 'Bạn bè chưa rảnh thì mình chơi trước. Đảo Náo Nhiệt vừa đón chín trò chơi một mình: lùa trâu, đốt pháo hoa, lặn dò san hô, bán bánh mì, lát gạch bông.',
+        text: 'Bạn bè chưa rảnh thì mình chơi trước. Đảo Một Mình có chín trò mới: lùa trâu, đốt pháo hoa, lặn dò san hô, bán bánh mì, lát gạch bông.',
       },
       {
         kind: 'text',

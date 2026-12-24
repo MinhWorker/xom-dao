@@ -13,6 +13,14 @@ export interface ChartCard {
   picture?: string;
 }
 
+/** How many Games "Chơi gần đây" shows at most. */
+export const RECENT_SHOWN = 4;
+
+/** The Games played last, latest first, without those this build does not ship. */
+export function recentCards(ids: string[], games: HubGame[]): HubGame[] {
+  return ids.flatMap((id) => games.find((g) => g.manifest.id === id) ?? []).slice(0, RECENT_SHOWN);
+}
+
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'vi');
 
 /** An Island's cards: its playable Games, then its Games to come (with the Island's art), each by name. */

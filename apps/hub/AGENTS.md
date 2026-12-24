@@ -31,6 +31,7 @@ src/display/       Phone screen: fullscreen + landscape lock (`fullscreen.ts`, `
 src/sound/         Interface sounds on Web Audio (`sounds.ts`, faked in tests; `index.ts` wires the files from
                    `assets/app/audio/`), `SoundToggle` = the mute button
 src/settings/      Each Game's preferences (`preferences`, `usePreferences`), graphics choices (`graphics`, `useGraphics`, `transitionsAllowed`, level, HUD scale, margin, frame: `frame.ts` has the screen shapes and `fitFrame`) and the Bến's character and backdrop (`harbour`, `useHarbourLook`) and what they have seen of the news (`news`, `newsMemory`), kept in localStorage
+                   `recent.ts` keeps the Games played last on this browser: `GameFrame` adds to it, the Sea chart's "Chơi gần đây" shows it
 src/styles/        tokens.css (colours, type, spacing, `.cut-br`, `.glass`, `data-loop`), base.css (hand cursor), fonts.ts (@fontsource)
 public/            `manifest.webmanifest`, `icons/` (PWA) and `link-preview.jpg` (drawn by `scripts/link-preview.mjs`), copied to the build root
 vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (minus server/) into the build; /avatars/<id>.webp (the account pictures, from assets/app/images/avatar-<id>.webp) for Games to show a seat's `avatar`

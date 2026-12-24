@@ -13,7 +13,8 @@
   `--chrome=<path>` to a Chromium binary). Caro, Hải Chiến, Cá Ngựa, Mậu Binh, Mạt Chược, Đặt Bom, Bom Nguyên Tố, Xe Bánh Mì, Vựa Lúa, Cúp Điện, Gạch Bông, Nối Thú Chợ Nổi, Dò San Hô, Lò Pháo Hoa, Trâu Về Chuồng, Đàn Kiến Tha Mồi, Đào Xuyên Đảo, Bãi Giữ Xe, Múa Rối Bóng, Vớt Rác Biển and Câu Cá Trung
   Thu are rendered the same way from their clients' own `?splash` mode (a staged Match). An
   Island's splash is a wallpaper of objects of its genre (`MOTIFS` in the script: marks, stones and
-  discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt) on
+  discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt;
+  paper boats, palm islets and bottles for Một Mình) on
   a tinted backdrop, fading out to the left. A Game whose look is not settled gets the same kind of
   placeholder. Keep the subject in the right 60% and the left 40% dark and empty. Do not use AI image
   generation for splash art. `tools/hub-assets` checks the Games' art in its build and the
