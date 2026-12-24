@@ -1,6 +1,6 @@
 import { PROTOCOL_MISMATCH, PROTOCOL_VERSION } from '@xomdao/shared/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createStore, ROOM_LOST, type SocketLike, type StoreDeps } from './store.js';
+import { createStore, EMOTE_SHOW_MS, ROOM_LOST, type SocketLike, type StoreDeps } from './store.js';
 
 const user = {
   id: 'u1',
@@ -123,6 +123,30 @@ async function online(room: unknown = null) {
 }
 
 describe('store', () => {
+  it("shows each player's newest emote for a moment, only in their Room", async () => {
+    const store = await online({});
+    vi.useFakeTimers();
+    const emote = (playerId: string, name: string, roomCode = 'ABCD') =>
+      lastSocket().push('room:emote', { roomCode, playerId, emote: name });
+    const shown = () => store.getState().emotes.map((e) => `${e.playerId} ${e.emote}`);
+    emote('u2', 'clap');
+    expect(shown()).toEqual([]);
+    lastSocket().push('room:state', roomState);
+    emote('u2', 'clap');
+    emote('u1', 'laugh');
+    emote('u2', 'clap', 'WXYZ');
+    emote('u2', 'from-a-newer-server');
+    expect(shown()).toEqual(['u2 clap', 'u1 laugh']);
+    const first = store.getState().emotes[0]?.key;
+    vi.advanceTimersByTime(EMOTE_SHOW_MS - 100);
+    emote('u2', 'clap');
+    expect(store.getState().emotes.find((e) => e.playerId === 'u2')?.key).not.toBe(first);
+    vi.advanceTimersByTime(200);
+    expect(shown()).toEqual(['u2 clap']);
+    vi.advanceTimersByTime(EMOTE_SHOW_MS);
+    expect(shown()).toEqual([]);
+  });
+
   it('logs in over HTTP, then on the socket, and resumes the session', async () => {
     const store = await online();
     expect(fetchMock).toHaveBeenCalledWith(

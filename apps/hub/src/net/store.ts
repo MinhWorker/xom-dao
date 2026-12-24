@@ -1,5 +1,6 @@
 import {
   AuthReply,
+  type EmoteId,
   events,
   type Friend,
   type MatchResultNotice,
@@ -38,6 +39,13 @@ export type MatchStateEvent = z.output<(typeof events)['match:state']>;
 
 export type Phase = 'signed-out' | 'connecting' | 'online' | 'offline' | 'outdated';
 
+/** An emote on screen; a new `key` each time, also when someone repeats one. */
+export interface ShownEmote {
+  key: number;
+  playerId: string;
+  emote: EmoteId;
+}
+
 export interface HubState {
   phase: Phase;
   user: User | null;
@@ -46,6 +54,8 @@ export interface HubState {
   result: MatchResultNotice | null;
   /** Why the Room was closed on us, until the next Room. */
   closed: string | null;
+  /** The Room's emotes of the last `EMOTE_SHOW_MS`, oldest first, one per player. */
+  emotes: ShownEmote[];
   /** Bạn bè: friends and requests, as the server last told. */
   friends: Friend[];
   /** The latest invite to a friend's Room, until it is answered. */
@@ -71,6 +81,8 @@ export class HubError extends Error {
 }
 
 export const OFFLINE = 'Mất kết nối, đang kết nối lại';
+/** How long an emote stays on screen. */
+export const EMOTE_SHOW_MS = 3600;
 const TOKEN_KEY = 'xomdao:token';
 
 const signedOut: HubState = {
@@ -80,6 +92,7 @@ const signedOut: HubState = {
   match: null,
   result: null,
   closed: null,
+  emotes: [],
   friends: [],
   invite: null,
   connection: 0,
@@ -103,6 +116,7 @@ export function createStore(deps: StoreDeps) {
   >();
   let socket: SocketLike | null = null;
   let nextId = 0;
+  let nextEmote = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
   const set = (patch: Partial<HubState>) => {
@@ -160,6 +174,16 @@ export function createStore(deps: StoreDeps) {
       set({ match, ...(fresh && { result: null }) });
     },
     'match:result': (result) => set({ result }),
+    'room:emote': ({ roomCode, playerId, emote }) => {
+      if (state.room?.code !== roomCode) return;
+      const key = ++nextEmote;
+      const others = state.emotes.filter((e) => e.playerId !== playerId);
+      set({ emotes: [...others, { key, playerId, emote }] });
+      setTimeout(() => {
+        if (state.emotes.some((e) => e.key === key))
+          set({ emotes: state.emotes.filter((e) => e.key !== key) });
+      }, EMOTE_SHOW_MS);
+    },
     'room:closed': ({ reason }) => set({ room: null, match: null, result: null, closed: reason }),
     'friends:changed': ({ friends }) => set({ friends }),
     'room:invite': (invite) => set({ invite }),

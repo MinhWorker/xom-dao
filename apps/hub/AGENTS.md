@@ -132,7 +132,11 @@ goes back to the waiting room, so playing again reuses it.
   Game in localStorage. The waiting room shows them under "Tuỳ chọn của bạn" (`MyPreferences`, beside
   `RoomOptions`; both draw each option with `OptionField`), and during a Match the corner menu's
   "Cài đặt" opens the SettingsOverlay with a first tab named after the Game.
-- Not built yet: emotes in the corner.
+- Emotes: with another person seated, the corner has the emote button in fullscreen's place (which moves into the
+  menu, so the corner stays three buttons wide). The Hub alone draws them (`EmotePicker`, `EmoteBubbles`), over any Game of several players: a
+  bubble under the corner says who, for `EMOTE_SHOW_MS`; the panel's switch hides the others' on this device
+  (`settings/emotes.ts`). To add one: its id in `EmoteId` (protocol), its words in `emotes.ts`, its emoji in
+  `scripts/emotes.mjs`. A client drops an id it does not know.
 
 ## News
 
@@ -153,7 +157,7 @@ goes back to the waiting room, so playing again reuses it.
 - Landscape only. `RotateNotice` (`main.tsx`) covers everything in portrait on a coarse pointer up
   to 600 px wide; iPhone has no fullscreen or lock, so this is its only help.
 - Android Chrome: `enterFullscreen()` (needs a tap) takes the screen and locks landscape. It runs
-  on the Room's "Bắt đầu" and "Sẵn sàng" taps; `FullscreenToggle` in the Match corner covers guests
+  on the Room's "Bắt đầu" and "Sẵn sàng" taps; `FullscreenToggle` in the Match corner (or "Toàn màn hình" in its menu) covers guests
   and a swipe out. The Room leaves fullscreen when the Match view closes. Nothing is offered
   once the app is installed, or where `document.fullscreenEnabled` is false.
 - PWA: `public/manifest.webmanifest` (`standalone`, landscape) plus the Apple meta tags in
