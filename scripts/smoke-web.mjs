@@ -5,7 +5,8 @@
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
 // and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
-// first floor and go on to the next, and Nối Thú Chợ Nổi pair its first river empty. The server
+// first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
+// reef without touching an urchin, and Trâu Về Chuồng herd its first buffaloes home. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -32,6 +33,8 @@ const games =
         'cup-dien',
         'gach-bong',
         'noi-thu',
+        'do-san-ho',
+        'trau-ve-chuong',
       ];
 const children = [];
 const output = [];
@@ -174,9 +177,20 @@ const READY = {
   'cup-dien': '#view',
   'gach-bong': '#view',
   'noi-thu': '#view',
+  'do-san-ho': '#view',
+  'trau-ve-chuong': '#view',
 };
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung', 'banh-mi', 'vua-lua', 'cup-dien', 'gach-bong', 'noi-thu']);
+const SOLO = new Set([
+  'ban-trung',
+  'banh-mi',
+  'vua-lua',
+  'cup-dien',
+  'gach-bong',
+  'noi-thu',
+  'do-san-ho',
+  'trau-ve-chuong',
+]);
 
 const SCENARIOS = {
   'noi-thu': async ({ page, state }) => {
@@ -214,6 +228,44 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#markets:not([hidden]) .boat.done');
     return 'paired its first river empty, went on to the second and looked at the markets';
+  },
+  'do-san-ho': async ({ page, state }) => {
+    const reef = async () => (await state()).players[0]?.view?.state;
+    await until('the reef on the server', reef);
+    const tap = async (cell, button = 'left') => {
+      const { x, y } = await page.evaluate((i) => window.sanHo.at(i), cell);
+      await page.mouse.click(x, y, { button });
+    };
+    // The first reef hides one urchin, its fourth cell.
+    await tap(3, 'right');
+    for (const cell of [0, 1, 4]) await tap(cell);
+    const { pearls } = await until('the living reef', async () => {
+      const now = await reef();
+      return now.done && now;
+    });
+    if (pearls[0] !== 3) throw new Error(`the first reef gave ${pearls[0]} pearls`);
+    await page.click('#end .main', { timeout: 60_000 });
+    await until('the next reef', async () => (await reef()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#chart:not([hidden]) .cell.alive');
+    return 'brought the first reef to life, went on to the second and opened the dive chart';
+  },
+  'trau-ve-chuong': async ({ page, state }) => {
+    const herd = async () => (await state()).players[0]?.view?.state;
+    await until('the field on the server', herd);
+    const way = await until('the way home', () => page.evaluate(() => window.trauVeChuong.way()));
+    const KEYS = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
+    for (const [i, dir] of way.entries()) {
+      await page.keyboard.press(KEYS[dir]);
+      await until(`swipe ${i + 1}`, async () => (await herd()).moves.length > i);
+    }
+    const { bells, done } = await herd();
+    if (!done || bells[0] !== 3) throw new Error(`the first field gave ${bells[0]} bells`);
+    await page.click('#end .main', { timeout: 60_000 });
+    await until('the next field', async () => (await herd()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#village:not([hidden]) .field .bells');
+    return 'herded the first buffaloes home, went on to the second field and opened the village';
   },
   'gach-bong': async ({ page, state }) => {
     const floor = async () => (await state()).players[0]?.view?.state;

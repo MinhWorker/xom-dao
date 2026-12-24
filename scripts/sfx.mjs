@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|trau-ve-chuong]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|trau-ve-chuong]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -569,6 +569,135 @@ function floatingMarket() {
         ),
         0.5,
       ),
+  };
+}
+
+/** Dò San Hô: brittle dead coral, plucked notes that climb as the reef opens, and water around it all. */
+function reef() {
+  /** A drop of water: a short tone that bends up. */
+  const drop = (from, to, seconds = 0.16, decay = 0.035) =>
+    env(
+      osc(seconds, (t) => from + (to - from) * Math.min(1, t / 0.06)),
+      0.002,
+      decay,
+    );
+  /** One soft plucked note with a bell in it. */
+  const pluck = (freq, seconds = 0.7, decay = 0.16) => {
+    const out = env(osc(seconds, freq, 'tri'), 0.002, decay);
+    mix(out, env(osc(seconds, freq * 2), 0.002, decay * 0.7), 0, 0.45);
+    mix(out, env(osc(seconds, freq * 4.02), 0.001, decay * 0.25), 0, 0.22);
+    return out;
+  };
+  return {
+    crack: () => {
+      const out = buffer(0.22);
+      for (const [at, freq, gain] of [
+        [0, 1900, 1],
+        [0.018, 2700, 0.6],
+        [0.041, 1500, 0.55],
+        [0.07, 3300, 0.3],
+      ])
+        mix(
+          out,
+          env(biquad(noise(0.08, 900 + freq), 'bandpass', freq, 2.2), 0.0008, 0.012),
+          at,
+          gain,
+        );
+      mix(out, drop(210, 330, 0.14, 0.03), 0.01, 0.7);
+      return finish(out, 0.34);
+    },
+    bloom: () => {
+      const out = buffer(0.85);
+      mix(out, pluck(293.66), 0, 1);
+      mix(out, drop(520, 900), 0.005, 0.3);
+      return finish(reverb(out, { wet: 0.22, size: 0.8, tail: 0.5 }), 0.42);
+    },
+    buoy: () => {
+      const out = buffer(0.4);
+      mix(out, drop(150, 420, 0.22, 0.05), 0, 1);
+      mix(out, drop(380, 760, 0.16, 0.03), 0.075, 0.55);
+      mix(out, env(biquad(noise(0.2, 921), 'lowpass', 900), 0.004, 0.03), 0, 0.5);
+      return finish(reverb(out, { wet: 0.12, size: 0.5, tail: 0.25 }), 0.5);
+    },
+    lift: () => {
+      const out = buffer(0.3);
+      mix(out, drop(560, 240, 0.2, 0.045), 0, 1);
+      mix(out, drop(420, 820, 0.12, 0.02), 0.08, 0.35);
+      return finish(out, 0.38);
+    },
+    hurt: () => {
+      const out = buffer(0.7);
+      mix(
+        out,
+        env(
+          osc(0.5, (t) => 62 + 120 * Math.exp(-t * 22)),
+          0.002,
+          0.13,
+        ),
+        0,
+        1,
+      );
+      mix(
+        out,
+        env(
+          osc(0.35, (t) => 330 - 260 * t, 'saw'),
+          0.004,
+          0.07,
+        ),
+        0.02,
+        0.24,
+      );
+      for (let i = 0; i < 6; i++)
+        mix(
+          out,
+          env(biquad(noise(0.05, 930 + i), 'bandpass', 3400 + i * 420, 4), 0.0006, 0.008),
+          i * 0.021,
+          0.5,
+        );
+      return finish(reverb(out, { wet: 0.16, size: 0.7, tail: 0.4 }), 0.62);
+    },
+    no: () => {
+      const out = buffer(0.24);
+      mix(out, drop(240, 200, 0.12, 0.03), 0, 1);
+      mix(out, drop(200, 165, 0.12, 0.03), 0.085, 1);
+      return finish(out, 0.4);
+    },
+    hint: () => {
+      const out = buffer(1);
+      mix(out, pluck(587.33, 0.8, 0.2), 0, 0.8);
+      mix(out, pluck(880, 0.8, 0.24), 0.11, 0.8);
+      return finish(reverb(out, { wet: 0.26, tail: 0.6 }), 0.42);
+    },
+    alive: () => {
+      const out = buffer(2.6);
+      const swell = env(
+        biquad(noise(2.2, 940), 'bandpass', (t) => 380 + 900 * t, 0.8),
+        0.7,
+        0.4,
+      );
+      mix(out, swell, 0, 0.5);
+      [0, 4, 7, 9, 12, 16, 19, 24].forEach((tone, i) => {
+        mix(out, pluck(293.66 * 2 ** (tone / 12), 1.4, 0.36), i * 0.105, 0.75 - i * 0.04);
+      });
+      for (let i = 0; i < 9; i++)
+        mix(out, drop(500 + ((i * 137) % 500), 1100 + ((i * 211) % 700)), 0.15 + i * 0.12, 0.16);
+      return finish(reverb(out, { wet: 0.3, tail: 0.9 }), 0.6);
+    },
+    pearl: () => finish(reverb(pluck(1174.66, 0.9, 0.22), { wet: 0.28 }), 0.36),
+    zone: () => {
+      const out = buffer(2.8);
+      for (const [tone, at, gain] of [
+        [0, 0, 0.9],
+        [7, 0.16, 0.8],
+        [12, 0.32, 0.85],
+        [16, 0.48, 0.8],
+        [12, 0.72, 0.5],
+        [19, 0.72, 0.9],
+        [24, 0.88, 0.7],
+      ])
+        mix(out, pluck(293.66 * 2 ** (tone / 12), 1.8, 0.55), at, gain);
+      return finish(reverb(out, { wet: 0.32, tail: 1 }), 0.62);
+    },
   };
 }
 
@@ -3232,6 +3361,7 @@ const SOUNDS = {
   'cup-dien': powerLines(),
   'gach-bong': tiling(),
   'noi-thu': floatingMarket(),
+  'do-san-ho': reef(),
   'trau-ve-chuong': buffaloes(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),

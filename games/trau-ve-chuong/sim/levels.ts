@@ -1,7 +1,8 @@
 /**
- * Prints the fields of the places it is given; `npm run levels -w @xomdao/game-trau-ve-chuong` runs it once for each
- * place, side by side, and keeps them in `server/game/data.ts`. For each level it draws fields at random, searches all positions of the herd, puts the pens where the herd is after `par` swipes and
- * keeps the field with the most to it: collisions on the way, every obstacle needed, few ways to do it.
+ * Prints the fields of the places it is given; `npm run levels -w @xomdao/game-trau-ve-chuong` runs it once for
+ * each place, side by side, and keeps them in `server/game/data.ts`. For each level it draws fields at random,
+ * searches all positions of the herd, puts the pens where the herd is after `par` swipes and keeps the field with
+ * the most to it: collisions on the way, every obstacle needed, few ways to do it.
  */
 import {
   DIRS,
