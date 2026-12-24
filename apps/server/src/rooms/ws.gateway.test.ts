@@ -10,7 +10,13 @@ import {
   type MatchResult,
   type StartContext,
 } from '@xomdao/sdk';
-import { GAME_UPDATING, PROTOCOL_MISMATCH, PROTOCOL_VERSION, type RoomState } from '@xomdao/shared';
+import {
+  type AuthResponse,
+  GAME_UPDATING,
+  PROTOCOL_MISMATCH,
+  PROTOCOL_VERSION,
+  type RoomState,
+} from '@xomdao/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
@@ -548,5 +554,49 @@ describe('Bạn bè over the socket', () => {
     });
     lan.ws.close();
     minh.ws.close();
+  });
+});
+
+describe('an invite link', () => {
+  const api = (path: string, body?: object) =>
+    fetch(`${httpUrl}/api/${path}`, {
+      ...(body && {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    });
+
+  it('shows the Room, lets a guest in by name and keeps their seat when they claim it', async () => {
+    const lan = await connect();
+    await lan.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Lan' });
+    const { roomCode } = await lan.request('room:create', {
+      gameId: 'caro',
+      version: CARO_VERSION,
+    });
+    expect(await (await api(`rooms/${String(roomCode).toLowerCase()}`)).json()).toMatchObject({
+      room: { code: roomCode, gameId: 'caro', host: { name: 'Lan' }, seated: 1, seats: 2 },
+    });
+    expect(await (await api('rooms/0000')).json()).toEqual({ room: null });
+
+    const refused = await api('auth/guest', { name: ' ' });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toMatchObject({ message: 'Bạn cần nhập tên' });
+    const { token, user } = (await (
+      await api('auth/guest', { name: 'Mai' })
+    ).json()) as AuthResponse;
+    expect(user).toMatchObject({ name: 'Mai', guest: true });
+
+    const mai = await connect();
+    await mai.request('auth:token', { protocol: PROTOCOL_VERSION, token });
+    expect(await mai.request('room:join', { roomCode })).toMatchObject({ ok: true });
+    const username = `mai${Date.now().toString(36)}`;
+    expect(await mai.request('account:claim', { username, password: 'secret1' })).toMatchObject({
+      ok: true,
+      user: { id: user.id, username, name: 'Mai' },
+    });
+    expect(await mai.request('session:resume')).toMatchObject({ room: { roomCode } });
+    lan.ws.close();
+    mai.ws.close();
   });
 });

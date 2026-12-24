@@ -17,6 +17,12 @@ export class AuthController {
     return this.run(() => this.accounts.login(body));
   }
 
+  /** A new guest account from `{ name }` alone. */
+  @Post('guest')
+  guest(@Body() body: { name?: unknown } | undefined) {
+    return this.run(() => this.accounts.guest(body?.name));
+  }
+
   @Post('logout')
   @HttpCode(200)
   async logout(@Headers('authorization') auth = '') {

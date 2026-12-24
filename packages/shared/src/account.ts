@@ -12,8 +12,6 @@ import type { User } from './protocol.js';
  * Append new ones at the end: the order is the order of the picker.
  */
 export const AVATARS = [
-  'boy',
-  'girl',
   'long',
   'cat',
   'dog',
@@ -36,16 +34,43 @@ export const AVATARS = [
   'alien',
   'ghost',
   'harbour',
-  'dang',
   'nam',
+  'scout',
+  'odango',
+  'scholar',
+  'ronin',
+  'neko',
+  'mage',
+  'idol',
+  'ninja',
+  'oni',
+  'prince',
+  'lotus',
+  'android',
 ] as const;
 export type Avatar = (typeof AVATARS)[number];
+
+/** Avatars taken out of the picker → the one that replaces each, for accounts that still have it. */
+const RETIRED_AVATARS = {
+  boy: 'scout',
+  girl: 'odango',
+  dang: 'scholar',
+} as const satisfies Record<string, Avatar>;
+type RetiredAvatar = keyof typeof RETIRED_AVATARS;
+const RETIRED_IDS = Object.keys(RETIRED_AVATARS) as RetiredAvatar[];
+
+/** The avatar to show for a stored id: itself, a retired one's replacement, or the default. */
+export function currentAvatar(id: string): Avatar {
+  const kept = AVATARS.find((avatar) => avatar === id);
+  const retired = RETIRED_IDS.find((avatar) => avatar === id);
+  return kept ?? (retired ? RETIRED_AVATARS[retired] : DEFAULT_AVATAR);
+}
 
 /** Avatar choices a new account picks from. */
 export const STARTER_AVATARS = [
   'harbour',
-  'boy',
-  'girl',
+  'scout',
+  'odango',
   'cat',
 ] as const satisfies readonly Avatar[];
 export const DEFAULT_AVATAR: Avatar = 'harbour';
@@ -95,7 +120,8 @@ export const displayNameSchema = z
   .min(1, 'Bạn cần nhập tên')
   .max(20, 'Tên tối đa 20 ký tự');
 
-export const avatarSchema = z.enum(AVATARS);
+/** A page or server of the version before may still send a retired avatar: it reads as its replacement. */
+export const avatarSchema = z.enum([...AVATARS, ...RETIRED_IDS]).transform(currentAvatar);
 export const frameSchema = z.enum(FRAMES);
 export const starterAvatarSchema = avatarSchema.refine(
   (avatar) => STARTER_AVATAR_SET.has(avatar),
@@ -114,6 +140,9 @@ export const registerSchema = z.object({
   frame: starterFrameSchema.default(DEFAULT_FRAME),
 });
 
+/** What turns a guest into an account that can log in anywhere (`account:claim`). */
+export const claimSchema = registerSchema.pick({ username: true, password: true });
+
 export const loginSchema = z.object({
   username: z.string().trim().toLowerCase(),
   password: z.string(),
@@ -130,7 +159,7 @@ export type RegisterRequest = z.input<typeof registerSchema>;
 export type LoginRequest = z.input<typeof loginSchema>;
 export type ProfileUpdate = z.input<typeof profileSchema>;
 
-/** Reply of POST /api/auth/register and /api/auth/login. */
+/** Reply of POST /api/auth/register, /api/auth/login and /api/auth/guest. */
 export interface AuthResponse {
   /** Send with `auth:token` after connecting to /ws. Kept on the device. */
   token: string;
