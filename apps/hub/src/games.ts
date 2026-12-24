@@ -17,7 +17,7 @@ export type RulesBlock =
 /** One page of a Game's rules (a `##` of its `RULES.md`), as `tools/hub-assets` wrote it. */
 export interface RulesPage {
   title: string;
-  image?: { url: string; alt: string };
+  image: { url: string; alt: string };
   blocks: RulesBlock[];
 }
 

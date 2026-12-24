@@ -1,6 +1,7 @@
 /**
  * What lies over the scene: the purse, the weather, the waiting customers' faces, the goal and the
- * few buttons. All else is on the pages (`panels.ts`) and on the small card of one thing (`card.ts`).
+ * few buttons, each from when the farm first needs it (`parts.ts`). The goods are in `goods.ts`,
+ * lists on the pages (`panels.ts`), upgrades on the tree (`tree-page.ts`).
  */
 import {
   CROP_IDS,
@@ -11,25 +12,30 @@ import {
   GOALS,
   ITEMS,
   type Item,
+  NODE_IDS,
+  type NodeId,
+  type StationId,
 } from '../server/game/content.js';
 import { seasonPace } from '../server/game/farm.js';
 import { fameFor, seasonOf } from '../server/game/house.js';
 import type { Input, Order, State } from '../server/game/model.js';
 import { goalDone } from '../server/game/rules.js';
 import { enough, slotsOf } from '../server/game/trade.js';
+import { rankOf, standingOf } from '../server/game/tree.js';
 import { SEASON_DAYS } from '../server/game/tuning.js';
 import { haltOf } from '../server/game/works.js';
 import { clock, money, number } from './format.js';
 import { CROP_ICON, type IconId } from './icons.js';
+import type { Ledger } from './ledger.js';
 import { el, Live, pic } from './live.js';
+import { type Page, type Part, pagesOf, partsOf } from './parts.js';
 
-export type Page = 'don' | 'ruong' | 'xuong' | 'cho' | 'sam' | 'nha';
 export const PAGES: readonly { id: Page; name: string; icon: IconId }[] = [
   { id: 'don', name: 'Đơn hàng', icon: 'ui:dich' },
   { id: 'ruong', name: 'Ruộng', icon: 'ui:ruong' },
   { id: 'xuong', name: 'Xưởng', icon: 'ui:xuong' },
   { id: 'cho', name: 'Chợ', icon: 'ui:cho' },
-  { id: 'sam', name: 'Sắm sửa', icon: 'ui:sam' },
+  { id: 'cay', name: 'Cây nghề', icon: 'ui:cay' },
   { id: 'nha', name: 'Nhà', icon: 'ui:nha' },
 ];
 /** The two halves of the farm the scene turns between. */
@@ -43,6 +49,12 @@ export interface Desk {
   open(page: Page): void;
   /** Shows the weather's card. */
   sky(): void;
+  /** Shows a good's card. */
+  good(item: Item): void;
+  /** Opens the tree of trades, at one of its nodes. */
+  tree(node?: NodeId): void;
+  /** Opens a workshop's page. */
+  station(id: StationId): void;
 }
 
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -52,20 +64,22 @@ export const senderOf = (order: Order): { name: string; icon: IconId } =>
     ? { name: FEASTS[order.from]?.name ?? '', icon: `le:${order.from}` }
     : { name: CUSTOMERS[order.from].name, icon: `khach:${order.from}` };
 
-export function buildTop(live: Live, desk: Desk) {
+/** `numbers` runs with every frame in which money or fame is counted. */
+export function buildTop(live: Live, numbers: Live, desk: Desk, ledger: Ledger) {
   const s = desk.state;
   const share = () => {
-    const { fame, level } = s();
+    const { level } = s();
     const [from, to] = [fameFor(level), fameFor(level + 1)];
-    return (fame - from) / (to - from);
+    return Math.max(0, Math.min(1, (ledger.tally.shown('tieng') - from) / (to - from)));
   };
   const seal = el('button', {
     class: 'seal',
     label: 'Danh tiếng',
     onclick: () => desk.open('nha'),
   });
+  seal.dataset.part = 'fame';
   seal.append(live.text(el('b'), () => String(s().level)));
-  live.watch(
+  numbers.watch(
     () => Math.round(share() * 100),
     (n) => {
       seal.style.setProperty('--share', `${n}%`);
@@ -76,8 +90,9 @@ export function buildTop(live: Live, desk: Desk) {
     'div',
     { class: 'purse' },
     pic('ui:tien'),
-    live.text(el('b', { class: 'cash' }), () => money(s().cash)),
+    numbers.text(el('b', { class: 'cash' }), () => money(ledger.tally.shown('tien'))),
   );
+  purse.dataset.part = 'purse';
   const sky = live.part(
     el('button', { class: 'disk sky', label: 'Thời tiết', onclick: () => desk.sky() }),
     () => s().weather,
@@ -87,6 +102,7 @@ export function buildTop(live: Live, desk: Desk) {
     () => Math.round((((s().day % SEASON_DAYS) + s().clock / 20) / SEASON_DAYS) * 50) * 2,
     (n) => sky.style.setProperty('--share', `${n}%`),
   );
+  sky.dataset.part = 'sky';
   byId('top').replaceChildren(seal, purse, sky);
 }
 
@@ -113,6 +129,7 @@ export function buildGuests(live: Live, desk: Desk) {
           },
           pic(sender.icon),
         );
+        face.dataset.order = String(order.id);
         seenGuests.add(order.id);
         inner.watch(
           () => Math.round((now().left / now().wait) * 40) * 2.5,
@@ -252,11 +269,11 @@ export function buildGoal(live: Live, desk: Desk) {
 /** What waits for the player on each page. */
 const waitsOn = (s: State): Record<Page, boolean> => ({
   don: s.orders.some((o) => enough(s, o)),
+  cay: NODE_IDS.some((id) => rankOf(s, id) === 0 && standingOf(s, id) === 'ready'),
   ruong: false,
   xuong: Object.keys(s.works).some((id) => haltOf(s, id as keyof State['works']) === 'crew'),
   cho: false,
-  sam: false,
-  nha: s.gold > 0,
+  nha: false,
 });
 
 export interface Dock {
@@ -266,7 +283,7 @@ export interface Dock {
   sow(crop: CropId): void;
 }
 
-/** The buttons in the corner: the seed in hand, the way to the other half, and the book of pages. */
+/** The buttons in the corner: the seed in hand, the way to the other half, the tree and the book of pages. */
 export function buildDock(live: Live, desk: Desk, dock: Dock) {
   const s = desk.state;
   const seeds = byId('seeds');
@@ -314,19 +331,54 @@ export function buildDock(live: Live, desk: Desk, dock: Dock) {
     () => (dock.side() === 'ruong' ? 'ui:nha' : 'ui:ruong'),
     () => dock.turn(),
   );
+  turn.dataset.part = 'village';
+  const tree = button(
+    () => 'Cây nghề',
+    () => 'ui:cay',
+    () => desk.tree(),
+  );
+  tree.dataset.part = 'tree';
+  live.flag(tree, 'waits', () => waitsOn(s()).cay);
   const book = button(
     () => 'Sổ nhà',
     () => 'ui:so',
     () => {
       const waits = waitsOn(s());
-      desk.open(PAGES.find((p) => waits[p.id])?.id ?? 'don');
+      const pages = pagesOf(s()).filter((id) => id !== 'cay');
+      const next = pages.find((id) => waits[id]) ?? pages[0];
+      if (next) desk.open(next);
     },
   );
-  live.flag(book, 'waits', () => {
-    const waits = waitsOn(s());
-    return waits.xuong || waits.nha;
-  });
-  byId('dock').replaceChildren(seed, turn, book);
+  book.dataset.part = 'book';
+  live.flag(book, 'waits', () => waitsOn(s()).xuong);
+  byId('dock').replaceChildren(seed, turn, tree, book);
+}
+
+/** How long a part that has just come draws the eye (ms). */
+const FRESH_MS = 2600;
+
+/**
+ * Shows each part of the screen once the farm has come to need it. Parts that come while the player
+ * looks on make an entrance; those a farm starts with are simply there.
+ */
+export function buildParts(live: Live, desk: Desk, came: () => void) {
+  let had: Set<Part> | null = null;
+  live.watch(
+    () => [...partsOf(desk.state())].join(),
+    () => {
+      const parts = partsOf(desk.state());
+      for (const node of document.querySelectorAll<HTMLElement>('[data-part]')) {
+        const part = node.dataset.part as Part;
+        const on = parts.has(part);
+        node.classList.toggle('unmet', !on);
+        if (!on || !had || had.has(part)) continue;
+        node.classList.add('fresh-part');
+        window.setTimeout(() => node.classList.remove('fresh-part'), FRESH_MS);
+      }
+      had = parts;
+      came();
+    },
+  );
 }
 
 /** The marks down the side of the book. */
@@ -334,7 +386,7 @@ export function pageTabs(live: Live, desk: Desk, current: () => Page | null) {
   return el(
     'nav',
     { class: 'tabs' },
-    ...PAGES.map(({ id, name, icon }) => {
+    ...PAGES.filter(({ id }) => pagesOf(desk.state()).includes(id)).map(({ id, name, icon }) => {
       const tab = el(
         'button',
         { class: 'tab', onclick: () => desk.open(id) },

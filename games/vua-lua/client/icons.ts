@@ -549,9 +549,15 @@ const UI_ART = {
   ruong: () => sheaf('#e9bb45', '#8a9a3e', RED),
   xuong: () => STATION_ART['nha-xay'](),
   cho: () => UPGRADE_ART.sap(),
-  sam: () =>
-    p('M7 41L29 17L34 22L12 45Q7 46 7 41Z', CLAY) +
-    p('M20 12Q31 1 43 12L45 20L38 21L35 17L29 23L20 14Z', '#a39a8a'),
+  cay: () =>
+    p('M19 46Q23 36 20 26L28 26Q26 36 31 46Z', CLAY) +
+    thin('M21 32L13 25M27 32L36 24', INK, 4.4) +
+    p('M12 28Q3 27 5 19Q5 12 13 13Q17 9 21 14Q25 19 21 25Q17 30 12 28Z', LEAF) +
+    p('M36 28Q45 27 43 19Q44 12 36 12Q30 9 27 14Q22 20 27 25Q31 30 36 28Z', LEAF) +
+    p('M24 19Q14 20 15 12Q15 3 24 4Q33 2 34 11Q34 20 24 19Z', '#8fb35a') +
+    dot(24, 11, 2.6, GOLD, 'stroke-width="1.4"') +
+    dot(12, 20, 2.4, GOLD, 'stroke-width="1.4"') +
+    dot(37, 20, 2.4, GOLD, 'stroke-width="1.4"'),
   nha: () =>
     p('M9 22H39V44H9Z', PALE) +
     p('M2 24L24 5L46 24L41 27L24 13L7 27Z', RED) +

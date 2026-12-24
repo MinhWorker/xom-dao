@@ -2,8 +2,9 @@
 // headless Chromium pages on a phone-sized screen. Alice asks Bob to be friends, Bob accepts,
 // Alice opens a Room and invites Bob from its empty seat, and Bob takes the invite into the Room;
 // he leaves, comes back through the door beside Alice in Hàng xóm, gets up to watch and sits again.
+// Then every built Game's rules pages are looked at for cut titles and pictures.
 // Needs a built server and at least one built Game, and Chromium (`npx playwright-core install
-// chromium`). Saves screenshots to smoke-hub/.
+// chromium`) or an installed Chrome. Saves screenshots to smoke-hub/.
 // Usage: node scripts/smoke-hub.mjs
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -11,6 +12,7 @@ import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { checkRules, PHONES } from './lib/rules-fit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = resolve(root, 'smoke-hub');
@@ -34,6 +36,17 @@ function start(args, options) {
   }
   children.push(child);
   return child;
+}
+
+/** The pinned Chromium, or an installed Chrome where it is missing. */
+const launch = () => chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+
+/** The news opens by itself over the Bến: waits for it and closes it. */
+async function closeNews(page) {
+  const news = page.getByRole('dialog', { name: /Sự kiện/ });
+  await news.getByRole('tab').first().waitFor();
+  await news.getByRole('button', { name: 'Đóng' }).click();
+  await news.waitFor({ state: 'hidden' });
 }
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -89,7 +102,7 @@ async function main() {
   const alice = await signUp('Alice');
   const bob = await signUp('Bob');
 
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     const problems = [];
     /** A signed-in page, as a phone held sideways. */
@@ -111,10 +124,20 @@ async function main() {
       });
       await page.goto(hub);
       await page.getByRole('button', { name: /^Nhà/ }).waitFor();
+      await closeNews(page);
       return page;
     }
     const a = await open(alice);
     const b = await open(bob);
+
+    // The Đình opens the news again.
+    await a.getByRole('button', { name: /^Đình/ }).click();
+    const news = a.getByRole('dialog', { name: /Sự kiện/ });
+    await news.getByRole('tab').nth(1).click();
+    await news.getByRole('button', { name: 'Chơi ngay' }).waitFor();
+    await sleep(400); // the panel growing out of the Đình
+    await a.screenshot({ path: resolve(shots, 'news.png') });
+    await closeNews(a);
 
     // Alice asks Bob by username.
     await a.getByRole('button', { name: /^Hàng xóm/ }).click();
@@ -181,9 +204,12 @@ async function main() {
     await sleep(600); // the View Transition into the screen
     await b.screenshot({ path: resolve(shots, 'profile.png') });
 
+    const rules = await checkRules(browser, hub, { screens: PHONES });
+    if (rules.problems.length) throw new Error(`Rules pages:\n${rules.problems.join('\n')}`);
+
     if (problems.length) throw new Error(`The pages reported errors:\n${problems.join('\n')}`);
     console.log(
-      `OK: Alice and Bob became friends, Alice invited Bob to Room ${code}, he joined, came back through Hàng xóm and changed seats`,
+      `OK: Alice and Bob became friends, Alice invited Bob to Room ${code}, he joined, came back through Hàng xóm and changed seats; ${rules.pages} rules pages fit`,
     );
   } finally {
     await browser.close();

@@ -57,11 +57,23 @@ const EMBLEM =
 let dir: string;
 let game: string;
 
-beforeEach(() => {
+const flat = (width: number, height: number, background = '#345') =>
+  sharp({ create: { width, height, channels: 3, background } });
+
+/** A page picture; each `background` makes another one. */
+async function page(name: string, background?: string) {
+  mkdirSync(join(game, 'hub/rules'), { recursive: true });
+  const bytes = await flat(1280, 720, background).webp().toBuffer();
+  writeFileSync(join(game, `hub/rules/${name}.webp`), bytes);
+  return bytes;
+}
+
+beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'hub-assets-'));
   game = join(dir, 'demo');
   mkdirSync(join(game, 'hub'), { recursive: true });
-  writeFileSync(join(game, 'RULES.md'), '# Demo\n');
+  writeFileSync(join(game, 'RULES.md'), '# Demo\n\n![Demo](hub/rules/demo.webp)\n');
+  await page('demo');
   writeFileSync(join(game, 'hub/emblem.svg'), EMBLEM);
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -91,7 +103,7 @@ describe('buildHubAssets', () => {
     const written = JSON.parse(readFileSync(join(game, 'dist/hub/hub.json'), 'utf8'));
     expect(written).toEqual(hub);
     expect(hub?.art.card).toMatch(/^\/games\/demo\/hub\/card\.[0-9a-f]{8}\.webp$/);
-    expect(readdirSync(join(game, 'dist/hub'))).toHaveLength(4);
+    expect(readdirSync(join(game, 'dist/hub'))).toHaveLength(5);
   });
 
   it('fails when the art is missing', async () => {
@@ -158,16 +170,10 @@ describe('buildHubAssets', () => {
 
   it('writes the rules as pages in hub.json, with page images by content hash', async () => {
     await art();
-    mkdirSync(join(game, 'hub/rules'), { recursive: true });
-    const picture = await sharp({
-      create: { width: 1280, height: 720, channels: 3, background: '#345' },
-    })
-      .webp()
-      .toBuffer();
-    writeFileSync(join(game, 'hub/rules/ban.webp'), picture);
+    const picture = await page('ban', '#543');
     writeFileSync(
       join(game, 'RULES.md'),
-      '# Luật Demo\n\nMở đầu.\n\n## Bàn\n\n![Cái bàn](hub/rules/ban.webp)\n\nĐặt quân.\n',
+      '# Luật Demo\n\n![Demo](hub/rules/demo.webp)\n\nMở đầu.\n\n## Bàn\n\n![Cái bàn](hub/rules/ban.webp)\n\nĐặt quân.\n',
     );
     const { problems, hub } = await buildHubAssets(game, manifest);
     expect(problems).toEqual([]);
@@ -182,9 +188,12 @@ describe('buildHubAssets', () => {
 
   it('fails on a rules page that is too long or has a wrong image', async () => {
     await art();
-    writeFileSync(join(game, 'RULES.md'), `## Dài\n\n${'a'.repeat(401)}\n`);
+    writeFileSync(
+      join(game, 'RULES.md'),
+      `## Dài\n\n![](hub/rules/demo.webp)\n\n${'a'.repeat(261)}\n`,
+    );
     expect((await buildHubAssets(game, manifest)).problems).toEqual([
-      expect.stringContaining('"Dài" has 401 characters'),
+      expect.stringContaining('"Dài" has 261 characters'),
     ]);
 
     const image = (path: string) =>
@@ -198,9 +207,8 @@ describe('buildHubAssets', () => {
       expect.stringContaining('must be hub/rules/<name>.webp'),
     ]);
 
-    mkdirSync(join(game, 'hub/rules'), { recursive: true });
     const write = async (name: string, width: number, height: number, png = false) => {
-      const base = sharp({ create: { width, height, channels: 3, background: '#000' } });
+      const base = flat(width, height);
       writeFileSync(
         join(game, 'hub/rules', name),
         await (png ? base.png() : base.webp()).toBuffer(),
@@ -220,6 +228,40 @@ describe('buildHubAssets', () => {
     image('hub/rules/png.webp');
     expect((await buildHubAssets(game, manifest)).problems).toEqual([
       expect.stringContaining('must be a WebP'),
+    ]);
+  });
+
+  it('fails on a page with no picture, a heavy one, or one that another page has', async () => {
+    await art();
+    writeFileSync(join(game, 'RULES.md'), '## Trơn\n\nChữ.\n');
+    expect((await buildHubAssets(game, manifest)).problems).toEqual([
+      expect.stringContaining('"Trơn" has no picture'),
+    ]);
+
+    const noise = await sharp({
+      create: {
+        width: 1280,
+        height: 720,
+        channels: 3,
+        background: '#345',
+        noise: { type: 'gaussian', mean: 128, sigma: 60 },
+      },
+    })
+      .webp({ quality: 90 })
+      .toBuffer();
+    writeFileSync(join(game, 'hub/rules/nang.webp'), noise);
+    writeFileSync(join(game, 'RULES.md'), '## Nặng\n\n![](hub/rules/nang.webp)\n');
+    expect((await buildHubAssets(game, manifest)).problems).toEqual([
+      expect.stringMatching(/"Nặng": hub\/rules\/nang\.webp is \d+ KB: at most 200 KB/),
+    ]);
+
+    await page('chep');
+    writeFileSync(
+      join(game, 'RULES.md'),
+      '## Một\n\n![](hub/rules/demo.webp)\n\n## Hai\n\n![](hub/rules/chep.webp)\n',
+    );
+    expect((await buildHubAssets(game, manifest)).problems).toEqual([
+      'RULES.md "Hai": hub/rules/chep.webp is the same picture as "Một"\'s',
     ]);
   });
 

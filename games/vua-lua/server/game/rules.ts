@@ -1,21 +1,11 @@
 /** Vựa Lúa's run: one deterministic tick of the farm, the workshops, the market and the sky. */
 import { random } from '@xomdao/solo';
-import {
-  CLIMATE,
-  CROPS,
-  GOALS,
-  ITEM_IDS,
-  type Item,
-  PERKS,
-  type PerkId,
-  UPGRADES,
-  type UpgradeId,
-  type Weather,
-} from './content.js';
+import { CLIMATE, CROPS, GOALS, ITEM_IDS, type Item, PERKS, type Weather } from './content.js';
 import { farmStep, feed, newPlot, storm, tap } from './farm.js';
-import { count, earn, grow, no, perk, tidy, up } from './house.js';
+import { count, earn, grow, no, perk, up } from './house.js';
 import { type Emit, type Input, type State, TICK_RATE } from './model.js';
 import { deliver, newFashion, newFeast, refuse, sell, tradeSecond, tradeStep } from './trade.js';
+import { isOpen, landCost, perkCost, rankOf, topOf, upgradeCost } from './tree.js';
 import { AWAY, DAY, FIELD, HEIR, SEASON_DAYS } from './tuning.js';
 import { build, hire, poke, post, recipesOf, worksStep } from './works.js';
 
@@ -79,19 +69,11 @@ function dawn(state: State, emit: Emit) {
   state.weather = state.ahead.shift() ?? 'may';
   const coming = Math.floor((state.day + state.ahead.length + 1) / SEASON_DAYS) % 4;
   state.ahead.push(drawWeather(state, coming));
-  if (state.weather === 'bao') storm(state);
+  if (state.weather === 'bao') storm(state, emit);
   newFashion(state);
   emit({ kind: 'day', weather: state.weather, season: fresh });
   if (fresh) newFeast(state, emit);
 }
-
-export const landCost = (state: State) =>
-  tidy(grow(FIELD.cost, FIELD.rise, state.plots.length - FIELD.start - 2 * perk(state, 'ruong')));
-
-export const upgradeCost = (state: State, id: UpgradeId) =>
-  tidy(grow(UPGRADES[id].cost, UPGRADES[id].rise, up(state, id)));
-
-export const perkCost = (state: State, id: PerkId) => PERKS[id].cost * (perk(state, id) + 1);
 
 /** Golden grains the next generation would get now. */
 export const goldFor = (state: State) =>
@@ -111,18 +93,21 @@ function heir(state: State, emit: Emit) {
   const all = state.gold + gold;
   Object.assign(state, fresh, { allFame, goal, counts, born: born + 1, perks, gold: all });
   count(state, 'doi');
-  settle(state);
+  settle(state, emit);
   emit({ kind: 'heir', gold });
 }
 
 /** What the perks give a farm that has just begun. */
-function settle(state: State) {
+function settle(state: State, emit: Emit) {
   while (state.plots.length < FIELD.start + 2 * perk(state, 'ruong')) state.plots.push(newPlot());
   while (state.crew < perk(state, 'con')) {
     state.crew++;
     state.hands.push({ plot: -1, walk: 0 });
   }
-  state.cash = Math.max(state.cash, grow(12, 5, perk(state, 'von')));
+  const gift = grow(12, 5, perk(state, 'von')) - state.cash;
+  if (gift <= 0) return;
+  state.cash += gift;
+  emit({ kind: 'gift', cash: gift });
 }
 
 function act(state: State, input: Input, emit: Emit) {
@@ -149,7 +134,8 @@ function act(state: State, input: Input, emit: Emit) {
       state.cash -= cost;
       state.plots.push(newPlot(state.plots.at(-1)?.plan));
       count(state, 'thua');
-      emit({ kind: 'bought' });
+      count(state, 'nhanh');
+      emit({ kind: 'bought', node: 'thua', cash: cost });
       return;
     }
     case 'build':
@@ -194,13 +180,14 @@ function act(state: State, input: Input, emit: Emit) {
     case 'refuse':
       return refuse(state, input.order);
     case 'upgrade': {
-      const { max, level } = UPGRADES[input.id];
-      const cost = upgradeCost(state, input.id);
-      if (up(state, input.id) >= max || state.level < level) return;
+      const { id } = input;
+      const cost = upgradeCost(state, id);
+      if (!isOpen(state, id) || rankOf(state, id) >= topOf(state, id)) return;
       if (state.cash < cost) return no(emit, 'Không đủ tiền');
       state.cash -= cost;
-      state.ups[input.id] = up(state, input.id) + 1;
-      emit({ kind: 'bought' });
+      state.ups[id] = up(state, id) + 1;
+      count(state, 'nhanh');
+      emit({ kind: 'bought', node: id, cash: cost });
       return;
     }
     case 'goal': {
@@ -214,12 +201,15 @@ function act(state: State, input: Input, emit: Emit) {
     case 'heir':
       return heir(state, emit);
     case 'perk': {
-      const cost = perkCost(state, input.id);
-      if (perk(state, input.id) >= PERKS[input.id].max || state.gold < cost) return;
+      const { id } = input;
+      const cost = perkCost(state, id);
+      if (!isOpen(state, id) || perk(state, id) >= PERKS[id].max) return;
+      if (state.gold < cost) return no(emit, 'Không đủ hạt vàng');
       state.gold -= cost;
-      state.perks[input.id] = perk(state, input.id) + 1;
-      settle(state);
-      emit({ kind: 'bought' });
+      state.perks[id] = perk(state, id) + 1;
+      count(state, 'nhanh');
+      emit({ kind: 'bought', node: id, cash: 0 });
+      settle(state, emit);
       return;
     }
     case 'back':

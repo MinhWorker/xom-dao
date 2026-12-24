@@ -6,6 +6,7 @@ import {
   type CustomerId,
   ITEM_IDS,
   type Item,
+  type NodeId,
   PERK_IDS,
   type PerkId,
   RECIPE_IDS,
@@ -163,22 +164,37 @@ export const Input = z.discriminatedUnion('act', [
 ]);
 export type Input = z.infer<typeof Input>;
 
+/** What happened. Together these tell of every change of goods and money, with its cause. */
 export type Event =
   | { kind: 'work'; plot: number; job: Job | 'cham' }
-  | { kind: 'done'; plot: number; job: Job }
+  /** `cash` is what the seed cost. */
+  | { kind: 'done'; plot: number; job: Job; cash: number }
   | { kind: 'reap'; plot: number; item: Item; count: number; straw: number }
-  | { kind: 'feed'; plot: number }
+  | { kind: 'feed'; plot: number; straw: number }
+  /** Crop lost where it stands: eaten by pests, shed when overripe or laid flat by a storm. */
+  | { kind: 'waste'; plot: number; item: Item; count: number; why: 'sau' | 'rung' | 'bao' }
   | { kind: 'pest'; plot: number }
-  | { kind: 'made'; station: StationId; item: Item; count: number; lucky: boolean }
+  /** A batch starts: what it took from the store and the purse. */
+  | { kind: 'begin'; station: StationId; takes: Bag; cash: number }
+  | { kind: 'made'; station: StationId; makes: Bag; lucky: boolean }
   | { kind: 'poke'; station: StationId }
-  | { kind: 'built'; station: StationId; level: number }
+  | { kind: 'built'; station: StationId; level: number; cash: number }
   | { kind: 'sold'; item: Item; count: number; cash: number; auto: boolean }
   | { kind: 'order'; order: number }
-  | { kind: 'delivered'; from: CustomerId | number; cash: number; fame: number }
-  | { kind: 'lost'; from: CustomerId | number }
+  | {
+      kind: 'delivered';
+      order: number;
+      from: CustomerId | number;
+      goods: Bag;
+      cash: number;
+      fame: number;
+    }
+  | { kind: 'lost'; order: number; from: CustomerId | number }
   | { kind: 'level'; level: number }
   | { kind: 'day'; weather: Weather; season: boolean }
-  | { kind: 'bought' }
+  | { kind: 'bought'; node: NodeId; cash: number }
+  /** The family's savings, for a farm that starts over. */
+  | { kind: 'gift'; cash: number }
   | { kind: 'goal'; cash: number }
   | { kind: 'heir'; gold: number }
   | { kind: 'no'; why: string };

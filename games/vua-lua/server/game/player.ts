@@ -6,21 +6,22 @@ import {
   type CropId,
   ITEMS,
   type Item,
+  NODE_IDS,
+  type NodeId,
   RECIPES,
   type Recipe,
   type RecipeId,
   STATION_IDS,
   STATIONS,
-  UPGRADE_IDS,
-  UPGRADES,
 } from './content.js';
 import { blocked, canFeed, jobOf } from './farm.js';
-import { cap, seasonOf, up, worth } from './house.js';
+import { cap, seasonOf, worth } from './house.js';
 import type { Input, State } from './model.js';
-import { goalDone, landCost, upgradeCost } from './rules.js';
+import { goalDone } from './rules.js';
 import { canMake, enough, quote } from './trade.js';
-import { FIELD, WORKS } from './tuning.js';
-import { buildCost, haltOf, hireCost, mainOf, recipesOf } from './works.js';
+import { isPerk, isStation, moveOf, priceOf, rankOf, standingOf } from './tree.js';
+import { WORKS } from './tuning.js';
+import { haltOf, mainOf, recipesOf } from './works.js';
 
 const entries = (bag: Bag) => Object.entries(bag) as [Item, number][];
 
@@ -168,28 +169,32 @@ function staff(state: State, need: Record<string, number>, inputs: Input[]) {
   }
 }
 
-/** What an upgrade is worth to this player, against its price. */
-const LIKES: Partial<Record<string, number>> = { giong: 2.5, bien: 2.5, kho: 1.5, so: 3, tay: 2 };
+/** What a node of the tree is worth to this player, against its price. */
+const LIKES: Partial<Record<NodeId, number>> = {
+  thua: 2.5,
+  nguoi: 2.5,
+  giong: 2.5,
+  bien: 2.5,
+  kho: 1.5,
+  so: 3,
+  tay: 2,
+};
+const likeOf = (state: State, id: NodeId) =>
+  isStation(id) ? (rankOf(state, id) ? 2 : 8) : (LIKES[id] ?? 1);
 
 function spend(state: State, inputs: Input[]) {
-  const offers: [number, number, Input][] = [];
-  const offer = (cost: number, like: number, input: Input) =>
-    offers.push([cost / like, cost, input]);
-  if (state.plots.length < FIELD.plots) offer(landCost(state), 2.5, { act: 'land' });
-  if (state.level >= 2 && state.crew < 14) offer(hireCost(state), 2.5, { act: 'hire' });
-  for (const id of STATION_IDS) {
-    if (STATIONS[id].level > state.level) continue;
-    const works = state.works[id];
-    if (!works) offer(buildCost(state, id), 8, { act: 'build', station: id });
-    else if (works.level < WORKS.top) offer(buildCost(state, id), 2, { act: 'raise', station: id });
+  let best: NodeId | null = null;
+  let least = Number.POSITIVE_INFINITY;
+  for (const id of NODE_IDS) {
+    const standing = standingOf(state, id);
+    if (isPerk(id) || (standing !== 'ready' && standing !== 'dear')) continue;
+    const dear = priceOf(state, id) / likeOf(state, id);
+    if (dear < least) {
+      least = dear;
+      best = id;
+    }
   }
-  for (const id of UPGRADE_IDS) {
-    if (UPGRADES[id].level > state.level || up(state, id) >= UPGRADES[id].max) continue;
-    offer(upgradeCost(state, id), LIKES[id] ?? 1, { act: 'upgrade', id });
-  }
-  offers.sort((a, b) => a[0] - b[0]);
-  const first = offers[0];
-  if (first && state.cash >= first[1] * 1.05) inputs.push(first[2]);
+  if (best && state.cash >= priceOf(state, best) * 1.05) inputs.push(moveOf(state, best));
 }
 
 function market(state: State, need: Record<string, number>, inputs: Input[]) {

@@ -12,6 +12,7 @@ export const sounds = new Sounds({
   coin: new URL('../assets/coin.wav', import.meta.url).href,
   deliver: new URL('../assets/deliver.wav', import.meta.url).href,
   order: new URL('../assets/order.wav', import.meta.url).href,
+  bloom: new URL('../assets/bloom.wav', import.meta.url).href,
   buy: new URL('../assets/buy.wav', import.meta.url).href,
   no: new URL('../assets/no.wav', import.meta.url).href,
   level: new URL('../assets/level.wav', import.meta.url).href,
