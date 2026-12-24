@@ -39,7 +39,5 @@ export function toScreen({ tall, scale, cx, cy }: Layout, x: number, y: number) 
 export function toMap({ tall, scale, cx, cy }: Layout, px: number, py: number) {
   const dx = (px - cx) / scale;
   const dy = (py - cy) / scale;
-  return tall
-    ? { x: MAP.w / 2 - dy, y: MAP.h / 2 + dx }
-    : { x: MAP.w / 2 + dx, y: MAP.h / 2 + dy };
+  return tall ? { x: MAP.w / 2 - dy, y: MAP.h / 2 + dx } : { x: MAP.w / 2 + dx, y: MAP.h / 2 + dy };
 }

@@ -80,7 +80,12 @@ const kitchen = (c: Ctx) => {
 const underTable = (c: Ctx) => {
   tiles(c, 160, '#6e3f2a', (_x, _y, roll) => {
     const tile = slab(-76, -76, 152, 152, 4);
-    const [a, b] = mixed(roll, ['#e29a70|#c97a50', '#d98e64|#be6e47', '#e8a57c|#cf8259', '#d5875d|#b96a44']).split('|') as [string, string];
+    const [a, b] = mixed(roll, [
+      '#e29a70|#c97a50',
+      '#d98e64|#be6e47',
+      '#e8a57c|#cf8259',
+      '#d5875d|#b96a44',
+    ]).split('|') as [string, string];
     const g = c.createLinearGradient(-76, -76, 76, 76);
     g.addColorStop(0, a);
     g.addColorStop(1, b);
@@ -109,7 +114,12 @@ const livingRoom = (c: Ctx) => {
     while (x < 1700) {
       const w = 330 + roll() * 260;
       const plank = slab(x + 1.4, j * 68 + 1.4, w - 2.8, 65.2, 2);
-      const [a, b] = mixed(roll, ['#dfae70|#cb9656', '#d6a262|#bf874a', '#e6b87c|#d29f61', '#cd985a|#b67d43']).split('|') as [string, string];
+      const [a, b] = mixed(roll, [
+        '#dfae70|#cb9656',
+        '#d6a262|#bf874a',
+        '#e6b87c|#d29f61',
+        '#cd985a|#b67d43',
+      ]).split('|') as [string, string];
       const g = c.createLinearGradient(0, j * 68, 0, j * 68 + 66);
       g.addColorStop(0, a);
       g.addColorStop(1, b);
@@ -145,7 +155,12 @@ const livingRoom = (c: Ctx) => {
   }
   // Late sun through the window bars.
   c.fillStyle = 'rgba(255,240,190,.22)';
-  for (let i = 0; i < 4; i++) c.fill(curve(`M${560 + i * 120} -300 L${650 + i * 120} -300 L${250 + i * 120} 900 L${160 + i * 120} 900 Z`));
+  for (let i = 0; i < 4; i++)
+    c.fill(
+      curve(
+        `M${560 + i * 120} -300 L${650 + i * 120} -300 L${250 + i * 120} 900 L${160 + i * 120} 900 Z`,
+      ),
+    );
   dust(c, 8, 900, ['rgba(255,246,220,.4)', 'rgba(90,50,20,.25)'], 2.2);
 };
 
@@ -166,7 +181,13 @@ const yard = (c: Ctx) => {
       const [x, y, w, h] = lying ? [i * s, j * s, s * 2, s] : [i * s, j * s, s, s * 2];
       if (Math.hypot(x, y) > 1050) continue;
       const brick = slab(x + 2.2, y + 2.2, w - 4.4, h - 4.4, 5);
-      const [a, b] = mixed(roll, ['#dcc2a4|#c4a585', '#d2b494|#b99775', '#e4cdb2|#cbaf90', '#cfa88c|#b58a6e', '#d9c4ae|#bda48b']).split('|') as [string, string];
+      const [a, b] = mixed(roll, [
+        '#dcc2a4|#c4a585',
+        '#d2b494|#b99775',
+        '#e4cdb2|#cbaf90',
+        '#cfa88c|#b58a6e',
+        '#d9c4ae|#bda48b',
+      ]).split('|') as [string, string];
       const g = c.createLinearGradient(x, y, x + w * 0.5, y + h);
       g.addColorStop(0, a);
       g.addColorStop(1, b);
@@ -174,7 +195,15 @@ const yard = (c: Ctx) => {
       c.fill(brick);
       c.save();
       c.translate(x + w / 2, y + h / 2);
-      specks(c, roll() * 9999, 10, 40, ['rgba(90,40,24,.3)', 'rgba(255,226,200,.28)'], [1, 3.2], 0.6);
+      specks(
+        c,
+        roll() * 9999,
+        10,
+        40,
+        ['rgba(90,40,24,.3)', 'rgba(255,226,200,.28)'],
+        [1, 3.2],
+        0.6,
+      );
       c.restore();
     }
   c.restore();
@@ -184,7 +213,11 @@ const yard = (c: Ctx) => {
     const y = roll() * 1400 - 400;
     const near = Math.min(1, Math.abs(y - 320) / 420);
     if (roll() > 0.2 + near * 0.8) continue;
-    c.fillStyle = mixed(roll, ['rgba(110,140,58,.5)', 'rgba(84,116,46,.45)', 'rgba(140,164,80,.4)']);
+    c.fillStyle = mixed(roll, [
+      'rgba(110,140,58,.5)',
+      'rgba(84,116,46,.45)',
+      'rgba(140,164,80,.4)',
+    ]);
     c.fill(lump(x, y, 4 + roll() * 15, 0.45, i, 7));
   }
   for (const [x, y, a, dye] of [
@@ -226,7 +259,13 @@ const counter = (c: Ctx) => {
     c.fill(lump(roll() * 1800 - 300, roll() * 1300 - 330, 40 + roll() * 110, 0.4, i, 9));
   }
   for (let i = 0; i < 5200; i++) {
-    c.fillStyle = mixed(roll, ['rgba(74,88,94,.5)', 'rgba(255,255,255,.8)', 'rgba(150,120,100,.45)', 'rgba(110,124,130,.45)', 'rgba(38,48,54,.45)']);
+    c.fillStyle = mixed(roll, [
+      'rgba(74,88,94,.5)',
+      'rgba(255,255,255,.8)',
+      'rgba(150,120,100,.45)',
+      'rgba(110,124,130,.45)',
+      'rgba(38,48,54,.45)',
+    ]);
     const s = 0.9 + roll() ** 3 * 5;
     c.beginPath();
     c.ellipse(roll() * 1900 - 350, roll() * 1500 - 430, s, s * 0.7, roll() * 3, 0, 7);
@@ -304,7 +343,9 @@ const WOOD: Dye = ['#c98b52', '#8a5228', '#472410'];
 /** What stands on the floor, by the `art` of a `Block`. */
 const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
   chai(c, { x, y, r }) {
-    casting(c, 26, 26, 30, 0.45, () => body(c, disc(x, y, r), x, y, r, ['#c4703a', '#6d2a10', '#2c0e05']));
+    casting(c, 26, 26, 30, 0.45, () =>
+      body(c, disc(x, y, r), x, y, r, ['#c4703a', '#6d2a10', '#2c0e05']),
+    );
     c.strokeStyle = 'rgba(255,214,170,.5)';
     c.lineWidth = 3;
     c.stroke(disc(x, y, r * 0.86));
@@ -313,7 +354,15 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     );
     for (let i = 0; i < 20; i++) {
       const a = (i / 20) * Math.PI * 2;
-      line(c, 'rgba(110,12,8,.5)', 2, x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4, x + Math.cos(a) * r * 0.47, y + Math.sin(a) * r * 0.47);
+      line(
+        c,
+        'rgba(110,12,8,.5)',
+        2,
+        x + Math.cos(a) * r * 0.4,
+        y + Math.sin(a) * r * 0.4,
+        x + Math.cos(a) * r * 0.47,
+        y + Math.sin(a) * r * 0.47,
+      );
     }
     c.fillStyle = '#ffe9b8';
     c.fill(disc(x, y, r * 0.24));
@@ -347,7 +396,9 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     gloss(c, x + r * 0.4, y + r * 0.45, r * 0.18, r * 0.06, -0.6, 0.7);
   },
   hu(c, { x, y, r }) {
-    casting(c, 20, 18, 22, 0.42, () => body(c, disc(x, y, r), x, y, r, ['#ffffff', '#e7e4d8', '#a5a294']));
+    casting(c, 20, 18, 22, 0.42, () =>
+      body(c, disc(x, y, r), x, y, r, ['#ffffff', '#e7e4d8', '#a5a294']),
+    );
     c.strokeStyle = '#3568a8';
     c.lineWidth = 4;
     c.stroke(disc(x, y, r * 0.84));
@@ -401,7 +452,9 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     c.restore();
   },
   ghe(c, { x, y, r }) {
-    casting(c, 22, 24, 28, 0.5, () => body(c, disc(x, y, r), x, y, r, ['#f0705a', '#b8281c', '#5e0c08']));
+    casting(c, 22, 24, 28, 0.5, () =>
+      body(c, disc(x, y, r), x, y, r, ['#f0705a', '#b8281c', '#5e0c08']),
+    );
     body(c, disc(x, y, r * 0.55), x, y, r * 0.55, ['#4d0f0a', '#350806', '#1c0302'], 0);
   },
   dep(c, { x, y, x2, y2 }) {
@@ -409,7 +462,9 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
       const sole = curve(
         `M${-34} 0 C-36 -30 -8 -36 20 -28 C50 -22 74 -34 ${long + 4} -33 C${long + 36} -30 ${long + 38} 26 ${long + 6} 32 C76 36 50 22 20 28 C-10 34 -34 28 -34 0 Z`,
       );
-      casting(c, 14, 10, 13, 0.45, () => body(c, sole, long / 2, 0, 74, ['#ffe08a', '#e6a82a', '#96600c']));
+      casting(c, 14, 10, 13, 0.45, () =>
+        body(c, sole, long / 2, 0, 74, ['#ffe08a', '#e6a82a', '#96600c']),
+      );
       c.strokeStyle = 'rgba(120,74,8,.5)';
       c.lineWidth = 3;
       c.stroke(sole);
@@ -418,7 +473,11 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
           c.strokeStyle = '#2d6f9f';
           c.lineWidth = 13;
           c.lineCap = 'round';
-          c.stroke(new Path2D(`M${long - 6} 0 C${long - 24} ${10 * s} ${long - 48} ${20 * s} ${long - 62} ${29 * s}`));
+          c.stroke(
+            new Path2D(
+              `M${long - 6} 0 C${long - 24} ${10 * s} ${long - 48} ${20 * s} ${long - 62} ${29 * s}`,
+            ),
+          );
         }
       });
       body(c, disc(long - 4, 0, 8), long - 4, 0, 8, ['#8ccdf0', '#2d6f9f', '#123c5c']);
@@ -429,29 +488,43 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
       const m = long / 2;
       for (const wx of [m - 46, m + 44])
         for (const s of [-1, 1])
-          casting(c, 8, 8, 9, 0.5, () => body(c, slab(wx - 17, s > 0 ? 30 : -46, 34, 16, 6), wx, 38 * s, 15, ['#5d5d64', '#2a2a30', '#0f0f12']));
-      const car = curve(`M${m - 84} -26 C${m - 84} -40 ${m - 70} -42 ${m - 50} -42 L${m + 52} -40 C${m + 82} -38 ${m + 88} -20 ${m + 88} 0 C${m + 88} 20 ${m + 82} 38 ${m + 52} 40 L${m - 50} 42 C${m - 70} 42 ${m - 84} 40 ${m - 84} 26 Z`);
+          casting(c, 8, 8, 9, 0.5, () =>
+            body(c, slab(wx - 17, s > 0 ? 30 : -46, 34, 16, 6), wx, 38 * s, 15, [
+              '#5d5d64',
+              '#2a2a30',
+              '#0f0f12',
+            ]),
+          );
+      const car = curve(
+        `M${m - 84} -26 C${m - 84} -40 ${m - 70} -42 ${m - 50} -42 L${m + 52} -40 C${m + 82} -38 ${m + 88} -20 ${m + 88} 0 C${m + 88} 20 ${m + 82} 38 ${m + 52} 40 L${m - 50} 42 C${m - 70} 42 ${m - 84} 40 ${m - 84} 26 Z`,
+      );
       casting(c, 18, 14, 18, 0.45, () => body(c, car, m, 0, 82, ['#ff8d6e', '#de3a24', '#82140b']));
       c.fillStyle = '#fff2d6';
       c.fillRect(m - 82, -8, 168, 16);
       body(c, slab(m - 44, -29, 68, 58, 13), m - 10, 0, 40, ['#d6f0f7', '#6fa9bf', '#234c60']);
       body(c, slab(m - 30, -26, 38, 52, 9), m - 10, 0, 34, ['#ff9e80', '#e2442d', '#94190e']);
-      for (const s of [-1, 1]) body(c, oval(m + 80, 26 * s, 6, 9), m + 80, 26 * s, 8, ['#fffbe0', '#ffe27a', '#c08d1c']);
+      for (const s of [-1, 1])
+        body(c, oval(m + 80, 26 * s, 6, 9), m + 80, 26 * s, 8, ['#fffbe0', '#ffe27a', '#c08d1c']);
       gloss(c, m + 44, -24, 24, 5, 0.05, 0.7);
     });
   },
   dieukhien(c, { x, y, x2, y2 }) {
     along(c, x, y, x2, y2, (long) => {
       const box = slab(-30, -30, long + 60, 60, 18);
-      casting(c, 14, 11, 14, 0.5, () => body(c, box, long / 2, 0, 90, ['#6c6f78', '#33353d', '#15161a']));
+      casting(c, 14, 11, 14, 0.5, () =>
+        body(c, box, long / 2, 0, 90, ['#6c6f78', '#33353d', '#15161a']),
+      );
       body(c, disc(long + 6, 0, 10), long + 6, 0, 10, ['#ff8f78', '#d93423', '#7c0f08']);
       for (let i = 0; i < 6; i++)
-        for (const k of [-14, 0, 14]) body(c, disc(i * 17 - 6, k, 5.6), i * 17 - 6, k, 5.6, ['#ffffff', '#c9ccd2', '#7e828b']);
+        for (const k of [-14, 0, 14])
+          body(c, disc(i * 17 - 6, k, 5.6), i * 17 - 6, k, 5.6, ['#ffffff', '#c9ccd2', '#7e828b']);
       body(c, oval(long - 28, 0, 13, 20), long - 28, 0, 18, ['#9aa0aa', '#565a64', '#26282e']);
     });
   },
   bong(c, { x, y, r }) {
-    casting(c, 24, 18, 24, 0.5, () => body(c, disc(x, y, r), x, y, r, ['#ffffff', '#f3f0ea', '#a9a398']));
+    casting(c, 24, 18, 24, 0.5, () =>
+      body(c, disc(x, y, r), x, y, r, ['#ffffff', '#f3f0ea', '#a9a398']),
+    );
     c.save();
     c.clip(disc(x, y, r));
     const five = (px: number, py: number, k: number, a: number) => {
@@ -468,7 +541,15 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     for (let i = 0; i < 5; i++) {
       const a = -0.3 + (i / 5) * Math.PI * 2;
       const [ax, ay] = [Math.cos(a), Math.sin(a)];
-      line(c, '#3a3f4b', 2, x + ax * r * 0.36, y + ay * r * 0.36, x + ax * r * 0.7, y + ay * r * 0.7);
+      line(
+        c,
+        '#3a3f4b',
+        2,
+        x + ax * r * 0.36,
+        y + ay * r * 0.36,
+        x + ax * r * 0.7,
+        y + ay * r * 0.7,
+      );
       five(x + ax * r * 0.97, y + ay * r * 0.97, r * 0.3, a + Math.PI);
     }
     c.restore();
@@ -478,7 +559,11 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     along(c, x, y, x2, y2, (long) => {
       casting(c, 7, 6, 8, 0.45, () => {
         body(c, slab(0, -10, long, 20, 2), long / 2, 0, 80, ['#ffe27a', '#f0b020', '#a86c08']);
-        body(c, curve(`M${long} -10 L${long + 28} 0 L${long} 10 Z`), long + 8, 0, 12, ['#ffe9c4', '#e3bd86', '#a97f46']);
+        body(c, curve(`M${long} -10 L${long + 28} 0 L${long} 10 Z`), long + 8, 0, 12, [
+          '#ffe9c4',
+          '#e3bd86',
+          '#a97f46',
+        ]);
       });
       c.fillStyle = '#3d2a1a';
       c.fill(curve(`M${long + 18} -3.6 L${long + 28} 0 L${long + 18} 3.6 Z`));
@@ -492,7 +577,9 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     });
   },
   chau(c, { x, y, r }) {
-    casting(c, 34, 26, 32, 0.5, () => body(c, disc(x, y, r), x, y, r, ['#efa77f', '#c2663d', '#73310f']));
+    casting(c, 34, 26, 32, 0.5, () =>
+      body(c, disc(x, y, r), x, y, r, ['#efa77f', '#c2663d', '#73310f']),
+    );
     body(c, disc(x, y, r * 0.82), x, y, r * 0.82, ['#3d2416', '#4b2d1b', '#6d4428'], 0);
     c.save();
     c.translate(x, y);
@@ -502,7 +589,14 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     for (let i = 0; i < 15; i++) {
       const a = i * 2.4;
       const d = 18 + (i % 5) * 9;
-      leaf(c, x + Math.cos(a) * d, y + Math.sin(a) * d, a, 0.72 + roll() * 0.4, i % 3 ? ['#a8d068', '#5f9434', '#2b5516'] : ['#c6e07e', '#7fae42', '#3f691c']);
+      leaf(
+        c,
+        x + Math.cos(a) * d,
+        y + Math.sin(a) * d,
+        a,
+        0.72 + roll() * 0.4,
+        i % 3 ? ['#a8d068', '#5f9434', '#2b5516'] : ['#c6e07e', '#7fae42', '#3f691c'],
+      );
     }
     for (const [dx, dy] of [
       [8, -12],
@@ -511,14 +605,23 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     ] as const) {
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
-        body(c, oval(x + dx + Math.cos(a) * 8, y + dy + Math.sin(a) * 8, 8, 6, a), x + dx, y + dy, 13, ['#ffd0e2', '#ee5f96', '#a5255a']);
+        body(
+          c,
+          oval(x + dx + Math.cos(a) * 8, y + dy + Math.sin(a) * 8, 8, 6, a),
+          x + dx,
+          y + dy,
+          13,
+          ['#ffd0e2', '#ee5f96', '#a5255a'],
+        );
       }
       c.fillStyle = '#ffe07a';
       c.fill(disc(x + dx, y + dy, 4));
     }
   },
   da(c, { x, y, r }, i) {
-    casting(c, 16, 12, 15, 0.45, () => body(c, lump(x, y, r, 0.1, i + 20, 9), x, y, r, ['#e2ded4', '#a8a397', '#5f5b52']));
+    casting(c, 16, 12, 15, 0.45, () =>
+      body(c, lump(x, y, r, 0.1, i + 20, 9), x, y, r, ['#e2ded4', '#a8a397', '#5f5b52']),
+    );
     c.save();
     c.translate(x, y);
     specks(c, i, 34, r * 0.75, ['rgba(70,66,58,.3)', 'rgba(255,255,250,.4)'], [1, 2.6]);
@@ -533,25 +636,40 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
       const roll = dice(31);
       for (let i = 0; i < 90; i++) {
         const a = (roll() - 0.5) * 0.62;
-        line(c, mixed(roll, ['#d9b25e', '#b98a38', '#f0d184', '#9c7028']), 2.2, 62, a * 26, 62 - Math.cos(a) * 100, Math.sin(a) * 100);
+        line(
+          c,
+          mixed(roll, ['#d9b25e', '#b98a38', '#f0d184', '#9c7028']),
+          2.2,
+          62,
+          a * 26,
+          62 - Math.cos(a) * 100,
+          Math.sin(a) * 100,
+        );
       }
       for (const k of [44, 54, 64]) line(c, '#b53326', 4, k, -14, k, 14);
     });
   },
   dao(c, { x, y, x2, y2 }) {
     along(c, x, y, x2, y2, (long) => {
-      const blade = curve(`M70 -30 L${long + 10} -26 C${long + 26} -14 ${long + 26} 12 ${long + 8} 24 L70 26 Z`);
-      casting(c, 10, 7, 9, 0.45, () => body(c, blade, long / 2 + 40, 0, 110, ['#ffffff', '#cfd6da', '#84919a']));
+      const blade = curve(
+        `M70 -30 L${long + 10} -26 C${long + 26} -14 ${long + 26} 12 ${long + 8} 24 L70 26 Z`,
+      );
+      casting(c, 10, 7, 9, 0.45, () =>
+        body(c, blade, long / 2 + 40, 0, 110, ['#ffffff', '#cfd6da', '#84919a']),
+      );
       c.fillStyle = 'rgba(255,255,255,.7)';
       c.fill(curve(`M70 14 L${long + 12} 13 L${long + 8} 24 L70 26 Z`));
       c.fillStyle = 'rgba(96,110,120,.35)';
       c.fill(curve(`M160 -28 L190 -28 L160 22 L130 22 Z`));
       casting(c, 10, 7, 9, 0.45, () => body(c, slab(-24, -17, 98, 34, 11), 24, 0, 50, WOOD));
-      for (const k of [0, 28, 56]) body(c, disc(k - 4, 0, 4.6), k - 4, 0, 4.6, ['#fff3cc', '#cfa94e', '#7d5a16']);
+      for (const k of [0, 28, 56])
+        body(c, disc(k - 4, 0, 4.6), k - 4, 0, 4.6, ['#fff3cc', '#cfa94e', '#7d5a16']);
     });
   },
   bat(c, { x, y, r }) {
-    casting(c, 20, 15, 19, 0.42, () => body(c, disc(x, y, r), x, y, r, ['#ffffff', '#f1efe8', '#a9a89f']));
+    casting(c, 20, 15, 19, 0.42, () =>
+      body(c, disc(x, y, r), x, y, r, ['#ffffff', '#f1efe8', '#a9a89f']),
+    );
     c.strokeStyle = '#2f5fa6';
     c.lineWidth = r * 0.05;
     c.stroke(disc(x, y, r * 0.93));
@@ -562,7 +680,15 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     c.fillStyle = g;
     c.fill(disc(x, y, r * 0.85));
     // Dipping sauce with chilli.
-    body(c, disc(x + 2, y + 3, r * 0.6), x + 2, y + 3, r * 0.6, ['#ffc766', '#d97a1c', '#96420a'], 0.4);
+    body(
+      c,
+      disc(x + 2, y + 3, r * 0.6),
+      x + 2,
+      y + 3,
+      r * 0.6,
+      ['#ffc766', '#d97a1c', '#96420a'],
+      0.4,
+    );
     c.save();
     c.translate(x + 2, y + 3);
     specks(c, 9, 15, r * 0.5, ['#d3261b', '#f04a2c', '#fff3d2'], [r * 0.03, r * 0.075]);
@@ -573,14 +699,28 @@ const STUFF: Record<string, (c: Ctx, b: Required<Block>, i: number) => void> = {
     along(c, x, y, x2, y2, (long) => {
       for (const s of [-1, 1])
         casting(c, 5, 4, 5, 0.45, () =>
-          body(c, curve(`M0 ${s * 6 - 4} L${long} ${s * 9 - 3} L${long} ${s * 9 + 3} L0 ${s * 6 + 4} Z`), long / 2, s * 7, 90, ['#d98a5a', '#8c3b1e', '#4a1509']),
+          body(
+            c,
+            curve(`M0 ${s * 6 - 4} L${long} ${s * 9 - 3} L${long} ${s * 9 + 3} L0 ${s * 6 + 4} Z`),
+            long / 2,
+            s * 7,
+            90,
+            ['#d98a5a', '#8c3b1e', '#4a1509'],
+          ),
         );
     });
   },
 };
 
 /** Paints with x running from one end of a rod to the other. */
-function along(c: Ctx, x: number, y: number, x2: number, y2: number, paint: (long: number) => void) {
+function along(
+  c: Ctx,
+  x: number,
+  y: number,
+  x2: number,
+  y2: number,
+  paint: (long: number) => void,
+) {
   c.save();
   c.translate(x, y);
   c.rotate(Math.atan2(y2 - y, x2 - x));
@@ -612,8 +752,14 @@ export function paintFloor(zone: number, layout: Layout, dpr: number): HTMLCanva
   ctx.fillRect(-FAR.x, -FAR.y, FAR.x * 3, FAR.y * 3);
   ctx.save();
   ctx.translate(NEST.x, NEST.y);
-  specks(ctx, 77, 160, 118, ['rgba(120,74,40,.6)', 'rgba(170,112,66,.6)', 'rgba(80,46,24,.5)'], [1, 3.6]);
+  specks(
+    ctx,
+    77,
+    160,
+    118,
+    ['rgba(120,74,40,.6)', 'rgba(170,112,66,.6)', 'rgba(80,46,24,.5)'],
+    [1, 3.6],
+  );
   ctx.restore();
   return canvas;
 }
-

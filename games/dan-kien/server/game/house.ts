@@ -34,6 +34,8 @@ function spot(state: State, r: number): { x: number; y: number } | null {
     const x = 190 + random(state) * (MAP.w - 190 - 50);
     const y = 56 + random(state) * (MAP.h - 112);
     if (apart(x, y, NEST.x, NEST.y) < 170 || blocked(state.zone, x, y, r + 8)) continue;
+    // The place's name covers this corner of the window.
+    if (x > MAP.w - 290 && y < 110) continue;
     if (state.morsels.some((m) => apart(m.x, m.y, x, y) < r + reachOf(m.kind) + 16)) continue;
     return { x: Math.round(x), y: Math.round(y) };
   }

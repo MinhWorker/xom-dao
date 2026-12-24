@@ -63,7 +63,9 @@ body {
   overflow: hidden;
   background: var(--soil);
   color: var(--rice);
-  font: 500 14px/1.3 Lexend, sans-serif;
+  font:
+    500 14px / 1.3 Lexend,
+    sans-serif;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -239,7 +241,9 @@ button:focus-visible {
   height: 34px;
 }
 .purse b {
-  font: 400 20px/1.1 "Dela Gothic One", sans-serif;
+  font:
+    400 20px / 1.1 "Dela Gothic One",
+    sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .purse small {
@@ -263,7 +267,9 @@ button:focus-visible {
   padding: 0 14px;
   border-radius: 12px;
   background: #2b170de0;
-  font: 400 14px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 14px / 1 "Dela Gothic One",
+    sans-serif;
 }
 .corner {
   position: absolute;
@@ -349,7 +355,9 @@ button:focus-visible {
   animation: beckon 1.4s ease-in-out infinite;
 }
 .onward b {
-  font: 400 17px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 17px / 1 "Dela Gothic One",
+    sans-serif;
 }
 @keyframes beckon {
   50% {
@@ -380,7 +388,9 @@ button:focus-visible {
   padding: 7px 18px 9px;
   border-radius: 10px;
   background: var(--soil);
-  font: 400 18px/1.2 "Dela Gothic One", sans-serif;
+  font:
+    400 18px / 1.2 "Dela Gothic One",
+    sans-serif;
   white-space: nowrap;
 }
 #shout span {
@@ -500,7 +510,9 @@ button:focus-visible {
 .perk h3,
 .place h3,
 .leave h3 {
-  font: 400 15px/1.2 "Dela Gothic One", sans-serif;
+  font:
+    400 15px / 1.2 "Dela Gothic One",
+    sans-serif;
 }
 .room h3 small,
 .perk h3 small {
@@ -508,7 +520,9 @@ button:focus-visible {
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--soil);
-  font: 700 12px/1.3 Lexend, sans-serif;
+  font:
+    700 12px / 1.3 Lexend,
+    sans-serif;
   color: var(--husk);
 }
 .room p {
@@ -551,7 +565,9 @@ button:focus-visible {
   box-shadow: 0 1px 0 #2f5a17;
 }
 .price b {
-  font: 400 16px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 16px / 1 "Dela Gothic One",
+    sans-serif;
   position: relative;
 }
 .price .pic {
@@ -654,7 +670,9 @@ button:focus-visible {
   align-items: baseline;
 }
 .foods .sum b {
-  font: 400 18px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 18px / 1 "Dela Gothic One",
+    sans-serif;
 }
 .foods .sum em {
   margin-left: auto;
@@ -730,7 +748,9 @@ button:focus-visible {
   background: var(--soil);
 }
 .jelly b {
-  font: 400 18px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 18px / 1 "Dela Gothic One",
+    sans-serif;
 }
 .move,
 #sheet button {
@@ -739,7 +759,9 @@ button:focus-visible {
   border-radius: 12px;
   background: #9c2470;
   box-shadow: 0 3px 0 #561040;
-  font: 400 16px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 16px / 1 "Dela Gothic One",
+    sans-serif;
 }
 .move.sure {
   background: var(--chili);
@@ -786,7 +808,9 @@ button:focus-visible {
   text-align: center;
 }
 #sheet h2 {
-  font: 400 22px/1.2 "Dela Gothic One", sans-serif;
+  font:
+    400 22px / 1.2 "Dela Gothic One",
+    sans-serif;
 }
 #sheet .sum {
   display: flex;
@@ -794,7 +818,9 @@ button:focus-visible {
   gap: 8px;
 }
 #sheet .sum b {
-  font: 400 30px/1 "Dela Gothic One", sans-serif;
+  font:
+    400 30px / 1 "Dela Gothic One",
+    sans-serif;
 }
 #sheet .pic {
   width: 36px;

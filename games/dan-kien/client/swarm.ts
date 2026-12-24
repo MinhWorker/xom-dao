@@ -2,7 +2,7 @@
  * Every ant on the screen. The rules know squads; here each ant of a squad has a place of its own
  * that it walks to: on the trail, around what it hauls or fights. It never jumps.
  */
-import { type Kind, KINDS, NEST, ZONES } from '../server/game/content.js';
+import { KINDS, type Kind, NEST, ZONES } from '../server/game/content.js';
 import { BACK, DOWN, FIGHT, HAUL, type Squad, type State } from '../server/game/model.js';
 import { headcount, soldiersOf, speed, workersOf } from '../server/game/nest.js';
 import { type Walk, walkOf } from '../server/game/path.js';
@@ -301,8 +301,7 @@ export class Swarm {
           const bit = squad.c >= 0 && !down ? KINDS[squad.c] : undefined;
           const { painter, atlas } = this;
           const paint = () => {
-            if (!low)
-              painter.shape(sprite, nx + size * 0.05, ny + size * 0.09, DARK, 0.3, a, size);
+            if (!low) painter.shape(sprite, nx + size * 0.05, ny + size * 0.09, DARK, 0.3, a, size);
             painter.sprite(sprite, nx, ny, a, size);
             if (!bit) return;
             const reach = size * 0.62;

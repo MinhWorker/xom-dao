@@ -6,15 +6,26 @@ export const TICK_RATE = 10;
 /** The most points one stroke may send. */
 export const MOST_POINTS = 64;
 
-const across = z.int().min(-40).max(MAP.w + 40);
-const down = z.int().min(-40).max(MAP.h + 40);
+const across = z
+  .int()
+  .min(-40)
+  .max(MAP.w + 40);
+const down = z
+  .int()
+  .min(-40)
+  .max(MAP.h + 40);
 
 export const Input = z.discriminatedUnion('act', [
   /** A stroke on the floor, as a flat list x, y, x, y... */
   z.object({
     act: z.literal('trail'),
     pts: z
-      .array(z.int().min(-60).max(MAP.w + 60))
+      .array(
+        z
+          .int()
+          .min(-60)
+          .max(MAP.w + 60),
+      )
       .min(4)
       .max(MOST_POINTS * 2)
       .refine((pts) => pts.length % 2 === 0),
@@ -27,7 +38,13 @@ export const Input = z.discriminatedUnion('act', [
   /** The queen calls: every ant runs. */
   z.object({ act: z.literal('rally') }),
   z.object({ act: z.literal('dig'), room: z.enum(ROOM_IDS as [RoomId, ...RoomId[]]) }),
-  z.object({ act: z.literal('go'), zone: z.int().min(0).max(ZONES.length - 1) }),
+  z.object({
+    act: z.literal('go'),
+    zone: z
+      .int()
+      .min(0)
+      .max(ZONES.length - 1),
+  }),
   /** The queen moves house: a new nest, stronger. */
   z.object({ act: z.literal('move') }),
   z.object({ act: z.literal('perk'), perk: z.enum(PERK_IDS as [PerkId, ...PerkId[]]) }),

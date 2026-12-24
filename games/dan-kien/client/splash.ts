@@ -13,10 +13,10 @@ const PATHS = [
 
 /** What is carried by which path, how far from the nest, by how many workers and soldiers. */
 const LOADS = [
-  { kind: 'ga', path: 0, s: 585, workers: 25, soldiers: 7 },
+  { kind: 'dui', path: 0, s: 585, workers: 22, soldiers: 7 },
   { kind: 'banhchung', path: 0, s: 806, workers: 22, soldiers: 2 },
   { kind: 'xoai', path: 1, s: 720, workers: 21, soldiers: 3 },
-  { kind: 'cachua', path: 2, s: 785, workers: 13, soldiers: 0 },
+  { kind: 'ga', path: 2, s: 830, workers: 26, soldiers: 0 },
 ] as const;
 
 function parade(): State {
@@ -60,8 +60,7 @@ export function stage(view: FloorView) {
   const state = parade();
   // The ones on their own walk, so that they face where they go.
   for (let i = 0; i < 40; i++) {
-    for (const squad of state.workers)
-      if (squad.m !== HAUL) squad.s += squad.m === BACK ? -4 : 4;
+    for (const squad of state.workers) if (squad.m !== HAUL) squad.s += squad.m === BACK ? -4 : 4;
     view.draw(state, i, 1, 0.1);
   }
   document.body.setAttribute('data-ready', '');

@@ -119,15 +119,33 @@ export function makeAtlas(): Atlas {
     }
   }
   for (const step of [0, 1]) {
-    add(160, 140, 1.4, (c) => spider(c, step), (s) => {
-      atlas.spider[step] = s;
-    });
-    add(236, 104, 1.4, (c) => gecko(c, step), (s) => {
-      atlas.gecko[step] = s;
-    });
-    add(180, 90, 1.4, (c) => chick(c, step), (s) => {
-      atlas.chick[step] = s;
-    });
+    add(
+      160,
+      140,
+      1.4,
+      (c) => spider(c, step),
+      (s) => {
+        atlas.spider[step] = s;
+      },
+    );
+    add(
+      236,
+      104,
+      1.4,
+      (c) => gecko(c, step),
+      (s) => {
+        atlas.gecko[step] = s;
+      },
+    );
+    add(
+      180,
+      90,
+      1.4,
+      (c) => chick(c, step),
+      (s) => {
+        atlas.chick[step] = s;
+      },
+    );
   }
   add(230, 230, 1.2, web, (s) => {
     atlas.web = s;

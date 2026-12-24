@@ -274,7 +274,9 @@ export const LOOKS: Record<Kind, Look> = {
     ry: 14,
     paint(c) {
       for (const s of [-1, 1]) {
-        const twist = curve(`M${12 * s} -4 L${30 * s} -13 L${27 * s} 0 L${31 * s} 12 L${12 * s} 4 Z`);
+        const twist = curve(
+          `M${12 * s} -4 L${30 * s} -13 L${27 * s} 0 L${31 * s} 12 L${12 * s} 4 Z`,
+        );
         body(c, twist, 21 * s, 0, 12, ['#ffffff', '#bfe3c0', '#5f9c6b']);
         line(c, '#5f9c6b', 0.9, 14 * s, 0, 27 * s, -6);
         line(c, '#5f9c6b', 0.9, 14 * s, 0, 27 * s, 7);
@@ -389,7 +391,9 @@ export const LOOKS: Record<Kind, Look> = {
     rx: 28,
     ry: 21,
     paint(c) {
-      const egg = curve('M-27 0 C-27 -14 -10 -21 4 -20 C19 -19 28 -10 28 0 C28 10 19 19 4 20 C-10 21 -27 14 -27 0 Z');
+      const egg = curve(
+        'M-27 0 C-27 -14 -10 -21 4 -20 C19 -19 28 -10 28 0 C28 10 19 19 4 20 C-10 21 -27 14 -27 0 Z',
+      );
       body(c, egg, 0, 0, 26, ['#fffbe9', '#ecdfbd', '#a8926a']);
       c.save();
       c.clip(egg);
@@ -435,11 +439,16 @@ export const LOOKS: Record<Kind, Look> = {
     rx: 23,
     ry: 14,
     paint(c) {
-      body(c, curve('M-23 2 C-20 -10 -4 -17 10 -11 C18 -8 22 -5 25 -7 C24 2 16 13 2 13 C-10 14 -20 10 -23 2 Z'), 0, 0, 21, [
-        '#ffffff',
-        '#f3ead9',
-        '#bfa98f',
-      ]);
+      body(
+        c,
+        curve(
+          'M-23 2 C-20 -10 -4 -17 10 -11 C18 -8 22 -5 25 -7 C24 2 16 13 2 13 C-10 14 -20 10 -23 2 Z',
+        ),
+        0,
+        0,
+        21,
+        ['#ffffff', '#f3ead9', '#bfa98f'],
+      );
       for (const y of [-5, 0, 5]) {
         c.strokeStyle = 'rgba(178,120,150,.45)';
         c.lineWidth = 1;
@@ -523,7 +532,17 @@ export const LOOKS: Record<Kind, Look> = {
       specks(c, 3, 110, 56, ['rgba(255,206,120,.35)', 'rgba(96,36,6,.28)'], [1.2, 4.4], 0.7);
       c.restore();
       for (let i = 0; i < 4; i++)
-        line(c, 'rgba(96,38,8,.35)', 1.6, 38 - i * 5, -8 - i * 2, 41 - i * 6, 0, 38 - i * 5, 8 + i * 2);
+        line(
+          c,
+          'rgba(96,38,8,.35)',
+          1.6,
+          38 - i * 5,
+          -8 - i * 2,
+          41 - i * 6,
+          0,
+          38 - i * 5,
+          8 + i * 2,
+        );
       gloss(c, -34, -18, 24, 8, -0.25, 0.65);
       gloss(c, 4, -16, 14, 4, 0.35, 0.4);
     },
@@ -534,7 +553,9 @@ export const LOOKS: Record<Kind, Look> = {
     paint(c) {
       // Melting away on the floor.
       c.fillStyle = 'rgba(255,196,206,.85)';
-      c.fill(smooth([-76, -20, -50, -42, -14, -38, 2, -18, 8, 14, -8, 38, -44, 44, -76, 30, -86, 4]));
+      c.fill(
+        smooth([-76, -20, -50, -42, -14, -38, 2, -18, 8, 14, -8, 38, -44, 44, -76, 30, -86, 4]),
+      );
       const cone = curve('M-2 -27 L78 -4 C82 -2 82 2 78 4 L-2 27 Z');
       body(c, cone, 30, 0, 40, ['#ffd58c', '#dc9a42', '#91571a']);
       c.save();
@@ -544,7 +565,10 @@ export const LOOKS: Record<Kind, Look> = {
         line(c, 'rgba(140,82,24,.6)', 1.6, i * 10 - 20, 32, i * 10 + 30, -32);
       }
       c.restore();
-      const cream = smooth([-70, -4, -62, -30, -36, -36, -10, -34, 8, -24, 4, -10, 10, 2, 3, 14, 8, 26, -12, 34, -38, 35, -62, 26]);
+      const cream = smooth([
+        -70, -4, -62, -30, -36, -36, -10, -34, 8, -24, 4, -10, 10, 2, 3, 14, 8, 26, -12, 34, -38,
+        35, -62, 26,
+      ]);
       body(c, cream, -32, 0, 40, ['#fff2f0', '#ffb3bf', '#d3697f']);
       c.save();
       c.clip(cream);
@@ -573,7 +597,14 @@ export const LOOKS: Record<Kind, Look> = {
       specks(c, 51, 80, 66, ['rgba(120,60,10,.35)', 'rgba(255,240,170,.4)'], [0.8, 1.9], 0.7);
       c.restore();
       gloss(c, -24, -22, 27, 9, -0.4, 0.75);
-      body(c, curve('M78 -20 C92 -38 118 -36 128 -22 C112 -12 92 -10 78 -20 Z'), 102, -24, 24, LEAF);
+      body(
+        c,
+        curve('M78 -20 C92 -38 118 -36 128 -22 C112 -12 92 -10 78 -20 Z'),
+        102,
+        -24,
+        24,
+        LEAF,
+      );
       line(c, '#a9c96f', 1.3, 80, -20, 122, -23);
     },
   },
@@ -630,11 +661,19 @@ export const LOOKS: Record<Kind, Look> = {
       for (let i = 0; i < 120; i++) {
         const a = roll() * 7;
         const d = Math.sqrt(roll()) * 36;
-        grain(c, Math.cos(a) * d, Math.sin(a) * d, roll() * 3, 0.55, ['#ffb87a', '#ee6428', '#a3300c']);
+        grain(c, Math.cos(a) * d, Math.sin(a) * d, roll() * 3, 0.55, [
+          '#ffb87a',
+          '#ee6428',
+          '#a3300c',
+        ]);
       }
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * 6.283 + 0.4;
-        body(c, oval(Math.cos(a) * 20, Math.sin(a) * 20, 6, 4, a), 0, 0, 24, ['#8c5136', '#4a2314', '#200c05']);
+        body(c, oval(Math.cos(a) * 20, Math.sin(a) * 20, 6, 4, a), 0, 0, 24, [
+          '#8c5136',
+          '#4a2314',
+          '#200c05',
+        ]);
       }
     },
   },
@@ -672,7 +711,8 @@ export const LOOKS: Record<Kind, Look> = {
       body(c, cake, 0, 0, 60, ['#8db552', '#4f7f2d', '#234a16']);
       c.save();
       c.clip(cake);
-      for (let i = 0; i < 9; i++) line(c, 'rgba(30,66,20,.4)', 1.1, -52 + i * 13, -52, -56 + i * 14, 52);
+      for (let i = 0; i < 9; i++)
+        line(c, 'rgba(30,66,20,.4)', 1.1, -52 + i * 13, -52, -56 + i * 14, 52);
       c.fillStyle = 'rgba(190,220,120,.18)';
       c.fill(curve('M-52 -52 L52 -52 L-52 30 Z'));
       c.restore();
@@ -682,7 +722,15 @@ export const LOOKS: Record<Kind, Look> = {
           [0, 1],
         ] as const) {
           const [x0, y0, x1, y1] = a ? [k, -52, k, 52] : [-52, k, 52, k];
-          line(c, 'rgba(20,40,10,.4)', 4, x0 + 1.4 * a + b * 0, y0 + 1.6 * b, x1 + 1.4 * a, y1 + 1.6 * b);
+          line(
+            c,
+            'rgba(20,40,10,.4)',
+            4,
+            x0 + 1.4 * a + b * 0,
+            y0 + 1.6 * b,
+            x1 + 1.4 * a,
+            y1 + 1.6 * b,
+          );
           line(c, '#e8cf8e', 2.8, x0, y0, x1, y1);
         }
       }
@@ -712,7 +760,16 @@ export const LOOKS: Record<Kind, Look> = {
       line(c, 'rgba(160,100,16,.45)', 2.4, -52, 0, 40, 0);
       c.restore();
       for (const s of [-1, 1])
-        body(c, curve(`M34 ${30 * s} C10 ${54 * s} -20 ${50 * s} -30 ${36 * s} C-10 ${34 * s} 16 ${26 * s} 34 ${30 * s} Z`), 4, 40 * s, 28, G);
+        body(
+          c,
+          curve(
+            `M34 ${30 * s} C10 ${54 * s} -20 ${50 * s} -30 ${36 * s} C-10 ${34 * s} 16 ${26 * s} 34 ${30 * s} Z`,
+          ),
+          4,
+          40 * s,
+          28,
+          G,
+        );
       body(c, oval(76, -38, 13, 11, -0.6), 76, -38, 12, G);
       body(c, smooth([64, -50, 70, -60, 76, -54, 82, -60, 85, -50, 78, -46]), 75, -52, 11, [
         '#ff6a4c',
@@ -782,4 +839,3 @@ function crumb(c: Ctx, dye: Dye, seed: number) {
   c.fill(disc(-2, 2.4, 0.9));
   c.globalAlpha = 1;
 }
-

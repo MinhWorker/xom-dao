@@ -6,8 +6,8 @@
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
 // and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
 // first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
-// reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade, and
-// Trâu Về Chuồng herd its first buffaloes home. The server
+// reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
+// Trâu Về Chuồng herd its first buffaloes home, and Đàn Kiến Tha Mồi fetch rice and dig a room. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -37,6 +37,7 @@ const games =
         'do-san-ho',
         'phao-hoa',
         'trau-ve-chuong',
+        'dan-kien',
       ];
 const children = [];
 const output = [];
@@ -182,6 +183,7 @@ const READY = {
   'do-san-ho': '#view',
   'phao-hoa': '#view',
   'trau-ve-chuong': '#view',
+  'dan-kien': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -194,6 +196,7 @@ const SOLO = new Set([
   'do-san-ho',
   'phao-hoa',
   'trau-ve-chuong',
+  'dan-kien',
 ]);
 
 const SCENARIOS = {
@@ -299,6 +302,24 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#village:not([hidden]) .field .bells');
     return 'herded the first buffaloes home, went on to the second field and opened the village';
+  },
+  'dan-kien': async ({ page, state }) => {
+    const nest = async () => (await state()).players[0]?.view?.state;
+    await until('the floor on the server', nest);
+    const [from, to] = await until('the floor on the page', () =>
+      page.evaluate(() => [window.danKien.at(84, 320), window.danKien.at(330, 270)]),
+    );
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    await until('the trail on the server', async () => (await nest()).trails.length === 1);
+    await until('six grains of rice', async () => (await nest()).food >= 6, 40);
+    await page.click('.big.nest');
+    await page.click('#book .room .price');
+    await until('the first room', async () => (await nest()).rooms.tho === 1);
+    for (const n of [2, 3, 4]) await page.click(`#book nav button:nth-child(${n})`);
+    return 'drew a trail to the rice, dug a room with it and turned the pages of the book';
   },
   'gach-bong': async ({ page, state }) => {
     const floor = async () => (await state()).players[0]?.view?.state;

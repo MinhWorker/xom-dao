@@ -264,6 +264,19 @@ Where to look:
   are the animals and their faces, `land.ts` the field. On a tall window the field is turned over its diagonal
   (tested `layout.ts`). `?demo&level=<1-72>&low` plays with no server; `window.trauVeChuong.way()` tells browser
   tests the swipes left.
+- **Đàn Kiến Tha Mồi** (`games/dan-kien`) is the solo incremental of an ant colony: the player draws scent trails
+  on the floor of six places of a house, ants fetch what lies near them, and moving house starts over stronger. The
+  score is what whole foods brought (`points`). In `server/game`, `content.ts` has the foods, enemies, places, rooms
+  and gifts, `tuning.ts` the other numbers, `path.ts` the way around things, `colony.ts` the ants, `house.ts` all
+  that falls, bites or comes down. A squad in the state stands for one or many ants (`headcount`), so the state
+  stays under 20 KB. Saves hold a carried bit as its place in `KINDS`: append to `FOODS`, never reorder. `npm run
+  simulate -w @xomdao/game-dan-kien -- [--runs 1] [--hours 3]` prints when a computer player opens each place and
+  has the feast (first house: about an hour); run it after changing a number. The client is one WebGL 2 call of
+  sprites (`gl.ts`) from an atlas painted at the start (`atlas.ts`, `foods.ts`, `ants.ts`) over a painted floor
+  (`floors.ts`); `swarm.ts` gives every ant its place and `book.ts` holds the pages. A tall window turns the floor a
+  quarter (`layout.ts`). `?demo[=seed]&zone=<0-5>&food=<n>&auto&low` plays with no server;
+  `window.danKien.skip(seconds)` plays on at once, `state()` is the colony, and `at(x, y)` tells browser tests where
+  a spot of the floor is.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -371,8 +384,8 @@ and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer 
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
 Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
-Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next, and
-Trâu Về Chuồng's must bring its first herd home and open the village
+Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next,
+Trâu Về Chuồng's must bring its first herd home and open the village, and Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

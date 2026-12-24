@@ -503,7 +503,8 @@ export class FloorView {
       }
     }
     // A trail runs up to its food: right on the food the food is meant.
-    if (m && (!trail || Math.hypot(m.x - x, m.y - y) < LOOKS[m.kind].rx)) return { food: m } as const;
+    if (m && (!trail || Math.hypot(m.x - x, m.y - y) < LOOKS[m.kind].rx))
+      return { food: m } as const;
     return trail ? ({ trail } as const) : null;
   }
 }

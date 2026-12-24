@@ -132,22 +132,35 @@ export class Book {
           ),
         ),
         el('span', { class: 'purse' }, pic('moi'), purse),
-        el('button', { class: 'shut', label: 'Đóng', onclick: () => this.deps.close() }, pic('xoa')),
+        el(
+          'button',
+          { class: 'shut', label: 'Đóng', onclick: () => this.deps.close() },
+          pic('xoa'),
+        ),
       ),
       leaf,
     );
   }
 
   /** A button that buys, and goes on buying while it is held. */
-  private price(cost: () => number, purse: () => number, icon: IconId, input: Input, label: string) {
+  private price(
+    cost: () => number,
+    purse: () => number,
+    icon: IconId,
+    input: Input,
+    label: string,
+  ) {
     const text = el('b');
     const button = el('button', { class: 'price', label }, pic(icon), text);
     const buy = (first: boolean) => {
       this.deps.act(input);
-      this.hold = window.setTimeout(() => {
-        // The page may have been built anew under the finger.
-        if (purse() >= cost()) buy(false);
-      }, first ? HOLD.first : HOLD.next);
+      this.hold = window.setTimeout(
+        () => {
+          // The page may have been built anew under the finger.
+          if (purse() >= cost()) buy(false);
+        },
+        first ? HOLD.first : HOLD.next,
+      );
     };
     button.addEventListener('pointerdown', (e) => {
       if (e.button) return;

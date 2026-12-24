@@ -205,7 +205,11 @@ function place(state: State, dt: number) {
     if (!tag) {
       const now = el('b');
       const bar = el('i');
-      tag = { root: el('div', { class: `tag${m.trophy >= 0 ? ' trophy' : ''}` }, bar, now), now, bar };
+      tag = {
+        root: el('div', { class: `tag${m.trophy >= 0 ? ' trophy' : ''}` }, bar, now),
+        now,
+        bar,
+      };
       tags.set(m.id, tag);
       tagsEl.append(tag.root);
     }

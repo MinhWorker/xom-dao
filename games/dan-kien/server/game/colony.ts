@@ -176,6 +176,10 @@ function doorStep(state: State, dt: number) {
 const near = (ax: number, ay: number, bx: number, by: number, r: number) =>
   (ax - bx) * (ax - bx) + (ay - by) * (ay - by) < r * r;
 
+/** Whether there are bits to fetch by this trail: better than tugging at what will not move. */
+const crumbs = (state: State, trail: Trail) =>
+  state.morsels.some((m) => m.weight <= 0 && reaches(trail, m.x, m.y));
+
 /** Moves one squad on. */
 function walk(state: State, squad: Squad, major: boolean, ants: number, dt: number, emit: Emit) {
   if (squad.m === DOWN) {
@@ -226,6 +230,7 @@ function walk(state: State, squad: Squad, major: boolean, ants: number, dt: numb
     if (m.weight > 0) {
       if (!near(m.x, m.y, x, y, sniff + wide(m)) || !free(state, m)) continue;
       if (m.crew >= m.weight * COLONY.hands || (trail.gone && !m.t)) continue;
+      if (m.weight > might(state) && crumbs(state, trail)) continue;
       squad.m = HAUL;
       squad.f = m.id;
       m.crew += ants * strength(state) * (major ? COLONY.major : 1);

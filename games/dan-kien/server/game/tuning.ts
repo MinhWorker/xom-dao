@@ -5,7 +5,7 @@ export const COLONY = {
   workers: 150,
   soldiers: 40,
   /** Units a second. */
-  speed: 66,
+  speed: 86,
   /** Speed on a trail laid by scouts and with a load. */
   scout: 0.62,
   loaded: 0.88,

@@ -135,7 +135,15 @@ const PAINT: Record<RoomId, (c: Ctx, level: number) => void> = {
     }
     const n = Math.min(10, 1 + Math.floor(level / 2));
     for (let i = n - 1; i >= 0; i--)
-      place(c, 'linh', 58 + (i % 4) * 32 + (i >= 4 ? 12 : 0), 82 - Math.floor(i / 4) * 18, 38, 0, i);
+      place(
+        c,
+        'linh',
+        58 + (i % 4) * 32 + (i >= 4 ? 12 : 0),
+        82 - Math.floor(i / 4) * 18,
+        38,
+        0,
+        i,
+      );
   },
   trinhsat(c, level) {
     line(c, '#8a5a2a', 6, 100, GROUND + 2, 104, 34);

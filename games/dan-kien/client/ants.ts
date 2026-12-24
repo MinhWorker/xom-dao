@@ -185,7 +185,8 @@ export function gecko(c: Ctx, step: number) {
   body(c, spine, 4, 0, 60, skin);
   c.save();
   c.clip(spine);
-  for (let i = 0; i < 9; i++) line(c, 'rgba(120,72,42,.42)', 5, 40 - i * 15, -20, 34 - i * 15, 0, 40 - i * 15, 20);
+  for (let i = 0; i < 9; i++)
+    line(c, 'rgba(120,72,42,.42)', 5, 40 - i * 15, -20, 34 - i * 15, 0, 40 - i * 15, 20);
   specks(c, 7, 80, 70, ['rgba(255,246,226,.5)', 'rgba(110,66,38,.35)'], [0.8, 2.2], 0.25);
   c.restore();
   for (const s of [-1, 1]) {
@@ -203,7 +204,14 @@ export function chick(c: Ctx, step: number) {
     const x = step ? -4 : 8 * s;
     for (const a of [-0.5, 0, 0.5]) line(c, '#e07b1c', 3.4, x, 22 * s, x + 17, 22 * s + a * 18);
   }
-  body(c, smooth([-54, 0, -44, -10, -30, -28, 0, -34, 24, -26, 32, 0, 24, 26, 0, 34, -30, 28, -44, 10]), -8, 0, 38, down);
+  body(
+    c,
+    smooth([-54, 0, -44, -10, -30, -28, 0, -34, 24, -26, 32, 0, 24, 26, 0, 34, -30, 28, -44, 10]),
+    -8,
+    0,
+    38,
+    down,
+  );
   for (const s of [-1, 1])
     body(c, oval(-12, 27 * s, 24, 11, 0.2 * s), -12, 27 * s, 20, ['#ffeea0', '#f4bf2b', '#c07d0c']);
   c.save();
@@ -211,7 +219,11 @@ export function chick(c: Ctx, step: number) {
   specks(c, 3, 60, 32, ['rgba(255,255,220,.6)', 'rgba(214,142,20,.3)'], [1, 2.6]);
   c.restore();
   const x = step ? 50 : 34;
-  body(c, curve(`M${x + 14} -7 L${x + 36} 0 L${x + 14} 7 Z`), x + 20, 0, 11, ['#ffc169', '#ee7d1a', '#9c4407']);
+  body(c, curve(`M${x + 14} -7 L${x + 36} 0 L${x + 14} 7 Z`), x + 20, 0, 11, [
+    '#ffc169',
+    '#ee7d1a',
+    '#9c4407',
+  ]);
   body(c, disc(x, 0, 21), x, 0, 21, down);
   for (const s of [-1, 1]) {
     c.fillStyle = '#1b0f06';
