@@ -1,7 +1,8 @@
 // Web smoke test of the Hub's social side: a real server (no database), the Hub in dev mode and two
 // headless Chromium pages on a phone-sized screen. Alice asks Bob to be friends, Bob accepts,
 // Alice opens a Room and invites Bob from its empty seat, and Bob takes the invite into the Room;
-// he leaves, comes back through the door beside Alice in Hàng xóm, gets up to watch and sits again.
+// he leaves, comes back through the door beside Alice in Hàng xóm, gets up to watch and sits again,
+// then opens the Bảng vàng.
 // Chi, with no account, opens the Room's link, goes in with only a name and then claims the account.
 // Then every built Game's rules pages are looked at for cut titles and pictures.
 // Needs a built server and at least one built Game, and Chromium (`npx playwright-core install
@@ -202,8 +203,21 @@ async function main() {
     await b.getByRole('button', { name: 'Ngồi đây' }).click();
     await a.getByText('Khách xem · 0').waitFor();
 
-    // Bob's profile is reachable from the Bến.
+    // The Bảng vàng opens from the Bến, for everyone and for friends, and goes back to it.
     await b.getByRole('button', { name: 'Rời phòng' }).click();
+    await b.getByRole('button', { name: /^Bảng vàng/ }).click();
+    await b.waitForURL(/\/rankings$/);
+    await b.getByText('Chưa ai lên bảng.').waitFor();
+    await b.getByRole('radio', { name: 'Bạn bè' }).click();
+    await b.getByText('Chưa có bạn bè nào lên bảng.').waitFor();
+    await b.getByRole('button', { name: 'Caro', exact: true }).click();
+    await b.getByRole('heading', { name: 'Caro' }).waitFor();
+    await b.getByText('Số ván thắng').waitFor();
+    await sleep(600); // the art fading in
+    await b.screenshot({ path: resolve(shots, 'rankings.png') });
+    await b.getByRole('button', { name: 'Về Bến' }).click();
+
+    // Bob's profile is reachable from the Bến.
     await b.getByRole('button', { name: /^Nhà/ }).click();
     await b.getByText('Cấp độ').waitFor();
     await b.getByText('Chưa có ván nào.').waitFor();

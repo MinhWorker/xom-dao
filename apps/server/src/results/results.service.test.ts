@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { RANKING_LIMIT } from '@xomdao/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountsService } from '../accounts/accounts.service.js';
 import { MemoryAccountsStore, PgAccountsStore } from '../accounts/accounts.store.js';
@@ -77,6 +78,28 @@ function settleSuite(open: () => Promise<{ db: Db | null; drop?: () => Promise<v
     ]);
     expect(board.me).toMatchObject({ value: 1200, rank: 2 });
     expect(await s.stats.playerStats(lan)).toMatchObject({ played: 3, won: 0, solo: 3 });
+  });
+
+  it('ranks among friends only, below the top too', async () => {
+    const { lan, minh } = await twoPlayers(s);
+    const best = (id: string, score: number) => s.stats.recordBest(id, 'vot-rac', score);
+    await best(lan, 50);
+    await best(minh, 70);
+    const others: string[] = [];
+    for (let i = 0; i < RANKING_LIMIT; i++) {
+      others.push((await s.accounts.guest(`Bạn ${i}`)).user.id);
+      await best(others[i] as string, 100 + i);
+    }
+
+    expect((await s.stats.ranking('vot-rac', lan)).me).toMatchObject({ rank: RANKING_LIMIT + 2 });
+    expect((await s.stats.ranking('vot-rac', lan, others)).me).toMatchObject({
+      rank: RANKING_LIMIT + 1,
+    });
+    const friends = await s.stats.ranking('vot-rac', lan, [minh]);
+    expect(friends.entries.map((e) => [e.id, e.rank])).toEqual([
+      [minh, 1],
+      [lan, 2],
+    ]);
   });
 
   it('records a Match result once per matchId', async () => {

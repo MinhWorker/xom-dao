@@ -14,6 +14,7 @@ import { hub, useHub } from '../../net/hub.js';
 import { HubError } from '../../net/store.js';
 import { graphics, useGraphics } from '../../settings/graphics.js';
 import { preferences } from '../../settings/preferences.js';
+import { recentGames } from '../../settings/recent.js';
 import { sounds, useSoundState } from '../../sound/index.js';
 import { homeward } from '../homeward/homeward.js';
 import { loadingSeats, MatchLoading } from './MatchLoading.js';
@@ -197,6 +198,10 @@ export function GameFrame({
     sendInit(host.current);
     reportReady(reported);
   }, [ready, matchId, connection]);
+
+  useEffect(() => {
+    if (matchId) recentGames.add(gameId);
+  }, [matchId, gameId]);
 
   const sendSettings = () => {
     const covered = corner();

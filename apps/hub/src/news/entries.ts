@@ -6,6 +6,36 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'tam-quoc-sat',
+    kind: 'Game mới',
+    title: 'Tam Quốc Sát',
+    date: '2026-12-25',
+    gameId: 'tam-quoc-sat',
+    pictures: [
+      { files: ['tam-quoc-sat-ky-nang'], alt: 'Điêu Thuyền tung kỹ năng Ly Gián' },
+      { files: ['tam-quoc-sat-quyet-dau'], alt: 'Trương Phi và Lữ Bố quyết đấu, mắt trừng mắt' },
+      { files: ['tam-quoc-sat-nam-man'], alt: 'Đàn voi của Nam Man giẫm qua bàn' },
+      { files: ['tam-quoc-sat-ha-guc'], alt: 'Tào Tháo gục, tranh cháy lộ ra là Phản tặc' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Bốn võ tướng quanh một bàn, chỉ Chủ công lộ mặt. Ai là Phản tặc, ai là Nội gián thì cứ nhìn cách họ đánh mà đoán.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Mười hai tướng',
+            text: 'từ Quan Vũ, Lữ Bố tới Điêu Thuyền, mỗi người một chiêu.',
+          },
+          { head: 'Tranh biết động', text: 'chém, đỡ, voi giẫm, tên bay, gục là tranh cháy rụi.' },
+          { head: '2 đấu 2', text: 'cho hôm nào không muốn nghi ngờ bạn bè.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'phao-hoa-rong-drone',
     kind: 'Cập nhật',
     title: 'Lò Pháo Hoa: rồng drone',
@@ -168,7 +198,7 @@ export const ENTRIES: readonly NewsEntry[] = [
     body: [
       {
         kind: 'text',
-        text: 'Bạn bè chưa rảnh thì mình chơi trước. Đảo Náo Nhiệt vừa đón chín trò chơi một mình: lùa trâu, đốt pháo hoa, lặn dò san hô, bán bánh mì, lát gạch bông.',
+        text: 'Bạn bè chưa rảnh thì mình chơi trước. Đảo Một Mình có chín trò mới: lùa trâu, đốt pháo hoa, lặn dò san hô, bán bánh mì, lát gạch bông.',
       },
       {
         kind: 'text',

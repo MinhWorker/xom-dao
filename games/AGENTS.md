@@ -141,6 +141,19 @@ Where to look:
   are painted by `art.ts`; their characters come from a subset of Noto Serif TC, so a new character needs
   a new subset (`pyftsubset`). `?demo[=seed]&play&low&fast&skip=<n>` plays a Match with no server,
   starting `n` moves in; `window.matChuoc.hand()` tells browser tests where to tap.
+  `games/tam-quoc-sat` (Tam Quốc Sát) is a card game for exactly four, with hidden roles or 2 against 2.
+  What is still to be settled lies on a stack of `Frame`s, worked through by `server/game/table.ts` until
+  someone has to answer (`ask`); a new card or skill is a frame or a branch there, its aim in `rules.ts`
+  (shared with the computer, `bot.ts`, and the client). Everything that happens is a `Happening` in `log`,
+  and `PACE` in `model.ts` says how long each is shown; the server waits for it. The client replays them
+  one by one over its last view (`apply` in the tested `present.ts`, which must end equal to the server's
+  view), each with its overlay: `moves.ts` for blows, blocks and small effects, `scenes.ts` for the whole
+  window (opening, a skill's first use, duels, armies, a fall, the end). Two WebGL2 canvases draw them, the
+  living paintings under the table (`stage.ts`) and the effects over it (`fx.ts`), with sprites from one
+  sheet of brush marks (`marks.ts`) and paintings that breathe, blink, burn and glow in a shader
+  (`shaders.ts`, `heroes.ts`). `npm run simulate -w @xomdao/game-tam-quoc-sat` prints how often each role and
+  general wins. `?demo[=seed]&play&low&fast&skip=<n>&mode=doi&offers=<n>` plays a Match with no server, and
+  `window.tamQuocSat` (`board`, `moves`, `scenes`) lets a browser test show one overlay.
   `games/trung-thu` (Câu Cá Trung Thu) is a small Realtime Game: fish swim, take floats and bite
   in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`). Its client
   (Three.js) turns each line into a `LineShow` (`client/present.ts`, tested): a phase that runs on
@@ -467,7 +480,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, and Vớt Rác Biển's must sell trash and buy a larger hold
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, and Tam Quốc Sát's must pick a general and play a card
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
@@ -584,7 +597,7 @@ naming the Game, when the manifest breaks the schema or its `id` is not the fold
 `RULES.md` or `hub/key-art.png` is missing, when the art is not a 20:9 PNG of at least
 2560×1152, or when the optional `hub/loop.mp4` (copied to `dist/hub/`) is over 2 MB or 8 s.
 **Island and Emblem.** The manifest's `island` is the Game's Island, one of `ISLANDS` in
-`packages/sdk/src/manifest.ts` (`co`, `bai`, `xuc-xac`, `nao-nhiet`); the Hub's names and order
+`packages/sdk/src/manifest.ts` (`co`, `bai`, `xuc-xac`, `nao-nhiet`, and `mot-minh` for every Game with `maxPlayers: 1`); the Hub's names and order
 for them are in `apps/hub/src/islands.ts`. `hub/emblem.svg` is a hand-written SVG with a `viewBox`
 that paints only with `currentColor` (or `none`): the Hub inlines and tints it. Draw it like the
 Islands' (`apps/hub/src/emblems/`, `/dev/kit#emblems`): a 64-unit grid, a hexagon frame of radius 29

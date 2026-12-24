@@ -27,6 +27,7 @@ import { AppModule } from '../app.module.js';
 import { DisabledGamesService } from '../game-host/disabled-games.service.js';
 import type { HostedGame } from '../game-host/game-host.types.js';
 import { GAME_SERVERS } from '../game-host/games.js';
+import { StatsService } from '../stats/stats.service.js';
 import { GAME_MANIFESTS } from './manifests.js';
 
 const caro = defineManifest({
@@ -403,6 +404,53 @@ describe('WebSocket transport', () => {
       status: 'playing',
       view: { turn: 0 },
     });
+  });
+
+  it('ranks everyone, or only a player and their friends', async () => {
+    const people = await Promise.all(
+      ['Hoa', 'Tâm', 'Vy'].map(async (name) => {
+        const client = await connect();
+        const reply = await client.request('auth:guest', { protocol: PROTOCOL_VERSION, name });
+        return { ...client, id: (reply.user as { id: string }).id };
+      }),
+    );
+    type Player = (typeof people)[number];
+    const [hoa, tam, vy] = people as [Player, Player, Player];
+    const stats = app.get(StatsService);
+    for (const [i, { id }] of people.entries()) {
+      for (let win = 0; win < 10 + i; win++) {
+        await stats.recordMatch({
+          gameId: 'caro',
+          matchId: `${id} ${win}`,
+          startedAt: 0,
+          endedAt: 0,
+          seats: [
+            { id, name: id, bot: false, left: false },
+            { id: 'bot', name: 'Máy', bot: true, left: false },
+          ],
+          result: {
+            seats: [
+              { player: id, place: 1 },
+              { player: 'bot', place: 2 },
+            ],
+          },
+        });
+      }
+    }
+    await hoa.request('friends:add', { userId: tam.id });
+    await vy.request('friends:add', { userId: hoa.id });
+
+    const ids = async (friends?: boolean) =>
+      (
+        (await hoa.request('ranking:get', { board: 'caro', friends })).entries as {
+          id: string;
+        }[]
+      ).map((e) => e.id);
+    expect((await ids()).slice(0, 3)).toEqual([vy.id, tam.id, hoa.id]);
+    expect(await ids(true)).toEqual([hoa.id]);
+    await tam.request('friends:answer', { userId: hoa.id, accept: true });
+    expect(await ids(true)).toEqual([tam.id, hoa.id]);
+    for (const { ws } of people) ws.close();
   });
 
   it('refuses a Hub built against another version of the Game server', async () => {

@@ -7,6 +7,7 @@ export type Route =
   /** `/profile` is yours; `/profile/<id>` is someone else's. */
   | { name: 'profile'; userId?: string }
   | { name: 'sea' }
+  | { name: 'rankings' }
   | { name: 'kit' };
 
 /** The screen a path shows; unknown paths show the Harbour (Bến). */
@@ -16,6 +17,7 @@ export function parseRoute(path: string): Route {
     return { name: 'room', code: parts[1].toUpperCase() };
   }
   if (parts[0] === 'sea' && parts.length === 1) return { name: 'sea' };
+  if (parts[0] === 'rankings' && parts.length === 1) return { name: 'rankings' };
   if (parts[0] === 'profile' && parts.length === 1) return { name: 'profile' };
   if (parts[0] === 'profile' && parts[1] && parts.length === 2) {
     return { name: 'profile', userId: decodeURIComponent(parts[1]) };

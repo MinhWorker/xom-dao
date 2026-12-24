@@ -111,24 +111,27 @@ export class StatsService {
     };
   }
 
-  /** The top of a board, and `me`'s row when they are on it. */
-  async ranking(board: string, me: string): Promise<Ranking> {
+  /**
+   * The top of a board, and `me`'s row when they are on it. With `friends` (account ids), the board
+   * holds only them and `me`.
+   */
+  async ranking(board: string, me: string, friends?: string[]): Promise<Ranking> {
     const known = getGame(board) || serverGames.some((g) => g.manifest.id === board);
     if (board !== CORE_BOARD && !known) throw new StatsError('Không có bảng xếp hạng này');
     const { gameId, name } = boardStat(board);
-    const top = await this.store.top(gameId, name, RANKING_LIMIT);
-    const entries: RankingEntry[] = [];
-    for (const [i, row] of top.entries()) {
-      // Ties share the rank of the first of them.
-      const rank =
-        i > 0 && top[i - 1]?.value === row.value ? (entries[i - 1]?.rank ?? i + 1) : i + 1;
-      entries.push(await this.entry(row.userId, row.value, rank));
-    }
+    const among = friends && [...friends, me];
+    const top = await this.store.top(gameId, name, RANKING_LIMIT, among);
+    const entries = await Promise.all(
+      top.map(({ userId, value }) =>
+        this.entry(userId, value, top.findIndex((row) => row.value === value) + 1),
+      ),
+    );
     let mine = entries.find((e) => e.id === me) ?? null;
     if (!mine) {
       const value = countOf(await this.store.counts(me), gameId, name);
       if (value > 0) {
-        mine = await this.entry(me, value, (await this.store.above(gameId, name, value)) + 1);
+        const above = await this.store.above(gameId, name, value, among);
+        mine = await this.entry(me, value, above + 1);
       }
     }
     return { board, entries, me: mine };
