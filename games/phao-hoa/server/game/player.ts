@@ -37,16 +37,16 @@ function isHere(state: State, dragon: Dragon) {
 }
 
 /** What it does next, if anything; call it every few ticks. */
-export function decide(state: State, tries = 12, tall = false): Input[] {
+export function decide(state: State, tries = 12, tall = false, rnd?: () => number): Input[] {
   switch (state.phase) {
     case 'ready':
       if (state.dragon && !isHere(state, state.dragon)) return [];
-      return [{ act: 'fire', ...aim(state, tries) }];
+      return [{ act: 'fire', ...aim(state, tries, rnd) }];
     case 'fire': {
       const calm = state.burning < 8 && !state.flights.length;
       const full = isEve(state) && state.lights >= mostLights(state);
       return state.lights > 0 && (state.shells.length || state.dragon) && (calm || full)
-        ? [{ act: 'fire', ...aim(state, tries) }]
+        ? [{ act: 'fire', ...aim(state, tries, rnd) }]
         : [];
     }
     case 'pick':

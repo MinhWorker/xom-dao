@@ -1,3 +1,4 @@
+import { seededRng } from '@xomdao/sdk';
 import { MAX_BATCH_TICKS, sin } from '@xomdao/solo';
 import { describe, expect, it } from 'vitest';
 import {
@@ -386,6 +387,8 @@ it('goes on with a run saved before there were drones', () => {
 
 it('stays small and light with everything bought', () => {
   const state = newRun(9);
+  // Aimed the same each time, or the counts below would differ from run to run.
+  const rnd = seededRng(1);
   for (const id of UPGRADE_IDS) state.ups[id] = UPGRADES[id].max;
   state.relics = [...RELIC_IDS];
   state.place = 5;
@@ -398,7 +401,7 @@ it('stays small and light with everything bought', () => {
   while (state.year < 2 && work.length < 40_000) {
     let paths = 0;
     const shells = state.shells.length;
-    step(state, decide(state), (e) => {
+    step(state, decide(state, 12, false, rnd), (e) => {
       if (e.kind === 'spark') paths += Math.max(1, e.fire.n) * shells;
     });
     work.push(paths);
