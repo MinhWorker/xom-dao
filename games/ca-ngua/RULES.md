@@ -1,39 +1,64 @@
-# Cá Ngựa
+# Luật Cá Ngựa
 
-Bản một xúc xắc cho 2–4 người. Mỗi người có bốn ngựa cùng màu trong chuồng ở một góc bàn. Đưa cả bốn ngựa vào ô đích trước mọi người để thắng.
+![Bàn cá ngựa bốn màu giữa ván, ngựa đang chạy quanh bàn](hub/rules/dua-ngua.webp)
+
+Từ 2 đến 4 người, mỗi người bốn ngựa cùng màu. Ai đưa cả bốn ngựa về đích trước thì thắng.
+
+Ghế trống có thể để máy chơi.
+
+## Gieo xúc xắc
+
+![Xúc xắc trên mặt trống đồng, bên dưới là nút Gieo](hub/rules/gieo.webp)
+
+- Chạm vào xúc xắc hoặc nút **Gieo**.
+- Ra **6** thì được gieo thêm, kể cả khi không đi được.
+- Không ngựa nào đi được thì qua lượt.
+- Gieo hay chọn ngựa đều có 30 giây; hết giờ, máy làm thay.
 
 ## Xuất chuồng
 
-- Gieo ra **1 hoặc 6** mới được đưa một ngựa ra ô xuất phát.
-- Ra **6** được gieo thêm lượt, kể cả khi không đi được.
-- Không có nước đi thì lượt tự qua.
+![Hai ngựa đỏ trong chuồng có vòng sáng, ô xuất phát được đánh dấu](hub/rules/xuat-chuong.webp)
 
-## Chạy và đá ngựa
+Gieo ra **1 hoặc 6** mới đưa được một ngựa ra ô xuất phát. Chạm vào ngựa có vòng sáng để đi.
 
-- Ngựa đi đúng số nút theo chiều kim đồng hồ.
-- **Không được vượt** qua bất kỳ ngựa nào, kể cả ngựa mình.
-- Không được dừng ở ô có ngựa mình.
-- Dừng đúng ô có ngựa đối thủ thì **đá** ngựa đó về chuồng.
+Ô xuất phát đang có ngựa mình thì chưa ra được.
 
-## Vào chuồng
+## Đi ngựa
 
-- Ngựa đi hết một vòng phải **dừng đúng ở cửa chuồng**, ô ngay trước ô xuất phát của mình.
-- Ở cửa chuồng, ra số nào thì vào ô mang số đó.
-- Trong chuồng, ngựa chỉ lên **một ô** khi gieo đúng số của ô tiếp theo.
+![Bốn ngựa đỏ có mũi tên, các ô sẽ tới được đánh dấu tròn](hub/rules/chay.webp)
+
+- Đi đúng số vừa gieo, theo chiều kim đồng hồ.
+- Không được vượt qua ngựa nào, kể cả ngựa mình.
+- Không được dừng ở ô đang có ngựa mình.
+
+## Đá ngựa
+
+![Ngựa xanh bị ngựa đỏ đá, bay ngược về chuồng](hub/rules/da-ngua.webp)
+
+Dừng đúng ô có ngựa đối phương thì **đá** nó về chuồng. Nó phải chờ gieo ra 1 hoặc 6 mới được ra lại.
+
+Ngựa đã vào các ô có số thì không bị đá nữa.
+
+## Cửa chuồng
+
+![Ngựa đỏ đứng ở cửa chuồng, ô số 3 được đánh dấu](hub/rules/cua-chuong.webp)
+
+- Đi hết vòng, ngựa phải dừng **đúng cửa chuồng**, ô nằm dưới ô số 1.
+- Từ cửa, gieo ra số nào thì vào ô số đó.
+- Đã vào rồi thì mỗi lần chỉ lên một ô, khi gieo đúng số của ô kế tiếp.
 
 ## Về đích
 
-- Ngựa thứ nhất phải tới ô **6**, rồi lần lượt ô **5**, **4**, **3**.
-- Không được đi vượt ô đang cần.
-- Xếp đủ bốn ngựa vào 6–5–4–3 là về đích.
+![Hai ngựa đỏ đã về đích ở ô 6 và ô 5, giấy màu bay quanh](hub/rules/ve-dich.webp)
 
-## Chế độ
+Bốn ngựa phải lần lượt chiếm ô **6, 5, 4, 3**. Ngựa đầu tiên phải tới ô 6, ngựa thứ hai tới ô 5, cứ thế xuống ô 3.
 
-- **Thường**: người về đích đầu tiên thắng, những người còn lại xếp theo quãng đường đã đi.
-- **Phân hạng**: ván chơi tiếp cho tới khi chỉ còn một người, xếp hạng theo thứ tự về đích.
+Ngựa dừng ở ô thấp hơn thì phải lên tiếp.
 
-## Nhịp chơi
+## Kết thúc ván
 
-- Mỗi lần gieo hay chọn ngựa có 30 giây; hết giờ máy làm thay.
-- Chạm xúc xắc để gieo, chạm ngựa đang sáng để đi.
-- Người rời bàn được máy chơi thay.
+![Đủ bốn ngựa đỏ về đích, chữ Chiến thắng và hạng của từng người](hub/rules/thang.webp)
+
+- **Thường**: có người về đủ bốn ngựa là hết ván. Những người còn lại xếp hạng theo quãng đường đã đi.
+- **Phân hạng**: chơi tiếp tới khi chỉ còn một người.
+- Ai rời bàn thì máy chơi thay.
