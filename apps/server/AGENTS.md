@@ -46,6 +46,8 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
   (`room:remove-bot`). Bots never host or keep a Room alive.
 - Before the Room's first Match the other people seated say `room:ready`; `match:start` waits for
   them. Playing again needs no second yes.
+- `room:emote` shows an emote (`EmoteId`) from someone seated to everyone in the Room, one per account every
+  `EMOTE_COOLDOWN_MS`; nothing is kept.
 - Leaving frees the seat, also mid-Match. The next person seated becomes host; a Room with
   nobody left is disbanded.
 

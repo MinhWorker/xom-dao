@@ -228,6 +228,11 @@
   border: 0;
 }
 
+/* A tap beside the emote panel closes it instead of reaching the Game. */
+.play:has([data-picker]:popover-open) .frame {
+  pointer-events: none;
+}
+
 .corner {
   display: flex;
   gap: var(--space-1);

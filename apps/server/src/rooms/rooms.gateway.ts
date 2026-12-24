@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { COIN, type JoinedRoom, type ServerToClientEvents, type User } from '@xomdao/shared';
+import {
+  COIN,
+  EMOTE_COOLDOWN_MS,
+  EmoteId,
+  type JoinedRoom,
+  type ServerToClientEvents,
+  type User,
+} from '@xomdao/shared';
 import { AccountError, AccountsService } from '../accounts/accounts.service.js';
 import { DEV_MODE } from '../dev/dev-mode.js';
 import { FriendsError, FriendsService, type Presence } from '../friends/friends.service.js';
@@ -46,6 +53,8 @@ function On(event: string): MethodDecorator {
   };
 }
 const CHAT_COOLDOWN_MS = 400;
+/** A client waits `EMOTE_COOLDOWN_MS` from the reply; the network may bring its next emote a little early. */
+const EMOTE_SLACK_MS = 250;
 /** Friends hear of an account coming online, going or changing rooms this long after. */
 const FRIEND_PUSH_MS = 300;
 
@@ -61,6 +70,8 @@ const FRIEND_PUSH_MS = 300;
 export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
   /** Per-account cooldowns for chat messages (their expiry time). */
   private readonly chatCooldowns = new Map<string, number>();
+  /** Per-account cooldowns for emotes (their expiry time). */
+  private readonly emoteCooldowns = new Map<string, number>();
   /** Pending "tell my friends" pushes, by account. */
   private readonly friendPushes = new Map<string, NodeJS.Timeout>();
   /** Logged-in clients (`WsGateway`). */
@@ -381,6 +392,26 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
       const code = this.requireRoom(socket);
       const seat = req?.seat === null ? null : Number(req?.seat);
       this.broadcast(this.rooms.sit(code, socket.data.user.id, seat));
+      return {};
+    });
+  }
+
+  @On('room:emote')
+  emote(socket: Client, req: { emote?: unknown }) {
+    return this.handle(() => {
+      const roomCode = this.requireRoom(socket);
+      const playerId = socket.data.user.id;
+      const emote = EmoteId.safeParse(req?.emote);
+      if (!emote.success) throw new RoomError('Không có biểu cảm này');
+      if (!this.rooms.stateOf(roomCode).seats.some((s) => s?.id === playerId))
+        throw new RoomError('Ngồi vào ghế trước đã');
+      const now = Date.now();
+      if ((this.emoteCooldowns.get(playerId) ?? 0) > now)
+        throw new RoomError('Gửi chậm lại một chút');
+      this.emoteCooldowns.set(playerId, now + EMOTE_COOLDOWN_MS - EMOTE_SLACK_MS);
+      for (const s of this.clients())
+        if (s.data.roomCode === roomCode)
+          s.emit('room:emote', { roomCode, playerId, emote: emote.data });
       return {};
     });
   }

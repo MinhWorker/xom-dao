@@ -83,6 +83,9 @@
     (MIT, notice in `assets/app/images/LICENSE-FluentEmoji.txt`). Add avatar ids to `AVATARS`, `FIRST` in the Hub's `AvatarPicker` if it is a person, and the generation script;
     add frame ids to `FRAMES` in `account.ts` and the script's `FRAMES` map.
 
+- **Emotes** (`assets/app/images/emotes/`): `<id>.webp` is animated, `<id>-still.webp` its first frame, both from
+  Microsoft's animated Fluent Emoji (MIT, same notice) by `node scripts/emotes.mjs <dir>`.
+
 - **The hand cursor** (`cursor-hand.png`, `cursor-hand@2x.png`) wears a black fingerless glove and is drawn as SVG in
   `scripts/cursor.mjs`; `node scripts/cursor.mjs` writes both. Its hotspot is (7, 2).
 
