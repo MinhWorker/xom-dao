@@ -1,5 +1,5 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|vot-rac|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|islands]
 //                                                                  (no argument: all of them)
 // Tiến Lên is drawn by the painter of its images (`scripts/lib/tien-len-paint.js`), and Cờ Vua, Cờ Tướng
 // and Cờ Vây by theirs (`co-vua-paint.js`, `co-tuong-paint.js`, `co-vay-paint.js`), in headless Chromium.
@@ -362,6 +362,10 @@ const jobs = {
     await clientSplash('dao-xuyen-dao'),
   ],
   'bai-giu-xe': async () => ['games/bai-giu-xe/hub/key-art.png', await clientSplash('bai-giu-xe')],
+  'mua-roi-bong': async () => [
+    'games/mua-roi-bong/hub/key-art.png',
+    await clientSplash('mua-roi-bong'),
+  ],
   'dat-bom': async () => ['games/dat-bom/hub/key-art.png', await clientSplash('dat-bom')],
   islands: () =>
     Object.keys(ISLANDS).map((id) => [`apps/hub/src/island-art/${id}.png`, island(id)]),

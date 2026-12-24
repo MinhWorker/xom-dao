@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#17100f" />
+    <title>Múa Rối Bóng</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Màn rối và các món đồ trước đèn"></canvas>
+    <nav class="bar" id="bar">
+      <button id="list" type="button" aria-label="Chọn màn"></button>
+      <button id="reset" type="button" aria-label="Bày lại từ đầu"></button>
+      <button id="hint" type="button"></button>
+    </nav>
+    <p class="riddle" id="riddle"></p>
+    <p class="tip" id="tip" role="status" hidden></p>
+    <p class="named" id="named" aria-live="polite"></p>
+    <section class="dials" id="dials"></section>
+    <section class="end" id="end" role="status" hidden></section>
+    <main class="book" id="book" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

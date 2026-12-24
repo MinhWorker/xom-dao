@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|vot-rac]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -1125,6 +1125,214 @@ function buffaloes() {
       for (const [n, at] of [0, 0.3, 0.45, 0.87, 1.02].entries())
         mix(out, lowing([392, 494, 587, 784, 587][n], 950 + n * 3), at, 0.5);
       return finish(reverb(out, { wet: 0.24, size: 0.9, tail: 0.7 }), 0.6);
+    },
+  };
+}
+
+/** Múa Rối Bóng: bamboo and small wooden things by the lamp, a zither when they fit, and a troupe's drums. */
+function puppetNight() {
+  /** A plucked zither string: a burst of noise that runs round in a loop as long as the note. */
+  const string = (freq, seconds = 1.6, seed = 900, bright = 0.5) => {
+    const out = buffer(seconds);
+    const loop = Math.round(RATE / freq);
+    const line = biquad(noise(loop / RATE, seed + Math.round(freq)), 'lowpass', 5200);
+    for (let i = 0; i < out.length; i++) {
+      const k = i % loop;
+      out[i] = line[k];
+      line[k] = (line[k] * bright + line[(k + 1) % loop] * (1 - bright)) * 0.9965;
+    }
+    return env(out, 0.001, seconds * 0.35);
+  };
+  /** Notes of the scale Hò, Xự, Xang, Xê, Cống, counted from D. */
+  const SCALE = [0, 2, 5, 7, 9];
+  const note = (n) => 293.66 * 2 ** ((SCALE[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
+  const run = (notes, gap, seconds, seed = 900) => {
+    const out = buffer(seconds);
+    for (const [i, n] of notes.entries()) {
+      mix(out, string(note(n), seconds - i * gap, seed + i), i * gap, 0.9 - (i % 2) * 0.15);
+    }
+    return out;
+  };
+  const drum = (freq, seconds = 0.5) =>
+    mix(
+      env(
+        osc(seconds, (t) => freq * (1 + 0.6 * Math.exp(-t * 40))),
+        0.002,
+        0.13,
+      ),
+      env(biquad(noise(seconds, 931), 'bandpass', freq * 5, 1.2), 0.001, 0.02),
+      0,
+      0.9,
+    );
+  const rim = (seed) => knock(1250, { q: 12, decay: 0.018, seed, seconds: 0.12 });
+  return {
+    take: () =>
+      finish(
+        mix(
+          mix(buffer(0.16), knock(620, { decay: 0.025, seed: 901, seconds: 0.14 }), 0, 0.8),
+          env(biquad(noise(0.12, 902), 'bandpass', 2600, 1.2), 0.02, 0.025),
+          0,
+          0.35,
+        ),
+        0.3,
+      ),
+    put: () => finish(knock(410, { q: 7, decay: 0.035, seed: 904, seconds: 0.2 }), 0.34),
+    notch: () =>
+      finish(knock(1750, { q: 8, decay: 0.008, click: 0.7, seed: 906, seconds: 0.05 }), 0.2),
+    tap: () => finish(knock(900, { decay: 0.02, seed: 908, seconds: 0.12 }), 0.28),
+    fit: () => {
+      const out = buffer(1.1);
+      mix(out, knock(520, { decay: 0.03, seed: 910 }), 0, 0.55);
+      mix(out, string(note(5), 1, 911), 0.02, 1);
+      mix(out, string(note(8), 0.9, 912), 0.1, 0.85);
+      return finish(reverb(out, { wet: 0.2, tail: 0.5 }), 0.5);
+    },
+    hint: () => finish(reverb(run([3, 5, 4], 0.1, 1.2, 915), { wet: 0.25, tail: 0.6 }), 0.42),
+    alive: () => {
+      const out = buffer(2.6);
+      mix(out, run([0, 1, 2, 3, 4, 5, 6, 7, 8, 10], 0.055, 2.5, 920), 0, 0.8);
+      mix(out, bell(note(10), 1.8, 0.7), 0.56, 0.35);
+      mix(
+        out,
+        env(
+          biquad(noise(0.9, 921), 'bandpass', (t) => 500 + t * 3400, 1.1),
+          0.35,
+          0.18,
+        ),
+        0,
+        0.3,
+      );
+      return finish(reverb(out, { wet: 0.28, tail: 0.9 }), 0.6);
+    },
+    lantern: () => {
+      const out = buffer(0.9);
+      mix(
+        out,
+        env(
+          biquad(noise(0.3, 925), 'bandpass', (t) => 600 + t * 2600, 1),
+          0.05,
+          0.06,
+        ),
+        0,
+        0.5,
+      );
+      mix(out, bell(note(9), 0.85, 0.28), 0.07, 0.7);
+      return finish(reverb(out, { wet: 0.22, tail: 0.4 }), 0.4);
+    },
+    zither: () => {
+      const tune = [
+        [5, 0],
+        [7, 0.22],
+        [8, 0.44],
+        [7, 0.66],
+        [5, 0.88],
+        [4, 1.1],
+        [5, 1.32],
+      ];
+      const out = buffer(2.9);
+      for (const [n, at] of tune) mix(out, string(note(n), 1.5, 940 + n), at, 0.8);
+      return finish(reverb(out, { wet: 0.25, tail: 0.7 }), 0.48, 0.3);
+    },
+    drums: () => {
+      const out = buffer(2);
+      for (const [at, low] of [
+        [0, 1],
+        [0.2, 0],
+        [0.3, 0],
+        [0.42, 1],
+        [0.62, 0],
+        [0.72, 0],
+        [0.84, 1],
+        [1.04, 1],
+        [1.24, 1],
+      ]) {
+        mix(out, low ? drum(118) : rim(933), at, low ? 1 : 0.5);
+      }
+      return finish(reverb(drive(out, 1.6), { wet: 0.16, size: 0.7, tail: 0.4 }), 0.6);
+    },
+    hooves: () => {
+      const out = buffer(1.8);
+      for (let k = 0; k < 4; k++) {
+        for (const [d, f] of [
+          [0, 640],
+          [0.09, 760],
+          [0.18, 560],
+        ]) {
+          mix(out, knock(f, { q: 6, decay: 0.03, seed: 950 + k, seconds: 0.2 }), k * 0.4 + d, 0.9);
+        }
+      }
+      return finish(reverb(out, { wet: 0.14, size: 0.6, tail: 0.3 }), 0.5);
+    },
+    bell: () => {
+      const out = buffer(1.3);
+      for (const at of [0, 0.09, 0.18, 0.5, 0.59, 0.68]) mix(out, bell(2093, 0.6, 0.16), at, 0.7);
+      return finish(reverb(out, { wet: 0.15, tail: 0.3 }), 0.38);
+    },
+    frog: () => {
+      const croak = (seconds, freq) => {
+        const out = osc(seconds, freq, 'saw');
+        for (let i = 0; i < out.length; i++) {
+          const t = i / RATE;
+          out[i] *=
+            (0.5 + 0.5 * Math.sin(2 * Math.PI * 34 * t)) ** 3 * Math.sin((Math.PI * t) / seconds);
+        }
+        return biquad(out, 'bandpass', 720, 1.6);
+      };
+      const out = buffer(1.1);
+      mix(out, croak(0.32, 128), 0, 1);
+      mix(out, croak(0.42, 116), 0.46, 1.1);
+      return finish(reverb(out, { wet: 0.12, tail: 0.3 }), 0.55);
+    },
+    bird: () => {
+      const out = buffer(1.2);
+      for (const [at, f] of [
+        [0, 2600],
+        [0.14, 3000],
+        [0.42, 2500],
+        [0.55, 3100],
+        [0.68, 2800],
+      ]) {
+        mix(
+          out,
+          env(
+            osc(0.12, (t) => f + 900 * Math.sin(t * 40)),
+            0.012,
+            0.035,
+          ),
+          at,
+          0.8,
+        );
+      }
+      return finish(reverb(out, { wet: 0.28, tail: 0.6 }), 0.3);
+    },
+    squeak: () => {
+      const out = buffer(0.7);
+      for (const at of [0, 0.17, 0.34]) {
+        mix(
+          out,
+          env(
+            osc(0.1, (t) => 2300 + 1500 * Math.sin(t * 31), 'tri'),
+            0.01,
+            0.03,
+          ),
+          at,
+          0.8,
+        );
+      }
+      return finish(out, 0.28);
+    },
+    owl: () => {
+      const hoot = (seconds, freq) => {
+        const tone = osc(seconds, (t) => freq * (1 - 0.06 * t) + 5 * Math.sin(t * 34));
+        const breath = biquad(noise(seconds, 960), 'bandpass', freq * 1.1, 5);
+        const out = mix(tone, breath, 0, 0.35);
+        for (let i = 0; i < out.length; i++) out[i] *= Math.sin((Math.PI * i) / out.length) ** 0.8;
+        return out;
+      };
+      const out = buffer(1.6);
+      mix(out, hoot(0.3, 392), 0, 0.8);
+      mix(out, hoot(0.75, 370), 0.48, 1);
+      return finish(reverb(out, { wet: 0.3, tail: 0.8 }), 0.45);
     },
   };
 }
@@ -3767,6 +3975,7 @@ const SOUNDS = {
   'dao-xuyen-dao': digging(),
   'vot-rac': seaSweep(),
   'bai-giu-xe': parking(),
+  'mua-roi-bong': puppetNight(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),
