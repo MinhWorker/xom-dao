@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1c9fb0" />
+    <title>Dò San Hô</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Rạn san hô"></canvas>
+    <section class="notes">
+      <button class="key" id="list" type="button" aria-label="Bản đồ lặn"></button>
+      <div class="where">
+        <h1 id="zone">Dò San Hô</h1>
+        <p id="depth"></p>
+      </div>
+      <div class="counts">
+        <p id="pearls"></p>
+        <p id="left"></p>
+      </div>
+    </section>
+    <p class="say" id="say" role="status"></p>
+    <section class="tools">
+      <div class="modes">
+        <button id="dig" type="button"></button>
+        <button id="mark" type="button"></button>
+      </div>
+      <div class="more">
+        <button class="key" id="hint" type="button"></button>
+        <button class="key" id="again" type="button"></button>
+      </div>
+    </section>
+    <section class="end" id="end" role="status" hidden></section>
+    <main class="chart" id="chart" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
