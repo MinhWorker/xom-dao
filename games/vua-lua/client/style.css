@@ -985,6 +985,16 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
   flex-direction: column;
   gap: 6px;
 }
+.crew .drones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.crew .drones .pic {
+  width: 26px;
+  height: 26px;
+}
 .duties {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1340,8 +1350,6 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
 }
 .tree-art {
   position: absolute;
-  left: -770px;
-  top: -800px;
   overflow: visible;
 }
 .branch path {
@@ -1423,7 +1431,8 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
 .plaque[data-bough="goc"] {
   background: var(--gold);
 }
-.tree-page:not(.rooted) .plaque[data-bough="goc"] {
+.tree-page:not(.rooted) .plaque[data-bough="goc"],
+.tree-page.grounded .plaque[data-bough="drone"] {
   display: none;
 }
 .node {

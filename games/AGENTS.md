@@ -173,7 +173,8 @@ Where to look:
   level; run it after changing `content.ts` or `tuning.ts`. A change to `State` needs `saveVersion` and
   `upgrade`: players keep a farm for weeks. What money (or golden grains) buys is a node of the tree of trades:
   `TREE` in `content.ts` gives its bough and what it needs, `tree.ts` its rank, price and standing, for the rules
-  and the client alike; a node a farm already owns needs nothing more. Crops, recipes and customers come with
+  and the client alike; a node a farm already owns needs nothing more. Drones (`droneStep` in `farm.ts`) tap plots as the
+  player does, on the jobs whose nodes are owned and the crew's duties allow. Crops, recipes and customers come with
   the family's level. The events of a tick tell every change of goods, money and fame (tested): the client
   shows them from there.
   The client is a 2D canvas that fills the window. Over it lie the purse, the weather, a face per order, the goal, four

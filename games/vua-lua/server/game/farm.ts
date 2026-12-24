@@ -1,9 +1,9 @@
 /** The fields: what each plot needs, how crops grow, and the crew that works them. */
 import { random } from '@xomdao/solo';
-import { CROPS, type CropId, WEATHER } from './content.js';
+import { CROPS, type CropId, type UpgradeId, WEATHER } from './content.js';
 import { count, give, levelOf, no, perk, room, seasonOf, up, whole } from './house.js';
-import { type Emit, type Hand, type Job, type Plot, type State, TICK_RATE } from './model.js';
-import { FIELD } from './tuning.js';
+import { type Drone, type Emit, type Job, type Plot, type State, TICK_RATE } from './model.js';
+import { DRONE, FIELD } from './tuning.js';
 
 const DT = 1 / TICK_RATE;
 
@@ -140,14 +140,19 @@ function finish(state: State, index: number, job: Job, emit: Emit) {
   }
 }
 
+/** Speeds a growing crop on by some seconds. */
+function tend(plot: Plot, seconds: number) {
+  if (plot.crop) plot.grown = Math.min(1, plot.grown + seconds / CROPS[plot.crop].grow);
+}
+
 /** The player's own hand on a plot. */
 export function tap(state: State, index: number, emit: Emit) {
   const plot = state.plots[index];
   if (!plot) return;
   const job = jobOf(plot);
   if (!job) {
-    if (plot.crop) plot.grown = Math.min(1, plot.grown + FIELD.tend / CROPS[plot.crop].grow);
-    emit({ kind: 'work', plot: index, job: 'cham' });
+    tend(plot, FIELD.tend);
+    emit({ kind: 'work', plot: index, job: 'cham', by: 'tay' });
     return;
   }
   const why = blocked(state, plot, job);
@@ -155,7 +160,7 @@ export function tap(state: State, index: number, emit: Emit) {
     no(emit, why);
     return;
   }
-  emit({ kind: 'work', plot: index, job });
+  emit({ kind: 'work', plot: index, job, by: 'tay' });
   workOn(state, index, tapPower(state), emit);
 }
 
@@ -176,19 +181,27 @@ export function feed(state: State, index: number, emit: Emit): boolean {
 const apart = (a: number, b: number) =>
   Math.abs((a % 4) - (b % 4)) + Math.abs(Math.floor(a / 4) - Math.floor(b / 4));
 
+/** Whether another hand or drone is at a plot. */
+const manned = (state: State, self: { plot: number }, index: number) =>
+  state.hands.some((other) => other !== self && other.plot === index) ||
+  state.drones.some((other) => other !== self && other.plot === index);
+
 /** Harvests come first, then what holds a crop back, then new ground. */
 const URGENT: Record<Job, number> = { sau: 0, gat: 1, tuoi: 2, gieo: 3, cay: 4 };
 
-/** Sends a resting hand to the nearest of the most urgent work nobody is at. */
-function choose(state: State, hand: Hand): number {
+/** The nearest plot of the most urgent work that a hand or drone `can` do and nobody else is at. */
+function choose(
+  state: State,
+  self: { plot: number },
+  can: (plot: Plot, job: Job) => boolean,
+): number {
   let best = -1;
   let rank = Number.MAX_VALUE;
   for (let i = 0; i < state.plots.length; i++) {
     const plot = state.plots[i] as Plot;
     const job = jobOf(plot);
-    if (!job || !state.duties[job] || blocked(state, plot, job)) continue;
-    if (state.hands.some((other) => other !== hand && other.plot === i)) continue;
-    const r = URGENT[job] * 100 + apart(Math.max(0, hand.plot), i);
+    if (!job || !can(plot, job) || manned(state, self, i)) continue;
+    const r = URGENT[job] * 100 + apart(Math.max(0, self.plot), i);
     if (r < rank) {
       rank = r;
       best = i;
@@ -197,7 +210,15 @@ function choose(state: State, hand: Hand): number {
   return best;
 }
 
+/** Bare or ploughed ground that has grown poor gets straw first, where that is to be done unasked. */
+function feedPoor(state: State, index: number, emit: Emit) {
+  const plot = state.plots[index] as Plot;
+  const fresh = plot.stage === 'bare' || plot.stage === 'ready';
+  if (fresh && state.duties.bon && plot.soil < 60) feed(state, index, emit);
+}
+
 function crewStep(state: State, emit: Emit) {
+  const can = (plot: Plot, job: Job) => state.duties[job] && !blocked(state, plot, job);
   const pace = crewPace(state) * DT;
   for (const hand of state.hands) {
     if (hand.walk > 0) {
@@ -206,16 +227,88 @@ function crewStep(state: State, emit: Emit) {
     }
     const plot = state.plots[hand.plot];
     const job = plot && jobOf(plot);
-    if (plot && job && state.duties[job] && !blocked(state, plot, job)) {
-      const fresh = plot.stage === 'bare' || plot.stage === 'ready';
-      if (fresh && state.duties.bon && plot.soil < 60) feed(state, hand.plot, emit);
+    if (plot && job && can(plot, job)) {
+      feedPoor(state, hand.plot, emit);
       workOn(state, hand.plot, pace, emit);
       continue;
     }
-    const next = choose(state, hand);
+    const next = choose(state, hand, can);
     if (next >= 0) {
       hand.walk = hand.plot < 0 ? 8 : 3 + 3 * apart(hand.plot, next);
       hand.plot = next;
+    }
+  }
+}
+
+const TOOLS: Record<Job, UpgradeId> = {
+  tuoi: 'drone',
+  sau: 'drone-sau',
+  gieo: 'drone-gieo',
+  gat: 'drone-gat',
+  cay: 'drone-cay',
+};
+/** Whether the drones have the tool for a job and are let do it. */
+export const droneDoes = (state: State, job: Job) =>
+  state.drones.length > 0 && up(state, TOOLS[job]) > 0 && state.duties[job];
+
+export const droneTaps = (rotors: number) => DRONE.taps + DRONE.faster * rotors;
+
+/** The nearest growing crop that needs nothing and that no other drone is at. */
+function chooseCrop(state: State, drone: Drone): number {
+  let best = -1;
+  let near = Number.MAX_VALUE;
+  for (const [i, plot] of state.plots.entries()) {
+    if (plot.stage !== 'grow' || jobOf(plot)) continue;
+    if (state.drones.some((other) => other !== drone && other.plot === i)) continue;
+    const far = apart(Math.max(0, drone.plot), i);
+    if (far < near) {
+      near = far;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/**
+ * A drone taps as the player does, with the same tools in hand: on the work it can do and, once it
+ * has learnt to, on crops that only have to grow. With neither it goes back to its mat, so that it
+ * keeps no hand from a plot.
+ */
+function droneStep(state: State, emit: Emit) {
+  while (state.drones.length < up(state, 'drone'))
+    state.drones.push({ plot: -1, fly: 0, charge: 0 });
+  const can = (plot: Plot, job: Job) => droneDoes(state, job) && !blocked(state, plot, job);
+  const pace = droneTaps(up(state, 'drone-canh')) * DT;
+  const care = up(state, 'drone-cham');
+  for (const drone of state.drones) {
+    if (drone.fly > 0) {
+      drone.fly--;
+      continue;
+    }
+    const plot = state.plots[drone.plot];
+    const job = plot && jobOf(plot);
+    if (!plot || !job || !can(plot, job)) {
+      let next = choose(state, drone, can);
+      if (next < 0 && care)
+        next = plot?.stage === 'grow' && !job ? drone.plot : chooseCrop(state, drone);
+      if (next !== drone.plot) {
+        drone.fly =
+          drone.plot < 0 || next < 0
+            ? 2 * DRONE.lift
+            : DRONE.lift + DRONE.flies * apart(drone.plot, next);
+        drone.plot = next;
+        continue;
+      }
+      if (next < 0) continue;
+    }
+    drone.charge += pace;
+    if (drone.charge < 1) continue;
+    drone.charge--;
+    emit({ kind: 'work', plot: drone.plot, job: job ?? 'cham', by: 'drone' });
+    if (!job) tend(plot as Plot, FIELD.tend * care);
+    else {
+      feedPoor(state, drone.plot, emit);
+      workOn(state, drone.plot, tapPower(state), emit);
     }
   }
 }
@@ -271,6 +364,7 @@ export function farmStep(state: State, emit: Emit) {
     }
   }
   crewStep(state, emit);
+  droneStep(state, emit);
 }
 
 /** A storm lays standing crops flat, less behind a dyke. */

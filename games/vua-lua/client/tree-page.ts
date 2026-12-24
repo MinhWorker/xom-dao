@@ -31,6 +31,7 @@ const PLAQUES: Record<Bough, { name: string; at: readonly [number, number] }> = 
   ruong: { name: 'Ruộng', at: [-128, -34] },
   xuong: { name: 'Xưởng', at: [0, -36] },
   ban: { name: 'Bán hàng', at: [134, -34] },
+  drone: { name: 'Drone', at: [114, -216] },
   goc: { name: 'Gia truyền', at: [0, 150] },
 };
 
@@ -180,6 +181,7 @@ export class TreePage {
     const state = this.desk.state();
     const roots = hasRoots(state);
     this.box.classList.toggle('rooted', roots);
+    this.box.classList.toggle('grounded', standingOf(state, 'drone') === 'far');
     for (const [id, parts] of this.nodes) {
       const standing = standingOf(state, id);
       const rank = rankOf(state, id);

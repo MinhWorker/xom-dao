@@ -12,9 +12,11 @@ import {
   RECIPES,
   STATION_IDS,
   STATIONS,
+  TREE,
   UPGRADES,
   type UpgradeId,
 } from '../server/game/content.js';
+import { droneTaps } from '../server/game/farm.js';
 import { grow } from '../server/game/house.js';
 import type { State } from '../server/game/model.js';
 import { isPerk, isStation, type Lack } from '../server/game/tree.js';
@@ -46,6 +48,8 @@ export function opensAt(level: number): News[] {
   }
   for (const id of CUSTOMER_IDS)
     if (CUSTOMERS[id].level === level) news.push({ icon: `khach:${id}`, text: CUSTOMERS[id].name });
+  if (level === TREE.drone.level)
+    news.push({ icon: 'do:drone', text: 'Nhánh drone trên cây nghề' });
   if (level === ORDERS.feastLevel) news.push({ icon: 'le:0', text: 'Đơn lễ hội mỗi đầu mùa' });
   if (level === HEIR.level) news.push({ icon: 'ui:vang', text: 'Truyền ruộng cho đời sau' });
   return news;
@@ -102,6 +106,13 @@ const GIVES: Record<UpgradeId, (n: number) => string> = {
   'co-hang': () => 'Tự bán phần dư ở chợ',
   xe: (n) => `Khách chờ lâu thêm ${percent(0.25 * n)}`,
   'giao-hang': () => 'Đủ hàng là tự giao',
+  drone: (n) => `${n} drone, tự tưới thửa khô`,
+  'drone-canh': (n) => `Mỗi drone chạm ${times(droneTaps(n))} lần mỗi giây`,
+  'drone-sau': () => 'Drone tự trừ sâu',
+  'drone-gieo': () => 'Drone tự gieo giống đã chọn',
+  'drone-gat': () => 'Drone tự gặt lúa chín',
+  'drone-cay': () => 'Drone tự cày thửa mới gặt',
+  'drone-cham': (n) => `Hết việc thì chạm lúa, mỗi lần chín sớm ${times(FIELD.tend * n)} giây`,
 };
 const PERK_GIVES: Record<PerkId, (n: number) => string> = {
   dat: (n) => `Thu hoạch thêm ${percent(0.2 * n)}`,

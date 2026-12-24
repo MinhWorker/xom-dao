@@ -49,7 +49,18 @@ Dùng tiền mở nhánh: thêm ruộng, người làm, xưởng, máy móc, s�
 - Vài xưởng còn đợi đủ **cấp nhà**.
 - Giống lúa, món và khách mới tự mở theo cấp nhà.
 
-![Cây nghề với ba cành Ruộng, Xưởng, Bán hàng và thẻ của một nhánh](hub/rules/cay-nghe.webp)
+![Cây nghề với các cành Ruộng, Xưởng, Bán hàng, Drone và thẻ của một nhánh](hub/rules/cay-nghe.webp)
+
+## Drone
+
+Từ cấp nhà 7, cây nghề có thêm nhánh **Drone**.
+
+- Chiếc đầu tiên chỉ biết tưới.
+- Mở dần để drone trừ sâu, gieo, gặt, cày.
+- Nhánh cuối: hết việc thì drone chạm lúa không nghỉ.
+- Liềm sắc hơn thì drone cũng làm khoẻ hơn.
+
+![Bốn chiếc drone đội nón lá đang gieo, tưới và gặt trên ruộng](hub/rules/drone.webp)
 
 ## Xưởng
 

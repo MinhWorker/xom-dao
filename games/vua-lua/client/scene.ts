@@ -4,7 +4,7 @@
  * adds the people, the weather and what has just happened.
  */
 import { type Item, STATION_IDS, type StationId, type Weather } from '../server/game/content.js';
-import { blocked, jobOf, workOf } from '../server/game/farm.js';
+import { blocked, droneDoes, jobOf, workOf } from '../server/game/farm.js';
 import { seasonOf, up } from '../server/game/house.js';
 import type { Event, Job, Plot, State } from '../server/game/model.js';
 import { enough } from '../server/game/trade.js';
@@ -22,9 +22,11 @@ import {
   type Pose,
   paintBoat,
   paintBuffalo,
+  paintDrone,
   paintDuck,
   paintEgret,
   paintFarmer,
+  paintMat,
   paintTractor,
   SHIRTS,
 } from './people.js';
@@ -37,6 +39,7 @@ import {
   cameraOf,
   GUESTS,
   hit,
+  matAt,
   PLOT_D,
   PLOT_W,
   plotAt,
@@ -77,6 +80,16 @@ interface Walker {
   y: number;
   left: boolean;
   moving: boolean;
+}
+
+interface Flyer {
+  x: number;
+  y: number;
+  /** Height over the ground, and how far it leans into its flight. */
+  z: number;
+  lean: number;
+  /** Set to 1 by each tap, and falls. */
+  dip: number;
 }
 
 const PAPER = '#fbf1d9';
@@ -135,9 +148,12 @@ export class FarmView {
   private bits: Bit[] = [];
   private notes: Note[] = [];
   private readonly walkers: Walker[] = [];
+  private readonly flyers: Flyer[] = [];
   private readonly nudges = new Map<string, number>();
   /** Crop lost on each plot, told of every so often. */
   private readonly wastes = new Map<string, { count: number; item: Item; wait: number }>();
+  /** The plots that drones have tapped since the last frame. */
+  private readonly taps = new Set<number>();
   private boat = -1;
   private flock = 6;
   private time = 0;
@@ -230,6 +246,7 @@ export class FarmView {
     this.notes = [];
     this.wastes.clear();
     this.walkers.length = 0;
+    this.flyers.length = 0;
     this.boat = -1;
   }
 
@@ -239,7 +256,11 @@ export class FarmView {
       case 'work': {
         const at = plotAt(event.plot);
         this.nudge(`p${event.plot}`);
-        if (event.job !== 'cham')
+        if (event.by === 'drone') {
+          this.taps.add(event.plot);
+          if (event.job === 'cham') this.burst(at.x, at.y - 10, ['#8fb35a', '#f0cf72'], 2, false);
+          else this.burst(at.x, at.y - 6, CHIPS[event.job], 3, event.job === 'tuoi');
+        } else if (event.job !== 'cham')
           this.burst(at.x, at.y - 6, CHIPS[event.job], 5, event.job === 'tuoi');
         break;
       }
@@ -407,6 +428,8 @@ export class FarmView {
     if (shown(BANYAN)) items.push({ y: BANYAN.y, draw: () => this.drawBanyan() });
     items.sort((a, b) => a.y - b.y);
     for (const item of items) item.draw();
+    this.drawDrones(state);
+    this.dt = 0;
     this.drawBoat();
     this.drawFlock();
     this.drawBits();
@@ -681,7 +704,54 @@ export class FarmView {
       });
     }
     this.walkers.length = state.hands.length;
-    this.dt = 0;
+  }
+
+  private drawDrones(state: State) {
+    const { c } = this;
+    for (const i of state.drones.keys()) {
+      const mat = this.sprite('mat', [-20, -8, 20, 8], paintMat);
+      const at = matAt(i);
+      this.put(mat, at.x, at.y);
+    }
+    for (const [i, drone] of state.drones.entries()) {
+      const plot = state.plots[drone.plot];
+      const home = matAt(i);
+      const at = plot ? plotAt(drone.plot) : home;
+      this.flyers[i] ??= { ...home, z: 0, lean: 0, dip: 0 };
+      const flyer = this.flyers[i];
+      const [dx, dy] = [at.x - flyer.x, at.y - flyer.y];
+      const far = Math.hypot(dx, dy);
+      const stride = (far > 300 ? 620 : 340) * this.dt;
+      const flying = far > stride + 1;
+      if (flying) {
+        flyer.x += (dx / far) * stride;
+        flyer.y += (dy / far) * stride;
+      } else Object.assign(flyer, at);
+      const ease = Math.min(1, this.dt * 7);
+      flyer.lean += ((flying ? Math.max(-0.22, Math.min(0.22, dx / 160)) : 0) - flyer.lean) * ease;
+      flyer.z += ((flying ? 46 : plot ? 34 : 5) - flyer.z) * ease;
+      flyer.dip = plot && this.taps.has(drone.plot) ? 1 : Math.max(0, flyer.dip - this.dt * 7);
+      const job = plot && !flying ? jobOf(plot) : null;
+      const still = !plot && !flying && flyer.z < 8;
+      const bob = still || this.low ? 0 : Math.sin(this.time * 3.4 + i * 2) * 1.8;
+      const frame = still ? 0 : Math.floor(this.time * 18 + i) % FRAMES;
+      if (!still) {
+        c.beginPath();
+        c.ellipse(flyer.x, flyer.y + 6, 19, 6, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(43,28,20,.24)';
+        c.fill();
+      }
+      const sprite = this.sprite(`drone:${frame}:${job}`, [-36, -28, 36, 20], (ctx) =>
+        paintDrone(ctx, frame, job),
+      );
+      c.save();
+      c.translate(flyer.x, flyer.y - flyer.z + bob + Math.sin(flyer.dip * Math.PI) * 7);
+      c.rotate(flyer.lean);
+      this.put(sprite, 0, 0);
+      c.restore();
+    }
+    this.flyers.length = state.drones.length;
+    this.taps.clear();
   }
 
   /** Whoever has an order waits by the market stall. */
@@ -934,8 +1004,8 @@ export class FarmView {
       this.bubble(at.x, at.y - 16, 'do:kho', 1, false, 1, '#b93c28');
       return;
     }
-    // What the crew sees to by itself needs no sign.
-    if (!job || (state.hands.length > 0 && state.duties[job])) return;
+    // What the crew or the drones see to by themselves needs no sign.
+    if (!job || (state.hands.length > 0 && state.duties[job]) || droneDoes(state, job)) return;
     const icon = job === 'gieo' ? CROP_ICON[plot.plan] : JOB_ICON[job];
     const share = plot.work / workOf(state, job);
     const bob = this.low ? 0 : Math.sin(this.time * 3 + index) * 1.6;

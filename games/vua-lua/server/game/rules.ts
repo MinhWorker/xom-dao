@@ -34,6 +34,7 @@ export function newRun(seed: number): State {
     keep: {},
     plots: Array.from({ length: FIELD.start }, () => newPlot()),
     hands: [],
+    drones: [],
     duties: { cay: true, gieo: true, tuoi: true, sau: true, gat: true, bon: false },
     works: {},
     crew: 0,

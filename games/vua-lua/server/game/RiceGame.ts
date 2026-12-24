@@ -31,14 +31,20 @@ export class RiceGame extends SoloGame<State, Input, unknown, Event> {
     return Math.min(MAX_SCORE, Math.floor(state.allFame));
   }
 
-  override readonly saveVersion = 2;
-  /** Version 2 has the tree of trades, and a goal for it at `TREE_GOAL`. What a farm owns it keeps. */
+  override readonly saveVersion = 3;
+  /**
+   * Version 2 has the tree of trades, and a goal for it at `TREE_GOAL`; version 3 has drones. What a
+   * farm owns it keeps.
+   */
   override upgrade(old: unknown, version: number): State | null {
-    if (version !== 1) return null;
+    if (version !== 1 && version !== 2) return null;
     const state = old as State;
-    if (state.goal >= TREE_GOAL) state.goal++;
-    const owned = NODE_IDS.filter((id) => rankOf(state, id) > 0).length;
-    if (owned) state.counts.nhanh = owned;
+    if (version === 1) {
+      if (state.goal >= TREE_GOAL) state.goal++;
+      const owned = NODE_IDS.filter((id) => rankOf(state, id) > 0).length;
+      if (owned) state.counts.nhanh = owned;
+    }
+    state.drones = [];
     return state;
   }
 

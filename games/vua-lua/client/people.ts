@@ -1,5 +1,6 @@
 /** The living things: farmers in their cone hats, the buffalo, ducks, a boat. Feet at (0, 0). */
 
+import type { Job } from '../server/game/model.js';
 import { INK } from './icons.js';
 import { type Ctx, Iso } from './iso.js';
 
@@ -176,6 +177,46 @@ export function paintDuck(c: Ctx, frame: number) {
   iso.oval(6, -13 + nod, 3.4, 3.4, '#fdf8ea', 1.3);
   iso.shape('M9 -14L14 -12.4L9 -11Z', '#e3a62c', 0, nod, 1.1);
   iso.oval(6.8, -13.8 + nod, 0.8, 0.8, INK, 0);
+}
+
+/** The drone in the air, facing the player: rotors, a red body, a cone hat, and its tool. */
+export function paintDrone(c: Ctx, frame: number, tool: Job | null) {
+  const iso = new Iso(c, 1.4);
+  const turn = [1, 0.55, 0.2, 0.55][frame] ?? 1;
+  const rotor = (x: number, y: number) => {
+    iso.shape('M0 0V-5', null, x, y, 2);
+    c.globalAlpha = 0.72;
+    iso.oval(x, y - 5.5, 11, 2.8, '#e4efe9', 1);
+    c.globalAlpha = 1;
+    iso.shape(`M${-10 * turn} -5.5H${10 * turn}`, null, x, y, 1.5);
+  };
+  for (const s of [-1, 1]) {
+    iso.shape(`M0 -9L${s * 15} -13`, null, 0, 0, 3);
+    rotor(s * 15, -13);
+  }
+  if (tool === 'gat') {
+    iso.shape('M0 -1V6', null, 0, 0, 2.2);
+    iso.shape('M-13 5Q0 17 15 5Q10 12 0 12Q-9 12 -13 5Z', '#cfd3cc', frame % 2 ? 2 : -2, 0, 1.2);
+  } else if (tool === 'cay') {
+    iso.shape('M0 -1V7', null, 0, 0, 2.2);
+    iso.shape('M-6 6H6L3 14L0 17L-3 14Z', '#a39a8a', 0, frame % 2, 1.2);
+  } else if (tool === 'gieo') iso.shape('M-9 -1H9L6 5H-6Z', '#c98d4a', 0, 0, 1.2);
+  else if (tool) iso.shape('M-13 1H13M-11 1V4M0 -1V4M11 1V4', null, 0, 0, 1.8);
+  for (const s of [-1, 1]) iso.shape(`M${s * 6} -3L${s * 9} 4`, null, 0, 0, 1.6);
+  iso.shape('M-11 -11Q0 -15 11 -11L8 -2Q0 2 -8 -2Z', '#b93c28');
+  iso.oval(0, -5.6, 2.8, 2.8, '#f0cf72', 1.1);
+  for (const s of [-1, 1]) {
+    iso.shape(`M${s * 8} -8L${s * 21} -5`, null, 0, 0, 3);
+    rotor(s * 21, -5);
+  }
+  iso.shape(HAT, '#f0cf72', 0, -12);
+}
+
+/** The mat a drone lands on. */
+export function paintMat(c: Ctx) {
+  const iso = new Iso(c, 1.2);
+  iso.shape('M-15 -4H17L15 5H-17Z', '#c25638');
+  iso.shape('M-11 -2H13L12 3H-12Z', '#ecc766', 0, 0, 0.8);
 }
 
 /** A white egret on the wing. */
