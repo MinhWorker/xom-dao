@@ -557,7 +557,7 @@ button:focus-visible {
     400 23px / 1.1 Bungee,
     sans-serif;
 }
-.go.eve {
+.go.final {
   background: #17265c;
   color: var(--gold);
 }
@@ -749,7 +749,7 @@ button:focus-visible {
 }
 
 /* A tall window */
-.tall #workshop {
+.tall #workshop[data-page="bench"] {
   grid-template: auto 1fr auto / 1fr;
   grid-template-areas: "head" "bench" "side";
 }

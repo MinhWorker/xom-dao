@@ -202,7 +202,7 @@ export class Workshop {
     side.append(
       el(
         'button',
-        { class: `go${eve ? ' eve' : ''}`, onclick: () => this.hands.night() },
+        { class: `go${eve ? ' final' : ''}`, onclick: () => this.hands.night() },
         el('b', {}, eve ? 'Giao thừa' : 'Đêm nay'),
         el(
           'small',
