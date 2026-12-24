@@ -79,6 +79,14 @@ export interface Hand {
   walk: number;
 }
 
+/** One drone: the plot it works or flies to (-1: on its mat), ticks still to fly, and its next tap. */
+export interface Drone {
+  plot: number;
+  fly: number;
+  /** Fills by its taps a tick; it taps at 1. */
+  charge: number;
+}
+
 /** What the house did while the player was away, until read. */
 export interface Away {
   seconds: number;
@@ -111,6 +119,7 @@ export interface State {
   keep: Partial<Record<Item, number>>;
   plots: Plot[];
   hands: Hand[];
+  drones: Drone[];
   duties: Record<Duty, boolean>;
   works: Partial<Record<StationId, Works>>;
   crew: number;
@@ -166,7 +175,7 @@ export type Input = z.infer<typeof Input>;
 
 /** What happened. Together these tell of every change of goods and money, with its cause. */
 export type Event =
-  | { kind: 'work'; plot: number; job: Job | 'cham' }
+  | { kind: 'work'; plot: number; job: Job | 'cham'; by: 'tay' | 'drone' }
   /** `cash` is what the seed cost. */
   | { kind: 'done'; plot: number; job: Job; cash: number }
   | { kind: 'reap'; plot: number; item: Item; count: number; straw: number }

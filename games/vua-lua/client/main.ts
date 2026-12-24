@@ -466,6 +466,7 @@ function happen(event: Event) {
   const near = (rate = 1) => rate * (0.95 + Math.random() * 0.1);
   switch (event.kind) {
     case 'work': {
+      if (event.by === 'drone' && (event.job === 'cham' || side !== 'ruong')) break;
       const sound = {
         cay: 'hoe',
         gieo: 'sow',
@@ -474,7 +475,7 @@ function happen(event: Event) {
         gat: 'cut',
         cham: 'sow',
       } as const;
-      sounds.play(sound[event.job], { rate: near(), gain: 0.6 });
+      sounds.play(sound[event.job], { rate: near(), gain: event.by === 'drone' ? 0.1 : 0.6 });
       break;
     }
     case 'done':

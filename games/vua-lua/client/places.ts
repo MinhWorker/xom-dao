@@ -37,6 +37,9 @@ export const restAt = (index: number): Spot => ({
   y: 212 + Math.floor(index / 4) * 17,
 });
 
+/** Where a drone lands: on its mat on the far dyke, from the right. */
+export const matAt = (index: number): Spot => ({ x: 268 - index * 42, y: -17 });
+
 const LOT = 3.72;
 const VILLAGE: Spot = { x: 800, y: 24 };
 const LOTS: Record<BuildingId, readonly [number, number]> = {

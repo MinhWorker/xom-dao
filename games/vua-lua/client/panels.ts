@@ -43,7 +43,7 @@ import { money, number } from './format.js';
 import { type Desk, orderCards } from './hud.js';
 import { CROP_ICON, type IconId } from './icons.js';
 import { el, type Live, pic } from './live.js';
-import { lackText, opensAt } from './words.js';
+import { lackText, nodeGives, opensAt } from './words.js';
 
 /** What the player has picked: it outlives a panel being closed. */
 export interface Picks {
@@ -216,7 +216,7 @@ const fields: Build = (live, desk, picks) => {
   );
   const crew = live.part(
     el('div', { class: 'crew' }),
-    () => `${isOpen(s(), 'nguoi')}:${s().crew > 0}`,
+    () => `${isOpen(s(), 'nguoi')}:${s().crew > 0}:${s().drones.length}`,
     (inner) => {
       if (!isOpen(s(), 'nguoi')) return [];
       return [
@@ -225,7 +225,14 @@ const fields: Build = (live, desk, picks) => {
             ? `Người làm: ${s().hands.length} ngoài ruộng, ${s().crew - s().hands.length} ở xưởng`
             : 'Người làm',
         ),
-        s().crew > 0 &&
+        s().drones.length > 0 &&
+          el(
+            'p',
+            { class: 'drones' },
+            pic('do:drone'),
+            nodeGives(s(), 'drone-canh', up(s(), 'drone-canh')),
+          ),
+        (s().crew > 0 || s().drones.length > 0) &&
           el(
             'div',
             { class: 'duties' },

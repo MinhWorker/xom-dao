@@ -577,6 +577,55 @@ export const UPGRADES = {
     cost: 26000,
     rise: 1,
   },
+  drone: {
+    name: 'Drone',
+    text: 'Thêm một chiếc bay ra ruộng, tự tưới thửa khô',
+    max: 4,
+    cost: 2400,
+    rise: 7,
+  },
+  'drone-canh': {
+    name: 'Cánh quạt khoẻ',
+    text: 'Mỗi drone chạm thêm 0,5 lần mỗi giây',
+    max: 8,
+    cost: 1800,
+    rise: 2.6,
+  },
+  'drone-sau': {
+    name: 'Bình phun sâu',
+    text: 'Drone tự trừ sâu',
+    max: 1,
+    cost: 1500,
+    rise: 1,
+  },
+  'drone-gieo': {
+    name: 'Khay rải giống',
+    text: 'Drone tự gieo giống đã chọn',
+    max: 1,
+    cost: 5200,
+    rise: 1,
+  },
+  'drone-gat': {
+    name: 'Lưỡi gặt',
+    text: 'Drone tự gặt lúa chín',
+    max: 1,
+    cost: 12000,
+    rise: 1,
+  },
+  'drone-cay': {
+    name: 'Lưỡi cày',
+    text: 'Drone tự cày thửa mới gặt',
+    max: 1,
+    cost: 24000,
+    rise: 1,
+  },
+  'drone-cham': {
+    name: 'Chăm không nghỉ',
+    text: 'Hết việc thì drone chạm liên tục cho lúa mau lớn',
+    max: 3,
+    cost: 60000,
+    rise: 4,
+  },
 } as const satisfies Record<string, Upgrade>;
 export type UpgradeId = keyof typeof UPGRADES;
 export const UPGRADE_IDS = Object.keys(UPGRADES) as [UpgradeId, ...UpgradeId[]];
@@ -602,13 +651,15 @@ export type PerkId = keyof typeof PERKS;
 export const PERK_IDS = Object.keys(PERKS) as [PerkId, ...PerkId[]];
 
 /** The boughs of the tree of trades; `goc` are its roots, which are bought with golden grains. */
-export type Bough = 'ruong' | 'xuong' | 'ban' | 'goc';
+export type Bough = 'ruong' | 'xuong' | 'ban' | 'drone' | 'goc';
 /** All that can be bought for good: upgrades, workshops, land (`thua`), crew (`nguoi`) and perks. */
 export type NodeId = UpgradeId | StationId | PerkId | 'thua' | 'nguoi';
 export interface TreeNode {
   bough: Bough;
   /** The node it grows from, and the rank that one must have; none grows from the trunk. */
   needs: readonly [NodeId, number] | null;
+  /** The family's level it waits for; a workshop's is in `STATIONS`. */
+  level?: number;
 }
 /** A node once bought stays open whatever it needs: farms older than the tree keep what they own. */
 export const TREE: Record<NodeId, TreeNode> = {
@@ -643,6 +694,13 @@ export const TREE: Record<NodeId, TreeNode> = {
   'co-hang': { bough: 'ban', needs: ['sap', 1] },
   xe: { bough: 'ban', needs: ['so', 1] },
   'giao-hang': { bough: 'ban', needs: ['xe', 1] },
+  drone: { bough: 'drone', needs: null, level: 7 },
+  'drone-canh': { bough: 'drone', needs: ['drone', 1] },
+  'drone-sau': { bough: 'drone', needs: ['drone', 1] },
+  'drone-gieo': { bough: 'drone', needs: ['drone-sau', 1] },
+  'drone-gat': { bough: 'drone', needs: ['drone-gieo', 1] },
+  'drone-cay': { bough: 'drone', needs: ['drone-gat', 1] },
+  'drone-cham': { bough: 'drone', needs: ['drone-cay', 1] },
   dat: { bough: 'goc', needs: null },
   ruong: { bough: 'goc', needs: ['dat', 1] },
   nghe: { bough: 'goc', needs: null },

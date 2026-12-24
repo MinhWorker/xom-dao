@@ -178,6 +178,9 @@ const LIKES: Partial<Record<NodeId, number>> = {
   kho: 1.5,
   so: 3,
   tay: 2,
+  drone: 1.5,
+  'drone-cay': 1.5,
+  'drone-cham': 2,
 };
 const likeOf = (state: State, id: NodeId) =>
   isStation(id) ? (rankOf(state, id) ? 2 : 8) : (LIKES[id] ?? 1);
