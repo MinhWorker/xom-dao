@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -248,6 +248,376 @@ function arpeggio(root, notes, seconds, decay = 0.7) {
     mix(out, bell(root * 2 ** (semi / 12), seconds - at, decay), at, gain);
   }
   return out;
+}
+
+/** Đào Xuyên Đảo: spadefuls, stones, brass bells for ore, and booms in a deep shaft. */
+function digging() {
+  const cave = (out, wet = 0.2, tail = 0.7) => reverb(out, { wet, size: 1.3, tail });
+  const thud = (seconds, from, to, decay, seed, bright) =>
+    mix(
+      env(
+        osc(seconds, (t) => to + (from - to) * Math.exp(-t * 45)),
+        0.001,
+        decay,
+      ),
+      env(biquad(noise(seconds, seed), 'lowpass', bright), 0.001, decay * 0.8),
+      0,
+      0.9,
+    );
+  /** Pebbles falling one after another. */
+  const pebbles = (seconds, n, freq, seed) => {
+    const out = buffer(seconds);
+    const r = random(seed);
+    for (let i = 0; i < n; i++) {
+      const at = Math.abs(r()) ** 1.6 * seconds * 0.75;
+      mix(
+        out,
+        knock(freq * (1 + r() * 0.4), { q: 5, decay: 0.012, seed: seed + i, seconds: 0.08 }),
+        at,
+        0.7 * (1 - at / seconds),
+      );
+    }
+    return out;
+  };
+  const tune = (root, notes, seconds, decay = 0.4) => arpeggio(root, notes, seconds, decay);
+  return {
+    soil: () => finish(thud(0.13, 210, 90, 0.026, 1601, 1500), 0.42),
+    stone: () =>
+      finish(
+        mix(
+          knock(1250, { q: 7, decay: 0.022, click: 0.7, seed: 1603, seconds: 0.16 }),
+          thud(0.12, 260, 130, 0.02, 1604, 1200),
+          0,
+          0.7,
+        ),
+        0.4,
+      ),
+    open: () => {
+      const out = buffer(0.34);
+      mix(out, thud(0.22, 170, 70, 0.045, 1606, 1100), 0, 1);
+      mix(out, pebbles(0.3, 6, 900, 1607), 0.02, 0.5);
+      return finish(out, 0.5);
+    },
+    rubble: () => {
+      const out = buffer(0.5);
+      mix(out, thud(0.3, 190, 60, 0.06, 1610, 1700), 0, 1);
+      mix(out, pebbles(0.45, 13, 1300, 1611), 0.01, 0.75);
+      return finish(cave(out, 0.14, 0.3), 0.55);
+    },
+    coin: () =>
+      finish(
+        tune(
+          1174.7,
+          [
+            [0, 0, 0.8],
+            [5, 0.045],
+          ],
+          0.4,
+          0.1,
+        ),
+        0.34,
+      ),
+    rich: () =>
+      finish(
+        cave(
+          tune(
+            880,
+            [
+              [0, 0],
+              [4, 0.05],
+              [7, 0.1],
+              [12, 0.15, 1.1],
+            ],
+            0.9,
+            0.22,
+          ),
+          0.2,
+          0.5,
+        ),
+        0.46,
+      ),
+    crystal: () =>
+      finish(
+        cave(
+          mix(
+            bell(783.99, 0.8, 0.26),
+            env(biquad(noise(0.1, 1615), 'highpass', 5200), 0.001, 0.014),
+            0,
+            0.5,
+          ),
+          0.26,
+          0.6,
+        ),
+        0.42,
+      ),
+    crit: () => {
+      const out = buffer(0.4);
+      mix(out, thud(0.3, 320, 55, 0.09, 1618, 2600), 0, 1);
+      mix(out, bell(1567.98, 0.35, 0.09), 0, 0.35);
+      return finish(drive(out, 1.8), 0.6);
+    },
+    fuse: () => {
+      const hiss = biquad(noise(0.5, 1620), 'bandpass', (t) => 4200 + t * 3000, 1.2);
+      const r = random(1621);
+      for (let i = 0; i < hiss.length; i++) if (i % 180 === 0 && r() > 0.2) hiss[i] *= 3.5;
+      return finish(env(hiss, 0.02, 0.3), 0.3);
+    },
+    boom: () =>
+      finish(cave(boom(1.1, { from: 150, to: 34, body: 0.26, seed: 1624 }), 0.24, 0.9), 0.85),
+    puff: () => {
+      const out = boom(0.6, { from: 210, to: 60, body: 0.12, seed: 1627, bright: 1700 });
+      mix(
+        out,
+        env(
+          biquad(noise(0.5, 1628), 'bandpass', (t) => 2400 - t * 3200, 0.9),
+          0.01,
+          0.1,
+        ),
+        0,
+        0.5,
+      );
+      return finish(out, 0.55);
+    },
+    drum: () => {
+      // A bronze drum: a deep skin under a wide, slow ring.
+      const out = buffer(1.6);
+      mix(
+        out,
+        env(
+          osc(1, (t) => 74 + 40 * Math.exp(-t * 22)),
+          0.002,
+          0.24,
+        ),
+        0,
+        1.1,
+      );
+      for (const [f, g, d] of [
+        [196, 0.5, 0.5],
+        [287, 0.32, 0.42],
+        [411, 0.2, 0.3],
+        [592, 0.12, 0.2],
+      ])
+        mix(out, env(osc(1.5, f), 0.003, d), 0, g);
+      return finish(cave(out, 0.28, 0.9), 0.66);
+    },
+    bolt: () => {
+      const out = env(
+        biquad(noise(0.4, 1632), 'bandpass', (t) => 5200 * Math.exp(-t * 9) + 500, 0.7),
+        0.001,
+        0.07,
+      );
+      mix(
+        out,
+        env(
+          osc(0.3, (t) => 1500 * Math.exp(-t * 14) + 90, 'saw'),
+          0.001,
+          0.05,
+        ),
+        0,
+        0.5,
+      );
+      return finish(drive(out, 2), 0.46);
+    },
+    burn: () =>
+      finish(
+        mix(
+          env(
+            biquad(noise(0.7, 1635), 'bandpass', (t) => 3800 - t * 3600, 0.7),
+            0.01,
+            0.17,
+          ),
+          env(
+            osc(0.4, (t) => 190 - t * 200, 'saw'),
+            0.005,
+            0.08,
+          ),
+          0,
+          0.35,
+        ),
+        0.6,
+      ),
+    oil: () => {
+      const out = buffer(0.6);
+      [420, 520, 660, 840].forEach((f, i) => {
+        const glug = env(
+          osc(0.14, (t) => f * (1 + t * 4)),
+          0.004,
+          0.035,
+        );
+        mix(out, glug, i * 0.075, 0.9);
+      });
+      return finish(cave(out, 0.18, 0.4), 0.5);
+    },
+    boon: () =>
+      finish(
+        cave(
+          tune(
+            523.25,
+            [
+              [0, 0],
+              [7, 0.08],
+              [12, 0.16],
+              [16, 0.24],
+              [19, 0.32, 1.1],
+            ],
+            1.3,
+            0.36,
+          ),
+          0.26,
+        ),
+        0.55,
+      ),
+    relic: () =>
+      finish(
+        cave(
+          tune(
+            659.25,
+            [
+              [0, 0],
+              [3, 0.14],
+              [10, 0.28],
+              [15, 0.46, 1.1],
+              [12, 0.7, 0.8],
+            ],
+            1.9,
+            0.55,
+          ),
+          0.34,
+          1,
+        ),
+        0.55,
+      ),
+    layer: () => {
+      const out = buffer(2);
+      mix(out, boom(1.3, { from: 110, to: 32, body: 0.34, seed: 1641, bright: 1300 }), 0, 0.75);
+      mix(out, pebbles(1, 20, 700, 1642), 0.08, 0.4);
+      mix(
+        out,
+        tune(
+          261.63,
+          [
+            [0, 0.12],
+            [7, 0.24],
+            [12, 0.36],
+            [16, 0.52, 1.2],
+          ],
+          1.7,
+          0.6,
+        ),
+        0.05,
+        0.75,
+      );
+      return finish(cave(out, 0.26, 1), 0.72);
+    },
+    low: () => finish(thud(0.24, 130, 62, 0.06, 1645, 500), 0.6),
+    winch: () => {
+      const out = buffer(0.95);
+      for (let i = 0; i < 9; i++)
+        mix(
+          out,
+          knock(620 + (i % 2) * 140, { q: 6, decay: 0.016, seed: 1650 + i, seconds: 0.1 }),
+          0.02 + i * 0.09,
+          0.8,
+        );
+      mix(out, env(biquad(noise(0.9, 1660), 'bandpass', 420, 2), 0.05, 0.4), 0, 0.3);
+      return finish(out, 0.36);
+    },
+    sold: () => {
+      const out = buffer(0.95);
+      const r = random(1664);
+      for (let i = 0; i < 11; i++)
+        mix(out, bell(1500 + Math.abs(r()) * 1500, 0.3, 0.07), i * 0.042, 0.5);
+      mix(out, bell(1046.5, 0.6, 0.24), 0.46, 1);
+      return finish(cave(out, 0.16, 0.4), 0.5);
+    },
+    buy: () =>
+      finish(
+        mix(
+          knock(520, { q: 6, decay: 0.03, seed: 1668 }),
+          tune(
+            698.46,
+            [
+              [0, 0],
+              [7, 0.06],
+            ],
+            0.4,
+            0.13,
+          ),
+          0.02,
+          0.7,
+        ).slice(0, Math.round(0.45 * RATE)),
+        0.46,
+      ),
+    rig: () => {
+      const out = buffer(0.9);
+      for (const [at, f] of [
+        [0, 330],
+        [0.12, 410],
+        [0.24, 330],
+      ])
+        mix(out, knock(f, { q: 12, decay: 0.05, click: 0.6, seed: 1672 + at * 100 }), at, 0.9);
+      mix(out, bell(392, 0.6, 0.2), 0.34, 0.9);
+      return finish(cave(out, 0.18, 0.4), 0.52);
+    },
+    tool: () => {
+      const out = buffer(1.7);
+      for (const at of [0, 0.16])
+        mix(out, knock(1900, { q: 22, decay: 0.09, click: 0.5, seed: 1680 + at * 50 }), at, 0.7);
+      mix(
+        out,
+        tune(
+          392,
+          [
+            [0, 0],
+            [4, 0.09],
+            [7, 0.18],
+            [12, 0.27],
+            [16, 0.42, 1.2],
+          ],
+          1.3,
+          0.5,
+        ),
+        0.3,
+        1,
+      );
+      return finish(cave(out, 0.26, 0.8), 0.62);
+    },
+    no: () => {
+      const out = buffer(0.24);
+      mix(out, thud(0.12, 200, 150, 0.03, 1685, 700), 0, 0.8);
+      mix(out, thud(0.12, 160, 110, 0.03, 1686, 700), 0.085, 0.8);
+      return finish(out, 0.4);
+    },
+    core: () => {
+      const out = thud(0.45, 240, 48, 0.12, 1690, 2200);
+      mix(out, bell(311.13, 0.45, 0.16), 0, 0.55);
+      return finish(drive(out, 1.6), 0.58);
+    },
+    through: () => {
+      const out = buffer(3.4);
+      mix(out, boom(2.4, { from: 170, to: 26, body: 0.7, seed: 1694, bright: 2600 }), 0, 1);
+      mix(out, boom(1.6, { from: 120, to: 30, body: 0.4, seed: 1695 }), 0.35, 0.6);
+      mix(
+        out,
+        tune(
+          261.63,
+          [
+            [0, 0.6],
+            [7, 0.75],
+            [12, 0.9],
+            [16, 1.05],
+            [19, 1.2],
+            [24, 1.4, 1.3],
+          ],
+          2.7,
+          1,
+        ),
+        0.1,
+        0.9,
+      );
+      return finish(cave(out, 0.32, 1.4), 0.88);
+    },
+  };
 }
 
 /** Gạch Bông: cement tiles knocked into mortar, slid over each other, and small bells for flowers. */
@@ -3838,6 +4208,7 @@ const SOUNDS = {
   'noi-thu': floatingMarket(),
   'do-san-ho': reef(),
   'trau-ve-chuong': buffaloes(),
+  'dao-xuyen-dao': digging(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),

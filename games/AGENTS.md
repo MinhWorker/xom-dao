@@ -286,6 +286,20 @@ Where to look:
   quarter (`layout.ts`). `?demo[=seed]&zone=<0-5>&food=<n>&auto&low` plays with no server;
   `window.danKien.skip(seconds)` plays on at once, `state()` is the colony, and `at(x, y)` tells browser tests where
   a spot of the floor is.
+- **Đào Xuyên Đảo** (`games/dao-xuyen-dao`) is the solo incremental Game played in dives of about a minute: steer
+  a digger down through eight layers until the lamp is out, sell, buy, go down again; past the core the player picks an
+  artifact and starts over on the next island. `content.ts` lists layers, tools, upgrades, relics, artifacts and islands
+  (saves know them by place or id: add at the end only), `tuning.ts` has the numbers, `economy.ts` what things cost
+  and give (shared with the client), `ground.ts` lays a layer when the digger nears it, `dive.ts` is a tick of a dive and
+  `rules.ts` the inputs, the camp and `goneFor`. An input is only a way to dig (`go`, 1 to 8), sent when it
+  changes. `npm run simulate -w @xomdao/game-dao-xuyen-dao -- [--islands 3] [--slow 12] [--shop 8] [--all]` plays with
+  the computer of `player.ts` and prints when each layer comes; run it after changing a number. The client is a
+  2D canvas: `strips.ts` keeps each row of ground as a picture that is painted again only when its key (the kinds in and around it)
+  changes, `things.ts` paints what lies in a cell, `figures.ts` who digs, `surface.ts` the island, `fx.ts` what flies, and
+  `scene.ts` puts them together with the camera and the dark. `camp.ts` has the pages, `column.ts` the depth
+  column where a station is picked, `steer.ts` (tested) turns a drag, the mouse or keys into a way.
+  `?demo[=seed]&auto&layer=<0-7>&tools=<n>&islands=<n>&cash=<n>` plays with no server from further on;
+  `window.daoXuyenDao.at(x, y)` and `.state()` serve browser tests.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -394,7 +408,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, and Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, and Đào Xuyên Đảo's must dig, turn and sell its haul
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
