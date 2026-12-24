@@ -59,7 +59,7 @@ export async function buildHubAssets(gameDir: string, manifest: unknown): Promis
   const rules = existsSync(rulesPath) ? parseRules(readFileSync(rulesPath, 'utf8')) : undefined;
   if (rules) problems.push(...rules.problems);
   else problems.push('RULES.md is missing');
-  const pictures = rules ? await readRulesImages(gameDir, rules.pages, problems) : new Map();
+  const pictures = rules ? await readRulesImages(gameDir, rules.pages, problems) : [];
   problems.push(...checkEmblem(gameDir));
 
   const artPath = join(gameDir, 'hub/key-art.png');
@@ -81,12 +81,10 @@ export async function buildHubAssets(gameDir: string, manifest: unknown): Promis
   const hub: HubJson = {
     id,
     art: { lobby: url(files.lobby), card: url(files.card), thumb: url(files.thumb) },
-    rules: (rules?.pages ?? []).map(({ title, image, blocks }) => {
-      const picture = image && pictures.get(image.path);
-      if (!image || !picture) return { title, blocks };
-      const file = `rules-${picture.name}.${hash(picture.bytes)}.webp`;
-      writeFileSync(join(out, file), picture.bytes);
-      return { title, image: { url: url(file), alt: image.alt }, blocks };
+    rules: pictures.map(({ page: { title, blocks }, name, alt, bytes }) => {
+      const file = `rules-${name}.${hash(bytes)}.webp`;
+      writeFileSync(join(out, file), bytes);
+      return { title, image: { url: url(file), alt }, blocks };
     }),
   };
   if (loop) {
@@ -98,12 +96,21 @@ export async function buildHubAssets(gameDir: string, manifest: unknown): Promis
   return { problems, hub };
 }
 
-/** The page images the rules ask for, by their path in `RULES.md`; bad ones go to `problems`. */
+interface PagePicture {
+  page: RulesDraft;
+  name: string;
+  alt: string;
+  bytes: Buffer;
+}
+
+/** Each page with its picture's file; pages whose picture is bad go to `problems` instead. */
 async function readRulesImages(gameDir: string, pages: RulesDraft[], problems: string[]) {
-  const found = new Map<string, { name: string; bytes: Buffer }>();
+  const found: PagePicture[] = [];
+  const paths = new Set<string>();
   for (const page of pages) {
-    const path = page.image?.path;
-    if (path === undefined || found.has(path)) continue;
+    if (!page.image || paths.has(page.image.path)) continue;
+    const { path, alt } = page.image;
+    paths.add(path);
     const name = /^hub\/rules\/([a-z0-9][a-z0-9-]*)\.webp$/.exec(path)?.[1];
     if (!name) {
       problems.push(
@@ -122,19 +129,34 @@ async function readRulesImages(gameDir: string, pages: RulesDraft[], problems: s
     try {
       meta = await sharp(bytes).metadata();
     } catch {
-      problems.push(`${path} is not an image`);
+      problems.push(`RULES.md "${page.title}": ${path} is not an image`);
     }
     if (!meta) continue;
     const { width = 0, height = 0 } = meta;
-    if (meta.format !== 'webp') problems.push(`${path} must be a WebP, not ${meta.format}`);
+    if (meta.format !== 'webp') {
+      problems.push(`RULES.md "${page.title}": ${path} must be a WebP, not ${meta.format}`);
+    }
     if (Math.abs(width * 9 - height * 16) > height * 16 * 0.005) {
-      problems.push(`${path} is ${width}×${height}: the ratio must be 16:9`);
+      problems.push(
+        `RULES.md "${page.title}": ${path} is ${width}×${height}: the ratio must be 16:9`,
+      );
     } else if (width < RULES_IMAGE.width || height < RULES_IMAGE.height) {
       problems.push(
-        `${path} is ${width}×${height}: at least ${RULES_IMAGE.width}×${RULES_IMAGE.height} is needed`,
+        `RULES.md "${page.title}": ${path} is ${width}×${height}: at least ${RULES_IMAGE.width}×${RULES_IMAGE.height} is needed`,
       );
     }
-    if (problems.length === before) found.set(path, { name, bytes });
+    if (bytes.length > RULES_IMAGE.bytes) {
+      problems.push(
+        `RULES.md "${page.title}": ${path} is ${Math.ceil(bytes.length / 1024)} KB: at most ${RULES_IMAGE.bytes / 1024} KB`,
+      );
+    }
+    const twin = found.find((other) => other.bytes.equals(bytes));
+    if (twin) {
+      problems.push(
+        `RULES.md "${page.title}": ${path} is the same picture as "${twin.page.title}"'s`,
+      );
+    }
+    if (problems.length === before) found.push({ page, name, alt, bytes });
   }
   return found;
 }

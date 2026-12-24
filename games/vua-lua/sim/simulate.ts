@@ -10,7 +10,8 @@
 import { PERK_IDS } from '../server/game/content.js';
 import { type State, TICK_RATE } from '../server/game/model.js';
 import { decide, hands } from '../server/game/player.js';
-import { goldFor, newRun, perkCost, step } from '../server/game/rules.js';
+import { goldFor, newRun, step } from '../server/game/rules.js';
+import { moveOf, standingOf } from '../server/game/tree.js';
 
 const arg = (name: string, fallback: number) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -39,8 +40,8 @@ for (let run = 1; run <= arg('runs', 2); run++) {
       level = 1;
     }
     for (const id of PERK_IDS) {
-      if (state.gold >= perkCost(state, id)) {
-        inputs.push({ act: 'perk', id });
+      if (standingOf(state, id) === 'ready') {
+        inputs.push(moveOf(state, id));
         break;
       }
     }

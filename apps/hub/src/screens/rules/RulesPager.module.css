@@ -1,28 +1,20 @@
-/* The HUD's band stays clear; one glass panel of swipeable pages between big arrows, dots below. */
+/* The dialog is the screen inside the safe area; `.room` lays its parts out by that size. */
 .pager {
-  --slant: 28px;
-  --pad: clamp(12px, calc(4 * var(--vmin)), 22px);
   position: fixed;
   inset: 0;
-  width: 100%;
+  container: pager / size;
+  width: auto;
   max-width: none;
-  height: 100%;
+  height: auto;
   max-height: none;
   margin: 0;
-  padding: var(--band) calc(var(--space-3) + var(--safe-right))
-    calc(var(--space-2) + var(--safe-bottom)) calc(var(--space-3) + var(--safe-left));
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   border: 0;
   background: transparent;
   color: var(--text);
   overflow: hidden;
   opacity: 0;
   transition: opacity 220ms var(--ease-out);
-}
-
-.pager[open] {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--space-2);
 }
 
 .pager[open]:not([data-closing]) {
@@ -37,75 +29,64 @@
   background: transparent;
 }
 
-.pager::before {
-  content: "";
+.shade {
   position: absolute;
-  inset: calc(var(--band) - var(--space-1)) 0 0;
-  z-index: -1;
-  border-top: 1px solid rgb(255 194 52 / 0.35);
-  background: rgb(0 0 0 / 0.6);
+  inset: 0;
+  background: rgb(0 0 0 / 0.72);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 
-[data-graphics="low"] .pager::before {
-  background: rgb(0 0 0 / 0.75);
+[data-graphics="low"] .shade {
+  background: rgb(0 0 0 / 0.85);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 
-.main {
+/* A short or narrow screen: one bar with everything in it, and the page has the rest. */
+.room {
+  --pad: var(--space-3);
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template:
+    "name previous count next close" 48px "track track track track track" minmax(0, 1fr) /
+    minmax(0, 1fr) auto auto auto auto;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 0;
-}
-
-.panel {
-  --cut: 22px;
-  grid-column: 2;
-  justify-self: center;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--space-2);
-  width: min(100%, 900px);
   height: 100%;
-  min-height: 0;
-  padding: var(--space-2) var(--pad) var(--pad) calc(var(--pad) + 4px);
-  border-left: 4px solid var(--accent);
-  transition:
-    scale 260ms var(--ease-out),
-    opacity 220ms;
+  transition: scale 260ms var(--ease-out);
 }
 
-.pager[open]:not([data-closing]) .panel {
+.pager[open]:not([data-closing]) .room {
   @starting-style {
     scale: 0.96;
-    opacity: 0;
   }
 }
 
-.pager[data-closing] .panel {
+.pager[data-closing] .room {
   scale: 0.96;
 }
 
-.top {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.panel {
+  --cut: 0px;
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: stretch;
+  border-left: 4px solid var(--accent);
 }
 
-.top h2 {
-  flex: 1;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  min-width: 0;
+.name {
+  grid-area: name;
+  position: relative;
+  padding-left: calc(var(--pad) + 4px);
+  overflow: hidden;
   font-size: var(--text-lg);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .kicker {
+  display: none;
+  margin-right: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--label);
   font-weight: 500;
@@ -114,20 +95,25 @@
 }
 
 .count {
+  grid-area: count;
+  position: relative;
+  min-width: 44px;
   font-family: var(--font-mono);
-  font-size: var(--label);
-  letter-spacing: 0.12em;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   color: var(--text-dim);
 }
 
 .close {
+  grid-area: close;
+  position: relative;
   display: inline-grid;
   place-items: center;
-  flex: none;
   width: 52px;
-  height: 52px;
+  height: 48px;
   padding: 0;
-  border: 1px solid var(--line-strong);
+  border: 0;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -151,40 +137,36 @@
 
 .arrow {
   --dir: -1;
+  position: relative;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 96px;
+  width: 52px;
+  height: 48px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--accent);
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    opacity 200ms,
-    translate 260ms var(--ease-out);
+  transition: opacity 200ms;
 }
 
-.arrow:last-child {
+.previous {
+  grid-area: previous;
+}
+
+.next {
   --dir: 1;
+  grid-area: next;
 }
 
-.arrow:last-child .chevron {
+.next .chevron {
   rotate: 180deg;
-}
-
-.pager[open]:not([data-closing]) .arrow {
-  @starting-style {
-    opacity: 0;
-    translate: calc(var(--dir) * 16px) 0;
-  }
 }
 
 .chevron {
   width: auto;
-  height: clamp(56px, calc(17 * var(--vmin)), 72px);
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.8)) drop-shadow(0 0 10px rgb(255 194 52 / 0.25));
+  height: 32px;
   transition:
     translate 160ms var(--ease-out),
     scale 120ms var(--ease-out),
@@ -222,13 +204,22 @@
 }
 
 .track {
+  grid-area: track;
+  align-self: stretch;
+  position: relative;
   display: flex;
   min-height: 0;
+  margin: 0 var(--pad) var(--pad) calc(var(--pad) + 4px);
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   touch-action: pan-x pan-y;
+}
+
+.track:focus-visible {
+  outline-offset: 4px;
 }
 
 .track::-webkit-scrollbar {
@@ -243,11 +234,7 @@
 
 .slide {
   flex: 0 0 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--space-5);
-  min-width: 0;
-  min-height: 0;
+  container: slide / size;
   scroll-snap-align: center;
   scroll-snap-stop: always;
   opacity: 0.25;
@@ -258,75 +245,150 @@
   opacity: 1;
 }
 
-/* The slanted right edge echoes the Sea chart's cards. */
-.media {
-  position: relative;
-  align-self: center;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: var(--bg-sunken);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+/* The picture is as wide as the text beside it can spare: 264px of text, or a bit over half on a tiny screen. */
+.page {
+  --gap: var(--space-4);
+  --picture: min(max(45cqw, 100cqw - var(--gap) - 264px), 62cqw, 100cqh * 16 / 9);
+  display: grid;
+  grid-template-columns: var(--picture) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
+  height: 100%;
 }
 
-.media img {
-  position: absolute;
-  inset: 0;
+.picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border: 0;
+  background: var(--bg-sunken);
+  cursor: zoom-in;
+  touch-action: pan-x pan-y;
+}
+
+.picture img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
-/* Without a page image the Game's own art stands in, darkened under the page number. */
-.media:has(.numeral) img {
-  filter: brightness(0.45) saturate(0.7);
-}
-
-.numeral {
+.picture::after {
+  content: "";
   position: absolute;
-  inset: auto auto var(--space-1) var(--space-4);
-  font-family: var(--font-display);
-  font-size: clamp(64px, calc(22 * var(--vmin)), 160px);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--accent);
-  text-shadow: 0 2px 0 rgb(0 0 0 / 0.5);
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  pointer-events: none;
 }
 
+.picture:focus-visible {
+  outline-offset: -2px;
+}
+
+.enlarge,
+.shrink {
+  position: absolute;
+  padding: 4px;
+  box-sizing: content-box;
+  background: rgb(7 9 11 / 0.7);
+  color: var(--text);
+}
+
+.enlarge {
+  right: 0;
+  bottom: 0;
+}
+
+/* The title keeps its whole height; only what is under it shrinks and scrolls. */
 .text {
-  display: grid;
-  align-content: center;
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
   min-height: 0;
-  padding: var(--space-1) var(--space-2) var(--space-1) 0;
-  overflow-y: auto;
-  font-size: var(--text-md);
-  line-height: 1.55;
-}
-
-.text > * {
-  margin: 0;
 }
 
 .text h3 {
-  padding-bottom: var(--space-2);
+  flex: none;
+  padding-bottom: 6px;
   border-bottom: 2px solid var(--accent);
-  font-size: var(--text-xl);
-  line-height: 1;
+  font-size: 24px;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
-.text ul {
+.body {
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  min-height: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.body[data-more] .scroll {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 8px));
+  mask-image: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 8px));
+}
+
+.more {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 12px);
+  color: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms;
+  animation: nudge 1.4s ease-in-out infinite;
+}
+
+.body[data-more] .more {
+  opacity: 1;
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+.blocks {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.42;
+}
+
+.blocks > * {
+  margin: 0;
+}
+
+.blocks ul {
   display: grid;
   gap: var(--space-2);
   padding: 0;
   list-style: none;
 }
 
-.text li {
+.blocks li {
   position: relative;
   padding-left: var(--space-4);
 }
 
-.text li::before {
+.blocks li::before {
   content: "";
   position: absolute;
   left: 0;
@@ -337,43 +399,41 @@
   transform: rotate(45deg);
 }
 
-.text code {
+.blocks code {
   font-family: var(--font-mono);
   font-size: 0.9em;
   color: var(--accent-hi);
 }
 
-.text table {
+.blocks table {
+  width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  line-height: 1.3;
 }
 
-.text th,
-.text td {
-  padding: var(--space-2) var(--space-3);
+.blocks th,
+.blocks td {
+  padding: 5px 6px;
   border: 1px solid var(--line-strong);
   text-align: left;
   vertical-align: top;
 }
 
-.text th {
+.blocks th {
   background: var(--bg-raised);
-  font-family: var(--font-mono);
   font-size: var(--label);
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--text-dim);
 }
 
 .dots {
-  display: flex;
+  grid-area: dots;
+  display: none;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
 }
 
-/* The button is the 24px+ target; the drawn diamond, a bar when current, is its ::before. */
 .dot {
   display: grid;
   place-items: center;
@@ -439,64 +499,196 @@
   white-space: nowrap;
 }
 
-/* A short landscape phone: tighter header and a narrower picture so the text keeps its room. */
-@media (max-height: 420px) {
-  .pager {
-    --slant: 20px;
-  }
+.enlarged {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  border: 0;
+  background: rgb(0 0 0 / 0.92);
+  color: var(--text);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 180ms;
+}
 
-  .slide {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: var(--space-4);
-  }
+.enlarged[open]:not([data-closing]) {
+  opacity: 1;
 
-  .media {
-    align-self: start;
-    margin-top: var(--space-2);
-  }
-
-  .text {
-    align-content: start;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    line-height: 1.45;
-  }
-
-  .text h3 {
-    font-size: var(--text-lg);
+  @starting-style {
+    opacity: 0;
   }
 }
 
-/* Portrait: the picture sits above the text. */
-@media (max-aspect-ratio: 1 / 1) {
-  .slide {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: var(--space-3);
+.enlarged::backdrop {
+  background: transparent;
+}
+
+.enlarged button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-out;
+}
+
+.enlarged button:focus-visible {
+  outline: none;
+}
+
+.enlarged img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: scale 220ms var(--ease-out);
+}
+
+.enlarged[open]:not([data-closing]) img {
+  @starting-style {
+    scale: 0.8;
+  }
+}
+
+.enlarged[data-closing] img {
+  scale: 0.9;
+}
+
+.shrink {
+  top: 0;
+  right: 0;
+  padding: 10px;
+}
+
+@container pager (min-width: 520px) {
+  .kicker {
+    display: inline;
+  }
+}
+
+/* Room to spare: the HUD's band stays clear, big arrows stand at the sides and the dots below. */
+@container pager (min-width: 760px) and (min-height: 480px) {
+  .shade {
+    inset: calc(var(--band) - var(--space-1)) 0 0;
+    border-top: 1px solid rgb(255 194 52 / 0.35);
   }
 
-  .media {
-    align-self: start;
-    max-height: calc(30 * var(--dvh));
-    justify-self: start;
-    width: 100%;
+  .room {
+    --pad: 20px;
+    grid-template:
+      "previous name count close next" auto
+      "previous track track track next" minmax(0, 1fr)
+      "dots dots dots dots dots" 40px /
+      72px minmax(0, 1fr) auto auto 72px;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-top: calc(var(--band) - var(--safe-top));
+  }
+
+  .panel {
+    --cut: 22px;
+    grid-area: 1 / 2 / 3 / 5;
+  }
+
+  .count {
+    margin-right: var(--space-3);
+    letter-spacing: 0.12em;
+  }
+
+  .close {
+    height: 52px;
+    margin: var(--space-2) var(--space-2) var(--space-2) 0;
+    border: 1px solid var(--line-strong);
+  }
+
+  .arrow {
+    justify-self: center;
+    width: 56px;
+    height: 96px;
+  }
+
+  .chevron {
+    height: 64px;
+    filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.8)) drop-shadow(0 0 10px rgb(255 194 52 / 0.25));
+  }
+
+  .dots {
+    display: flex;
+  }
+
+  .page {
+    --gap: var(--space-5);
   }
 
   .text {
-    align-content: start;
+    gap: var(--space-3);
+  }
+
+  .text h3 {
+    padding-bottom: var(--space-2);
+    font-size: clamp(28px, 6cqh + 6px, 40px);
+  }
+
+  .blocks {
+    gap: var(--space-3);
+    font-size: clamp(17px, 2cqh + 8px, 20px);
+    line-height: 1.5;
+  }
+
+  .blocks table {
+    font-size: 17px;
+  }
+}
+
+/* A squarish page (a tablet, a narrow window): the picture over the text. */
+@container slide ((min-height: 440px) and (max-aspect-ratio: 8 / 5)) or (max-aspect-ratio: 1 / 1) {
+  .page {
+    --picture: min(100cqw, 51cqh * 16 / 9);
+    grid-template: auto minmax(0, 1fr) / var(--picture);
+    justify-content: center;
+  }
+
+  .text {
+    justify-content: start;
+  }
+}
+
+@container slide (max-width: 360px) {
+  .page {
+    --gap: var(--space-3);
+  }
+
+  .text h3 {
+    font-size: 20px;
+  }
+
+  .blocks table {
+    font-size: 14px;
+  }
+
+  .blocks :is(th, td) {
+    padding: 4px 3px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel,
-  .arrow,
-  .chevron {
+  .room,
+  .chevron,
+  .enlarged img {
     translate: none;
     scale: none;
   }
 }
 
 .arrow[hidden],
+.count[hidden],
 .dots[hidden] {
   display: none;
 }

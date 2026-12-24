@@ -19,8 +19,9 @@ import { cap, fameFor } from './house.js';
 import { type Event, Input, type State } from './model.js';
 import { decide, hands } from './player.js';
 import { RiceGame } from './RiceGame.js';
-import { goldFor, goneFor, landCost, newRun, step } from './rules.js';
+import { goldFor, goneFor, newRun, step } from './rules.js';
 import { deliver, orderWorth, quote, sell } from './trade.js';
+import { landCost } from './tree.js';
 import { FIELD } from './tuning.js';
 import { build, haltOf, hire, post, sizeOf } from './works.js';
 
@@ -34,6 +35,15 @@ const run = (state: State, seconds: number, inputs: Input[] = []) => {
 const rich = (level = 10) => {
   const state = newRun(1);
   Object.assign(state, { cash: 1e7, level, fame: fameFor(level), next: 1e9 });
+  return state;
+};
+
+/** The same with all that leads to a kitchen: more land, a yard and a mill. */
+const grown = (level = 10) => {
+  const state = rich(level);
+  step(state, [{ act: 'land' }], quiet);
+  build(state, 'san-phoi', quiet);
+  build(state, 'nha-xay', quiet);
   return state;
 };
 
@@ -102,7 +112,7 @@ describe('the fields', () => {
   });
 
   it('are worked by the crew, unless told to leave a job', () => {
-    const state = rich();
+    const state = grown();
     hire(state, quiet);
     state.duties.gieo = false;
     run(state, 60);
@@ -119,8 +129,7 @@ describe('the fields', () => {
 
 describe('the workshops', () => {
   it('need goods, somebody to work, and room in the store', () => {
-    const state = rich();
-    build(state, 'nha-xay', quiet);
+    const state = grown();
     expect(haltOf(state, 'nha-xay')).toBe('takes');
     state.store['thoc-te'] = 10;
     expect(haltOf(state, 'nha-xay')).toBe('crew');
@@ -148,8 +157,7 @@ describe('the workshops', () => {
   });
 
   it('make small batches when there is not enough for a large one', () => {
-    const state = rich();
-    build(state, 'nha-xay', quiet);
+    const state = grown();
     Object.assign(state.works['nha-xay'] ?? {}, { level: 8, crew: 1 });
     expect(sizeOf(8)).toBe(4);
     state.store['thoc-te'] = 10;
@@ -158,7 +166,7 @@ describe('the workshops', () => {
   });
 
   it('never lose anyone moved between the fields and the workshops', () => {
-    const state = rich();
+    const state = grown();
     build(state, 'bep', quiet);
     for (let i = 0; i < 5; i++) hire(state, quiet);
     for (let i = 0; i < 9; i++) post(state, 'bep', 1, quiet);

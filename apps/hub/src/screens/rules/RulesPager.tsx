@@ -1,10 +1,9 @@
-import { IconX } from '@tabler/icons-react';
-import { useEffect, useRef, useState } from 'react';
+import { IconArrowsMaximize, IconChevronDown, IconX } from '@tabler/icons-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { HubGame, RulesBlock, RulesPage } from '../../games.js';
-import { closeAnimated } from '../../kit/modal.js';
-import { focusPosition } from '../sea/summary.js';
+import { closeAnimated, useModal } from '../../kit/modal.js';
 import { parseInline } from './inline.js';
-import { nearestPage, pageLabel } from './pager.js';
+import { hasMoreBelow, nearestPage, pageLabel } from './pager.js';
 import styles from './RulesPager.module.css';
 
 /** After the last scroll event, how long to wait before calling the scroll settled (no `scrollend`). */
@@ -79,19 +78,46 @@ function Block({ block }: { block: RulesBlock }) {
   );
 }
 
+/** Text that scrolls under its title, fading into an arrow while there is more below. */
+function Scroller({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const look = () => setMore(box.current !== null && hasMoreBelow(box.current));
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `look` only reads the box
+  useEffect(() => {
+    const observer = new ResizeObserver(look);
+    for (const el of [box.current, content.current]) if (el) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className={styles.body} data-more={more || undefined}>
+      <div ref={box} className={styles.scroll} onScroll={look}>
+        <div ref={content} className={styles.blocks}>
+          {children}
+        </div>
+      </div>
+      <IconChevronDown className={styles.more} size={24} stroke={3} aria-hidden data-loop />
+    </div>
+  );
+}
+
 function Slide({
   page,
   index,
   count,
-  game,
-  active,
+  current,
+  onEnlarge,
 }: {
   page: RulesPage;
   index: number;
   count: number;
-  game: HubGame;
-  active: boolean;
+  current: number;
+  onEnlarge(): void;
 }) {
+  const active = index === current;
   return (
     <section
       className={styles.slide}
@@ -99,30 +125,54 @@ function Slide({
       aria-roledescription="trang"
       aria-label={pageLabel(index, count)}
     >
-      <div className={styles.media}>
-        {page.image ? (
-          <img src={page.image.url} alt={page.image.alt} />
-        ) : (
-          <>
-            <img
-              src={game.art.card}
-              alt=""
-              style={{ objectPosition: focusPosition(game.manifest) }}
-            />
-            <span className={styles.numeral} aria-hidden="true">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-          </>
-        )}
-      </div>
-      <div className={styles.text}>
-        <h3>{page.title}</h3>
-        {page.blocks.map((block, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: blocks are static positions
-          <Block key={i} block={block} />
-        ))}
+      <div className={styles.page}>
+        <button
+          type="button"
+          className={styles.picture}
+          aria-label={`Phóng to hình: ${page.image.alt || page.title}`}
+          onClick={onEnlarge}
+        >
+          <img
+            loading={Math.abs(index - current) <= 1 ? 'eager' : 'lazy'}
+            fetchPriority={active ? 'high' : 'low'}
+            decoding="async"
+            src={page.image.url}
+            alt={page.image.alt}
+          />
+          <IconArrowsMaximize className={styles.enlarge} size={18} stroke={2} aria-hidden />
+        </button>
+        <div className={styles.text}>
+          <h3>{page.title}</h3>
+          <Scroller>
+            {page.blocks.map((block, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: blocks are static positions
+              <Block key={i} block={block} />
+            ))}
+          </Scroller>
+        </div>
       </div>
     </section>
+  );
+}
+
+/** The open page's picture over the whole screen; a tap anywhere puts it back. */
+function Enlarged({
+  image,
+  open,
+  onClose,
+}: {
+  image: RulesPage['image'] | undefined;
+  open: boolean;
+  onClose(): void;
+}) {
+  const modal = useModal(open, onClose);
+  return (
+    <dialog {...modal} className={styles.enlarged} aria-label={image?.alt || 'Hình'}>
+      <button type="button" aria-label="Thu nhỏ hình" onClick={onClose}>
+        {image && <img src={image.url} alt={image.alt} />}
+        <IconX className={styles.shrink} size={24} stroke={2} aria-hidden />
+      </button>
+    </dialog>
   );
 }
 
@@ -149,6 +199,7 @@ export function RulesPager({ game, onClose }: RulesPagerProps) {
   const timer = useRef(0);
   const [current, setCurrent] = useState(0);
   const [status, setStatus] = useState('');
+  const [enlarged, setEnlarged] = useState(false);
 
   useEffect(() => {
     const el = dialog.current;
@@ -201,56 +252,62 @@ export function RulesPager({ game, onClose }: RulesPagerProps) {
 
   /** The exit plays and `close()` runs before unmounting, so the browser hands focus back to what opened the pager. */
   const close = () => {
-    const el = dialog.current;
-    if (!el?.open) return onClose();
-    void closeAnimated(el).then(onClose);
+    if (dialog.current) void closeAnimated(dialog.current);
   };
 
   const step = (delta: number) => goTo((pending.current ?? current) + delta);
 
   return (
-    <dialog
-      ref={dialog}
-      className={styles.pager}
-      aria-labelledby="rules-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
-      <div className={styles.main}>
-        <button
-          ref={previous}
-          type="button"
-          className={styles.arrow}
-          aria-label="Trang trước"
-          hidden={count < 2}
-          disabled={current === 0}
-          onClick={() => step(-1)}
-        >
-          <Chevron />
-        </button>
-        <div className={`${styles.panel} glass cut-br`}>
-          <header className={styles.top}>
-            <h2 id="rules-title">
-              <span className={styles.kicker}>Luật chơi</span>
-              {game.manifest.name}
-            </h2>
-            {count > 1 && (
-              <span className={styles.count} aria-hidden="true">
-                {current + 1} / {count}
-              </span>
-            )}
-            <button
-              type="button"
-              className={styles.close}
-              aria-label="Đóng luật chơi"
-              onClick={close}
-            >
-              <IconX size={28} stroke={2} aria-hidden />
-            </button>
-          </header>
-
+    <>
+      <dialog
+        ref={dialog}
+        className={styles.pager}
+        aria-labelledby="rules-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
+        onClose={onClose}
+      >
+        <div className={styles.shade} />
+        <div className={styles.room}>
+          <div className={`${styles.panel} glass cut-br`} />
+          <h2 id="rules-title" className={styles.name}>
+            <span className={styles.kicker}>Luật chơi</span> {game.manifest.name}
+          </h2>
+          <button
+            ref={previous}
+            type="button"
+            className={`${styles.arrow} ${styles.previous}`}
+            aria-label="Trang trước"
+            hidden={count < 2}
+            disabled={current === 0}
+            onClick={() => step(-1)}
+          >
+            <Chevron />
+          </button>
+          <span className={styles.count} aria-hidden="true" hidden={count < 2}>
+            {current + 1}/{count}
+          </span>
+          <button
+            ref={next}
+            type="button"
+            className={`${styles.arrow} ${styles.next}`}
+            aria-label="Trang sau"
+            hidden={count < 2}
+            disabled={current === count - 1}
+            onClick={() => step(1)}
+          >
+            <Chevron />
+          </button>
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Đóng luật chơi"
+            onClick={close}
+          >
+            <IconX size={28} stroke={2} aria-hidden />
+          </button>
           <section
             ref={track}
             className={styles.track}
@@ -267,40 +324,29 @@ export function RulesPager({ game, onClose }: RulesPagerProps) {
                 page={page}
                 index={i}
                 count={count}
-                game={game}
-                active={i === current}
+                current={current}
+                onEnlarge={() => setEnlarged(true)}
               />
             ))}
           </section>
+          <nav className={styles.dots} aria-label="Chọn trang" hidden={count < 2}>
+            {pages.map((page, i) => (
+              <button
+                key={page.title}
+                type="button"
+                className={styles.dot}
+                aria-label={`${page.title}, trang ${pageLabel(i, count)}`}
+                aria-current={i === current ? 'true' : undefined}
+                onClick={() => goTo(i)}
+              />
+            ))}
+          </nav>
         </div>
-        <button
-          ref={next}
-          type="button"
-          className={styles.arrow}
-          aria-label="Trang sau"
-          hidden={count < 2}
-          disabled={current === count - 1}
-          onClick={() => step(1)}
-        >
-          <Chevron />
-        </button>
-      </div>
-
-      <nav className={styles.dots} aria-label="Chọn trang" hidden={count < 2}>
-        {pages.map((page, i) => (
-          <button
-            key={page.title}
-            type="button"
-            className={styles.dot}
-            aria-label={`${page.title}, trang ${pageLabel(i, count)}`}
-            aria-current={i === current ? 'true' : undefined}
-            onClick={() => goTo(i)}
-          />
-        ))}
-      </nav>
-      <p className={styles.status} role="status" aria-live="polite">
-        {status}
-      </p>
-    </dialog>
+        <p className={styles.status} role="status" aria-live="polite">
+          {status}
+        </p>
+      </dialog>
+      <Enlarged image={pages[current]?.image} open={enlarged} onClose={() => setEnlarged(false)} />
+    </>
   );
 }

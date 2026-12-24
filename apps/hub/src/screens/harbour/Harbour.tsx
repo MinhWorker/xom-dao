@@ -14,17 +14,29 @@ import {
   type Icon as TablerIcon,
 } from '@tabler/icons-react';
 import type { PlayerStats } from '@xomdao/shared/client';
-import { type CSSProperties, type FormEvent, useEffect, useState } from 'react';
+import {
+  type CSSProperties,
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { BACKGROUNDS, CHARACTERS, pickArt } from '../../harbour-art/arts.js';
 import { HUB_EMBLEM, ISLANDS } from '../../islands.js';
 import { Button, Dialog, Icon, Loop, OnlineDot, TextField, useFormReady } from '../../kit/index.js';
 import { hub, useHub } from '../../net/hub.js';
+import { NEWS } from '../../news/index.js';
+import { isUnread } from '../../news/news.js';
 import { navigate } from '../../router.js';
 import { useHarbourLook } from '../../settings/harbour.js';
+import { useNewsMemory } from '../../settings/news.js';
 import { playSound } from '../../sound/index.js';
 import { SoundToggle } from '../../sound/SoundToggle.js';
 import { FriendsSheet } from '../friends/FriendsSheet.js';
 import { onlineFriends } from '../friends/groups.js';
+import { NewsPanel } from '../news/NewsPanel.js';
+import { useNewsItself } from '../news/openItself.js';
 import { levelProgress } from '../profile/format.js';
 import { SettingsOverlay } from '../settings/SettingsOverlay.js';
 import styles from './Harbour.module.css';
@@ -48,13 +60,6 @@ interface LockedPanel {
   icon: TablerIcon;
   compact?: boolean;
 }
-
-const DINH: LockedPanel = {
-  area: 'dinh',
-  name: 'Đình',
-  code: 'Sự kiện · Thư',
-  icon: IconBuildingPavilion,
-};
 
 const BOTTOM_ROW: LockedPanel[] = [
   { area: 'cho', name: 'Chợ', code: 'Cửa hàng', icon: IconBuildingStore, compact: true },
@@ -154,7 +159,7 @@ function Home() {
 
 /**
  * The Bến at `/`: the player's Nhà, their character on the quay, and a tilted cluster of panels
- * leading to each function. Ra khơi opens the Sea chart; Đình, Chợ, Kho and Bảng vàng are locked shells.
+ * leading to each function. Ra khơi opens the Sea chart, the Đình the news; Chợ, Kho and Bảng vàng are locked shells.
  */
 export function Harbour() {
   const closed = useHub((s) => s.closed);
@@ -165,6 +170,14 @@ export function Harbour() {
   const [look, setLook] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
+  const [news, setNews] = useState(false);
+  const dinh = useRef<HTMLButtonElement>(null);
+  const memory = useNewsMemory();
+  const unread = NEWS.some((entry) => isUnread(entry, memory));
+  useNewsItself(
+    news,
+    useCallback(() => setNews(true), []),
+  );
   const { ready: codeReady, form: joinForm } = useFormReady();
   const picked = useHarbourLook();
   const character = pickArt(CHARACTERS, picked.character);
@@ -236,7 +249,26 @@ export function Harbour() {
 
       <nav className={styles.cluster} aria-label="Bến">
         <div className={styles.tilt}>
-          <Locked panel={DINH} />
+          <button
+            ref={dinh}
+            type="button"
+            className={`${styles.panel} ${styles.dinh} glass cut-br`}
+            style={{ gridArea: 'dinh' }}
+            aria-label={unread ? 'Đình: sự kiện, có tin mới' : 'Đình: sự kiện'}
+            onClick={() => {
+              playSound('click');
+              setNews(true);
+            }}
+          >
+            <span className={styles.dinhIcon}>
+              <Icon icon={IconBuildingPavilion} size={28} />
+            </span>
+            <span className={styles.dinhText}>
+              <span className={styles.dinhName}>Đình</span>
+              <span className={styles.code}>Sự kiện</span>
+            </span>
+            {unread && <span className={styles.newsDot} />}
+          </button>
 
           <button
             type="button"
@@ -321,6 +353,7 @@ export function Harbour() {
         </div>
       </nav>
 
+      <NewsPanel open={news} onClose={() => setNews(false)} from={dinh} />
       <FriendsSheet open={neighbours} onClose={() => setNeighbours(false)} />
       <SettingsOverlay open={settings} onClose={() => setSettings(false)} />
       <HarbourLookOverlay open={look} onClose={() => setLook(false)} />

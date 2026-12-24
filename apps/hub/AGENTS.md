@@ -17,6 +17,8 @@ src/games.ts       Games the Hub ships: `games/*/manifest.ts` + `dist/version.js
 src/islands.ts     The Islands' names, order, Emblems and splash art, and `HUB_EMBLEM` (ids are `ISLANDS` in `@xomdao/sdk`)
 src/island-art/    Each Island's splash art (`<island>.png`, 20:9), drawn by `scripts/splash.mjs`
 src/harbour-art/   The Bến's characters (transparent) and backdrops, listed in `arts.ts`: to add art, drop the image here and add a line to `CHARACTERS` or `BACKGROUNDS`; see "Harbour art" in `assets/AGENTS.md`
+src/news/          The Bến's news: `entries.ts` holds every entry (typed data, newest first), `images/` their pictures,
+                   `news.ts` the pure rules (which show, unread, whether the panel opens by itself), `index.ts` = `NEWS`, this build's entries; see "News"
 src/emblems/       The Hub's (`hub.svg`) and each Island's (`<island>.svg`) Emblem, same contract as a Game's;
                    `tools/hub-assets` tests them
 src/kit/           Button, CutPanel, Chip, TextField, Select (popover dropdown, placed by hand: `select.ts`), Dialog, Emblem (inlines an Emblem's SVG), Sheet, Tabs, Choice, Toggle, Slider, Menu, Toast, Icon,
@@ -24,11 +26,11 @@ src/kit/           Button, CutPanel, Chip, TextField, Select (popover dropdown, 
                    main.tsx). `modal.ts`: `useModal` / `closeAnimated` open a `<dialog>` and play its exit.
                    `wait(promise, { block })` shows `<WaitBadge />` (main.tsx) once a request passes 300 ms;
                    `net/hub.ts` wraps every request in it, and Room create/join and Match start block
-src/screens/       offline/ (OfflineOverlay, after 1 s without the server), login/, harbour/ (the Bến at `/`: Nhà opens the profile, "Ra khơi" the Sea chart, "Vào phòng" joins by code, Hàng xóm the FriendsSheet, Cài đặt the SettingsOverlay; Đình, Chợ, Kho and Bảng vàng are locked shells; `HarbourLook` picks the character and backdrop; `portrait.ts` has the avatar and frame pictures), sea/ (the Sea chart at `/sea`: Islands in a column, the Island's Games on a track that snaps one card at a time; "Ra khơi" makes the Room, Escape goes back; `chart.ts` builds the cards, `summary.ts` the Game's labels), room/ (waiting room = `PlayerSlot` x seats ("Ngồi đây" on an empty one, Kết bạn on someone not yet a friend) + the Khách xem row (watchers; they stay in the waiting room while a Match plays) + `RoomOptions` drawn from the manifest, a solo Game's `Scoreboard` in place of slots and watchers (`soloScores.ts` reads the board and the save: "Chơi tiếp" goes on from it, "Chơi mới" asks before dropping it; a solo Room lost to a server restart is replaced by a new one), GameFrame = iframe + Bridge, MatchLoading over it until the Match starts, Results), rules/ (RulesPager), homeward/ (the Hub's loading screen on the way back to the Bến), friends/ (FriendsSheet, titled Hàng xóm: a friend in a Room shows a door to walk in (an eye while it plays) and what they are doing; removing a friend asks first; InviteSheet, InviteNotice), profile/ (`/profile`, `/profile/<id>`), settings/ (SettingsOverlay: Đồ họa, Âm thanh, Giới thiệu), kit/
+src/screens/       offline/ (OfflineOverlay, after 1 s without the server), login/, harbour/ (the Bến at `/`: Nhà opens the profile, "Ra khơi" the Sea chart, "Vào phòng" joins by code, Hàng xóm the FriendsSheet, Cài đặt the SettingsOverlay, the Đình the NewsPanel (a dot while there is unread news); Chợ, Kho and Bảng vàng are locked shells; `HarbourLook` picks the character and backdrop; `portrait.ts` has the avatar and frame pictures), sea/ (the Sea chart at `/sea`: Islands in a column, the Island's Games on a track that snaps one card at a time; "Ra khơi" makes the Room, Escape goes back; `sail.ts` makes a Game's Room and goes to it, `chart.ts` builds the cards, `summary.ts` the Game's labels), news/ (NewsPanel, its Gallery, `openItself.ts`), room/ (waiting room = `PlayerSlot` x seats ("Ngồi đây" on an empty one, Kết bạn on someone not yet a friend) + the Khách xem row (watchers; they stay in the waiting room while a Match plays) + `RoomOptions` drawn from the manifest, a solo Game's `Scoreboard` in place of slots and watchers (`soloScores.ts` reads the board and the save: "Chơi tiếp" goes on from it, "Chơi mới" asks before dropping it; a solo Room lost to a server restart is replaced by a new one), GameFrame = iframe + Bridge, MatchLoading over it until the Match starts, Results), rules/ (RulesPager), homeward/ (the Hub's loading screen on the way back to the Bến), friends/ (FriendsSheet, titled Hàng xóm: a friend in a Room shows a door to walk in (an eye while it plays) and what they are doing; removing a friend asks first; InviteSheet, InviteNotice), profile/ (`/profile`, `/profile/<id>`), settings/ (SettingsOverlay: Đồ họa, Âm thanh, Giới thiệu), kit/
 src/display/       Phone screen: fullscreen + landscape lock (`fullscreen.ts`, `FullscreenToggle`), `RotateNotice`
 src/sound/         Interface sounds on Web Audio (`sounds.ts`, faked in tests; `index.ts` wires the files from
                    `assets/app/audio/`), `SoundToggle` = the mute button
-src/settings/      Each Game's preferences (`preferences`, `usePreferences`), graphics choices (`graphics`, `useGraphics`, `transitionsAllowed`, level, HUD scale, margin, frame: `frame.ts` has the screen shapes and `fitFrame`) and the Bến's character and backdrop (`harbour`, `useHarbourLook`), kept in localStorage
+src/settings/      Each Game's preferences (`preferences`, `usePreferences`), graphics choices (`graphics`, `useGraphics`, `transitionsAllowed`, level, HUD scale, margin, frame: `frame.ts` has the screen shapes and `fitFrame`) and the Bến's character and backdrop (`harbour`, `useHarbourLook`) and what they have seen of the news (`news`, `newsMemory`), kept in localStorage
 src/styles/        tokens.css (colours, type, spacing, `.cut-br`, `.glass`, `data-loop`), base.css (hand cursor), fonts.ts (@fontsource)
 public/            `manifest.webmanifest` and `icons/` (PWA), copied to the build root
 vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (minus server/) into the build; /avatars/<id>.webp (the account pictures, from assets/app/images/avatar-<id>.webp) for Games to show a seat's `avatar`
@@ -43,13 +45,13 @@ vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (min
 - Tests (Vitest) cover the router and the store through their public functions; the store takes
   a fake socket, `fetch` and storage (`StoreDeps`). Add to them when you change either.
 - `npm run smoke:hub` (root) drives two headless pages through friends and invites against a real
-  server and the dev Hub; it saves screenshots to `smoke-hub/`. Run it when you change `screens/friends/`.
+  server and the dev Hub; it saves screenshots to `smoke-hub/`. Run it when you change `screens/friends/` or `screens/news/`.
 - `npm run e2e` (root) plays a whole Caro Match between two pages, from sign-up through the Bến and the Sea chart to Results, against a
   real server and the dev Hub; it saves screenshots to `e2e/`. Run it when you change the login,
   Bến, Sea chart, Room, GameFrame or Results.
 - Check screens at 640×360, 667×375, 844×390, 932×430, 1024×768 and 1280×720 (landscape, 4:3 to about 21:9; under 360 px high is not supported). `/dev/kit` shows the kit at the phone sizes, at both
   graphics levels and with less motion; `/dev/kit#motion` is the approved motion prototype (#295), still the
-  reference for the loading screens. `/dev/kit#emblems` shows every Emblem: the Hub's, the Islands' (#302) and the Games' (#303). The Sea chart is the real screen at `/sea` (approved in #306), with glass three-layer cards
+  reference for the loading screens. `/dev/kit#emblems` shows every Emblem: the Hub's, the Islands' (#302) and the Games' (#303). `/dev/kit#rules` opens any built Game's rules with no Room and no server (`#rules/<game id>` at once; `#rules/mau` is sample pages as full as they may be). The Sea chart is the real screen at `/sea` (approved in #306), with glass three-layer cards
   (`GameTiles`) and a rules button that opens `RulesPager`.
 - Before writing client HTML/CSS/JS, look it up with the `modern-web-guidance` skill.
 
@@ -115,7 +117,11 @@ goes back to the waiting room, so playing again reuses it.
 - Rules: `screens/rules/RulesPager` is a modal `<dialog>` over everything, opened from the
   waiting room's "Luật chơi" button and from the corner menu during a Match (the Match keeps
   running under it). It is a scroll-snap track, one slide per page of `HubGame.rules`; mount it to
-  open it. It never opens by itself.
+  open it. It never opens by itself. A slide's title stays outside the part that scrolls, and its picture
+  is never cropped (a tap enlarges it). The layout follows container queries on the dialog (`pager`: one bar over
+  the whole screen, or arrows and dots around a panel under the HUD's band when there is room) and on
+  the slide (`slide`: the picture beside the text, or over it on a squarish page). `scripts/lib/rules-fit.mjs`
+  checks every built Game's pages on many screens; `npm run smoke:hub` runs it on three.
 - `settings` carries the Hub's volume, mute, `music` and `effects` levels, its `graphics` level
   (`high`/`low`) and the player's `preferences` for the Game, and is resent when any changes.
 - A Game's `preferences` (manifest) are the player's own: `settings/preferences.ts` keeps them per
@@ -123,6 +129,20 @@ goes back to the waiting room, so playing again reuses it.
   `RoomOptions`; both draw each option with `OptionField`), and during a Match the corner menu's
   "Cài đặt" opens the SettingsOverlay with a first tab named after the Game.
 - Not built yet: emotes in the corner.
+
+## News
+
+- `screens/news/NewsPanel` is a modal `<dialog>` opened from the Đình, which gets the focus back when it closes.
+  `useNewsItself` also opens it once per page load when a signed-in player is on the Bến and nothing else wants
+  them (Room, invite, loading screen, another dialog, a phone held upright). "Hôm nay không hiện lại" stops that for the
+  local day, unless an entry has come that this browser never listed. An entry is read once its page has shown.
+- To add an entry: write it on top of `ENTRIES` (`src/news/entries.ts`) with a new `id` (never reuse or rename one:
+  browsers remember them) and put its pictures in `src/news/images/` (1280×720 WebP). An entry with a `gameId` shows only
+  where that Game is in the build, and gets its thumbnail and "Chơi ngay". Claims must match the Game's `RULES.md`.
+- Pictures of Games are captures of their real clients: scenes in `scripts/shots/news/<id>.mjs`, taken with
+  `node scripts/game-shots.mjs <id> --set news --out apps/hub/src/news/images`.
+- A script that signs in and lands on the Bến meets the panel: close it first (`closeNews` in `scripts/e2e.mjs` and
+  `scripts/smoke-hub.mjs`).
 
 ## Phone screen
 

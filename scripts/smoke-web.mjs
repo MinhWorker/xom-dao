@@ -87,7 +87,7 @@ async function main() {
     const listed = await (await fetch(`${server}/api/games`)).json();
     return games.every((id) => listed.includes(id));
   });
-  const browser = await chromium.launch({
+  const options = {
     // Software GL: a CI machine has no GPU.
     args: [
       '--use-gl=angle',
@@ -95,7 +95,11 @@ async function main() {
       '--enable-unsafe-swiftshader',
       '--ignore-gpu-blocklist',
     ],
-  });
+  };
+  // An installed Chrome stands in for a Chromium that was never downloaded.
+  const browser = await chromium
+    .launch(options)
+    .catch(() => chromium.launch({ ...options, channel: 'chrome' }));
   try {
     for (const gameId of games) {
       const scenario = SCENARIOS[gameId];
@@ -144,7 +148,9 @@ async function run(gameId, scenario, server, browser) {
     const problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
     page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(message.text());
+      // Chrome, unlike the headless Chromium, asks for an icon no Game has.
+      if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico'))
+        problems.push(message.text());
     });
     await command('create');
     const bridge = encodeURIComponent(`ws://127.0.0.1:${harnessPort}/bridge?player=0`);
@@ -410,24 +416,45 @@ const SCENARIOS = {
       const at = await page.evaluate((n) => window.vuaLua.at({ plot: n }), plot);
       await page.mouse.click(at.x, at.y);
     };
-    const grown = await until(
-      'rice to grow',
+    const parts = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-part]:not(.unmet)')].map((node) => node.dataset.part),
+      );
+    // A new farm shows its goal and the field; the rest comes as it is needed.
+    const first = await parts();
+    if (first.length) throw new Error(`A new farm already shows ${first}`);
+    await until(
+      'the tree of trades',
       async () => {
-        await tap(0);
-        const plot = (await farm()).plots[0];
-        return plot.stage === 'grow' && plot.grown > 0 && plot;
+        for (const plot of [0, 1, 2]) await tap(plot);
+        // A goal that is met waits for a tap to pay.
+        await page.evaluate(() => document.querySelector('#goal.ready')?.click());
+        return (await parts()).includes('tree');
       },
-      30,
+      150,
     );
-    await page.locator('#dock .go').last().click();
-    await page.waitForSelector('#panel[data-tab="don"]:not([hidden])');
-    for (const [i, name] of ['ruong', 'xuong', 'cho', 'sam', 'nha'].entries()) {
-      await page.keyboard.press(String(i + 2));
+    const shown = await parts();
+    for (const part of ['purse', 'goods', 'book', 'sky'])
+      if (!shown.includes(part)) throw new Error(`The tree came before ${part}`);
+    if (!(await page.locator('#goods .chip[data-good="lua-te"]').isVisible()))
+      throw new Error('The rice reaped is not among the goods');
+    await page.locator('#dock [data-part="tree"]').click();
+    await page.locator('.node[data-node="liem"]').click();
+    await page.locator('.tree-about .buy:not(.off)').click();
+    await until('the first branch', async () => (await farm()).ups.liem === 1, 30);
+    await page.locator('.node[data-node="liem"].owned').waitFor();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    for (const [key, name] of [
+      ['2', 'ruong'],
+      ['4', 'cho'],
+    ]) {
+      await page.keyboard.press(key);
       await page.waitForSelector(`#panel[data-tab="${name}"]:not([hidden])`);
     }
     await page.keyboard.press('Escape');
     await sleep(800);
-    return `grew ${grown.crop} on the first plot and turned the pages of the book`;
+    return `reaped, watched ${shown.length} parts of the screen come and bought the first branch`;
   },
   'ban-trung': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view;

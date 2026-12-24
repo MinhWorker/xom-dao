@@ -1,8 +1,19 @@
 /** What never moves: the printed sky and hills, meadows, dykes, paths, trees and the river. */
 
+import { FIELD } from '../server/game/tuning.js';
 import { INK } from './icons.js';
-import { type Ctx, Iso, isoX, isoY, scatter } from './iso.js';
-import { buildingAt, CORNER, SIDE, STEP, WORLD } from './places.js';
+import { type Ctx, Iso, scatter } from './iso.js';
+import {
+  buildingAt,
+  CORNER,
+  DYKE_X,
+  DYKE_Y,
+  FIELD_BOX,
+  PLOT_D,
+  PLOT_W,
+  plotAt,
+  WORLD,
+} from './places.js';
 
 /** Colours of the ground and trees in Xuân, Hạ, Thu, Đông. */
 const YEAR = [
@@ -265,10 +276,13 @@ export function paintLand(c: Ctx, season: number) {
   iso.ink(1.6, '#dcebdc');
   // The village's trodden ground and the path out to the fields.
   const v = buildingAt('nha');
-  c.beginPath();
-  c.moveTo(190, 250);
-  c.bezierCurveTo(360, 330, 420, 200, 560, 246);
-  c.lineWidth = 46;
+  const path = () => {
+    c.beginPath();
+    c.moveTo(270, 262);
+    c.bezierCurveTo(400, 262, 440, 238, 570, 246);
+  };
+  path();
+  c.lineWidth = 50;
   c.strokeStyle = INK;
   c.stroke();
   blob(c, [
@@ -285,10 +299,8 @@ export function paintLand(c: Ctx, season: number) {
   c.fillStyle = '#e3c58d';
   c.fill();
   iso.ink(1.8);
-  c.beginPath();
-  c.moveTo(190, 250);
-  c.bezierCurveTo(360, 330, 420, 200, 560, 246);
-  c.lineWidth = 42.6;
+  path();
+  c.lineWidth = 46.6;
   c.strokeStyle = '#e3c58d';
   c.stroke();
   c.beginPath();
@@ -301,26 +313,12 @@ export function paintLand(c: Ctx, season: number) {
     c.lineTo(x + 3 + r() * 5, y);
   }
   iso.ink(1.2, '#c39e5f');
-  // The bed of the fields: dykes around sixteen plots.
-  const far = 4 * STEP - (STEP - SIDE);
-  const o = 0.42;
-  iso.box([-o, -o, far + o, far + o], -9, 0, ['#8d6b3d', '#73542e', tones.dyke]);
-  c.beginPath();
-  for (let i = 0; i < 190; i++) {
-    const along = r() * far;
-    const line = Math.floor(r() * 5) * STEP - (STEP - SIDE) / 2;
-    const [pu, pv] = r() < 0.5 ? [along, line] : [line, along];
-    const [x, y] = [isoX(pu, pv), isoY(pu, pv)];
-    c.moveTo(x - 3, y - 3);
-    c.lineTo(x, y);
-    c.lineTo(x + 2, y - 5);
-  }
-  iso.ink(1.2, tones.tuft);
+  dykes(c, tones, r);
   // Trees behind, then beside.
-  bamboo(c, -330, 40, tones, 3, 1.05);
-  bamboo(c, -392, 74, tones, 8, 0.9);
-  bamboo(c, 400, 14, tones, 12, 1.05);
-  bamboo(c, 352, -2, tones, 15, 0.8);
+  bamboo(c, -372, 30, tones, 3, 1.05);
+  bamboo(c, -430, 66, tones, 8, 0.9);
+  bamboo(c, 432, 16, tones, 12, 1.05);
+  bamboo(c, 378, 2, tones, 15, 0.8);
   palm(c, 536, 30, tones, 112, 9);
   palm(c, 568, 40, tones, 90, -7);
   palm(c, 1290, 70, tones, 118, 8);
@@ -328,11 +326,58 @@ export function paintLand(c: Ctx, season: number) {
   banana(c, 648, 6, tones, 0.95);
   banana(c, 1226, 46, tones, 1);
   banana(c, -440, 176, tones, 1.05);
-  haystack(c, 356, 146, 1);
-  haystack(c, 414, 172, 0.8);
+  haystack(c, 362, 136, 1);
+  haystack(c, 420, 158, 0.8);
   bamboo(c, -470, 330, tones, 30, 1.1);
   banana(c, 392, 372, tones, 0.9);
   jetty(c);
+}
+
+/** The dykes around the plots, with the field's near face, its middle column at x = 0. */
+function dykes(c: Ctx, tones: Tones, r: () => number) {
+  const iso = new Iso(c);
+  const { left, right, top, bottom, front } = FIELD_BOX;
+  const [w, h] = [right - left, bottom - top];
+  c.beginPath();
+  c.rect(left, bottom, w, front);
+  c.fillStyle = '#8d6b3d';
+  c.fill();
+  iso.ink();
+  c.beginPath();
+  for (let i = 0; i < 70; i++) {
+    const x = left + 5 + r() * (w - 22);
+    const y = bottom + 5 + Math.floor(r() * 2) * 5;
+    c.moveTo(x, y);
+    c.lineTo(x + 5 + r() * 9, y);
+  }
+  iso.ink(1.3, '#6b4c28');
+  c.beginPath();
+  c.rect(left, top, w, h);
+  c.fillStyle = tones.dyke;
+  c.fill();
+  iso.ink();
+  c.beginPath();
+  for (let i = 0; i < 210; i++) {
+    const plot = plotAt(Math.floor(r() * FIELD.plots));
+    const side = r() < 0.5 ? -1 : 1;
+    const [x, y] =
+      r() < 0.62
+        ? [plot.x + (r() - 0.5) * PLOT_W, plot.y + (side * (PLOT_D + DYKE_Y)) / 2 + 3]
+        : [plot.x + (side * (PLOT_W + DYKE_X)) / 2, plot.y + (r() - 0.5) * PLOT_D];
+    c.moveTo(x - 3, y - 3);
+    c.lineTo(x, y);
+    c.lineTo(x + 2, y - 5);
+  }
+  iso.ink(1.2, tones.tuft);
+  c.beginPath();
+  for (let x = left + 8; x < right - 4; x += 13 + r() * 16) {
+    c.moveTo(x - 3, bottom - 3);
+    c.lineTo(x, bottom + 3);
+    c.lineTo(x + 1, bottom - 5);
+    c.moveTo(x + 4, bottom - 2);
+    c.lineTo(x, bottom + 3);
+  }
+  iso.ink(1.3, tones.tuft);
 }
 
 function jetty(c: Ctx) {

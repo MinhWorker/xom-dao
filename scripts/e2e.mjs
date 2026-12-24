@@ -52,6 +52,17 @@ function start(args, options) {
   return child;
 }
 
+/** The pinned Chromium, or an installed Chrome where it is missing. */
+const launch = () => chromium.launch().catch(() => chromium.launch({ channel: 'chrome' }));
+
+/** The news opens by itself over the Bến: waits for it and closes it. */
+async function closeNews(page) {
+  const news = page.getByRole('dialog', { name: /Sự kiện/ });
+  await news.getByRole('tab').first().waitFor();
+  await news.getByRole('button', { name: 'Đóng' }).click();
+  await news.waitFor({ state: 'hidden' });
+}
+
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Polls `read` until it returns something truthy; throws `what` after `seconds`. */
@@ -127,6 +138,8 @@ async function seat(browser, { server, hub }, game) {
   await b.getByRole('button', { name: 'Vào', exact: true }).click();
   await a.getByRole('button', { name: /^Nhà/ }).waitFor();
   await b.getByRole('button', { name: /^Nhà/ }).waitFor();
+  await closeNews(a);
+  await closeNews(b);
   await a.screenshot({ path: resolve(shots, `${game.id}-1-harbour.png`) });
 
   await a.getByRole('button', { name: 'Ra khơi' }).click();
@@ -413,7 +426,7 @@ async function run(names) {
   });
   await until('the Hub', async () => (await fetch(hub)).ok);
 
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     for (const name of names) await main(GAMES[name], { server, hub }, browser);
   } finally {

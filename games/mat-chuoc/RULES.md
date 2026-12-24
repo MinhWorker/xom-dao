@@ -1,64 +1,103 @@
 # Luật Mạt Chược
 
-4 người, có thể chơi với máy. Bộ bài có 144 quân: ba hàng **Vạn**, **Sách**, **Văn** từ 1 đến 9,
-bốn gió Đông Nam Tây Bắc, ba quân Trung Phát Bạch (mỗi quân bốn lá) và tám quân hoa.
+![Bạn vừa ù, chữ Ù nổi giữa bàn, mười bốn quân đã thành bốn bộ và một đôi](hub/rules/muc-tieu.webp)
 
-Ai gom đủ **bốn bộ và một đôi** trước thì **ù**.
+Ai gom đủ **bốn bộ và một đôi** trước thì **ù** và ăn điểm của ba người kia.
 
-## Bộ và lượt chơi
+Bàn luôn có 4 người, thiếu thì thêm máy. Mỗi trận có 1, 4 hoặc 8 ván, hết ván ai nhiều điểm nhất thắng.
 
-- **Bộ** là ba quân liền nhau cùng hàng, hoặc ba quân giống nhau.
-- Mỗi người giữ 13 quân. Tới lượt thì bốc một quân rồi đánh một quân.
-- Chạm quân để nhấc, chạm lần nữa để đánh; hoặc kéo quân lên bàn.
-- Bốc phải hoa thì hoa được để riêng và bốc bù. Hết giờ, quân vừa bốc bị đánh đi.
+## Quân bài
+
+![Trên tay có quân của cả ba hàng, gió Đông, Nam và Trung, Phát, Bạch](hub/rules/quan-bai.webp)
+
+- Ba hàng **Vạn**, **Sách**, **Văn**, từ 1 đến 9.
+- Bốn **gió**: Đông, Nam, Tây, Bắc.
+- Ba **rồng**: Trung, Phát, Bạch.
+- Tám quân **hoa**, để riêng lấy thêm phán.
+
+Trừ hoa, mỗi quân có bốn lá.
+
+## Bộ và đôi
+
+![Trên tay có 3-4-5 Vạn, ba quân 7 Sách, 2-3-4 Văn, ba quân Trung và đôi 9 Văn](hub/rules/bo-va-doi.webp)
+
+- **Bộ liền**: ba quân liên tiếp cùng hàng, như 3-4-5 Vạn.
+- **Bộ ba**: ba quân giống hệt nhau.
+- **Đôi**: hai quân giống hệt nhau.
+
+Gió và rồng không xếp thành bộ liền được.
+
+## Lượt chơi
+
+![Quân gió Bắc đang được kéo lên bàn để đánh](hub/rules/luot-choi.webp)
+
+Tới lượt thì bốc một quân rồi đánh một quân.
+
+- Chạm để nhấc quân, chạm lần nữa để đánh, hoặc kéo quân lên bàn.
+- Bốc phải hoa thì tự bốc bù.
+- Hết giờ, quân vừa bốc bị đánh đi.
 
 ## Ăn, phỗng, cống
 
-- **Ăn**: lấy quân người bên trái vừa đánh để thành ba quân liền nhau.
-- **Phỗng**: có đôi, lấy quân thứ ba của bất kỳ ai.
-- **Cống**: đủ bốn quân giống nhau, được bốc bù một quân.
-- Nhiều người cùng muốn một quân: ù trước, rồi phỗng và cống, sau cùng là ăn. Hai người cùng ù
-  thì người tới lượt sớm hơn được.
+![Nam đánh 5 Vạn, bạn chọn được Ăn, Phỗng, Cống hoặc Bỏ qua](hub/rules/an-phong-cong.webp)
+
+- **Ăn**: lấy quân người bên trái vừa đánh để thành bộ liền.
+- **Phỗng**: có đôi thì lấy quân thứ ba của bất kỳ ai.
+- **Cống**: gom đủ bốn quân giống nhau, được bốc bù một quân.
+
+Phỗng và cống được lấy trước ăn.
+
+## Ù
+
+![Nam đánh 2 Văn đúng quân bạn chờ, nút Ù đỏ hiện lên](hub/rules/u-bai.webp)
+
+Đủ bài thì nút **Ù** hiện lên, dù quân cuối do bạn bốc hay người khác đánh. Ù được lấy trước phỗng, cống và ăn.
+
+Phòng có thể đặt ù từ 1 hoặc 3 phán. Hết quân mà chưa ai ù thì hoà ván.
 
 ## Trả điểm
 
-- Phán quyết định giá: 0 phán 1, rồi 2, 4, 8, 16, 24, 32, 48, 64, 96, và 128 khi đủ 10 phán.
-- Ù quân người khác đánh: người đánh trả gấp đôi, hai người kia trả một lần.
+![Bạn ù quân Nam đánh với 1 phán: Nam trả 4, Long và Đăng mỗi người trả 2](hub/rules/tra-diem.webp)
+
+Càng nhiều **phán** càng nhiều điểm: 0 phán là 1, rồi 2, 4, 8, 16, 24, 32, 48, 64, 96, và 128 khi đủ 10 phán.
+
+- Ù quân người khác đánh: người đó trả gấp đôi, hai người kia trả một lần.
 - Tự bốc: cả ba trả gấp đôi.
-- Hết quân mà chưa ai ù thì hòa ván. Sau mỗi ván, nhà cái chuyển sang người kế tiếp.
 
 ## Phán nhỏ
 
-| Kiểu | Phán |
-| --- | --- |
-| Tự bốc, kín bài (chưa lấy quân ai) | 1 |
-| Bình hồ: bốn bộ đều liền nhau | 1 |
-| Phỗng Trung, Phát hoặc Bạch | 1 |
-| Phỗng gió của vòng, gió của ghế | 1 |
-| Không hoa, hoa đúng ghế | 1 |
-| Đủ bốn mùa, đủ bốn hoa | 2 |
-| Ù sau cống, cướp cống, quân cuối | 1 |
+![Ù bình hồ, tự bốc, kín bài, không hoa: tổng cộng 4 phán](hub/rules/phan-nho.webp)
+
+Mỗi kiểu 1 phán:
+
+- Tự bốc; kín bài, tức là chưa lấy quân ai.
+- Bình hồ: bốn bộ liền.
+- Bộ ba rồng, gió vòng, gió ghế.
+- Không hoa, hoặc mỗi hoa đúng ghế.
+- Ù sau cống, cướp cống, quân cuối.
+
+Đủ bốn mùa hoặc đủ bốn hoa được 2.
 
 ## Phán lớn
 
-| Kiểu | Phán |
-| --- | --- |
-| Đối đối hồ: bốn bộ giống nhau | 3 |
-| Hỗn nhất sắc: một hàng và gió, rồng | 3 |
-| Tiểu tam nguyên | 3 |
-| Bảy đôi | 4 |
-| Đại tam nguyên | 5 |
-| Tiểu tứ hỷ | 6 |
-| Thanh nhất sắc: chỉ một hàng | 7 |
+![Ù bằng hỗn nhất sắc và đối đối hồ: tổng cộng 7 phán](hub/rules/phan-lon.webp)
 
-Đối đối hồ chỉ có 1, 9, gió và rồng được thêm 1 (hỗn yêu cửu).
+| Kiểu | Bài | Phán |
+| --- | --- | --- |
+| Đối đối hồ | Bốn bộ ba | 3 |
+| Hỗn nhất sắc | Một hàng, thêm gió, rồng | 3 |
+| Bảy đôi | Bảy đôi | 4 |
+| Thanh nhất sắc | Chỉ một hàng | 7 |
+| Tiểu tứ hỷ | Ba bộ gió, đôi gió | 6 |
 
-## Mãn (10 phán)
+Đủ ba bộ rồng: 5. Hai bộ và đôi rồng: 3.
 
-- **Thập tam yêu**: đủ 1 và 9 ba hàng, bốn gió, ba rồng, trùng một quân.
+## Mãn 10 phán
+
+![Ù thập tam yêu, 10 phán, cả ba người mỗi người trả 256](hub/rules/man.webp)
+
+- **Thập tam yêu**: đủ 1, 9 ba hàng, gió, rồng, trùng một quân.
 - **Cửu liên bảo đăng**: 1112345678999 một hàng, thêm một quân.
-- **Đại tứ hỷ**, **tự nhất sắc**, **thanh yêu cửu** (toàn 1 và 9).
-- **Tứ ám khắc**: bốn bộ giống nhau đều tự bốc. **Tứ cống**.
-- **Thiên ù**, **địa ù**: ù ngay từ quân đầu tiên.
-
-Hết số ván, ai nhiều điểm nhất thắng. Người rời bàn được máy chơi thay.
+- **Đại tứ hỷ**, **tứ cống**, **tứ ám khắc**.
+- **Tự nhất sắc**, **thanh yêu cửu**.
+- **Thiên ù**, **địa ù**: ù ngay lượt đầu.

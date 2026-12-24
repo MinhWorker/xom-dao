@@ -1,14 +1,18 @@
 # Vựa Lúa
 
-Chơi một mình, không có hồi kết. Từ ba thửa ruộng, bạn trồng lúa, chế biến gạo thành món ngon rồi giao cho khách. Giao đơn được **tiền** và **danh tiếng**. Đủ danh tiếng thì lên cấp, mở thêm giống lúa, xưởng, món và khách mới. Điểm xếp hạng là danh tiếng của cả nhà.
+Chơi một mình, không có hồi kết. Từ ba thửa ruộng, bạn trồng lúa, chế biến thành món ngon rồi giao cho khách để lấy **tiền** và **danh tiếng**. Đủ danh tiếng thì nhà lên cấp. Điểm xếp hạng là danh tiếng của cả nhà.
+
+![Ruộng lúa nhìn từ trên xuống, khách đợi bên trái, kho bên phải](hub/rules/trang-trai.webp)
 
 ## Làm ruộng
 
-- Chạm vào thửa để làm việc nó đang cần: cày, gieo, tưới, bắt sâu, gặt. Giữ và kéo để làm nhiều thửa.
-- Chạm vào lúa đang lớn thì nó lớn nhanh hơn một chút.
+- Chạm vào thửa để làm việc nó đang cần. Giữ và kéo để làm nhiều thửa.
+- Chạm vào lúa đang lớn thì nó lớn nhanh hơn.
 - Ruộng khô thì lúa gần như ngừng lớn.
 - Lúa chín để lâu sẽ rụng dần.
-- Từ cấp 4 có sâu phá lúa. Nuôi vịt thì ít sâu hơn.
+- Từ cấp 4 có sâu phá lúa.
+
+![Các thửa ruộng đang cần cày, gieo, tưới, bắt sâu và gặt](hub/rules/lam-ruong.webp)
 
 ## Giữ đất tốt
 
@@ -20,9 +24,11 @@ Chơi một mình, không có hồi kết. Từ ba thửa ruộng, bạn trồng
 - Bón 4 rơm: thêm 32%.
 - Đất nghỉ cũng tự hồi dần.
 
+![Trang Ruộng: các giống để gieo, độ màu mỡ của một thửa và nút bón rơm](hub/rules/dat-tot.webp)
+
 ## Mùa và thời tiết
 
-Mỗi mùa dài 3 phút và hợp với giống lúa khác nhau. Mùa đông hầu hết lúa lớn chậm.
+Mỗi mùa dài 3 phút và hợp với giống lúa khác nhau.
 
 | Trời | Ảnh hưởng |
 | --- | --- |
@@ -32,24 +38,43 @@ Mỗi mùa dài 3 phút và hợp với giống lúa khác nhau. Mùa đông h�
 | Bão | Làm đổ lúa sắp chín |
 | Rét | Lúa lớn chậm |
 
+![Bão về trên ruộng, thẻ thời tiết báo mấy ngày tới](hub/rules/thoi-tiet.webp)
+
+## Cây nghề
+
+Dùng tiền mở nhánh: thêm ruộng, người làm, xưởng, máy móc, sạp chợ.
+
+- Nhánh sau mọc ra từ nhánh trước.
+- Bóng mờ là nhánh kế tiếp, chưa mở được.
+- Vài xưởng còn đợi đủ **cấp nhà**.
+- Giống lúa, món và khách mới tự mở theo cấp nhà.
+
+![Cây nghề với ba cành Ruộng, Xưởng, Bán hàng và thẻ của một nhánh](hub/rules/cay-nghe.webp)
+
 ## Xưởng
 
-Lúa phơi thành thóc khô, xay ra gạo cùng tấm, cám và trấu. Gạo nấu xôi, gói bánh chưng, xay bột làm bún, phở. Cám nuôi vịt, rơm trồng nấm.
+Lúa phơi thành thóc, xay ra gạo, rồi nấu xôi, gói bánh, làm bún.
 
-- Mỗi xưởng làm **một món** một lúc, bạn chọn món.
+- Mỗi xưởng làm **một món** một lúc.
 - Xưởng cần người làm, hoặc bạn chạm vào để tự làm.
 - Sân phơi, chuồng vịt và nhà nấm tự chạy.
-- Xưởng lên cấp 4 và cấp 8 thì mẻ to gấp đôi.
+- Kho nằm bên phải. Ô đỏ là món đã đầy kho.
+
+![Làng với các xưởng đang chạy, thẻ của bếp và kho bên phải](hub/rules/xuong.webp)
 
 ## Bán hàng
 
-- **Chợ**: bán lúc nào cũng được, nhưng bán nhiều một món thì món đó rớt giá, rồi hồi dần.
-- **Đơn hàng**: trả cao hơn chợ và cho danh tiếng. Hết giờ thì khách đi, không bị phạt.
-- Khách giao nhiều lần thành khách quen, trả cao hơn.
-- **Đơn lễ hội**: mỗi đầu mùa có một đơn lớn, chờ tới hết mùa, trả gấp đôi.
+- **Đơn hàng** trả cao hơn chợ và cho danh tiếng. Hết giờ thì khách đi, không bị phạt.
+- **Chợ** mua lúc nào cũng được, bán nhiều một món thì món đó rớt giá.
+- Khách quen trả cao hơn.
+- **Đơn lễ hội** mỗi đầu mùa trả gấp đôi.
+
+![Trang Đơn hàng với các khách đang chờ và thứ họ cần](hub/rules/ban-hang.webp)
 
 ## Truyền đời
 
-Từ cấp 10, bạn có thể truyền ruộng cho đời sau. Ruộng, xưởng, kho và tiền làm lại từ đầu. Đổi lại bạn được **hạt vàng** để học bí quyết gia truyền, dùng cho mọi đời sau. Danh tiếng càng cao, hạt vàng càng nhiều.
+Từ cấp 10, truyền ruộng cho đời sau để lấy **hạt vàng**. Ruộng, xưởng, kho và tiền làm lại từ đầu. Hạt vàng mua bí quyết ở rễ cây nghề, giữ mãi.
 
-Rời ván thì game tự lưu. Lúc bạn vắng, người nhà vẫn bán hàng và kiếm được một phần tiền, tính tối đa 8 giờ.
+Lúc bạn vắng, người nhà vẫn kiếm được một phần tiền, tối đa 8 giờ.
+
+![Rễ cây nghề dưới lòng đất, nơi mở các bí quyết gia truyền](hub/rules/truyen-doi.webp)
