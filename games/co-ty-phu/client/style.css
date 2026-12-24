@@ -237,7 +237,7 @@ body {
 
 .seat-2 {
   right: max(24px, calc(env(safe-area-inset-right) + 14px));
-  top: 64px;
+  top: calc(var(--hub-h, 52px) + 12px);
 }
 
 .seat-3 {
@@ -1812,7 +1812,7 @@ body.quake .roster {
   }
 
   .seat-2 {
-    top: 58px;
+    top: calc(var(--hub-h, 52px) + 6px);
   }
 
   .avatar {

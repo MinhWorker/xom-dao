@@ -1,6 +1,7 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../server/game/levels.js';
-import { CORNER, layoutOf, RING } from './layout.js';
+import { layoutOf, RING } from './layout.js';
 
 const SCREENS = [
   [360, 640],
@@ -26,7 +27,7 @@ describe('the layout', () => {
       expect(Math.min(l, t)).toBeGreaterThanOrEqual(0);
       expect(r).toBeLessThanOrEqual(w);
       expect(b).toBeLessThanOrEqual(h);
-      expect(r <= w - CORNER.w || t >= CORNER.h).toBe(true);
+      expect(r <= w - HUB_CORNER.width || t >= HUB_CORNER.height).toBe(true);
       for (const box of hud)
         expect(r <= box.x || l >= box.x + box.w || b <= box.y || t >= box.y + box.h).toBe(true);
     }

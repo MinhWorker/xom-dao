@@ -1,5 +1,6 @@
 /** Where everything lies, for a window's shape: the cards on the mat in card widths, the players'
  * plates on the screen in pixels. The eye never moves, so both are worked out here, once. */
+import { type BridgeCorner, hubCorner } from '@xomdao/bridge';
 
 /** A card, and how thick it is drawn. */
 export const CARD_W = 1;
@@ -173,8 +174,6 @@ export const FURNITURE = {
   mid: { plate: { w: 160, h: 54 }, bar: 40, edge: 14, buttons: 150, tag: 116 },
   large: { plate: { w: 204, h: 68 }, bar: 48, edge: 20, buttons: 190, tag: 150 },
 } as const;
-/** The Hub's corner, top right. */
-export const HUB = 52;
 /** A row that steps forward grows by this much of its width on each side. */
 const STEP = 0.075;
 /** A hand's name hangs this far under its row. */
@@ -182,7 +181,13 @@ const TAG = 11;
 
 /** The table for a window `w` by `h` with `count` seats; `viewer` sits nearest and the next to
  * play is on their right. */
-export function layoutTable(w: number, h: number, count: number, viewer: number): TableLayout {
+export function layoutTable(
+  w: number,
+  h: number,
+  count: number,
+  viewer: number,
+  hub: BridgeCorner = hubCorner(),
+): TableLayout {
   const eye = new Eye(w, h);
   const tall = w < h;
   const size = Math.min(w, h) <= 430 ? 'small' : Math.min(w, h) < 860 ? 'mid' : 'large';
@@ -261,16 +266,21 @@ export function layoutTable(w: number, h: number, count: number, viewer: number)
     const far = { left: w * 0.25, right: w * 0.75, top: edge, bottom: split - TAG - 8 };
     blocks.far = fitBlock(eye, far, gap, pitch);
     const top = rowBox(eye, blocks.far);
-    plates.far = { x: Math.min(top.right + 12, w - HUB - plate.w), y: edge };
+    // Beside its cards, or under the Hub's buttons where these leave it no room.
+    const beyond = top.right + 12;
+    const beside = beyond + plate.w <= w - hub.width - 4;
+    plates.far = beside
+      ? { x: beyond, y: edge }
+      : { x: w - edge - plate.w, y: Math.max(edge, hub.height + 4) };
     const meets = sides.includes('far') && plates.far.x + plate.w > w - edge - plate.w - 6;
-    const over = Math.max(under, meets ? edge + plate.h + 8 : 0);
-    const beside = over + plate.h + 6;
+    const over = Math.max(under, hub.height + 4, meets ? plates.far.y + plate.h + 8 : 0);
+    const start = over + plate.h + 6;
     const deep = Math.min(
       (split - TAG - 8 - edge) * (count === 3 ? 1.2 : 1),
-      mine.y - TAG - 10 - beside,
+      mine.y - TAG - 10 - start,
     );
     const column = near.left - tag - edge;
-    const box = { top: beside, bottom: beside + deep };
+    const box = { top: start, bottom: start + deep };
     const left = fitBlock(eye, { ...box, left: edge, right: edge + column }, gap, pitch);
     // Hard against the window's edge, under its plate, but for the room a row takes to step out.
     const reach = rowBox(eye, left);
@@ -284,7 +294,7 @@ export function layoutTable(w: number, h: number, count: number, viewer: number)
       eye,
       {
         left: edge + plate.w + 14,
-        right: w - edge - buttons - 14,
+        right: w - Math.max(edge + buttons + 14, hub.width + 4),
         top: edge + 3,
         bottom: bottom - 1,
       },

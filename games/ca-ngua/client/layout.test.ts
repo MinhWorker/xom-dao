@@ -1,10 +1,10 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   DRUM_TOP,
   EDGE,
   FRAME,
-  HUB,
   lensFor,
   PLATE,
   screenOf,
@@ -57,7 +57,7 @@ describe('the view', () => {
         expect(bottom).toBeLessThanOrEqual(h - PLATE.h - EDGE);
       } else {
         expect(left).toBeGreaterThanOrEqual(PLATE.w + EDGE - 1);
-        expect(Math.min(...drum.map((p) => p.y))).toBeGreaterThanOrEqual(HUB - 1);
+        expect(Math.min(...drum.map((p) => p.y))).toBeGreaterThanOrEqual(HUB_CORNER.height);
       }
       // The board is as big as it can be: it takes most of the window's shorter side.
       expect((bottom - top) / Math.min(w, h)).toBeGreaterThan(0.6);

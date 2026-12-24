@@ -2,6 +2,7 @@
  * Where everything sits on the 15 × 15 cross-shaped board, in grid cells (x right, y down,
  * 0–14). Red's corner is the top-left; each next colour is the last turned a quarter clockwise.
  */
+import { hubCorner } from '@xomdao/bridge';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { GATE, HOME, STABLE, TRACK } from '../server/game/model.js';
 import { DRUM_R } from './throw.js';
@@ -73,8 +74,6 @@ export function spotOf(cell: Cell, viewer: number) {
 /** The room a player's plaque takes in a corner, and the edge left free round everything (px). */
 export const PLATE = { w: 150, h: 56 };
 export const EDGE = 10;
-/** The Hub's button in the top right corner. */
-export const HUB = 56;
 /** The room under the drum for the button that rolls. */
 const BUTTON = 26;
 
@@ -119,7 +118,7 @@ function boundsOf(tall: boolean, drum: Lens['drum'], w: number, h: number): Boun
     out.push({ at: new Vector3(x * 0.8, TOP + 1.05, 0.5 - GRID / 2), box: board });
   const dish = tall
     ? ([4, row, w - 4, h - Math.max(BUTTON, w < 480 ? BUTTON : row)] as const)
-    : ([side, HUB, w - EDGE, h - BUTTON - 4] as const);
+    : ([side, hubCorner().height + 4, w - EDGE, h - BUTTON - 4] as const);
   for (const [dx, dz] of [
     [-1, 0],
     [1, 0],

@@ -140,7 +140,7 @@ body {
   grid-column: 3;
   grid-row: 1;
   align-self: start;
-  padding-top: 48px;
+  padding-top: var(--hub-h, 52px);
 }
 
 @media (min-width: 1101px) {
@@ -589,7 +589,7 @@ body {
 [data-layout="stack"] #side-them {
   grid-column: 1;
   grid-row: 1;
-  padding: 12px 52px 0 0;
+  padding: 12px var(--hub-w, 156px) 0 0;
   align-items: flex-start;
 }
 

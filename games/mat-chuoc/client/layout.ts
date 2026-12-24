@@ -3,6 +3,8 @@
  * wide, x to the right, z towards the viewer, y up) and the player's own tiles and the plates in
  * px. Pure, so tests can check every window shape.
  */
+import { type BridgeCorner, hubCorner } from '@xomdao/bridge';
+
 export const TILE_H = 1.36;
 export const TILE_D = 0.88;
 /** From one tile to the next beside it, and to the next row. */
@@ -163,6 +165,7 @@ export function layoutTable(
   width: number,
   height: number,
   most: readonly number[] = [],
+  hub: BridgeCorner = hubCorner(),
 ): TableLayout {
   const tall = height > width * 1.05;
   const least = Math.min(width, height);
@@ -175,7 +178,7 @@ export function layoutTable(
     const top = height - edge - 2 * rowH;
     const bar = plateH + 14;
     const across = (width - 2 * edge - 12) / 3;
-    const row = edge + 44;
+    const row = Math.max(edge + 44, hub.height + 4);
     const box = {
       x: 4,
       y: row + plateH + 8,
@@ -220,15 +223,23 @@ export function layoutTable(
   const { plan, eye } = best;
   const e = edges(plan);
   const farRight = eye.project((14.9 * FAR_SCALE) / 2, 1, -e.back + 0.5).x;
-  const farW = Math.min(plateW * 1.5, width - 60 - farRight - 8);
+  // Between the far tiles and the Hub's buttons, or under these where that is too narrow.
+  const room = width - hub.width - 4 - farRight - 8;
+  const beside = room >= plateW * 1.3;
+  const wall = eye.project(e.side + 1.1, 1, -e.back + 1.5).x + 6;
+  const farW = Math.min(plateW * 1.5, beside ? room : Math.max(plateW, width - edge - wall));
+  const far = beside
+    ? { x: width - hub.width - 4 - farW, y: edge }
+    : { x: width - edge - farW, y: hub.height + 4 };
   const middle = eye.project(0, 0, 0).y;
   const span = 14.6 * w;
   const x = (width - span) / 2;
   const mineY = top - w * 0.2 - 4 - tallPlate;
   const sideY = Math.max(
-    56,
+    hub.height + 4,
     Math.min(middle - tallPlate / 2, mineY - tallPlate - { small: 24, mid: 30, large: 38 }[size]),
   );
+  const rightY = beside ? sideY : Math.max(sideY, far.y + plateH + 6);
   return {
     eye,
     tall,
@@ -238,8 +249,8 @@ export function layoutTable(
     rack: { w, x, right: x + span, top, rows: 1 },
     plates: [
       { x: edge, y: mineY, w: plateW, h: tallPlate },
-      { x: width - edge - plateW, y: sideY, w: plateW, h: tallPlate },
-      { x: width - 56 - farW, y: edge, w: farW, h: plateH },
+      { x: width - edge - plateW, y: rightY, w: plateW, h: tallPlate },
+      { ...far, w: farW, h: plateH },
       { x: edge, y: sideY, w: plateW, h: tallPlate },
     ],
     info: { x: edge, y: edge },

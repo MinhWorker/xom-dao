@@ -1,7 +1,10 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { describe, expect, it } from 'vitest';
 import { ALL } from '../server/game/model.js';
 import { levelAt } from '../server/game/rules.js';
-import { type Box, CORNER, layoutOf } from './layout.js';
+import { type Box, layoutOf } from './layout.js';
+
+const CORNER = { w: HUB_CORNER.width, h: HUB_CORNER.height };
 
 const apart = (a: Box, b: Box) =>
   a.x + a.w <= b.x + 0.5 ||

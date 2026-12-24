@@ -1,3 +1,4 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { describe, expect, it } from 'vitest';
 import {
   CARD_H,
@@ -80,6 +81,6 @@ describe('plates', () => {
     const hand = { left: 760, right: 840, top: 4, bottom: 60 };
     const at = platePlace('right', false, hand, plate, size);
     expect(at.x + plate.w).toBeLessThanOrEqual(size.w - 8);
-    expect(at.y).toBeGreaterThanOrEqual(56);
+    expect(at.y).toBeGreaterThanOrEqual(HUB_CORNER.height);
   });
 });

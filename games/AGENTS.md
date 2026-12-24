@@ -360,6 +360,14 @@ client, declared as `preferences` in its manifest (same shapes as Room options; 
 `packages/sdk/src/manifest.ts`). The Hub shows them under "Tuỳ chọn của bạn" in the waiting room
 and in a tab of its settings during the Match.
 
+### The Hub's corner
+
+The Hub's buttons (fullscreen, sound, menu) lie over the Game's top right: 156×52 px at the usual size, more with
+the player's HUD scale and margin. Nothing that is read or tapped goes there, on any page of the Game: not
+a header's sum, a tab, a close button or a player's plate. `settings.corner` says what they cover now and
+`createGameBridge` keeps it: CSS reads `var(--hub-w, 156px)` and `var(--hub-h, 52px)`, a layout in code calls
+`hubCorner()` and is made again on the window's `resize` event, which a change also sends. Never write the size as a number.
+
 ## The Harness: running a Game without the Hub
 
 `tools/harness` (`@xomdao/harness`) plays the Hub for one Game against a real server, so a Game
@@ -385,7 +393,7 @@ By hand:
    page at a dev server instead (Caro: `npx vite --port 5173` in the Game's folder).
 
 The debug page at `http://localhost:8040/` has the Room buttons, one landscape phone frame
-(844×390, with the Hub's 48×48 corner marked) per player, the Bridge and server log, each
+(844×390, with the 156×52 corner of the Hub's buttons marked) per player, the Bridge and server log, each
 player's `view`, and a slow-network setting (`latency`, `drop`: applied to both ways of every
 Game client).
 
@@ -460,7 +468,7 @@ Make a Godot Game:
    `match:state` push arrives as `message_received("match:state", {matchId, status, view})`.
    `var result: Dictionary = await XomdaoBridge.send("place", {...})` gives `{ok, error}`; call
    `XomdaoBridge.done()` after the end-of-match animation. JSON numbers are floats: `int()` them.
-   Leave the top-right 48×48 px to the Hub. Volume and mute from `settings` are already applied
+   Leave the top-right 156×52 px to the Hub ("The Hub's corner"). Volume and mute from `settings` are already applied
    to the Master bus; `music` and `effects` (0 to 1, may be missing) are not applied, for a Game
    with a channel of each. The move that ends a Match arrives as a last `playing` push with its
    `view`; then a push whose `status` is `over` carries the `result` (`seats[].player`, `place`,

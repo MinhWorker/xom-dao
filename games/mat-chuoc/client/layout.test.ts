@@ -1,3 +1,4 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { describe, expect, it } from 'vitest';
 import {
   type Box,
@@ -54,7 +55,12 @@ describe.each(WINDOWS)('a window of %i × %i', (width, height) => {
 
   it('keeps the plates off each other, the hand and the corner of the Hub', () => {
     const hand = rackSpots(layout, 14, true, []).concealed.map(boxOf);
-    const hub: Box = { x: width - 48, y: 0, w: 48, h: 48 };
+    const hub: Box = {
+      x: width - HUB_CORNER.width,
+      y: 0,
+      w: HUB_CORNER.width,
+      h: HUB_CORNER.height,
+    };
     for (const [i, a] of layout.plates.entries()) {
       expect(a.x).toBeGreaterThanOrEqual(0);
       expect(a.x + a.w).toBeLessThanOrEqual(width);

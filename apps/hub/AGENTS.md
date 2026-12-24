@@ -100,6 +100,8 @@ goes back to the waiting room, so playing again reuses it.
   Emblem (`HubGame.emblem`, on the diamond plate), a bar and each seat's load (yours from
   the Bridge's `progress`, the others' from `match:state`'s `readyPlayerIds`).
 - A new Match or a reconnect → a fresh `init`.
+- `settings.corner` tells the Game what the corner's buttons cover (`cornerOf` in `GameFrame`, measured on the page), and is
+  sent again when they or the frame change size: Games lay themselves out around it (`games/AGENTS.md`, "The Hub's corner").
 - Every `match:state` push → `message('match:state', data)`: the whole push, `view` included.
 - `send` → `match:move { matchId, event, payload }`; the server's refusal goes back in `ack`.
 - Results show on `done`, or 15 s after the Match is over if the Game never says it. Places come

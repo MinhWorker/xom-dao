@@ -329,8 +329,8 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 58px;
-  padding: 0 124px 0 10px;
+  height: max(58px, var(--hub-h, 52px) + 6px);
+  padding: 0 calc(var(--hub-w, 156px) + 12px) 0 10px;
   color: var(--cream);
   background: var(--shutter);
   box-shadow: 0 3px 0 var(--shutter2);

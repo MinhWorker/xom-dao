@@ -1,4 +1,5 @@
 /** Where all goes on the screen, in CSS px. */
+import { type BridgeCorner, hubCorner } from '@xomdao/bridge';
 import { type Point } from '../server/game/model.js';
 
 export interface Box {
@@ -19,8 +20,6 @@ export interface Layout {
   hud: Box[];
 }
 
-/** The Hub's buttons take this much of the top right corner. */
-export const CORNER = { w: 112, h: 58 };
 /** How far outside of the board a rope runs, from the middle of the outer cells, and the room it takes. */
 const OUTSIDE = 0.74;
 export const RING = 0.36;
@@ -28,7 +27,14 @@ const MOST_CELL = 94;
 
 const between = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
 
-export function layoutOf(w: number, h: number, across: number, down: number): Layout {
+export function layoutOf(
+  w: number,
+  h: number,
+  across: number,
+  down: number,
+  hub: BridgeCorner = hubCorner(),
+): Layout {
+  const corner = { w: hub.width + 6, h: hub.height + 6 };
   const tall = h > w;
   const [columns, rows] = tall ? [down, across] : [across, down];
   const sizeIn = (area: Box) =>
@@ -52,12 +58,12 @@ export function layoutOf(w: number, h: number, across: number, down: number): La
   const hud = [{ x: 0, y: 0, w: side, h }];
   // Beside the Hub's corner or below it, whichever leaves the bigger board.
   const beside = { x: side, y: 4, w: w - side - 6, h: h - 8 };
-  const under = { ...beside, y: CORNER.h, h: h - CORNER.h - 4 };
+  const under = { ...beside, y: corner.h, h: h - corner.h - 4 };
   const left = place(beside, hud);
   const ring = left.cell * RING;
   const right = left.board.x + left.board.w + ring;
-  if (right <= w - CORNER.w || left.board.y - ring >= CORNER.h) return left;
-  const narrow = place({ ...beside, w: w - side - CORNER.w }, hud);
+  if (right <= w - corner.w || left.board.y - ring >= corner.h) return left;
+  const narrow = place({ ...beside, w: w - side - corner.w }, hud);
   const low = place(under, hud);
   return narrow.cell > low.cell ? narrow : low;
 }

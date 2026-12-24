@@ -135,7 +135,7 @@ body {
 
 #fleet-them {
   --ink: var(--enemy);
-  top: max(56px, var(--gutter-top));
+  top: calc(var(--hub-h, 52px) + 4px);
   right: var(--gutter-right);
 }
 

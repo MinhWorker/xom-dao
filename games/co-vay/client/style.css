@@ -106,7 +106,7 @@ body {
 #side-them {
   grid-column: 3;
   grid-row: 1;
-  padding-top: 52px;
+  padding-top: var(--hub-h, 52px);
 }
 
 .side {
@@ -535,8 +535,8 @@ body {
 }
 
 [data-layout="stack"] #side-them .seat {
-  margin-right: 52px;
-  width: min(368px, calc(100% - 52px));
+  margin-right: var(--hub-w, 156px);
+  width: min(368px, calc(100% - var(--hub-w, 156px)));
 }
 
 [data-layout="stack"] #place {

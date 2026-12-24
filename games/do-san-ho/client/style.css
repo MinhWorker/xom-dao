@@ -359,7 +359,7 @@ button {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 68px 10px max(12px, env(safe-area-inset-left));
+  padding: 10px calc(var(--hub-w, 156px) + 12px) 10px max(12px, env(safe-area-inset-left));
   background: var(--slate);
 }
 .chart header h1 {
@@ -533,7 +533,7 @@ button {
 
 @media (orientation: portrait) {
   .notes {
-    right: 68px;
+    right: calc(var(--hub-w, 156px) + 12px);
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: start;

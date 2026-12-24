@@ -129,7 +129,7 @@ body {
 
 .seat.tr {
   right: max(10px, env(safe-area-inset-right));
-  top: 62px;
+  top: calc(var(--hub-h, 52px) + 10px);
 }
 
 body.tall .seat.tl,
@@ -138,7 +138,7 @@ body.tall .seat.tr {
 }
 
 body.tall .seat.tr {
-  right: 62px;
+  right: calc(var(--hub-w, 156px) + 6px);
 }
 
 .seat.br {

@@ -220,7 +220,7 @@ body:not(.tall) .tools {
   top: 66px;
 }
 .tall .purse {
-  right: 122px;
+  right: calc(var(--hub-w, 156px) + 10px);
   top: 14px;
 }
 .tall .tools {
@@ -543,7 +543,8 @@ body:not(.tall) .tools {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 8px 124px 8px 10px;
+  min-height: var(--hub-h, 52px);
+  padding: 8px calc(var(--hub-w, 156px) + 12px) 8px 10px;
   background: #16323f;
 }
 .markets header h1 {
