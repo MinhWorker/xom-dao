@@ -4,8 +4,8 @@
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
-// and turn the pages of its book. Cúp Điện must solve its first level and open the next, and Gạch Bông lay its
-// first floor and go on to the next. The server
+// and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
+// first floor and go on to the next, and Nối Thú Chợ Nổi pair its first river empty. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -30,6 +30,7 @@ const games =
         'vua-lua',
         'cup-dien',
         'gach-bong',
+        'noi-thu',
       ];
 const children = [];
 const output = [];
@@ -170,11 +171,48 @@ const READY = {
   'vua-lua': '#view',
   'cup-dien': '#view',
   'gach-bong': '#view',
+  'noi-thu': '#view',
 };
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong']);
+const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong', 'noi-thu']);
 
 const SCENARIOS = {
+  'noi-thu': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the river on the server', run);
+    const tap = async (cell) => {
+      const { x, y } = await page.evaluate((c) => window.noiThu.at(c), cell);
+      await page.mouse.click(x, y);
+    };
+    await sleep(1500);
+    // The hints show the first pairs; after them any two that the page's own rules join will do.
+    await page.click('#hint');
+    const [a, b] = await until('a hint', () => page.evaluate(() => window.noiThu.state().tip));
+    await tap(a);
+    await tap(b);
+    const { purse } = await until('the first pair to leave', async () => {
+      const now = await run();
+      return now.purse > 0 && now;
+    });
+    if (purse !== 10) throw new Error(`the first pair gave ${purse} coins`);
+    await until(
+      'an empty river',
+      async () => {
+        const pair = await page.evaluate(() => window.noiThu.pair());
+        if (pair) {
+          await sleep(350);
+          for (const cell of pair) await tap(cell);
+        }
+        return (await run()).phase === 'won';
+      },
+      60,
+    );
+    await page.click('#card .main');
+    await until('the next level', async () => (await run()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#markets:not([hidden]) .boat.done');
+    return 'paired its first river empty, went on to the second and looked at the markets';
+  },
   'gach-bong': async ({ page, state }) => {
     const floor = async () => (await state()).players[0]?.view?.state;
     await until('the floor on the server', floor);
