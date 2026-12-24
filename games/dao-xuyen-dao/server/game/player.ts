@@ -1,4 +1,6 @@
 /** A computer player: for the balance simulator, the tests and `?demo&auto`. */
+
+import { beastAt } from './beasts.js';
 import { K, UPGRADE_IDS, UPGRADES, type UpgradeId } from './content.js';
 import { coreHp, cost, offered, rigCost, rigYield } from './economy.js';
 import { at, cellHp, kindAt } from './ground.js';
@@ -30,7 +32,7 @@ export function steer(dive: Dive): number {
   for (let dy = -2; dy <= 5; dy++)
     for (let dx = -5; dx <= 5; dx++) {
       const kind = kindAt(dive, x + dx, y + dy);
-      const pull = PULL[kind ?? 0];
+      const pull = beastAt(dive, x + dx, y + dy) ? 6 : PULL[kind ?? 0];
       if (!pull || (!dx && !dy)) continue;
       const value = pull / (1.2 + Math.abs(dx) * 1.5 + (dy < 0 ? -2.4 : 0.6) * dy);
       if (value > best) {

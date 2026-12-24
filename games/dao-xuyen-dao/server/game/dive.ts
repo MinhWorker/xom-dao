@@ -1,5 +1,7 @@
 /** A tick of a dive: the digger, its strikes, what goes off, what runs down, and the moles. */
 import { pick, random, randomInt } from '@xomdao/solo';
+import { addOil, earn } from './bag.js';
+import { beastAt, hurtBeast, moveBeasts, settle, speciesOf } from './beasts.js';
 import { BOONS, K, LAYERS, RELICS_EACH, TOOLS, toolOf } from './content.js';
 import {
   artifact,
@@ -16,7 +18,6 @@ import {
   streakTop,
   swing,
   TOPS,
-  worth,
 } from './economy.js';
 import { at, bottom, cellHp, kindAt, layLayer, openRoom, xOf, yOf } from './ground.js';
 import { type Dive, type Emit, type Mole, type State, WAYS } from './model.js';
@@ -24,13 +25,6 @@ import { BOMB, DIG, LAMP, MIDDLE, MOLE, STREAK, WIDTH } from './tuning.js';
 
 /** The ground is laid this many rows ahead of the digger. */
 const AHEAD = 16;
-const HAUL_LAYER = 32;
-export const haulKey = (layer: number, kind: number) => layer * HAUL_LAYER + kind;
-export const haulOf = (key: number) => ({
-  layer: Math.floor(key / HAUL_LAYER),
-  kind: key % HAUL_LAYER,
-});
-
 export function openDive(state: State, from: number): Dive {
   const lamp = lampOf(state);
   const y = from === 0 ? -1 : (TOPS[from] ?? 0) - 1;
@@ -48,6 +42,7 @@ export function openDive(state: State, from: number): Dive {
       fx: MIDDLE + (i % 3) - 1,
       aim: -1,
     })),
+    beasts: [],
     lamp,
     full: lamp,
     bombs: bombsOf(state),
@@ -69,10 +64,17 @@ export function openDive(state: State, from: number): Dive {
   };
   while (bottom(dive) < y + AHEAD) {
     const before = dive.cells.length;
-    layLayer(state, dive);
+    layNext(state, dive);
     if (dive.cells.length === before) break;
   }
   return dive;
+}
+
+/** Lays the next layer, with what lives in it. */
+function layNext(state: State, dive: Dive) {
+  const top = bottom(dive);
+  layLayer(state, dive);
+  if (bottom(dive) > top) settle(state, dive, layerAt(top), top, bottom(dive) - top);
 }
 
 export function throwBomb(dive: Dive, emit: Emit) {
@@ -87,6 +89,8 @@ type By = 'hand' | 'mole' | 'blast';
 
 /** Harms a cell; `amount` in strikes' worth of strength. */
 function hit(state: State, dive: Dive, x: number, y: number, amount: number, by: By, emit: Emit) {
+  const beast = beastAt(dive, x, y);
+  if (beast) hurtBeast(state, dive, beast, amount, by, emit);
   const kind = kindAt(dive, x, y);
   if (!kind || kind === K.lava) return;
   if (kind === K.core) return hitCore(state, x, y, amount, emit);
@@ -105,16 +109,6 @@ function hitCore(state: State, x: number, y: number, amount: number, emit: Emit)
   const spill = Math.floor((state.core / hp) * 10) > tenth;
   if (spill) earn(state, dive, LAYERS.length - 1, K.oreB, 4 * streakPay(dive.streak));
   emit({ kind: 'core', x, y, left: 1 - state.core / hp, spill });
-}
-
-function earn(state: State, dive: Dive, layer: number, kind: number, times: number): number {
-  const cash = worth(state, layer, kind) * times;
-  if (cash === 0) return 0;
-  dive.cash += cash;
-  const key = haulKey(layer, kind);
-  const [count, sum] = dive.haul[key] ?? [0, 0];
-  dive.haul[key] = [count + 1, sum + cash];
-  return cash;
 }
 
 const CRYSTAL: readonly number[] = [K.cyan, K.pink, K.lime];
@@ -169,11 +163,6 @@ function shatter(state: State, dive: Dive, x: number, y: number, by: By, n: numb
       if (kindAt(dive, x + dx, y + dy) === K.soil)
         hit(state, dive, x + dx, y + dy, cellHp(state, y, K.soil) * 0.36, by, emit);
   }
-}
-
-function addOil(dive: Dive, ticks: number) {
-  dive.lamp += ticks;
-  dive.full = Math.max(dive.full, dive.lamp);
 }
 
 function hourglass(state: State, dive: Dive, x: number, y: number, emit: Emit) {
@@ -267,6 +256,12 @@ function flow(state: State, dive: Dive, emit: Emit) {
           burn(state, dive, digger.x, digger.y, emit);
           break;
         }
+        const beast = beastAt(dive, x + dx, y + dy);
+        if (beast && (kind === K.sand || speciesOf(beast).nature !== 'fiery')) {
+          dive.cells[from] = K.open;
+          hurtBeast(state, dive, beast, cellHp(state, y, K.soil) * 0.8, 'blast', emit);
+          break;
+        }
         // What only lies beside an opening stays, or pools would never come to rest.
         if (dy === 0 && kindAt(dive, x + dx, y + 1) !== K.open) continue;
         dive.cells[from] = K.open;
@@ -322,7 +317,7 @@ function moveDigger(state: State, dive: Dive, emit: Emit) {
   const x = digger.x + dx;
   const y = digger.y + dy;
   const kind = kindAt(dive, x, y);
-  if (kind === K.open || kind === K.lava) {
+  if (!beastAt(dive, x, y) && (kind === K.open || kind === K.lava)) {
     if (kind === K.lava) {
       dive.cells[at(dive, x, y)] = K.open;
       burn(state, dive, x, y, emit);
@@ -390,7 +385,7 @@ function lightning(
 ) {
   const near: [number, number][] = [];
   around(x, y, 3.2, (cx, cy) => {
-    if (kindAt(dive, cx, cy)) near.push([cx, cy]);
+    if (kindAt(dive, cx, cy) || beastAt(dive, cx, cy)) near.push([cx, cy]);
   });
   const to: [number, number][] = [];
   while (near.length && to.length < count) {
@@ -404,7 +399,7 @@ function lightning(
 /** The digger is in a new cell: new ground, new depths, new layers. */
 function arrive(state: State, dive: Dive, emit: Emit) {
   const { y } = dive.digger;
-  if (bottom(dive) < y + AHEAD) layLayer(state, dive);
+  if (bottom(dive) < y + AHEAD) layNext(state, dive);
   if (y <= dive.deepest) return;
   dive.deepest = y;
   const layer = layerAt(y);
@@ -429,13 +424,17 @@ const PRIZES: Record<number, number> = {
   [K.core]: 1.5,
 };
 
+/** What a mole would like in a cell: a beast before most ores. */
+const prizeAt = (dive: Dive, x: number, y: number) =>
+  beastAt(dive, x, y) ? 7 : (PRIZES[kindAt(dive, x, y) ?? 0] ?? 0);
+
 /** The best thing near a mole that no other mole is after. */
 function smell(dive: Dive, mole: Mole): number {
   let best = -1;
   let value = 0;
   for (let dy = -2; dy <= MOLE.sees; dy++)
     for (let dx = -MOLE.sees; dx <= MOLE.sees; dx++) {
-      const prize = PRIZES[kindAt(dive, mole.x + dx, mole.y + dy) ?? 0];
+      const prize = prizeAt(dive, mole.x + dx, mole.y + dy);
       if (!prize) continue;
       const cell = at(dive, mole.x + dx, mole.y + dy);
       const worthIt = prize / (1 + Math.abs(dx) + Math.abs(dy));
@@ -457,7 +456,8 @@ function moveMole(state: State, dive: Dive, mole: Mole, i: number, emit: Emit) {
   const { digger } = dive;
   const far = Math.abs(mole.y - digger.y) + Math.abs(mole.x - digger.x) > MOLE.leash;
   if (far) mole.aim = -1;
-  else if (mole.aim < 0 || !PRIZES[dive.cells[mole.aim] ?? 0]) mole.aim = smell(dive, mole);
+  else if (mole.aim < 0 || !prizeAt(dive, xOf(mole.aim), yOf(dive, mole.aim)))
+    mole.aim = smell(dive, mole);
   const gx = mole.aim >= 0 ? xOf(mole.aim) : digger.x + (i % 2 ? 2 : -2);
   const gy = mole.aim >= 0 ? yOf(dive, mole.aim) : digger.y + 1;
   const dx = Math.sign(gx - mole.x);
@@ -468,7 +468,7 @@ function moveMole(state: State, dive: Dive, mole: Mole, i: number, emit: Emit) {
   const y = mole.y + (across ? 0 : dy);
   const kind = kindAt(dive, x, y);
   if (kind === null) mole.aim = -1;
-  else if (kind === K.open || kind === K.lava) {
+  else if (!beastAt(dive, x, y) && (kind === K.open || kind === K.lava)) {
     mole.x = x;
     mole.y = y;
     mole.go = 0;
@@ -486,7 +486,7 @@ export function meteor(state: State, dive: Dive, emit: Emit) {
   const { x, y } = dive.digger;
   const rows = 2 + 6 * level;
   for (let dy = 1; dy <= rows; dy++) {
-    if (dive.cells.length && bottom(dive) <= y + dy + 1) layLayer(state, dive);
+    if (dive.cells.length && bottom(dive) <= y + dy + 1) layNext(state, dive);
     const kind = kindAt(dive, x, y + dy);
     if (kind === null || kind === K.core) break;
     for (const dx of [-1, 0, 1]) {
@@ -508,6 +508,7 @@ export function diveStep(state: State, dive: Dive, emit: Emit) {
   dive.moles.forEach((mole, i) => {
     moveMole(state, dive, mole, i, emit);
   });
+  moveBeasts(state, dive, emit);
   goOff(state, dive, emit);
   flow(state, dive, emit);
 }

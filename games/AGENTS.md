@@ -302,12 +302,14 @@ Where to look:
   a digger down through eight layers until the lamp is out, sell, buy, go down again; past the core the player picks an
   artifact and starts over on the next island. `content.ts` lists layers, tools, upgrades, relics, artifacts and islands
   (saves know them by place or id: add at the end only), `tuning.ts` has the numbers, `economy.ts` what things cost
-  and give (shared with the client), `ground.ts` lays a layer when the digger nears it, `dive.ts` is a tick of a dive and
+  and give (shared with the client), `ground.ts` lays a layer when the digger nears it, `dive.ts` is a tick of a dive,
+  `beasts.ts` what lives in the ground (one kind a layer in `BEASTS`, saved by its place: burrows to ore, eats it, bites
+  the bag, leaves when full, gives all back when slain; `BEAST` in `tuning.ts`), `bag.ts` what the digger carries and
   `rules.ts` the inputs, the camp and `goneFor`. An input is only a way to dig (`go`, 1 to 8), sent when it
   changes. `npm run simulate -w @xomdao/game-dao-xuyen-dao -- [--islands 3] [--slow 12] [--shop 8] [--all]` plays with
   the computer of `player.ts` and prints when each layer comes; run it after changing a number. The client is a
   2D canvas: `strips.ts` keeps each row of ground as a picture that is painted again only when its key (the kinds in and around it)
-  changes, `things.ts` paints what lies in a cell, `figures.ts` who digs, `surface.ts` the island, `fx.ts` what flies, and
+  changes, `things.ts` paints what lies in a cell, `figures.ts` who digs, `beasts.ts` the beasts, `surface.ts` the island, `fx.ts` what flies, and
   `scene.ts` puts them together with the camera and the dark. `camp.ts` has the pages, `column.ts` the depth
   column where a station is picked, `steer.ts` (tested) turns a drag, the mouse or keys into a way.
   `?demo[=seed]&auto&layer=<0-7>&tools=<n>&islands=<n>&cash=<n>` plays with no server from further on;

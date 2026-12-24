@@ -4,8 +4,10 @@
  * the digger keeps going the way it was last sent.
  */
 import { createSoloApp } from '@xomdao/solo/client';
+import { haulOf } from '../server/game/bag.js';
 import {
   ARTIFACTS,
+  BEASTS,
   type Boon,
   ISLANDS,
   K,
@@ -16,16 +18,15 @@ import {
   toolOf,
 } from '../server/game/content.js';
 import { DigGame } from '../server/game/DigGame.js';
-import { haulOf } from '../server/game/dive.js';
 import { artifact, layerAt, metresAt, streakPay, TOPS } from '../server/game/economy.js';
 import { DOWN, type Event, type State, TICK_RATE } from '../server/game/model.js';
 import { dig, shop } from '../server/game/player.js';
 import { newRun } from '../server/game/rules.js';
-import { STREAK } from '../server/game/tuning.js';
+import { BEAST, STREAK } from '../server/game/tuning.js';
 import { Camp, pic } from './camp.js';
 import { Column } from './column.js';
 import { coins, decimal, depth, span } from './format.js';
-import { icon, thingPicture, toolPicture } from './icons.js';
+import { beastPicture, icon, thingPicture, toolPicture } from './icons.js';
 import { el, Live } from './live.js';
 import { strataOf } from './looks.js';
 import { GroundView } from './scene.js';
@@ -131,6 +132,14 @@ function say(text: string, more = '', look: 'layer' | 'good' | 'plain' = 'plain'
   if (colour) banner.style.setProperty('--ground', colour);
 }
 
+/** A beast's picture in the banner. */
+function portrait(kind: number) {
+  const img = el('img');
+  img.src = beastPicture(kind);
+  banner.prepend(img);
+  banner.classList.add('beast');
+}
+
 const STONY: ReadonlySet<number> = new Set([
   K.rock,
   K.brick,
@@ -175,6 +184,27 @@ function happen(event: Event) {
       break;
     case 'boom':
       play(event.what === 'gas' ? 'puff' : 'boom', { rate: jitter() });
+      break;
+    case 'hurt':
+      play(event.clang ? 'clang' : 'thwack', { rate: jitter(), gain: 0.8 });
+      break;
+    case 'slain':
+      play('squeal', { rate: jitter() });
+      play('rich', { rate: 0.9 });
+      if (event.star) {
+        say(BEASTS[event.beast]?.name ?? '', `Bán giá +${Math.round(BEAST.star * 100)}%`, 'good');
+        portrait(event.beast);
+      }
+      break;
+    case 'ate':
+      play('munch', { rate: jitter(), gain: 0.7 });
+      break;
+    case 'bite':
+      play('bite', { rate: jitter() });
+      flash('sack', 'hurt');
+      break;
+    case 'gone':
+      play('no', { rate: 0.8 });
       break;
     case 'fuse':
       play('fuse');
@@ -289,12 +319,12 @@ function tell(state: State) {
   const goods = el('span', { class: 'goods' });
   Object.entries(last.haul)
     .map(([key, [count, cash]]) => ({ ...haulOf(Number(key)), count, cash }))
-    .filter(({ kind }) => !PLAIN.has(kind) && kind !== K.gas)
+    .filter(({ kind, count }) => count > 0 && !PLAIN.has(kind) && kind !== K.gas)
     .sort((a, b) => b.cash - a.cash)
     .slice(0, 6)
     .forEach(({ kind, layer, count }, i) => {
       const img = el('img');
-      img.src = thingPicture(kind, layer);
+      img.src = kind === K.beast ? beastPicture(layer) : thingPicture(kind, layer);
       const item = el('span', { class: 'good' }, img, String(count));
       item.style.animationDelay = `${900 + i * 90}ms`;
       goods.append(item);

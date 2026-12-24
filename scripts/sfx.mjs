@@ -650,6 +650,57 @@ function digging() {
       return finish(cave(out, 0.26, 1), 0.72);
     },
     low: () => finish(thud(0.24, 130, 62, 0.06, 1645, 500), 0.6),
+    munch: () => {
+      const out = buffer(0.42);
+      for (const [i, at] of [0, 0.11, 0.21].entries()) {
+        const bite = env(
+          biquad(noise(0.1, 1701 + i), 'bandpass', (t) => 1500 - t * 9000 - i * 160, 1.6),
+          0.002,
+          0.026,
+        );
+        mix(out, bite, at, 1 - i * 0.15);
+        mix(out, thud(0.12, 170 - i * 18, 80, 0.025, 1705 + i, 600), at, 0.5);
+      }
+      return finish(out, 0.5);
+    },
+    thwack: () =>
+      finish(
+        mix(
+          thud(0.22, 260, 90, 0.045, 1711, 900),
+          env(biquad(noise(0.08, 1712), 'bandpass', 2300, 1.2), 0.001, 0.014),
+          0,
+          0.6,
+        ),
+        0.6,
+      ),
+    clang: () =>
+      finish(
+        mix(
+          bell(1318.5, 0.5, 0.1),
+          knock(2100, { q: 18, decay: 0.05, click: 0.6, seed: 1715 }),
+          0,
+          0.8,
+        ),
+        0.42,
+      ),
+    squeal: () => {
+      const out = buffer(0.6);
+      const cry = env(
+        osc(0.34, (t) => 1250 + Math.sin(t * 95) * 130 - t * 2300, 'tri'),
+        0.008,
+        0.1,
+      );
+      mix(out, cry, 0, 0.55);
+      mix(out, boom(0.5, { from: 240, to: 60, body: 0.1, seed: 1721, bright: 1500 }), 0.12, 0.8);
+      return finish(cave(out, 0.14, 0.4), 0.55);
+    },
+    bite: () => {
+      const out = buffer(0.55);
+      mix(out, thud(0.2, 330, 110, 0.05, 1731, 1500), 0, 0.9);
+      for (let i = 0; i < 5; i++)
+        mix(out, bell(1568 - i * 190, 0.25, 0.05), 0.05 + i * 0.055, 0.45);
+      return finish(out, 0.56);
+    },
     buy: () =>
       finish(
         mix(

@@ -7,9 +7,9 @@
  * `--shop` is how many seconds the player spends at the camp between dives, `--slow` how many
  * ticks pass between two looks at the ground, `--all` prints every dive.
  */
-import { K, LAYERS } from '../server/game/content.js';
+import { BEASTS, K, LAYERS } from '../server/game/content.js';
 import { hardness, income, layerAt, power, scoreOf } from '../server/game/economy.js';
-import { type State, TICK_RATE } from '../server/game/model.js';
+import { type Event, type State, TICK_RATE } from '../server/game/model.js';
 import { coreShare, dig, shop, station } from '../server/game/player.js';
 import { newRun, step } from '../server/game/rules.js';
 
@@ -31,6 +31,23 @@ for (let run = 1; run <= arg('runs', 2); run++) {
   let born = 0;
   let size = 0;
   let mark = { dives: 0, boom: 0 };
+  /** By kind of beast: ores eaten, struck down, got away, bites, and cash won and lost by them. */
+  const beasts = BEASTS.map(() => ({ ate: 0, slain: 0, gone: 0, bites: 0, won: 0, lost: 0 }));
+  const dug = BEASTS.map(() => 0);
+  const watch = (event: Event) => {
+    if (event.kind === 'broke') dug[layerAt(event.y)] = (dug[layerAt(event.y)] ?? 0) + event.cash;
+    if (!('beast' in event)) return;
+    const seen = beasts[event.beast];
+    if (!seen) return;
+    if (event.kind === 'ate') seen.ate++;
+    else if (event.kind === 'slain') {
+      seen.slain++;
+      seen.won += event.cash;
+    } else if (event.kind === 'bite') {
+      seen.bites++;
+      seen.lost += event.cash;
+    } else if (event.kind === 'gone') seen.gone++;
+  };
   const limit = arg('hours', 5) * 3600 * TICK_RATE;
   const began = performance.now();
   while (state.islands < arg('islands', 2) && state.tick < limit) {
@@ -54,7 +71,7 @@ for (let run = 1; run <= arg('runs', 2); run++) {
     step(state, [{ act: 'dive', from }], () => {});
     while (state.dive) {
       const inputs = state.tick % slow === 0 ? dig(state, state.dive) : [];
-      step(state, inputs, () => {});
+      step(state, inputs, watch);
       if (state.tick % 600 === 0) size = Math.max(size, JSON.stringify(state).length);
     }
     const { tale } = state;
@@ -70,6 +87,12 @@ for (let run = 1; run <= arg('runs', 2); run++) {
       mark = { ...mark, dives: state.dives };
     }
   }
+  beasts.forEach(({ ate, slain, gone, bites, won, lost }, i) => {
+    const share = (cash: number) => `${((cash / (dug[i] || 1)) * 100).toFixed(0)}%`;
+    console.log(
+      `  ${BEASTS[i]?.name.padEnd(13)} ate ${ate}, struck down ${slain}, got away ${gone}, bit ${bites} | of what was dug there: won ${share(won)}, lost ${share(lost)}`,
+    );
+  });
   const us = ((performance.now() - began) * 1000) / state.tick;
   console.log(
     `run ${run}: score ${scoreOf(state)} after ${minutes(state.tick)} min, ${us.toFixed(1)} µs a tick, state up to ${size} B`,

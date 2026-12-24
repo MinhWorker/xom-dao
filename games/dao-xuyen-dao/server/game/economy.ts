@@ -5,11 +5,24 @@ import {
   ISLANDS,
   K,
   LAYERS,
+  TROPHIES,
   UPGRADES,
   type UpgradeId,
 } from './content.js';
 import type { State } from './model.js';
-import { BOMB, DIG, GROUND, HARD, LAMP, PRICE, RELIC, RIG, STREAK, WORTH } from './tuning.js';
+import {
+  BEAST,
+  BOMB,
+  DIG,
+  GROUND,
+  HARD,
+  LAMP,
+  PRICE,
+  RELIC,
+  RIG,
+  STREAK,
+  WORTH,
+} from './tuning.js';
 
 /** `base` times `rate` to the whole number `n`, the same bits everywhere. */
 export function grow(base: number, rate: number, n: number): number {
@@ -56,8 +69,13 @@ export function hardness(state: State, layer: number, kind: number): number {
 }
 export const coreHp = (state: State) => hardness(state, LAYERS.length - 1, K.soil) * GROUND.core;
 
+/** The stars a kind of beast has earned, and all of them. */
+export const starsOf = (slain: number) => TROPHIES.filter((many) => slain >= many).length;
+export const stars = (state: State) => state.slain.reduce((sum, slain) => sum + starsOf(slain), 0);
+
 export const priceShare = (state: State) =>
   (1 + PRICE * state.ups.price) *
+  (1 + BEAST.star * stars(state)) *
   (1 + RELIC.bonus * state.relics.length) *
   grow(1, GROUND.islandPay, state.islands);
 

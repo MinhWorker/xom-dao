@@ -46,6 +46,15 @@ Chơi một mình, không có hồi kết. Xếp hạng theo **số mét đã đ
 - **Thùng đỏ**: đập vào là nổ.
 - **Gói quà sáng**: một món đồ cổ. Mỗi món giúp bán giá cao thêm 4%, giữ mãi mãi.
 
+## Sinh vật
+
+![Rết đá chui qua đá vôi, há hàm ăn quặng cạnh thợ đào](hub/rules/sinh-vat.webp)
+
+- Mỗi tầng có một loài đi trong đất và **ăn quặng**. No rồi thì nó chuồn mất.
+- Chạm vào bạn là nó cắn túi, rơi tiền.
+- Đập chết thì lấy lại thứ nó đã ăn, có thêm **tiền thưởng**.
+- Diệt 1, 10 và 40 con cùng loài thì được sao, mỗi sao bán giá thêm 2%.
+
 ## Ở trại
 
 ![Trang Giàn khoan ở trại, mỗi tầng đất một giàn](hub/rules/trai.webp)

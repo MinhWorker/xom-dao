@@ -133,6 +133,49 @@ export default [
     },
   },
   {
+    name: 'sinh-vat',
+    query: 'demo=3&layer=2&tools=8',
+    play: async (it) => {
+      await down(it);
+      await lay(
+        it.page,
+        [
+          '.............',
+          '...oooooo.a..',
+          '.a.o....a.a..',
+          '...o.........',
+          '..aa..d..oo..',
+          '..a......oa..',
+        ],
+        { ...PATCHES, o: K.open },
+      );
+      const y = Math.round((await dive(it.page)).digger.y) + 1;
+      await dig(it, 1);
+      const { digger, top, beasts } = await dive(it.page);
+      const one = (bx, by, more) => ({
+        ...{ ...beasts[0], x: bx, y: by, fx: bx, fy: by - 1, go: 1, rest: 999, swing: 0 },
+        ...{ ate: 2, belly: 90, body: [], ...more },
+      });
+      const cell = (cx, cy) => (cy - top) * WIDTH + cx;
+      await setDive(it.page, {
+        digger: { ...digger, swing: 6000 },
+        cash: 340,
+        beasts: [
+          one(3, y + 3, {
+            ...{ aim: cell(3, y + 4), chew: 600, hurt: 0 },
+            body: [cell(3, y + 2), cell(3, y + 1), cell(4, y + 1), cell(5, y + 1)],
+          }),
+          one(9, y + 5, {
+            aim: cell(10, y + 5),
+            chew: 600,
+            body: [cell(9, y + 4), cell(10, y + 4)],
+          }),
+        ],
+      });
+      await it.sleep(1400);
+    },
+  },
+  {
     name: 'trai',
     query: 'demo=8&layer=5&tools=18&cash=48000',
     play: async ({ page, sleep }) => {
