@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1d2a4f" />
+    <title>Bãi Giữ Xe</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Bãi xe và hàng khách đang chờ"></canvas>
+    <p class="bubble" id="bubble" role="status" hidden></p>
+    <p class="combo" id="combo" hidden></p>
+    <section class="notes">
+      <button class="ticket" id="list" type="button" aria-label="Chọn bãi"></button>
+      <div class="goals" id="goals"></div>
+    </section>
+    <section class="tools">
+      <button class="key undo" id="undo" type="button"></button>
+      <button class="key" id="again" type="button"></button>
+      <button class="key" id="hint" type="button"></button>
+    </section>
+    <section class="end" id="end" role="status" hidden></section>
+    <main class="book" id="book" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
