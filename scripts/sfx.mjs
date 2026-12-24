@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dao-xuyen-dao]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -3976,6 +3976,226 @@ function fireworks() {
   };
 }
 
+/** Đàn Kiến Tha Mồi: very small things on a big floor, with a kalimba and a hand drum for the colony. */
+function ants() {
+  /** A kalimba tine: a clean note, a short high overtone and the thumb leaving it. */
+  const tine = (freq, seconds, decay = 0.32) => {
+    const out = buffer(seconds);
+    mix(out, env(osc(seconds, freq), 0.002, decay), 0, 0.8);
+    mix(out, env(osc(seconds, freq * 2), 0.001, decay * 0.4), 0, 0.12);
+    mix(out, env(osc(seconds, freq * 5.42), 0.001, 0.03), 0, 0.22);
+    mix(
+      out,
+      knock(freq * 1.5, { q: 3, decay: 0.008, click: 0.6, seed: 3301, seconds: 0.05 }),
+      0,
+      0.2,
+    );
+    return out;
+  };
+  const tune = (root, notes, seconds, wet = 0.22) => {
+    const out = buffer(seconds);
+    for (const [semi, at, gain = 1] of notes)
+      mix(out, tine(root * 2 ** (semi / 12), seconds - at), at, gain);
+    return reverb(out, { wet, size: 0.9, tail: 0.6 });
+  };
+  /** Many small feet: dry ticks at random moments between `from` and `to`. */
+  const feet = (out, count, from, to, seed, gain = 0.4) => {
+    const r = random(seed);
+    for (let i = 0; i < count; i++) {
+      const tick = knock(2600 + r() * 1300, {
+        q: 5,
+        decay: 0.005,
+        click: 0.6,
+        seed: seed + i,
+        seconds: 0.03,
+      });
+      mix(out, tick, from + Math.abs(r()) * (to - from), gain * (0.4 + Math.abs(r()) * 0.6));
+    }
+    return out;
+  };
+  const drum = (freq, seconds = 0.5) => {
+    const out = buffer(seconds);
+    mix(
+      out,
+      env(
+        osc(seconds, (t) => freq * (1 + 0.5 * Math.exp(-t * 34))),
+        0.002,
+        0.13,
+      ),
+      0,
+      1,
+    );
+    mix(out, env(biquad(noise(0.06, 3307), 'bandpass', 900, 0.8), 0.001, 0.012), 0, 0.5);
+    return out;
+  };
+  const hiss = (seconds, from, to, seed, attack, decay) =>
+    env(
+      biquad(noise(seconds, seed), 'bandpass', (t) => from + ((to - from) * t) / seconds, 1.1),
+      attack,
+      decay,
+    );
+  return {
+    grab: () => finish(feet(buffer(0.1), 3, 0, 0.04, 3311), 0.3),
+    bring: () => finish(mix(tine(1318.5, 0.3, 0.07), feet(buffer(0.1), 2, 0, 0.03, 3317)), 0.32),
+    scent: () => {
+      const out = buffer(0.5);
+      mix(out, hiss(0.4, 1400, 3600, 3323, 0.09, 0.09), 0, 0.5);
+      mix(out, tine(659.25, 0.45, 0.12), 0.05, 0.5);
+      mix(out, tine(987.77, 0.36, 0.14), 0.13, 0.5);
+      return finish(reverb(out, { wet: 0.2, tail: 0.3 }), 0.4);
+    },
+    lift: () => {
+      const out = buffer(0.6);
+      feet(out, 16, 0, 0.3, 3329, 0.35);
+      mix(out, drum(130), 0.02, 0.8);
+      mix(out, drum(174), 0.16, 0.9);
+      return finish(out, 0.5);
+    },
+    haul: () => {
+      const notes = [
+        [0, 0],
+        [4, 0.08],
+        [7, 0.16],
+        [12, 0.26, 1.1],
+      ];
+      return finish(mix(tune(523.25, notes, 1.1), drum(130), 0, 0.5), 0.55);
+    },
+    trophy: () => {
+      const notes = [
+        [0, 0],
+        [7, 0.13],
+        [4, 0.26],
+        [12, 0.39],
+        [16, 0.52],
+        [12, 0.65, 0.8],
+        [19, 0.78, 1.1],
+        [24, 1.04, 1.1],
+      ];
+      const out = tune(392, notes, 2.4, 0.3);
+      for (const [freq, at] of [
+        [98, 0],
+        [147, 0.26],
+        [98, 0.52],
+        [147, 0.65],
+        [98, 0.78],
+        [196, 1.04],
+      ])
+        mix(out, drum(freq), at, 0.7);
+      return finish(out, 0.75, 0.4);
+    },
+    dig: () => {
+      const out = buffer(0.4);
+      mix(out, hiss(0.2, 1500, 500, 3331, 0.004, 0.05), 0, 0.8);
+      mix(out, hiss(0.2, 1200, 400, 3343, 0.004, 0.05), 0.11, 0.7);
+      mix(out, drum(150, 0.3), 0.02, 0.5);
+      return finish(feet(out, 9, 0.12, 0.34, 3347, 0.25), 0.5);
+    },
+    no: () => {
+      const out = buffer(0.3);
+      mix(out, knock(210, { q: 4, decay: 0.04, seed: 3359 }), 0, 1);
+      mix(out, knock(165, { q: 4, decay: 0.05, seed: 3361 }), 0.09, 1);
+      return finish(out, 0.4);
+    },
+    // Something big in the air: it swells and drops in pitch while its shadow grows.
+    warn: () => {
+      const out = buffer(2.4);
+      for (const [k, gain] of [
+        [1, 1],
+        [1.013, 0.8],
+        [2.01, 0.3],
+      ])
+        mix(
+          out,
+          osc(2.4, (t) => k * (150 - 30 * t), 'tri'),
+          0,
+          gain,
+        );
+      mix(
+        out,
+        biquad(noise(2.4, 3371), 'bandpass', (t) => 700 - 170 * t, 1.4),
+        0,
+        0.9,
+      );
+      for (let i = 0; i < out.length; i++) out[i] *= Math.min(1, i / RATE / 1.8) ** 2;
+      return finish(biquad(out, 'lowpass', 1200), 0.55, 0.2);
+    },
+    stomp: () => {
+      const out = buffer(0.9);
+      mix(out, boom(0.8, { from: 130, to: 42, body: 0.22, seed: 3373, bright: 1100 }), 0, 1);
+      mix(out, env(biquad(noise(0.12, 3389), 'bandpass', 1500, 0.7), 0.001, 0.025), 0, 0.8);
+      return finish(reverb(out, { wet: 0.14, tail: 0.4 }), 0.8);
+    },
+    alarm: () => {
+      const out = buffer(0.7);
+      for (const [semi, at] of [
+        [0, 0],
+        [5, 0.07],
+        [0, 0.14],
+        [5, 0.21],
+      ])
+        mix(out, tine(880 * 2 ** (semi / 12), 0.3, 0.07), at, 0.9);
+      return finish(feet(out, 34, 0.05, 0.6, 3391, 0.35), 0.5);
+    },
+    honey: () => {
+      const out = buffer(0.7);
+      const drop = (t) => 330 + 520 * Math.min(1, t / 0.07) ** 2;
+      mix(out, env(osc(0.3, drop), 0.004, 0.06), 0, 0.9);
+      mix(out, tine(1046.5, 0.6, 0.2), 0.09, 0.45);
+      return finish(reverb(out, { wet: 0.24, tail: 0.5 }), 0.42);
+    },
+    sweet: () => {
+      const notes = [0, 2, 4, 7, 9, 12, 14, 16, 19].map((semi, i) => [semi, i * 0.055]);
+      return finish(tune(587.33, [...notes, [24, 0.52, 1.2]], 1.5, 0.3), 0.6, 0.3);
+    },
+    // The queen drums on the floor, and they all come running.
+    rally: () => {
+      const out = buffer(1);
+      for (const [freq, at, gain] of [
+        [130, 0, 1],
+        [130, 0.13, 0.7],
+        [174, 0.26, 1],
+        [220, 0.39, 1.1],
+      ])
+        mix(out, drum(freq), at, gain);
+      mix(out, tine(523.25, 0.6, 0.2), 0.39, 0.4);
+      mix(out, tine(783.99, 0.6, 0.2), 0.39, 0.4);
+      return finish(feet(out, 40, 0.3, 0.95, 3407, 0.28), 0.65);
+    },
+    bite: () => {
+      const out = buffer(0.16);
+      mix(out, knock(1500, { q: 2.5, decay: 0.01, click: 0.9, seed: 3413, seconds: 0.08 }), 0, 1);
+      mix(
+        out,
+        knock(980, { q: 3, decay: 0.014, click: 0.6, seed: 3433, seconds: 0.1 }),
+        0.035,
+        0.8,
+      );
+      return finish(out, 0.4);
+    },
+    foe: () => {
+      const out = buffer(1.1);
+      for (const [semi, at, gain] of [
+        [0, 0, 1],
+        [1, 0.17, 0.9],
+        [-5, 0.36, 1.1],
+      ])
+        mix(out, tine(196 * 2 ** (semi / 12), 0.7, 0.2), at, gain);
+      mix(out, drum(82), 0.36, 0.9);
+      return finish(reverb(out, { wet: 0.26 }), 0.6);
+    },
+    beaten: () => {
+      const notes = [
+        [-5, 0],
+        [0, 0.1],
+        [7, 0.2, 1.1],
+      ];
+      const out = tune(440, notes, 1, 0.24);
+      mix(out, hiss(0.3, 2200, 500, 3449, 0.005, 0.07), 0, 0.5);
+      return finish(mix(out, drum(110), 0.2, 0.7), 0.6);
+    },
+  };
+}
+
 const SOUNDS = {
   caro: notebook(),
   'ban-trung': eggs(),
@@ -3984,6 +4204,7 @@ const SOUNDS = {
   'cup-dien': powerLines(),
   'gach-bong': tiling(),
   'phao-hoa': fireworks(),
+  'dan-kien': ants(),
   'noi-thu': floatingMarket(),
   'do-san-ho': reef(),
   'trau-ve-chuong': buffaloes(),

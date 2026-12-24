@@ -1,0 +1,937 @@
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("./fonts/dela-gothic-one-vietnamese-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301,
+    U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Dela Gothic One";
+  src: url("./fonts/dela-gothic-one-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193;
+}
+@font-face {
+  font-family: Lexend;
+  font-weight: 500;
+  src: url("./fonts/lexend-vietnamese-500-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301,
+    U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: Lexend;
+  font-weight: 500;
+  src: url("./fonts/lexend-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193;
+}
+@font-face {
+  font-family: Lexend;
+  font-weight: 700;
+  src: url("./fonts/lexend-vietnamese-700-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301,
+    U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: Lexend;
+  font-weight: 700;
+  src: url("./fonts/lexend-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193;
+}
+
+:root {
+  --soil: #2b170d;
+  --clay: #4a2a18;
+  --rice: #fff4da;
+  --husk: #e3b566;
+  --scent: #cf3f9c;
+  --chili: #d43a22;
+  --leaf: #5c9a35;
+  --left: env(safe-area-inset-left, 0px);
+  --base: env(safe-area-inset-bottom, 0px);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--soil);
+  color: var(--rice);
+  font:
+    500 14px / 1.3 Lexend,
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 3px solid var(--rice);
+  outline-offset: 2px;
+}
+.pic {
+  display: inline-flex;
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+}
+.pic svg {
+  width: 100%;
+  height: 100%;
+}
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#sweet {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+  box-shadow: inset 0 0 90px 24px #ffb71c;
+}
+#sweet.on {
+  opacity: 0.85;
+}
+
+/* Over the floor. */
+#tags,
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  padding: 1px 7px 2px;
+  border-radius: 5px;
+  background: var(--clay);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.tag b {
+  position: relative;
+}
+.tag i {
+  position: absolute;
+  inset: 0;
+  background: var(--leaf);
+  transform-origin: left;
+}
+.tag.heavy {
+  background: #7c2114;
+  color: #ffc9b4;
+}
+.tag.trophy {
+  font-size: 13px;
+  box-shadow: 0 0 0 2px var(--husk);
+}
+.tag.up i {
+  background: #db8a12;
+}
+.rise {
+  position: absolute;
+  font-family: "Dela Gothic One", sans-serif;
+  font-size: 15px;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--soil),
+    0 1px 3px var(--soil),
+    0 0 6px var(--soil);
+  animation: rise 1.1s ease-out forwards;
+}
+.rise.gold {
+  color: #ffd452;
+  font-size: 22px;
+}
+.rise.safe {
+  color: #c4f08c;
+  font-size: 22px;
+}
+.rise.hurt {
+  color: #ffb39c;
+  font-size: 17px;
+}
+@keyframes rise {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    transform: translate(-50%, -12px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -52px);
+    opacity: 0;
+  }
+}
+.picker {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.picker button {
+  pointer-events: auto;
+  position: absolute;
+  left: 16px;
+  top: -52px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--chili);
+  box-shadow: 0 2px 6px #0007;
+}
+#hand {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#hand .pic {
+  position: absolute;
+  left: -20px;
+  top: -8px;
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 3px 4px #0008);
+}
+
+.purse {
+  position: absolute;
+  left: calc(8px + var(--left));
+  top: 8px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 5px 12px 6px 8px;
+  border-radius: 12px;
+  background: #2b170de0;
+}
+.purse .pic {
+  grid-row: 1 / 3;
+  width: 34px;
+  height: 34px;
+}
+.purse b {
+  font:
+    400 20px / 1.1 "Dela Gothic One",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.purse small {
+  font-size: 12px;
+  color: #cde8a5;
+  min-height: 1.3em;
+}
+.purse .troops {
+  grid-column: 1 / 3;
+  font-size: 12px;
+  color: #e9cfa6;
+}
+#hud button {
+  pointer-events: auto;
+}
+.here {
+  position: absolute;
+  top: 8px;
+  right: 60px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: #2b170de0;
+  font:
+    400 14px / 1 "Dela Gothic One",
+    sans-serif;
+}
+.corner {
+  position: absolute;
+  left: calc(8px + var(--left));
+  bottom: calc(8px + var(--base));
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.big {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--soil);
+  box-shadow: 0 2px 8px #0006;
+}
+.big canvas {
+  position: absolute;
+  inset: 0 4px 10px 4px;
+  width: 64px;
+  height: 64px;
+}
+.big span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow:
+    0 0 3px var(--soil),
+    0 0 3px var(--soil),
+    0 0 4px var(--soil);
+}
+.big.nest.ready {
+  background: var(--leaf);
+}
+.big.queen {
+  overflow: hidden;
+}
+.big.queen > .pic {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 14px;
+  color: #b79a78;
+}
+.big.queen.ready > .pic {
+  color: #ffd452;
+}
+.big.queen .fill {
+  position: absolute;
+  inset: 0;
+  background: var(--clay);
+  transform-origin: bottom;
+  transform: scaleY(calc(1 - var(--rest, 0)));
+}
+.big.queen.ready .fill {
+  background: #9c2470;
+}
+.big.queen.on .fill {
+  background: var(--scent);
+  transform: scaleY(var(--on, 0));
+}
+.onward {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + var(--base));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--chili);
+  box-shadow: 0 4px 0 #7a1a0c;
+  white-space: nowrap;
+  animation: beckon 1.4s ease-in-out infinite;
+}
+.onward b {
+  font:
+    400 17px / 1 "Dela Gothic One",
+    sans-serif;
+}
+@keyframes beckon {
+  50% {
+    transform: translateX(-50%) translateY(-5px);
+  }
+}
+
+#shout {
+  position: fixed;
+  left: 50%;
+  top: 13%;
+  transform: translate(-50%, -14px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+#shout.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#shout b {
+  padding: 7px 18px 9px;
+  border-radius: 10px;
+  background: var(--soil);
+  font:
+    400 18px / 1.2 "Dela Gothic One",
+    sans-serif;
+  white-space: nowrap;
+}
+#shout span {
+  padding: 3px 12px 4px;
+  border-radius: 8px;
+  background: var(--rice);
+  color: var(--soil);
+  font-weight: 700;
+  white-space: nowrap;
+}
+#shout.big b {
+  background: var(--chili);
+  font-size: clamp(24px, 5.4vmin + 8px, 46px);
+  padding: 8px 26px 12px;
+  rotate: -2deg;
+}
+#shout.big span {
+  font-size: 16px;
+  margin-top: -4px;
+  rotate: 1deg;
+}
+
+/* The book. */
+#book {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--clay);
+  background-image:
+    radial-gradient(circle at 20% 30%, #0002 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 60%, #ffd9a51c 0 2px, transparent 3px),
+    radial-gradient(circle at 45% 85%, #0003 0 3px, transparent 4px),
+    linear-gradient(#5b351e, #3a1f11);
+  background-size:
+    47px 53px,
+    61px 59px,
+    83px 71px,
+    100% 100%;
+}
+#book header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 60px 6px calc(8px + var(--left));
+  background: var(--soil);
+}
+#book nav {
+  display: flex;
+  gap: 2px;
+  flex: 1;
+}
+#book nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: #d8b98f;
+  font-weight: 700;
+}
+#book nav button.on {
+  background: var(--rice);
+  color: var(--soil);
+}
+#book header .purse {
+  position: static;
+  display: flex;
+  background: none;
+  padding: 0;
+}
+#book header .purse .pic {
+  width: 24px;
+  height: 24px;
+}
+#book header .purse b {
+  font-size: 17px;
+}
+.shut {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--clay);
+}
+.leaf {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 10px calc(10px + var(--left)) calc(14px + var(--base));
+}
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 4px 10px;
+  align-content: start;
+}
+.room {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  justify-items: center;
+  text-align: center;
+  padding-bottom: 8px;
+}
+.room canvas {
+  width: 100%;
+  max-width: 216px;
+  margin-bottom: -10px;
+}
+.room h3,
+.perk h3,
+.place h3,
+.leave h3 {
+  font:
+    400 15px / 1.2 "Dela Gothic One",
+    sans-serif;
+}
+.room h3 small,
+.perk h3 small {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--soil);
+  font:
+    700 12px / 1.3 Lexend,
+    sans-serif;
+  color: var(--husk);
+}
+.room p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 6px;
+  font-size: 13px;
+  color: #f0d9b4;
+}
+.room em,
+.foods em {
+  font-style: normal;
+  font-weight: 700;
+  color: #c4e58f;
+}
+.room em::before {
+  content: "→ ";
+}
+.room.locked h3 {
+  color: #b79a78;
+}
+.price {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 118px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--leaf);
+  box-shadow: 0 3px 0 #2f5a17;
+  touch-action: manipulation;
+}
+.price:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #2f5a17;
+}
+.price b {
+  font:
+    400 16px / 1 "Dela Gothic One",
+    sans-serif;
+  position: relative;
+}
+.price .pic {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+.price.poor {
+  background: #38200f;
+  box-shadow: 0 3px 0 #1d0e06;
+  color: #cbb08a;
+}
+.price.poor::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #6d4426;
+  transform-origin: left;
+  transform: scaleX(var(--full, 0));
+}
+.full {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #c4e58f;
+  font-weight: 700;
+}
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 45%), 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.place {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border-radius: 14px;
+  background: var(--soil);
+  text-align: left;
+}
+.place > canvas {
+  width: 100%;
+  border-radius: 9px;
+}
+.place.now {
+  background: var(--rice);
+  color: var(--soil);
+}
+.place.closed > canvas {
+  filter: brightness(0.32) saturate(0.4);
+}
+.place h3 {
+  padding: 0 6px;
+}
+.bolt {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  translate: -50% 0;
+}
+.bolt .pic {
+  width: 38px;
+  height: 38px;
+}
+.goals {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  max-width: 55%;
+  align-items: center;
+  display: flex;
+}
+.place.closed .goals {
+  display: none;
+}
+.goals canvas {
+  flex: 0 1 38px;
+  width: 38px;
+  min-width: 0;
+  height: auto;
+  object-fit: contain;
+  margin-left: -8px;
+  filter: brightness(2.4);
+}
+.goals canvas.done {
+  filter: none;
+}
+.foods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+.foods .sum {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.foods .sum b {
+  font:
+    400 18px / 1 "Dela Gothic One",
+    sans-serif;
+}
+.foods .sum em {
+  margin-left: auto;
+}
+.foods figure {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 6px 4px 7px;
+  border-radius: 12px;
+  background: #f3dfb8;
+  color: var(--soil);
+  text-align: center;
+}
+.foods figure canvas {
+  width: 100%;
+  max-width: 104px;
+}
+.foods figure.dark {
+  background: #55321d;
+  color: #b79a78;
+}
+.foods figcaption {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.foods figure b {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-size: 12px;
+}
+.moving {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  align-content: start;
+}
+.leave {
+  grid-column: 1 / -1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.leave canvas {
+  width: 168px;
+  flex: none;
+}
+.leave > div {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding-right: 84px;
+}
+.gain {
+  white-space: nowrap;
+  color: #ffd452;
+}
+.gain .pic {
+  vertical-align: -5px;
+}
+.jelly {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--soil);
+}
+.jelly b {
+  font:
+    400 18px / 1 "Dela Gothic One",
+    sans-serif;
+}
+.move,
+#sheet button {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background: #9c2470;
+  box-shadow: 0 3px 0 #561040;
+  font:
+    400 16px / 1 "Dela Gothic One",
+    sans-serif;
+}
+.move.sure {
+  background: var(--chili);
+  box-shadow: 0 3px 0 #7a1a0c;
+}
+.perk {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  justify-items: start;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  background: #38200f;
+}
+.perk.had {
+  background: #5a3a14;
+}
+.perk p {
+  font-size: 13px;
+  color: #f0d9b4;
+}
+.perk .price {
+  min-width: 90px;
+}
+.perk .price.poor {
+  background: #24130a;
+}
+#sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: #1a0c05b0;
+}
+#sheet > div {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 22px 30px 26px;
+  border-radius: 18px;
+  background: var(--rice);
+  color: var(--soil);
+  text-align: center;
+}
+#sheet h2 {
+  font:
+    400 22px / 1.2 "Dela Gothic One",
+    sans-serif;
+}
+#sheet .sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#sheet .sum b {
+  font:
+    400 30px / 1 "Dela Gothic One",
+    sans-serif;
+}
+#sheet .pic {
+  width: 36px;
+  height: 36px;
+}
+#sheet button {
+  color: var(--rice);
+}
+
+@media (min-width: 1000px) and (min-height: 560px) {
+  #book {
+    left: auto;
+    top: 64px;
+    bottom: 16px;
+    right: 16px;
+    width: 500px;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px #0008;
+  }
+  #book header {
+    padding-right: 8px;
+  }
+  #book nav button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .rooms,
+  .moving {
+    grid-template-columns: 1fr 1fr;
+  }
+  .purse b {
+    font-size: 26px;
+  }
+  .tag {
+    font-size: 13px;
+  }
+  .tag.trophy {
+    font-size: 16px;
+  }
+  .big {
+    width: 88px;
+    height: 88px;
+  }
+  .big canvas {
+    width: 80px;
+    height: 80px;
+  }
+  .big span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 560px) {
+  #book header {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 6px 8px;
+  }
+  #book header .purse {
+    order: 0;
+    flex: 1;
+  }
+  #book header .shut {
+    order: 1;
+    margin-right: 50px;
+  }
+  #book nav {
+    order: 2;
+    flex: 1 0 100%;
+  }
+  #book nav button {
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    padding: 3px 0;
+    font-size: 11px;
+  }
+  .rooms {
+    grid-template-columns: 1fr 1fr;
+  }
+  .leave {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .leave > div {
+    padding-right: 0;
+  }
+  .moving {
+    grid-template-columns: 1fr 1fr;
+  }
+  .corner {
+    flex-direction: row;
+    left: 8px;
+    right: 8px;
+    justify-content: space-between;
+  }
+}
+@media (max-height: 420px) {
+  .big {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
+  }
+  .big canvas {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+body.splash > :not(#view) {
+  display: none;
+}

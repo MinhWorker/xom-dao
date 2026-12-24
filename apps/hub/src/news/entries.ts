@@ -6,6 +6,32 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'dan-kien',
+    kind: 'Game mới',
+    title: 'Đàn Kiến Tha Mồi',
+    date: '2026-12-24',
+    gameId: 'dan-kien',
+    pictures: [
+      { files: ['dan-kien-mam-co'], alt: 'Đàn kiến tha mồi quanh mâm cỗ trên chiếu hoa' },
+      { files: ['dan-kien-bep'], alt: 'Kiến khiêng miếng cơm cháy trong góc bếp' },
+      { files: ['dan-kien-to'], alt: 'Các phòng trong tổ kiến' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Mới đầu có năm con kiến với một nhúm cơm rơi. Vuốt một vệt mùi từ tổ ra chỗ có mồi, cả đàn nối đuôi nhau đi tha.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Món to', text: 'đủ kiến bu vào là nhấc bổng cả cái đùi gà về tổ.' },
+          { head: 'Dép rơi', text: 'thấy bóng dép thì chạm ngay cho cả đàn né.' },
+          { head: 'Mâm cỗ', text: 'khiêng hết các đĩa rồi khiêng luôn cái mâm.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'chin-tro-mot-minh',
     kind: 'Sự kiện',
     title: 'Chín trò mới cập bến',
