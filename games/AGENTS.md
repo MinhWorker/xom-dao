@@ -464,7 +464,7 @@ games/<id>/          src/index.ts is required, unless server/index.ts exists (ne
   godot/               New platform, Godot client instead of client/: the Godot project (above)
   hub/key-art.png      New platform: the Hub's art for the Game (below); optional hub/loop.mp4
   hub/emblem.svg       The Game's Emblem: one colour, currentColor (below)
-  hub/rules/<name>.webp  Optional illustration of one rules page (below)
+  hub/rules/<name>.webp  The picture of one rules page (below)
   assets/              Full-size images/sounds, atlases and normals
   sources/             Optional originals (Git LFS) + prompts.json (see assets/AGENTS.md)
 ```
@@ -502,12 +502,17 @@ or `<foreignObject>`; `tools/hub-assets/src/emblem.ts` is the check.
 workspace and the build, the server and the Hub's game list skip it. `npm run test -w
 @xomdao/hub-assets` checks every Game's manifest and Emblem, and that a soon Game has nothing
 else. Making it a real Game means adding the rest of this folder and dropping `soon`.
-**Rules pager.** The Hub draws `RULES.md` as pages: the text under `#` is the first page and each
-`##` another, named by its heading (a file with no `##` is one scrolling page). A page holds
-paragraphs, `-` lists and tables, with `**bold**`, `*italic*` and `` `code` ``; at most 8 pages and
-400 characters each (marks not counted), so split a long section. A page may carry one image line
-`![alt](hub/rules/<name>.webp)`: a 16:9 WebP of at least 1280×720. `hub-assets` fails the build
-over the same limits, a missing or misnamed image, and writes the pages into `hub.json` (`rules`).
+**Rules pager.** The Hub draws `RULES.md` as pages, each a picture beside its title and text: the
+text under `#` is the first page and each `##` another, named by its heading. A page holds
+paragraphs, `-` lists and tables, with `**bold**`, `*italic*` and `` `code` ``. It must fit a
+640×360 phone with little scrolling, so `hub-assets` holds it to these limits or fails the build, naming the page:
+at most 10 pages; 24 characters in a title; 260 characters on a page (marks not counted, table cells
+counted); 5 items in a list; 5 rows (without the head) and 3 columns in a table. Split a long page or cut words.
+Every page has exactly one line `![alt](hub/rules/<name>.webp)` under its heading: a 16:9 WebP of
+at least 1280×720 and at most 200 KB that shows what the page explains and that no other page of the Game uses.
+Take it from the real client with `node scripts/game-shots.mjs <id>`, whose scenes are in
+`scripts/shots/<id>.mjs` (the runner's header has their format), and look at the pages at
+`/dev/kit#rules/<id>` of a dev Hub after building the Game. The pages go into `hub.json` (`rules`);
 `tools/hub-assets/src/rules.ts` is the parser.
 
 The art is splash art drawn in code to match the Game's client (`scripts/splash.mjs`, `assets/AGENTS.md`), with the subject in the right 60%: the Hub darkens the left for the Game's name. It checks nothing about looks.

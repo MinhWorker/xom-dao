@@ -6,3 +6,7 @@ export function nearestPage(scrollLeft: number, pageWidth: number, count: number
 
 /** "2 trên 5": the label of one page for screen readers. */
 export const pageLabel = (index: number, count: number) => `${index + 1} trên ${count}`;
+
+/** Whether a vertical scroller has more than a hairline of content under what it shows. */
+export const hasMoreBelow = (el: Pick<Element, 'scrollTop' | 'clientHeight' | 'scrollHeight'>) =>
+  el.scrollHeight - el.clientHeight - el.scrollTop > 4;

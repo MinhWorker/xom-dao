@@ -1,31 +1,96 @@
 # Luật Mậu Binh
 
-2–4 người, có thể chơi với máy. Một ván gồm 1, 3 hoặc 5 vòng. Mỗi vòng chia mỗi người 13 lá
-từ bộ 52 lá. Ai cũng bắt đầu với 0 điểm.
+![Cả bàn đã lật bài, bạn thắng gần hết các chi](hub/rules/muc-tieu.webp)
+
+Xếp 13 lá bài thành **ba chi**, rồi so từng chi với từng người. Hết các vòng, ai nhiều điểm nhất thắng.
+
+Chơi từ 2 đến 4 người, có thể thêm máy. Mỗi trận có 1, 3 hoặc 5 vòng.
+
+## Ba chi
+
+![Chi 1 là thùng ở hàng dưới, chi 2 là thú ở giữa, chi 3 là đôi ở hàng trên](hub/rules/ba-chi.webp)
+
+- **Chi 1**: 5 lá hàng dưới, mạnh nhất.
+- **Chi 2**: 5 lá ở giữa.
+- **Chi 3**: 3 lá hàng trên, yếu nhất.
+
+Tên bộ hiện ngay dưới mỗi chi.
 
 ## Xếp bài
 
-- Xếp 13 lá thành **chi 1** (5 lá, hàng dưới), **chi 2** (5 lá) và **chi 3** (3 lá, hàng trên).
-- Kéo một lá thả lên lá khác, hoặc chạm lần lượt hai lá, để đổi chỗ. **Tự xếp** xếp giúp bạn.
-- Chi 1 phải mạnh bằng hoặc hơn chi 2, chi 2 mạnh bằng hoặc hơn chi 3; sai là **binh lủng**.
-- Bấm **Xong** để nộp, **Xếp lại** để sửa. Hết giờ, bài đang xếp được nộp.
+![Lá K cơ đang được kéo xuống chi 1 để đổi chỗ](hub/rules/xep-bai.webp)
 
-## Thứ tự bộ
+- Kéo một lá thả lên lá khác, hoặc chạm lần lượt hai lá, để đổi chỗ.
+- **Tự xếp** xếp giúp bạn.
+- **Xong** để nộp bài, **Xếp lại** để sửa.
+- Có 60 hoặc 90 giây. Hết giờ thì nộp bài đang xếp.
 
-- Từ yếu tới mạnh: mậu thầu, đôi, thú, sám cô, sảnh, thùng, cù lũ, tứ quý, thùng phá sảnh.
-- Chi 3 chỉ có mậu thầu, đôi và sám cô.
-- A-2-3-4-5 là sảnh nhỏ nhất, 10-J-Q-K-A lớn nhất. Chất không phân thắng thua.
+## Binh lủng
+
+![Chi 2 là sám cô mạnh hơn chi 1 là đôi, báo đỏ binh lủng](hub/rules/binh-lung.webp)
+
+Chi dưới phải mạnh bằng hoặc hơn chi trên. Xếp ngược là **binh lủng**: mất 6 điểm cho mỗi người xếp đúng.
+
+Đang xếp mà lủng thì tên chi hiện màu đỏ.
+
+## Các bộ nhỏ
+
+![Chi 1 là sảnh, chi 2 là thú, chi 3 là đôi](hub/rules/bo-nho.webp)
+
+Từ yếu tới mạnh. Chi 3 chỉ có mậu thầu, đôi và sám cô.
+
+| Bộ | Gồm |
+| --- | --- |
+| Mậu thầu | Không thành bộ |
+| Đôi | 2 lá cùng số |
+| Thú | 2 đôi |
+| Sám cô | 3 lá cùng số |
+| Sảnh | 5 lá liền nhau |
+
+## Các bộ lớn
+
+![Chi 1 là thùng phá sảnh, chi 2 là cù lũ, chi 3 là sám cô](hub/rules/bo-lon.webp)
+
+| Bộ | Gồm |
+| --- | --- |
+| Thùng | 5 lá cùng chất |
+| Cù lũ | Sám cô và đôi |
+| Tứ quý | 4 lá cùng số |
+| Thùng phá sảnh | Sảnh cùng chất |
+
+Cùng bộ thì so số lớn hơn, A lớn nhất. Chất không phân thắng thua.
 
 ## So chi
 
-- Mọi người lật bài cùng lúc. Mỗi cặp người so từng chi: thắng chi được 1 điểm, người thua mất 1.
-- Thắng bằng bộ lớn được nhiều hơn: sám cô chi 3 được 3, cù lũ chi 2 được 2, tứ quý chi 1/2
-  được 4/8, thùng phá sảnh chi 1/2 được 5/10.
-- Thắng cả ba chi là **sập 3 chi**, thêm 3 điểm. Binh lủng thua 6 điểm.
+![Chi 1 và chi 2 đã lật, bạn thắng cả hai người, mỗi chi được 1 điểm](hub/rules/so-chi.webp)
+
+Mọi người lật bài cùng lúc, so riêng với từng người.
+
+- Thắng một chi được 1 điểm, thua mất 1, bằng nhau thì không ai mất.
+- Thắng cả ba chi là **sập 3 chi**, được thêm 3 điểm.
+
+## Thắng bằng bộ lớn
+
+![Tứ quý ở chi 1, cù lũ ở chi 2 và sám cô ở chi 3 ăn nhiều điểm của cả hai người](hub/rules/thang-lon.webp)
+
+Những bộ này ăn nhiều hơn 1 điểm:
+
+| Bộ | Ở chi | Điểm |
+| --- | --- | --- |
+| Sám cô | 3 | 3 |
+| Cù lũ | 2 | 2 |
+| Tứ quý | 1 hoặc 2 | 4 hoặc 8 |
+| Thùng phá sảnh | 1 hoặc 2 | 5 hoặc 10 |
 
 ## Tới trắng
 
-- 13 lá có sẵn bộ đặc biệt thì thắng ngay, không cần so chi: ba sảnh, ba thùng hoặc sáu đôi
-  được 3, năm đôi một sám được 6, sảnh rồng được 13, sảnh rồng đồng chất được 26.
-- Hai người cùng tới trắng thì loại cao hơn ăn.
-- Hết các vòng, người nhiều điểm nhất thắng. Người rời bàn được máy chơi thay.
+![Bảng Tới trắng: bạn có sảnh rồng từ 2 tới A](hub/rules/toi-trang.webp)
+
+Có sẵn bộ 13 lá này thì thắng ngay, không so chi. Cùng tới trắng thì bộ nhiều điểm hơn ăn.
+
+| Bộ | Điểm |
+| --- | --- |
+| 3 sảnh, 3 thùng, 6 đôi | 3 |
+| 5 đôi 1 sám | 6 |
+| Sảnh rồng (2 tới A) | 13 |
+| Sảnh rồng cùng chất | 26 |

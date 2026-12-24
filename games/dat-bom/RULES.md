@@ -1,41 +1,58 @@
 # Luật Đặt Bom
 
-Hai đến bốn người đặt bom trên một sân gạch 11 × 9 ô. Người cuối cùng còn đứng thắng.
-Chơi với bạn hoặc máy ở mức Dễ, Vừa, Khó.
+![Bốn nhân vật giữa sân gạch đầy thùng gỗ, một quả bom vừa nổ ở góc trái](hub/rules/san-dau.webp)
+
+Hai đến bốn người đặt bom, phá thùng và né lửa trên cùng một sân. **Người cuối cùng còn đứng là người thắng.** Thiếu người thì mời máy vào chơi, có ba mức Dễ, Vừa và Khó.
 
 ## Vào trận
 
-- Mỗi người bắt đầu ở một góc sân với 100 máu. Hai người thì đứng ở hai góc đối diện.
-- Trận đếm ngược 3 giây; lúc đó chưa ai di chuyển hay đặt bom được.
-- Sân có cột đá xếp đều và các thùng gỗ rải ngẫu nhiên. Quanh mỗi góc luôn chừa đủ chỗ trống để thoát khỏi quả bom đầu tiên.
+![Bốn nhân vật đứng ở bốn góc sân, đồng hồ đang đếm đến 1](hub/rules/bon-goc.webp)
 
-## Di chuyển và đặt bom
+Mỗi người đứng ở một góc sân với **ba tim**, tức 100 máu. Đếm ngược 3 giây xong mới được đi và đặt bom.
 
-- Nhân vật đi theo hàng và cột, tốc độ 3,2 ô mỗi giây. Cột đá, thùng gỗ và rìa sân chặn đường.
-- Mỗi người đặt tối đa 2 bom cùng lúc, mỗi ô một bom, ngay tại ô đang đứng.
-- Bom chặn đường. Người đang đứng trên bom lúc nó được đặt thì bước ra được, nhưng không quay
-  lại xuyên qua nó.
+Cột đá không bao giờ vỡ. Thùng gỗ thì phá được để mở đường.
 
-## Vụ nổ
+## Đi và đặt bom
 
-- Bom nổ sau 2,5 giây, hình chữ thập vươn 2 ô mỗi hướng. Cột đá chặn tia nổ.
-- Tia nổ phá thùng gỗ đầu tiên nó gặp và dừng ở đó.
-- Bom trúng vụ nổ thì nổ ngay: các bom nổ dây chuyền.
-- Vụ nổ cháy 0,65 giây. Ai đứng trong ô cháy mất 35 máu, kể cả bom do chính mình đặt. Sau mỗi
-  lần trúng, người đó được bảo vệ 0,7 giây.
-- Hết máu thì bị loại và xem tiếp trận.
+![Bốn nút hướng bên trái, nút bom bên phải, nhân vật áo đỏ vừa đặt hai quả bom](hub/rules/dat-bom.webp)
 
-## Thắng và xếp hạng
+| Việc | Bàn phím | Cảm ứng |
+| --- | --- | --- |
+| Đi | WASD, mũi tên | Bốn nút hướng |
+| Đặt bom | Phím cách | Nút bom |
 
-- Trận kết thúc khi còn không quá một người đứng, hoặc sau 3 phút kể từ lúc bắt đầu.
-- Người còn đứng xếp trên người bị loại. Những người còn đứng khi hết giờ xếp theo máu còn lại;
-  người bị loại xếp theo ai trụ được lâu hơn.
-- Bằng nhau thì cùng hạng. Nếu tất cả bị loại cùng lúc thì hoà.
-- Người rời giữa trận xếp chót; máy chơi tiếp ghế của họ.
+Bom nằm ngay ô bạn đứng, mỗi người có tối đa **2 quả** trên sân. Bom chặn đường: đã bước ra thì không đi xuyên qua lại được.
 
-## Máy
+## Bom nổ
 
-- Dễ: nghĩ chậm và thỉnh thoảng đi sai hướng.
-- Vừa: nghĩ nhanh hơn, phá thùng và đặt bom vào người chơi.
-- Khó: phản ứng từng nhịp, ưu tiên đuổi người chơi.
-- Máy chỉ đặt bom khi có đường thoát, và tránh mọi ô sắp nổ kể cả dây chuyền.
+![Lửa hình chữ thập lan giữa các cột đá, thùng gỗ vỡ tung](hub/rules/vu-no.webp)
+
+Sau **2,5 giây**, bom nổ thành hình chữ thập, vươn **2 ô** mỗi hướng. Ô gạch đỏ rực là sắp nổ.
+
+- Cột đá chặn lửa.
+- Lửa phá thùng gỗ đầu tiên nó gặp rồi dừng ở đó.
+
+## Nổ dây chuyền
+
+![Hai quả bom ở góc sân nổ cùng lúc, lửa nối thành một dải dài](hub/rules/day-chuyen.webp)
+
+Lửa chạm vào quả bom khác thì quả đó **nổ ngay**, không đợi đủ giờ. Đặt hai quả gần nhau thì lửa lan xa hơn, nhưng nhớ chừa cho mình một lối thoát.
+
+## Trúng bom
+
+![Nhân vật áo đỏ đứng trong lửa, bảng bên trái mất một tim](hub/rules/trung-bom.webp)
+
+Đứng trong lửa là mất **35 máu**, tức một tim, kể cả bom của chính mình. Vừa trúng xong thì được che chở 0,7 giây.
+
+Trúng lần thứ ba là bị loại.
+
+## Hết trận
+
+![Nhân vật áo đỏ giơ tay giữa pháo giấy, dòng chữ Thắng!](hub/rules/thang.webp)
+
+Trận dừng khi chỉ còn một người, hoặc sau **3 phút**.
+
+- Còn đứng: ai nhiều máu hơn xếp trên.
+- Bị loại: ai trụ lâu hơn xếp trên.
+- Bằng nhau thì cùng hạng.
+- Bỏ trận giữa chừng thì xếp chót, máy chơi thay.

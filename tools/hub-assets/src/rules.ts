@@ -1,9 +1,13 @@
 /** A Game shows at most this many rules pages. */
-export const RULES_MAX_PAGES = 8;
+export const RULES_MAX_PAGES = 10;
 /** The most text one rules page holds, markdown marks not counted. */
-export const RULES_MAX_PAGE_CHARS = 400;
-/** The page illustration: 16:9, at least this big. */
-export const RULES_IMAGE = { width: 1280, height: 720 } as const;
+export const RULES_MAX_PAGE_CHARS = 260;
+export const RULES_MAX_TITLE_CHARS = 24;
+export const RULES_MAX_LIST_ITEMS = 5;
+/** Rows without the head. */
+export const RULES_MAX_TABLE = { rows: 5, columns: 3 } as const;
+/** The page's picture: 16:9, at least this big and at most this heavy. */
+export const RULES_IMAGE = { width: 1280, height: 720, bytes: 200 * 1024 } as const;
 
 export type RulesBlock =
   | { kind: 'text'; text: string }
@@ -14,7 +18,7 @@ export type RulesBlock =
 export interface RulesPage {
   title: string;
   /** Written by `buildHubAssets` once the file `hub/rules/<name>.webp` is checked. */
-  image?: { url: string; alt: string };
+  image: { url: string; alt: string };
   blocks: RulesBlock[];
 }
 
@@ -50,10 +54,8 @@ function plain(text: string) {
 
 /**
  * Splits a Game's `RULES.md` into pages: each `##` section is one page named by its heading, and
- * the text between `#` and the first `##` is a page named by the `#` heading. A file without
- * `##` is one scrolling page. Problems are listed when a multi-page file has more than
- * `RULES_MAX_PAGES` pages or a page holds more than `RULES_MAX_PAGE_CHARS` characters, or when a
- * page has two images.
+ * the text between `#` and the first `##` is a page named by the `#` heading. Problems name each
+ * page over a limit above, and each page without exactly one picture of its own.
  */
 export function parseRules(markdown: string): ParsedRules {
   const problems: string[] = [];
@@ -84,23 +86,41 @@ export function parseRules(markdown: string): ParsedRules {
   const pages =
     rest.length === 0 || !intro || intro.blocks.length > 0 || intro.image ? drafts : rest;
 
-  if (rest.length > 0) {
-    if (pages.length > RULES_MAX_PAGES) {
-      problems.push(`RULES.md has ${pages.length} pages: at most ${RULES_MAX_PAGES}`);
-    }
-    for (const page of pages) {
-      const chars = pageChars(page.blocks);
-      if (chars > RULES_MAX_PAGE_CHARS) {
-        problems.push(
-          `RULES.md "${page.title}" has ${chars} characters: at most ${RULES_MAX_PAGE_CHARS} per page`,
-        );
-      }
-    }
+  if (pages.length > RULES_MAX_PAGES) {
+    problems.push(`RULES.md has ${pages.length} pages: at most ${RULES_MAX_PAGES}`);
+  }
+  const pictured = new Map<string, string>();
+  for (const page of pages) {
+    problems.push(...pageProblems(page).map((problem) => `RULES.md "${page.title}" ${problem}`));
+    if (!page.image) continue;
+    const other = pictured.get(page.image.path);
+    if (other === undefined) pictured.set(page.image.path, page.title);
+    else problems.push(`RULES.md "${page.title}" has the same picture as "${other}"`);
   }
   return {
     pages: pages.map(({ title: t, image, blocks }) => ({ title: t, image, blocks })),
     problems,
   };
+}
+
+/** What is over the limits or missing on one page, to be read after its title. */
+function pageProblems({ title, image, blocks }: RulesDraft): string[] {
+  const problems: string[] = [];
+  const most = (count: number, limit: number, what: string) => {
+    if (count > limit) problems.push(`has ${count} ${what}: at most ${limit}`);
+  };
+  most([...plain(title)].length, RULES_MAX_TITLE_CHARS, 'characters in its title');
+  most(pageChars(blocks), RULES_MAX_PAGE_CHARS, 'characters');
+  for (const block of blocks) {
+    if (block.kind === 'list') most(block.items.length, RULES_MAX_LIST_ITEMS, 'items in a list');
+    if (block.kind === 'table') {
+      most(block.rows.length, RULES_MAX_TABLE.rows, 'rows in a table');
+      const columns = Math.max(...[block.head, ...block.rows].map((row) => row.length));
+      most(columns, RULES_MAX_TABLE.columns, 'columns in a table');
+    }
+  }
+  if (!image) problems.push('has no picture: add ![alt](hub/rules/<name>.webp)');
+  return problems;
 }
 
 function readBlocks(lines: string[], page: string, problems: string[]) {

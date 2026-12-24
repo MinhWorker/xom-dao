@@ -1,32 +1,63 @@
 # Luật Cờ Đam
 
-Bàn 8 × 8, mỗi bên 12 quân trên các ô tối. Đen đi trước. Người cầm Trắng thấy bàn xoay ngược để
-quân mình nằm phía dưới. Có thể chơi với bạn hoặc máy ở mức Dễ, Vừa, Khó.
+![Bàn cờ đam giữa ván, quân trắng phía trên, quân đen phía dưới](hub/rules/ban-co.webp)
+
+Bàn 8×8, mỗi bên 12 quân đứng trên ô xanh. Ăn hết quân đối phương, hoặc làm họ hết nước đi, là thắng.
+
+Đen đi trước. Chơi với bạn, hoặc với máy ở mức Dễ, Vừa, Khó.
 
 ## Quân thường
 
-- Đi chéo một ô về phía trước.
-- Ăn bằng cách nhảy qua quân đối phương đứng sát sang ô trống ngay sau, chỉ theo hướng tiến.
-- Tới hàng cuối của đối phương thì được phong **Vua**. Phong Vua giữa chuỗi ăn thì nước đi dừng
-  ngay tại đó.
+![Một quân đen được nhấc lên, vòng trắng ở ô chéo phía trước](hub/rules/quan-thuong.webp)
+
+- Chạm vào quân, rồi chạm vào ô có vòng trắng. Kéo quân cũng được.
+- Quân thường đi chéo **một ô về phía trước**, không đi lùi.
 
 ## Ăn quân
 
-- Không bắt buộc ăn: dù có nước ăn, vẫn được đi nước thường của bất kỳ quân nào.
-- Đã chọn ăn thì phải nhảy hết chuỗi trong cùng một nước; có nhiều chuỗi thì chọn chuỗi nào cũng
-  được.
-- Quân bị ăn chỉ nhấc ra khi xong nước, và không quân nào bị ăn hai lần trong một chuỗi.
+![Quân đen có thể nhảy qua quân trắng viền đỏ, hoặc đi nước thường](hub/rules/an-quan.webp)
+
+- Nhảy chéo qua quân đối phương đứng sát, tới ô trống ngay sau nó.
+- Quân viền đỏ là quân sẽ bị ăn.
+- Quân thường chỉ ăn về phía trước.
+- **Không bắt buộc ăn**: bạn vẫn được đi nước khác.
+
+## Ăn liên tiếp
+
+![Quân đen có đường nhảy qua ba quân trắng viền đỏ để lên hàng cuối](hub/rules/an-lien.webp)
+
+Nhảy xong mà còn ăn tiếp được thì phải nhảy cho hết, tất cả tính là một nước. Chạm vào ô cuối đường nhảy là quân tự đi.
+
+Có nhiều đường ăn thì chọn đường nào cũng được.
+
+## Phong Vua
+
+![Quân đen vừa tới hàng cuối, đội vương miện](hub/rules/phong-vua.webp)
+
+Quân thường tới hàng cuối phía đối phương thì thành **Vua** và đội vương miện.
+
+Đang ăn liên tiếp mà được phong Vua thì nước đi dừng ở đó.
 
 ## Vua
 
-- Đi nhiều ô trống trên một đường chéo, cả tiến lẫn lùi.
-- Ăn bằng cách nhảy qua một quân đối phương trên đường chéo, đáp xuống ô trống bất kỳ phía sau.
-- Không nhảy qua quân mình, hay hai quân liền nhau.
+![Vua đen có thể đi hoặc nhảy qua một trong hai quân trắng viền đỏ, tới nhiều ô](hub/rules/vua.webp)
 
-## Thắng, thua và hoà
+- Đi chéo qua bao nhiêu ô trống cũng được, cả tiến lẫn lùi.
+- Ăn được quân đứng xa trên đường chéo, rồi dừng ở ô trống nào phía sau cũng được.
+- Không nhảy qua quân mình, hay hai quân đứng liền nhau.
 
-- Tới lượt mà hết quân hoặc hết nước đi thì thua.
-- Hoà khi một thế cờ lặp lại lần thứ ba, sau 40 nước mỗi bên không ăn quân và không đi quân
-  thường, hoặc khi hai bên đồng ý.
-- Bấm "Xin thua" hai lần để chịu thua. Một người rời giữa ván thì người ở lại thắng.
-- Ván sau, người thua cầm Đen, hoặc đổi lần lượt nếu chủ phòng chọn "Lần lượt".
+## Kết thúc ván
+
+![Chữ Thắng hiện trên bàn khi Trắng không còn quân nào](hub/rules/thang.webp)
+
+- Tới lượt mà hết quân hoặc hết nước đi là thua.
+- Hoà khi một thế cờ lặp lại lần thứ ba.
+- Hoà khi mỗi bên đi 40 nước mà không ăn quân, cũng không đi quân thường.
+
+## Cầu hoà, xin thua
+
+![Đối phương cầu hoà, hai nút Đồng ý hoà và Từ chối hiện ra](hub/rules/cau-hoa.webp)
+
+- **Cầu hoà**: ván hoà nếu đối phương đồng ý.
+- **Xin thua**: bấm hai lần. Rời bàn giữa ván cũng thua.
+- Ván sau, người thua cầm Đen. Chủ phòng có thể chọn **Lần lượt** để hai người thay nhau.
