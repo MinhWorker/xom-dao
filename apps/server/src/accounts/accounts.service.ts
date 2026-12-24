@@ -9,14 +9,25 @@ import {
   displayNameSchema,
   firstIssue,
   loginSchema,
+  passwordChangeSchema,
   profileSchema,
   registerSchema,
   STARTER_AVATARS,
   type User,
 } from '@xomdao/shared';
 import type { AccountsStore } from './accounts.store.js';
+import { LoginGuard } from './login-guard.js';
 
 export class AccountError extends Error {}
+
+/** Too many wrong passwords: no password is checked until the wait is over. */
+export class TooManyTriesError extends AccountError {
+  constructor(waitMs: number) {
+    const seconds = Math.ceil(waitMs / 1000);
+    const wait = seconds < 60 ? `${seconds} giây` : `${Math.ceil(seconds / 60)} phút`;
+    super(`Sai mật khẩu quá nhiều lần, thử lại sau ${wait}`);
+  }
+}
 
 export const ACCOUNTS_STORE = Symbol('ACCOUNTS_STORE');
 
@@ -45,6 +56,8 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
  */
 @Injectable()
 export class AccountsService {
+  private readonly guard = new LoginGuard();
+
   constructor(@Inject(ACCOUNTS_STORE) private readonly store: AccountsStore) {}
 
   async register(input: unknown): Promise<AuthResponse> {
@@ -94,13 +107,27 @@ export class AccountsService {
     return user;
   }
 
-  async login(input: unknown): Promise<AuthResponse> {
+  /** `ip` is where the request comes from, for slowing down guesses. */
+  async login(input: unknown, ip: string): Promise<AuthResponse> {
     const parsed = loginSchema.safeParse(input);
-    const found = parsed.success ? await this.store.findLogin(parsed.data.username) : null;
-    if (!found || !(await checkPassword(parsed.data?.password ?? '', found.passwordHash))) {
-      throw new AccountError('Sai tên đăng nhập hoặc mật khẩu');
+    const user = parsed.success
+      ? await this.checkLogin(parsed.data.username, parsed.data.password, ip)
+      : null;
+    if (!user) throw new AccountError('Sai tên đăng nhập hoặc mật khẩu');
+    return this.startSession(user);
+  }
+
+  /** Changes the password and logs out everywhere but the session of `token`. */
+  async changePassword(userId: string, input: unknown, token: string, ip: string) {
+    const parsed = passwordChangeSchema.safeParse(input);
+    if (!parsed.success) throw new AccountError(firstIssue(parsed.error));
+    const { current, next } = parsed.data;
+    const username = (await this.store.userById(userId))?.username;
+    if (!username || !(await this.checkLogin(username, current, ip))) {
+      throw new AccountError('Mật khẩu hiện tại không đúng');
     }
-    return this.startSession(found.user);
+    if (next === current) throw new AccountError('Mật khẩu mới phải khác mật khẩu hiện tại');
+    await this.store.changePassword(userId, await hashPassword(next), hashToken(token));
   }
 
   async logout(token: string) {
@@ -131,6 +158,17 @@ export class AccountsService {
     const wanted = username.trim().toLowerCase();
     if (!wanted) return null;
     return (await this.store.findLogin(wanted))?.user ?? null;
+  }
+
+  /** The account `username` if `password` is its own; throws when there were too many wrong ones. */
+  private async checkLogin(username: string, password: string, ip: string): Promise<User | null> {
+    const wait = this.guard.wait(username, ip);
+    if (wait > 0) throw new TooManyTriesError(wait);
+    const right = this.guard.take(username, ip);
+    const found = await this.store.findLogin(username);
+    if (!found || !(await checkPassword(password, found.passwordHash))) return null;
+    right();
+    return found.user;
   }
 
   private async startSession(user: User): Promise<AuthResponse> {

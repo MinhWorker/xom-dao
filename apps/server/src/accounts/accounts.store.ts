@@ -8,7 +8,7 @@ import {
   type Frame,
   type User,
 } from '@xomdao/shared';
-import { and, DrizzleQueryError, eq } from 'drizzle-orm';
+import { and, DrizzleQueryError, eq, ne } from 'drizzle-orm';
 import type { Db } from '../db/db.module.js';
 import { sessions, users } from '../db/schema.js';
 
@@ -38,6 +38,8 @@ export interface AccountsStore {
   deleteSession(tokenHash: string): Promise<void>;
   updateProfile(userId: string, profile: ProfileChange): Promise<User | null>;
   userById(userId: string): Promise<User | null>;
+  /** Sets the password and deletes the account's sessions, except `keepTokenHash`. */
+  changePassword(userId: string, passwordHash: string, keepTokenHash: string): Promise<void>;
   /** Gives a guest its own username and password; `null` when it is no guest or the name is taken. */
   claimGuest(userId: string, username: string, passwordHash: string): Promise<User | null>;
 }
@@ -105,6 +107,15 @@ export class PgAccountsStore implements AccountsStore {
     return row ? toUser(row) : null;
   }
 
+  async changePassword(userId: string, passwordHash: string, keepTokenHash: string) {
+    await this.db.transaction(async (tx) => {
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, userId));
+      await tx
+        .delete(sessions)
+        .where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, keepTokenHash)));
+    });
+  }
+
   async claimGuest(userId: string, username: string, passwordHash: string) {
     try {
       const [row] = await this.db
@@ -162,6 +173,14 @@ export class MemoryAccountsStore implements AccountsStore {
   async userById(userId: string) {
     const found = this.users.get(userId);
     return found ? { ...found.user } : null;
+  }
+
+  async changePassword(userId: string, passwordHash: string, keepTokenHash: string) {
+    const found = this.users.get(userId);
+    if (found) found.passwordHash = passwordHash;
+    for (const [tokenHash, owner] of this.sessions) {
+      if (owner === userId && tokenHash !== keepTokenHash) this.sessions.delete(tokenHash);
+    }
   }
 
   async claimGuest(userId: string, username: string, passwordHash: string) {
