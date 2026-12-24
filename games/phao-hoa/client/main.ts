@@ -299,7 +299,8 @@ function happen(event: Event) {
       break;
     case 'bought':
       workshop.show(state);
-      document.querySelector(`.label[data-id="${event.id}"]`)?.classList.add('bought');
+      for (const node of document.querySelectorAll(`#workshop [data-id="${event.id}"]`))
+        node.classList.add('bought');
       sounds.play('buy', { rate: 0.95 + level(state, event.id) * 0.03 });
       break;
     case 'picked':
@@ -307,6 +308,7 @@ function happen(event: Event) {
       sounds.play('found');
       break;
     case 'no':
+      workshop.refuse();
       sounds.play('no');
       break;
   }
@@ -387,6 +389,7 @@ pauseEl.addEventListener('click', () => {
 window.addEventListener('resize', () => {
   const state = app.runner.state;
   resize();
+  workshop.settle();
   if (state?.phase === 'ready' && state.tall !== windowTall()) night();
 });
 

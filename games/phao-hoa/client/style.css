@@ -495,18 +495,93 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 10px;
   min-height: 0;
 }
+/* Pops up beside its label; the tail points at it */
 .card {
+  position: absolute;
+  z-index: 1;
   display: grid;
-  align-content: start;
-  gap: 5px;
-  flex: 0 1 auto;
-  padding: 12px 14px 14px;
+  gap: 4px;
+  width: max-content;
+  min-width: 176px;
+  max-width: 232px;
+  padding: 10px 13px 13px;
   border-radius: 6px;
   background: var(--paper);
   color: var(--ink);
+  filter: drop-shadow(0 4px 9px rgb(45 4 8 / 0.6));
+}
+.card::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--paper);
+  rotate: 45deg;
+  translate: -50% -50%;
+}
+.card[data-side="right"] {
+  transform-origin: -14px var(--tail);
+}
+.card[data-side="right"]::before {
+  left: 1px;
+  top: var(--tail);
+}
+.card[data-side="left"] {
+  transform-origin: calc(100% + 14px) var(--tail);
+}
+.card[data-side="left"]::before {
+  left: calc(100% - 1px);
+  top: var(--tail);
+}
+.card[data-side="below"] {
+  transform-origin: var(--tail) -14px;
+}
+.card[data-side="below"]::before {
+  left: var(--tail);
+  top: 1px;
+}
+.card[data-side="above"] {
+  transform-origin: var(--tail) calc(100% + 14px);
+}
+.card[data-side="above"]::before {
+  left: var(--tail);
+  top: calc(100% - 1px);
+}
+.card.pop {
+  animation: pop 0.26s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.card.away {
+  pointer-events: none;
+  animation: pop 0.13s ease-in reverse forwards;
+}
+.card.bought {
+  animation: grown 0.3s ease-out;
+}
+.card.no {
+  animation: no 0.3s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes grown {
+  35% {
+    transform: scale(1.07);
+  }
+}
+@keyframes no {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 .card h2 {
   font:
@@ -793,20 +868,6 @@ button:focus-visible {
 .tall .shout {
   top: 132px;
 }
-.tall .card {
-  grid-template-columns: 1fr auto;
-  gap: 2px 12px;
-}
-.tall .card > :not(.buy):not(.done) {
-  grid-column: 1;
-}
-.tall .card .buy,
-.tall .card .done {
-  grid-area: 1 / 2 / span 3;
-  align-self: center;
-  margin: 0;
-  gap: 12px;
-}
 .tall .offer {
   flex-direction: column;
   align-items: center;
@@ -828,6 +889,7 @@ button:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   #workshop.fresh,
+  .card:is(.pop, .away, .bought, .no),
   .label.bought .disc {
     animation: none;
   }
