@@ -133,7 +133,10 @@ async function main() {
     // The Đình opens the news again.
     await a.getByRole('button', { name: /^Đình/ }).click();
     const news = a.getByRole('dialog', { name: /Sự kiện/ });
-    await news.getByRole('tab', { name: /Game mới/ }).first().click();
+    await news
+      .getByRole('tab', { name: /Game mới/ })
+      .first()
+      .click();
     await news.getByRole('button', { name: 'Chơi ngay' }).waitFor();
     await sleep(400); // the panel growing out of the Đình
     await a.screenshot({ path: resolve(shots, 'news.png') });
