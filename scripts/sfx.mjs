@@ -281,29 +281,6 @@ function digging() {
   };
   const tune = (root, notes, seconds, decay = 0.4) => arpeggio(root, notes, seconds, decay);
   return {
-    soil: () => finish(thud(0.13, 210, 90, 0.026, 1601, 1500), 0.42),
-    stone: () =>
-      finish(
-        mix(
-          knock(1250, { q: 7, decay: 0.022, click: 0.7, seed: 1603, seconds: 0.16 }),
-          thud(0.12, 260, 130, 0.02, 1604, 1200),
-          0,
-          0.7,
-        ),
-        0.4,
-      ),
-    open: () => {
-      const out = buffer(0.34);
-      mix(out, thud(0.22, 170, 70, 0.045, 1606, 1100), 0, 1);
-      mix(out, pebbles(0.3, 6, 900, 1607), 0.02, 0.5);
-      return finish(out, 0.5);
-    },
-    rubble: () => {
-      const out = buffer(0.5);
-      mix(out, thud(0.3, 190, 60, 0.06, 1610, 1700), 0, 1);
-      mix(out, pebbles(0.45, 13, 1300, 1611), 0.01, 0.75);
-      return finish(cave(out, 0.14, 0.3), 0.55);
-    },
     coin: () =>
       finish(
         tune(
@@ -350,20 +327,6 @@ function digging() {
         ),
         0.42,
       ),
-    crit: () => {
-      const out = buffer(0.4);
-      mix(out, thud(0.3, 320, 55, 0.09, 1618, 2600), 0, 1);
-      mix(out, bell(1567.98, 0.35, 0.09), 0, 0.35);
-      return finish(drive(out, 1.8), 0.6);
-    },
-    fuse: () => {
-      const hiss = biquad(noise(0.5, 1620), 'bandpass', (t) => 4200 + t * 3000, 1.2);
-      const r = random(1621);
-      for (let i = 0; i < hiss.length; i++) if (i % 180 === 0 && r() > 0.2) hiss[i] *= 3.5;
-      return finish(env(hiss, 0.02, 0.3), 0.3);
-    },
-    boom: () =>
-      finish(cave(boom(1.1, { from: 150, to: 34, body: 0.26, seed: 1624 }), 0.24, 0.9), 0.85),
     puff: () => {
       const out = boom(0.6, { from: 210, to: 60, body: 0.12, seed: 1627, bright: 1700 });
       mix(
@@ -399,54 +362,6 @@ function digging() {
       ])
         mix(out, env(osc(1.5, f), 0.003, d), 0, g);
       return finish(cave(out, 0.28, 0.9), 0.66);
-    },
-    bolt: () => {
-      const out = env(
-        biquad(noise(0.4, 1632), 'bandpass', (t) => 5200 * Math.exp(-t * 9) + 500, 0.7),
-        0.001,
-        0.07,
-      );
-      mix(
-        out,
-        env(
-          osc(0.3, (t) => 1500 * Math.exp(-t * 14) + 90, 'saw'),
-          0.001,
-          0.05,
-        ),
-        0,
-        0.5,
-      );
-      return finish(drive(out, 2), 0.46);
-    },
-    burn: () =>
-      finish(
-        mix(
-          env(
-            biquad(noise(0.7, 1635), 'bandpass', (t) => 3800 - t * 3600, 0.7),
-            0.01,
-            0.17,
-          ),
-          env(
-            osc(0.4, (t) => 190 - t * 200, 'saw'),
-            0.005,
-            0.08,
-          ),
-          0,
-          0.35,
-        ),
-        0.6,
-      ),
-    oil: () => {
-      const out = buffer(0.6);
-      [420, 520, 660, 840].forEach((f, i) => {
-        const glug = env(
-          osc(0.14, (t) => f * (1 + t * 4)),
-          0.004,
-          0.035,
-        );
-        mix(out, glug, i * 0.075, 0.9);
-      });
-      return finish(cave(out, 0.18, 0.4), 0.5);
     },
     boon: () =>
       finish(
@@ -510,26 +425,6 @@ function digging() {
       return finish(cave(out, 0.26, 1), 0.72);
     },
     low: () => finish(thud(0.24, 130, 62, 0.06, 1645, 500), 0.6),
-    winch: () => {
-      const out = buffer(0.95);
-      for (let i = 0; i < 9; i++)
-        mix(
-          out,
-          knock(620 + (i % 2) * 140, { q: 6, decay: 0.016, seed: 1650 + i, seconds: 0.1 }),
-          0.02 + i * 0.09,
-          0.8,
-        );
-      mix(out, env(biquad(noise(0.9, 1660), 'bandpass', 420, 2), 0.05, 0.4), 0, 0.3);
-      return finish(out, 0.36);
-    },
-    sold: () => {
-      const out = buffer(0.95);
-      const r = random(1664);
-      for (let i = 0; i < 11; i++)
-        mix(out, bell(1500 + Math.abs(r()) * 1500, 0.3, 0.07), i * 0.042, 0.5);
-      mix(out, bell(1046.5, 0.6, 0.24), 0.46, 1);
-      return finish(cave(out, 0.16, 0.4), 0.5);
-    },
     buy: () =>
       finish(
         mix(
@@ -548,17 +443,6 @@ function digging() {
         ).slice(0, Math.round(0.45 * RATE)),
         0.46,
       ),
-    rig: () => {
-      const out = buffer(0.9);
-      for (const [at, f] of [
-        [0, 330],
-        [0.12, 410],
-        [0.24, 330],
-      ])
-        mix(out, knock(f, { q: 12, decay: 0.05, click: 0.6, seed: 1672 + at * 100 }), at, 0.9);
-      mix(out, bell(392, 0.6, 0.2), 0.34, 0.9);
-      return finish(cave(out, 0.18, 0.4), 0.52);
-    },
     tool: () => {
       const out = buffer(1.7);
       for (const at of [0, 0.16])
@@ -587,11 +471,6 @@ function digging() {
       mix(out, thud(0.12, 200, 150, 0.03, 1685, 700), 0, 0.8);
       mix(out, thud(0.12, 160, 110, 0.03, 1686, 700), 0.085, 0.8);
       return finish(out, 0.4);
-    },
-    core: () => {
-      const out = thud(0.45, 240, 48, 0.12, 1690, 2200);
-      mix(out, bell(311.13, 0.45, 0.16), 0, 0.55);
-      return finish(drive(out, 1.6), 0.58);
     },
     through: () => {
       const out = buffer(3.4);
@@ -650,18 +529,6 @@ function tiling() {
       mix(out, scrape(0.16, 701, 2300), 0, 0.5);
       mix(out, clack(880, 702, 0.14), 0.02, 0.5);
       return finish(out, 0.3);
-    },
-    put: () => {
-      const out = buffer(0.32);
-      mix(out, bed(0.3, 704), 0, 1);
-      mix(out, clack(610, 705), 0, 0.75);
-      return finish(reverb(out, { wet: 0.12, size: 0.5, tail: 0.25 }), 0.55);
-    },
-    back: () => {
-      const out = buffer(0.3);
-      mix(out, clack(430, 707), 0, 0.9);
-      mix(out, clack(520, 708), 0.055, 0.45);
-      return finish(out, 0.42);
     },
     turn: () => {
       const out = buffer(0.2);
@@ -763,24 +630,6 @@ function floatingMarket() {
   };
   const wash = (seconds, seed, freq, q = 0.8) =>
     env(biquad(noise(seconds, seed), 'bandpass', freq, q), seconds * 0.3, seconds * 0.24);
-  const blow = (seconds, freq, at, length, out) => {
-    const tone = osc(
-      length,
-      (t) => freq * (0.86 + 0.14 * Math.min(1, t * 9)) + Math.sin(t * 34) * 1.6,
-      'saw',
-    );
-    const breath = biquad(noise(length, 860), 'bandpass', freq * 4, 2);
-    const shaped = env(mix(tone, breath, 0, 0.25), 0.05, 0.16, length * 0.5);
-    return mix(
-      out,
-      drive(
-        biquad(shaped, 'lowpass', (t) => 420 + 900 * Math.min(1, t * 7), 1.2),
-        1.8,
-      ),
-      at,
-      1,
-    );
-  };
   return {
     pick: () =>
       finish(knock(1150, { q: 7, decay: 0.02, click: 0.25, seed: 821, seconds: 0.14 }), 0.3),
@@ -791,13 +640,6 @@ function floatingMarket() {
       return finish(biquad(out, 'lowpass', 1300), 0.42);
     },
     link: () => finish(reverb(key(523.25), { wet: 0.12, size: 0.6, tail: 0.3 }), 0.5),
-    splash: () => finish(splash(0.42, 826), 0.34),
-    horn: () => {
-      const out = buffer(1.1);
-      blow(1, 174.6, 0, 0.3, out);
-      blow(1, 233.1, 0.24, 0.72, out);
-      return finish(reverb(out, { wet: 0.24, tail: 0.6 }), 0.55);
-    },
     gift: () =>
       finish(
         reverb(
@@ -833,16 +675,6 @@ function floatingMarket() {
         ),
         0.42,
       ),
-    leaves: () => {
-      const out = buffer(0.34);
-      for (const [at, seed] of [
-        [0, 831],
-        [0.07, 832],
-        [0.13, 833],
-      ])
-        mix(out, env(biquad(noise(0.16, seed), 'bandpass', 3600 + seed, 1.1), 0.012, 0.035), at, 1);
-      return finish(out, 0.26);
-    },
     hint: () =>
       finish(
         reverb(
@@ -875,11 +707,6 @@ function floatingMarket() {
         );
       return finish(out, 0.42);
     },
-    turn: () =>
-      finish(
-        wash(0.75, 846, (t) => 340 + 1500 * Math.exp(-((t - 0.25) ** 2) * 22), 1),
-        0.36,
-      ),
     tick: () =>
       finish(knock(840, { q: 12, decay: 0.03, click: 0.3, seed: 848, seconds: 0.16 }), 0.34),
     win: () =>
@@ -982,19 +809,6 @@ function reef() {
       mix(out, drop(520, 900), 0.005, 0.3);
       return finish(reverb(out, { wet: 0.22, size: 0.8, tail: 0.5 }), 0.42);
     },
-    buoy: () => {
-      const out = buffer(0.4);
-      mix(out, drop(150, 420, 0.22, 0.05), 0, 1);
-      mix(out, drop(380, 760, 0.16, 0.03), 0.075, 0.55);
-      mix(out, env(biquad(noise(0.2, 921), 'lowpass', 900), 0.004, 0.03), 0, 0.5);
-      return finish(reverb(out, { wet: 0.12, size: 0.5, tail: 0.25 }), 0.5);
-    },
-    lift: () => {
-      const out = buffer(0.3);
-      mix(out, drop(560, 240, 0.2, 0.045), 0, 1);
-      mix(out, drop(420, 820, 0.12, 0.02), 0.08, 0.35);
-      return finish(out, 0.38);
-    },
     hurt: () => {
       const out = buffer(0.7);
       mix(
@@ -1073,33 +887,6 @@ function reef() {
 
 /** Trâu Về Chuồng: buffaloes on wet mud, heads on wood, moos, a duck, and wooden bells. */
 function buffaloes() {
-  /** A throat: a buzz through two formants that open from "m" to "o". */
-  const moo = (seconds, low, seed) => {
-    const pitch = (t) => {
-      const k = t / seconds;
-      return (
-        low *
-        (1 + 0.16 * Math.sin(Math.min(1, k * 1.5) * Math.PI) - 0.12 * k + 0.012 * Math.sin(t * 38))
-      );
-    };
-    const voice = osc(seconds, pitch, 'saw');
-    const open = (t) => Math.sin(Math.min(1, (t / seconds) * 1.25) * Math.PI) ** 0.7;
-    const out = buffer(seconds);
-    mix(
-      out,
-      biquad(voice, 'lowpass', (t) => 230 + 420 * open(t), 1.6),
-      0,
-      1,
-    );
-    mix(
-      out,
-      biquad(voice, 'bandpass', (t) => 480 + 380 * open(t), 5),
-      0,
-      0.9,
-    );
-    mix(out, biquad(noise(seconds, seed), 'bandpass', 700, 1.5), 0, 0.05);
-    return env(out, 0.05, seconds * 0.16, seconds * 0.52);
-  };
   /** Mud under a belly: low noise that gurgles. */
   const slosh = (seconds, seed) => {
     const out = env(
@@ -1134,7 +921,6 @@ function buffaloes() {
     return out;
   };
   return {
-    slide: () => finish(slosh(0.5, 901), 0.4),
     hop: () => {
       const out = buffer(0.2);
       mix(
@@ -1149,64 +935,6 @@ function buffaloes() {
       );
       mix(out, slosh(0.12, 905), 0.05, 0.6);
       return finish(out, 0.32);
-    },
-    thud: () => {
-      const out = buffer(0.35);
-      mix(out, boom(0.3, { from: 150, to: 60, body: 0.06, seed: 907, bright: 500 }), 0, 1);
-      mix(out, slosh(0.2, 908), 0.02, 0.5);
-      return finish(out, 0.62);
-    },
-    bonk: () => {
-      const out = buffer(0.45);
-      mix(out, wood(330, 910), 0, 1);
-      mix(out, boom(0.2, { from: 170, to: 80, body: 0.04, seed: 911, bright: 400 }), 0, 0.5);
-      // It keeps ringing in the head.
-      mix(
-        out,
-        env(
-          osc(0.4, (t) => 660 * (1 + 0.03 * Math.sin(t * 90))),
-          0.002,
-          0.1,
-        ),
-        0.01,
-        0.2,
-      );
-      return finish(reverb(out, { wet: 0.12, size: 0.5, tail: 0.25 }), 0.65);
-    },
-    moo: () => finish(reverb(moo(0.62, 138, 913), { wet: 0.1, size: 0.7, tail: 0.3 }), 0.5),
-    calf: () => finish(reverb(moo(0.42, 262, 915), { wet: 0.1, size: 0.6, tail: 0.25 }), 0.42),
-    quack: () => {
-      const voice = osc(0.15, (t) => 330 - t * 620, 'saw');
-      const out = buffer(0.17);
-      mix(out, biquad(voice, 'bandpass', 1150, 3), 0, 1);
-      mix(out, biquad(voice, 'bandpass', 2300, 4), 0, 0.6);
-      return finish(env(out, 0.008, 0.03, 0.07), 0.4);
-    },
-    splash: () => {
-      const out = buffer(0.9);
-      mix(out, splash(0.8, 917), 0, 1);
-      mix(out, slosh(0.4, 918), 0.03, 0.8);
-      return finish(reverb(out, { wet: 0.12, size: 0.6, tail: 0.3 }), 0.55);
-    },
-    munch: () => {
-      const out = buffer(0.95);
-      for (const [n, at] of [0, 0.22, 0.44, 0.66].entries())
-        mix(
-          out,
-          env(
-            biquad(noise(0.16, 920 + n), 'bandpass', (t) => 2600 - t * 9000, 1.1),
-            0.012,
-            0.035,
-          ),
-          at,
-          1 - n * 0.16,
-        );
-      return finish(out, 0.4);
-    },
-    stuck: () => {
-      const out = buffer(0.3);
-      mix(out, moo(0.26, 96, 925), 0, 1);
-      return finish(biquad(out, 'lowpass', 700), 0.45);
     },
     bell: () => finish(reverb(lowing(620, 927), { wet: 0.16, size: 0.5, tail: 0.3 }), 0.55),
     back: () => {
@@ -2822,27 +2550,6 @@ function eggs() {
     mix(out, env(biquad(noise(0.16, seed + 1), 'lowpass', freq * 4), 0.001, 0.03), 0, 0.7);
     return out;
   };
-  const shell = (seed) => {
-    const out = buffer(0.3);
-    for (const [t, f, g] of [
-      [0, 2900, 1],
-      [0.014, 3700, 0.7],
-      [0.031, 2400, 0.6],
-      [0.05, 4300, 0.35],
-    ])
-      mix(out, knock(f, { q: 3, decay: 0.011, click: 0.9, seed: seed + f, seconds: 0.06 }), t, g);
-    mix(
-      out,
-      env(
-        biquad(noise(0.2, seed), 'bandpass', (t) => 900 - t * 2500, 2),
-        0.01,
-        0.04,
-      ),
-      0.02,
-      0.6,
-    );
-    return out;
-  };
   return {
     fire: () => {
       const out = buffer(0.4);
@@ -2887,31 +2594,6 @@ function eggs() {
       mix(out, knock(940, { q: 5, decay: 0.02, seed: 411, seconds: 0.1 }), 0.07, 1);
       return finish(out, 0.34);
     },
-    crack: () => finish(reverb(shell(420), { wet: 0.08, size: 0.5, tail: 0.2 }), 0.55),
-    squish: () => {
-      const out = buffer(0.3);
-      mix(
-        out,
-        env(
-          biquad(noise(0.22, 430), 'bandpass', (t) => 1700 - t * 6000, 2.2),
-          0.004,
-          0.05,
-        ),
-        0,
-        1,
-      );
-      mix(
-        out,
-        env(
-          osc(0.14, (t) => 260 + t * 2600),
-          0.003,
-          0.03,
-        ),
-        0.005,
-        0.6,
-      );
-      return finish(out, 0.55);
-    },
     fall: () => {
       const out = buffer(0.9);
       mix(
@@ -2932,18 +2614,6 @@ function eggs() {
           0.8,
         );
       return finish(out, 0.45);
-    },
-    blast: () => {
-      const out = buffer(1.1);
-      mix(out, boom(0.7, { from: 150, to: 48, body: 0.16, seed: 450, bright: 2200 }), 0, 1);
-      for (let i = 0; i < 9; i++)
-        mix(
-          out,
-          env(biquad(noise(0.05, 460 + i), 'highpass', 1800), 0.0005, 0.008),
-          0.06 + i * 0.045 + (i % 3) * 0.012,
-          0.8 - i * 0.05,
-        );
-      return finish(drive(reverb(out, { wet: 0.16, size: 0.7, tail: 0.5 }), 1.6), 0.75);
     },
     hold: () => {
       const out = buffer(1);
@@ -2993,23 +2663,6 @@ function eggs() {
       );
       mix(out, board(210, 0.2, 471), 0, 0.25);
       return finish(out, 0.5);
-    },
-    over: () => {
-      const out = buffer(1.9);
-      mix(
-        out,
-        env(
-          osc(0.8, (t) => 520 - t * 420, 'tri'),
-          0.02,
-          0.4,
-        ),
-        0,
-        0.5,
-      );
-      for (let i = 0; i < 16; i++)
-        mix(out, shell(500 + i * 7), 0.35 + i * 0.055 + (i % 4) * 0.017, 0.55 - i * 0.02);
-      mix(out, board(120, 0.4, 490), 0.42, 0.9);
-      return finish(reverb(out, { wet: 0.18, size: 0.8 }), 0.65);
     },
   };
 }
@@ -3175,29 +2828,7 @@ function powerLines() {
       mix(out, osc(seconds, 100 * ratio), 0, gain);
     return drive(out, amount);
   };
-  const crackle = (seconds, seed, count) => {
-    const out = buffer(seconds);
-    const r = random(seed);
-    for (let i = 0; i < count; i++) {
-      const at = Math.abs(r()) ** 1.7 * seconds * 0.8;
-      const snap = env(biquad(noise(0.03, seed + i), 'highpass', 2200), 0.0003, 0.004);
-      mix(out, snap, at, 0.4 + Math.abs(r()) * 0.6);
-    }
-    return out;
-  };
   return {
-    turn: () => {
-      const out = buffer(0.26);
-      mix(out, china(1450, 901), 0, 0.6);
-      mix(out, china(980, 903, 0.04), 0.075, 1);
-      return finish(reverb(out, { wet: 0.08, size: 0.5, tail: 0.15 }), 0.4);
-    },
-    gear: () => {
-      const out = buffer(0.32);
-      for (let i = 0; i < 5; i++) mix(out, china(720 + i * 35, 905 + i, 0.018), i * 0.026, 0.6);
-      mix(out, china(560, 911, 0.05), 0.14, 1);
-      return finish(reverb(out, { wet: 0.08, size: 0.5, tail: 0.15 }), 0.42);
-    },
     stuck: () => {
       const out = buffer(0.3);
       mix(out, knock(310, { q: 6, decay: 0.035, click: 0.5, seed: 913 }), 0, 1);
@@ -3229,20 +2860,6 @@ function powerLines() {
         ),
         0.3,
       ),
-    trip: () => {
-      const out = buffer(1.1);
-      const arc = env(
-        mix(biquad(noise(0.35, 921), 'bandpass', 2400, 0.7), mains(0.35, 6), 0, 0.5),
-        0.001,
-        0.07,
-      );
-      mix(out, arc, 0, 1);
-      mix(out, crackle(0.8, 931, 26), 0.03, 0.55);
-      // The breaker drops.
-      mix(out, knock(170, { q: 4, decay: 0.07, click: 0.8, seed: 923 }), 0.19, 1.3);
-      mix(out, china(640, 925, 0.05), 0.2, 0.5);
-      return finish(reverb(out, { wet: 0.16, size: 0.9, tail: 0.5 }), 0.62);
-    },
     win: () => {
       const out = buffer(2.6);
       mix(out, env(biquad(mains(1, 1.4), 'lowpass', 700), 0.2, 0.25, 0.15), 0, 0.16);
@@ -3303,13 +2920,6 @@ function riceFarm() {
       decay,
     );
   return {
-    hoe: () => {
-      const out = buffer(0.3);
-      mix(out, knock(150, { q: 3, decay: 0.05, click: 0.2, seed: 801 }), 0, 1);
-      mix(out, env(biquad(noise(0.25, 803), 'lowpass', 900), 0.002, 0.05), 0.004, 0.9);
-      mix(out, env(biquad(noise(0.2, 805), 'bandpass', 2400, 1), 0.01, 0.04), 0.03, 0.18);
-      return finish(out, 0.5);
-    },
     sow: () => {
       const out = buffer(0.3);
       const r = random(811);
@@ -3321,42 +2931,6 @@ function riceFarm() {
           0.4 + Math.abs(r()) * 0.5,
         );
       return finish(out, 0.3);
-    },
-    water: () => {
-      const out = buffer(0.55);
-      mix(
-        out,
-        env(
-          biquad(noise(0.5, 821), 'bandpass', (t) => 1500 - t * 1300, 0.8),
-          0.03,
-          0.12,
-        ),
-        0,
-        0.6,
-      );
-      for (const [at, f] of [
-        [0.03, 520],
-        [0.09, 700],
-        [0.15, 460],
-        [0.23, 820],
-      ])
-        mix(
-          out,
-          env(
-            osc(0.12, (t) => f * (1 + t * 5)),
-            0.002,
-            0.028,
-          ),
-          at,
-          0.4,
-        );
-      return finish(out, 0.4);
-    },
-    cut: () => {
-      const out = buffer(0.26);
-      mix(out, rustle(0.16, 3200, 6400, 831, 0.03), 0, 1);
-      mix(out, rustle(0.16, 1500, 3600, 833, 0.04), 0.03, 0.6);
-      return finish(out, 0.34);
     },
     reap: () => {
       const out = buffer(0.8);
@@ -3378,13 +2952,6 @@ function riceFarm() {
       );
       return finish(out, 0.5);
     },
-    pound: () => {
-      const out = buffer(0.35);
-      mix(out, knock(190, { q: 6, decay: 0.045, click: 0.3, seed: 851 }), 0, 1);
-      mix(out, knock(410, { q: 7, decay: 0.03, click: 0.1, seed: 853 }), 0.002, 0.4);
-      mix(out, env(biquad(noise(0.2, 855), 'bandpass', 3000, 1), 0.006, 0.03), 0.01, 0.2);
-      return finish(out, 0.55);
-    },
     made: () =>
       finish(
         tune(
@@ -3398,16 +2965,6 @@ function riceFarm() {
         ),
         0.32,
       ),
-    coin: () => {
-      const out = buffer(0.5);
-      for (const [at, f, g] of [
-        [0, 2450, 1],
-        [0.045, 3100, 0.8],
-        [0.1, 2750, 0.55],
-      ])
-        mix(out, bell(f, 0.35, 0.07), at, g);
-      return finish(out, 0.36);
-    },
     deliver: () =>
       finish(
         tune(
@@ -3510,21 +3067,6 @@ function riceFarm() {
         ),
         0.45,
       ),
-    thunder: () => {
-      const out = buffer(2);
-      mix(
-        out,
-        env(
-          biquad(noise(1.9, 891), 'lowpass', (t) => 420 - t * 170),
-          0.02,
-          0.5,
-        ),
-        0,
-        1,
-      );
-      mix(out, env(biquad(noise(1.2, 893), 'lowpass', 160), 0.08, 0.4), 0.35, 0.9);
-      return finish(reverb(out, { wet: 0.3, size: 1.4 }), 0.6);
-    },
   };
 }
 
@@ -3545,73 +3087,7 @@ function sandwiches() {
       mix(out, string(root * 2 ** (semi / 12), seconds - at, 900 + at * 100), at, gain);
     return reverb(out, { wet, size: 0.9 });
   };
-  /** Crust breaking: a few dry cracks. */
-  const crackle = (seconds, count, seed, freq = 2600) => {
-    const out = buffer(seconds);
-    const r = random(seed);
-    for (let i = 0; i < count; i++)
-      mix(
-        out,
-        knock(freq + r() * 900, { q: 3, decay: 0.006, click: 0.8, seed: seed + i, seconds: 0.05 }),
-        Math.abs(r()) * (seconds - 0.08),
-        0.35 + Math.abs(r()) * 0.65,
-      );
-    return out;
-  };
-  const clink = (freq, seconds) => {
-    const out = buffer(seconds);
-    mix(out, bell(freq, seconds, 0.09), 0, 0.6);
-    mix(out, bell(freq * 1.51, seconds, 0.06), 0, 0.4);
-    return out;
-  };
-  const horn = (freq, seconds) =>
-    env(
-      biquad(
-        osc(seconds, (t) => freq * (1 + 0.004 * Math.sin(t * 40)), 'saw'),
-        'bandpass',
-        freq * 2.4,
-        1.1,
-      ),
-      0.015,
-      0.06,
-      seconds * 0.55,
-    );
   return {
-    coals: () => {
-      const out = crackle(0.32, 9, 1201, 1900);
-      mix(out, env(biquad(noise(0.3, 1203), 'highpass', 3200), 0.02, 0.08), 0, 0.3);
-      return finish(out, 0.4);
-    },
-    knife: () => {
-      const out = buffer(0.26);
-      mix(out, crackle(0.14, 8, 1211, 3000), 0, 0.8);
-      mix(out, env(biquad(noise(0.12, 1213), 'bandpass', 1400, 1), 0.01, 0.03), 0, 0.5);
-      mix(out, knock(330, { q: 5, decay: 0.03, click: 0.3, seed: 1215 }), 0.09, 0.8);
-      return finish(out, 0.45);
-    },
-    wrap: () => {
-      const out = buffer(0.3);
-      const paper = (at, from, to, seed, gain) =>
-        mix(
-          out,
-          env(
-            biquad(noise(0.14, seed), 'bandpass', (t) => from + (to - from) * t * 7, 0.8),
-            0.02,
-            0.03,
-          ),
-          at,
-          gain,
-        );
-      paper(0, 2800, 5200, 1221, 0.8);
-      paper(0.08, 4600, 2600, 1223, 0.6);
-      return finish(mix(out, crackle(0.2, 6, 1225, 4200), 0, 0.3), 0.36);
-    },
-    coin: () => {
-      const out = buffer(0.42);
-      mix(out, clink(2350, 0.3), 0, 0.8);
-      mix(out, clink(2960, 0.3), 0.055, 0.9);
-      return finish(out, 0.3);
-    },
     buy: () => {
       const out = buffer(0.5);
       mix(out, knock(240, { q: 5, decay: 0.05, click: 0.4, seed: 1231 }), 0, 0.8);
@@ -3644,14 +3120,6 @@ function sandwiches() {
       );
       return finish(out, 0.3);
     },
-    bite: () => {
-      const out = buffer(0.5);
-      mix(out, crackle(0.12, 14, 1251, 2300), 0, 1);
-      mix(out, env(biquad(noise(0.1, 1253), 'lowpass', 1500), 0.004, 0.03), 0, 0.9);
-      mix(out, crackle(0.1, 7, 1255, 1500), 0.2, 0.5);
-      mix(out, crackle(0.1, 5, 1257, 1300), 0.34, 0.35);
-      return finish(out, 0.5);
-    },
     near: () => {
       const notes = [
         [0, 0],
@@ -3677,12 +3145,6 @@ function sandwiches() {
       mix(out, bell(3136, 1.2, 0.4), 0.64, 0.12);
       return finish(out, 0.62);
     },
-    bell: () => {
-      const out = buffer(0.9);
-      mix(out, bell(1568, 0.8, 0.22), 0, 0.7);
-      mix(out, bell(1568, 0.7, 0.26), 0.14, 0.8);
-      return finish(out, 0.36);
-    },
     heart: () => {
       const notes = [
         [0, 0],
@@ -3691,27 +3153,6 @@ function sandwiches() {
         [12, 0.3],
       ];
       return finish(tune(466.16, notes, 1.2, 0.28), 0.5);
-    },
-    horn: () => {
-      const out = buffer(0.75);
-      for (const at of [0, 0.2]) {
-        mix(out, horn(415, 0.16), at, 0.7);
-        mix(out, horn(523, 0.16), at, 0.6);
-      }
-      return finish(out, 0.42);
-    },
-    rush: () => {
-      const out = buffer(1.3);
-      for (const [at, f] of [
-        [0, 523],
-        [0.12, 523],
-        [0.24, 659],
-        [0.42, 784],
-      ])
-        mix(out, horn(f, at > 0.4 ? 0.45 : 0.12), at, 0.6);
-      for (let i = 0; i < 6; i++)
-        mix(out, knock(170, { q: 3, decay: 0.05, click: 0.5, seed: 1261 + i }), i * 0.12, 0.8);
-      return finish(reverb(out, { wet: 0.15, size: 0.8 }), 0.55);
     },
     open: () => {
       const notes = [
@@ -3722,12 +3163,6 @@ function sandwiches() {
         [16, 0.32],
       ];
       return finish(tune(329.63, notes, 1.5, 0.26), 0.55);
-    },
-    stamp: () => {
-      const out = buffer(0.5);
-      mix(out, boom(0.3, { from: 150, to: 60, body: 0.06, seed: 1271, bright: 700 }), 0, 1);
-      mix(out, knock(420, { q: 4, decay: 0.03, click: 0.6, seed: 1273 }), 0.005, 0.6);
-      return finish(out, 0.6);
     },
     no: () => {
       const out = env(
@@ -3746,94 +3181,7 @@ function sandwiches() {
 
 /** Lò Pháo Hoa: shells far up in the night, the plucks a chain climbs by, and the crowd on the bank. */
 function fireworks() {
-  /** A report from a distance: a thump, the crack before it and the echo off the houses. */
-  const report = (seconds, { from, to, body, crack, seed, tail = 0.8, wet = 0.3 }) => {
-    const out = buffer(seconds);
-    mix(out, boom(seconds, { from, to, body, seed, bright: 700 }), 0, 0.8);
-    mix(out, env(biquad(noise(0.12, seed + 1), 'highpass', 1400), 0.0006, 0.014), 0, crack);
-    return reverb(out, { wet, size: 1.25, tail });
-  };
-  /** Many small cracks, thinning out. */
-  const cracks = (seconds, n, seed) => {
-    const out = buffer(seconds);
-    const r = random(seed);
-    for (let i = 0; i < n; i++) {
-      const at = Math.abs(r()) ** 1.3 * (seconds - 0.05);
-      const snap = env(
-        biquad(noise(0.03, seed + i), 'bandpass', 2600 + Math.abs(r()) * 4200, 2),
-        0.0004,
-        0.004,
-      );
-      mix(out, snap, at, (1 - at / seconds) * (0.4 + Math.abs(r()) * 0.6));
-    }
-    return out;
-  };
-  /** Voices of a crowd on a vowel, each a little off the others. */
-  const voices = (seconds, pitch, formants, seed, n = 14) => {
-    const out = buffer(seconds);
-    const r = random(seed);
-    for (let i = 0; i < n; i++) {
-      const own = 0.72 + Math.abs(r()) * 1.15;
-      const wobble = 4 + Math.abs(r()) * 3;
-      const throat = osc(
-        seconds,
-        (t) => pitch(t) * own * (1 + 0.012 * Math.sin(t * wobble * 6.28)),
-        'saw',
-      );
-      mix(
-        out,
-        env(throat, 0.05 + Math.abs(r()) * 0.1, seconds * 0.27, seconds * 0.12),
-        Math.abs(r()) * 0.09,
-        0.3,
-      );
-    }
-    mix(out, env(noise(seconds, seed + 5), 0.08, seconds * 0.25), 0, 0.35);
-    const mouth = buffer(seconds);
-    for (const [freq, gain] of formants) mix(mouth, biquad(out, 'bandpass', freq, 5), 0, gain);
-    return mouth;
-  };
-  const claps = (seconds, n, seed) => {
-    const out = buffer(seconds);
-    const r = random(seed);
-    for (let i = 0; i < n; i++) {
-      const clap = env(
-        biquad(noise(0.05, seed + i), 'bandpass', 1000 + Math.abs(r()) * 1300, 1.6),
-        0.0008,
-        0.011,
-      );
-      const at = 0.05 + Math.abs(r()) * (seconds - 0.12);
-      mix(out, clap, at, 0.5 * (1 - at / seconds));
-    }
-    return out;
-  };
   return {
-    launch: () => {
-      const out = buffer(0.95);
-      mix(out, boom(0.4, { from: 170, to: 55, body: 0.08, seed: 801, bright: 1500 }), 0, 0.9);
-      mix(
-        out,
-        env(
-          biquad(noise(0.85, 803), 'bandpass', (t) => 700 + t * 2600, 3),
-          0.05,
-          0.25,
-          0.15,
-        ),
-        0.03,
-        0.9,
-      );
-      return finish(reverb(out, { wet: 0.18, tail: 0.4 }), 0.5);
-    },
-    burst: () =>
-      finish(
-        report(0.5, { from: 190, to: 62, body: 0.09, crack: 0.7, seed: 811, tail: 0.5 }),
-        0.55,
-      ),
-    boom: () =>
-      finish(
-        report(1.1, { from: 130, to: 34, body: 0.3, crack: 0.9, seed: 821, tail: 1.1, wet: 0.36 }),
-        0.85,
-      ),
-    crackle: () => finish(reverb(cracks(0.75, 46, 831), { wet: 0.15, tail: 0.3 }), 0.4),
     note: () => {
       // A zither's string: bright at the pluck, soft after it.
       const out = buffer(0.7);
@@ -3847,62 +3195,6 @@ function fireworks() {
         mix(out, env(osc(0.7, 392 * ratio), 0.0012, decay), 0, gain);
       return finish(reverb(out, { wet: 0.22, tail: 0.5 }), 0.42);
     },
-    dry: () =>
-      finish(
-        env(
-          biquad(noise(0.5, 841), 'bandpass', (t) => 5200 - t * 5000, 1.2),
-          0.012,
-          0.12,
-        ),
-        0.3,
-      ),
-    light: () => {
-      const out = buffer(0.42);
-      mix(out, env(biquad(noise(0.1, 851), 'bandpass', 3400, 1.5), 0.004, 0.022), 0, 1);
-      mix(
-        out,
-        env(
-          biquad(noise(0.4, 852), 'bandpass', (t) => 1500 + t * 2600, 1.6),
-          0.05,
-          0.09,
-        ),
-        0.04,
-        0.9,
-      );
-      return finish(out, 0.42);
-    },
-    cheer: () => {
-      const out = voices(
-        1.9,
-        (t) => 205 + 75 * Math.min(1, t * 3.5) - 28 * t,
-        [
-          [560, 1],
-          [980, 0.75],
-          [2500, 0.24],
-        ],
-        861,
-      );
-      mix(out, claps(1.9, 90, 871), 0.05, 1.1);
-      return finish(reverb(out, { wet: 0.3, tail: 0.6 }), 0.5, 0.3);
-    },
-    sigh: () =>
-      finish(
-        reverb(
-          voices(
-            1.1,
-            (t) => 205 - 70 * t,
-            [
-              [430, 1],
-              [760, 0.6],
-            ],
-            881,
-            9,
-          ),
-          { wet: 0.3, tail: 0.4 },
-        ),
-        0.3,
-        0.3,
-      ),
     found: () =>
       finish(
         reverb(
@@ -4083,13 +3375,6 @@ function ants() {
         mix(out, drum(freq), at, 0.7);
       return finish(out, 0.75, 0.4);
     },
-    dig: () => {
-      const out = buffer(0.4);
-      mix(out, hiss(0.2, 1500, 500, 3331, 0.004, 0.05), 0, 0.8);
-      mix(out, hiss(0.2, 1200, 400, 3343, 0.004, 0.05), 0.11, 0.7);
-      mix(out, drum(150, 0.3), 0.02, 0.5);
-      return finish(feet(out, 9, 0.12, 0.34, 3347, 0.25), 0.5);
-    },
     no: () => {
       const out = buffer(0.3);
       mix(out, knock(210, { q: 4, decay: 0.04, seed: 3359 }), 0, 1);
@@ -4118,12 +3403,6 @@ function ants() {
       );
       for (let i = 0; i < out.length; i++) out[i] *= Math.min(1, i / RATE / 1.8) ** 2;
       return finish(biquad(out, 'lowpass', 1200), 0.55, 0.2);
-    },
-    stomp: () => {
-      const out = buffer(0.9);
-      mix(out, boom(0.8, { from: 130, to: 42, body: 0.22, seed: 3373, bright: 1100 }), 0, 1);
-      mix(out, env(biquad(noise(0.12, 3389), 'bandpass', 1500, 0.7), 0.001, 0.025), 0, 0.8);
-      return finish(reverb(out, { wet: 0.14, tail: 0.4 }), 0.8);
     },
     alarm: () => {
       const out = buffer(0.7);
@@ -4171,17 +3450,6 @@ function ants() {
         0.8,
       );
       return finish(out, 0.4);
-    },
-    foe: () => {
-      const out = buffer(1.1);
-      for (const [semi, at, gain] of [
-        [0, 0, 1],
-        [1, 0.17, 0.9],
-        [-5, 0.36, 1.1],
-      ])
-        mix(out, tine(196 * 2 ** (semi / 12), 0.7, 0.2), at, gain);
-      mix(out, drum(82), 0.36, 0.9);
-      return finish(reverb(out, { wet: 0.26 }), 0.6);
     },
     beaten: () => {
       const notes = [

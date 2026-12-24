@@ -1,10 +1,13 @@
-/** Dò San Hô's sounds (made by `node scripts/sfx.mjs do-san-ho`). */
+/** Dò San Hô's sounds (made by `node scripts/sfx.mjs do-san-ho`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({
   crack: new URL('../assets/crack.wav', import.meta.url).href,
   bloom: new URL('../assets/bloom.wav', import.meta.url).href,
-  buoy: new URL('../assets/buoy.wav', import.meta.url).href,
+  buoy: [
+    new URL('../assets/buoy.wav', import.meta.url).href,
+    new URL('../assets/buoy-2.wav', import.meta.url).href,
+  ],
   lift: new URL('../assets/lift.wav', import.meta.url).href,
   hurt: new URL('../assets/hurt.wav', import.meta.url).href,
   no: new URL('../assets/no.wav', import.meta.url).href,

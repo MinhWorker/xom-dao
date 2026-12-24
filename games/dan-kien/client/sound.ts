@@ -1,4 +1,4 @@
-/** Đàn Kiến Tha Mồi's sounds (made by `node scripts/sfx.mjs dan-kien`). */
+/** Đàn Kiến Tha Mồi's sounds (made by `node scripts/sfx.mjs dan-kien`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({
@@ -8,7 +8,11 @@ export const sounds = new Sounds({
   lift: new URL('../assets/lift.wav', import.meta.url).href,
   haul: new URL('../assets/haul.wav', import.meta.url).href,
   trophy: new URL('../assets/trophy.wav', import.meta.url).href,
-  dig: new URL('../assets/dig.wav', import.meta.url).href,
+  dig: [
+    new URL('../assets/dig.wav', import.meta.url).href,
+    new URL('../assets/dig-2.wav', import.meta.url).href,
+    new URL('../assets/dig-3.wav', import.meta.url).href,
+  ],
   no: new URL('../assets/no.wav', import.meta.url).href,
   warn: new URL('../assets/warn.wav', import.meta.url).href,
   stomp: new URL('../assets/stomp.wav', import.meta.url).href,

@@ -97,5 +97,11 @@
   - Music is 128 kbps MP3.
 - **Music**: the app's own tracks (`music-hub-*`, `music-sky-*`) are in `assets/app/audio/`. A Game's
   background music is supplied by the owner.
-- **Sound effects are generated with ElevenLabs** (the `sound-effects` skill), then cut and
-  measured as above.
+- **Recorded sounds**: what synthesis does badly in the solo Games (fireworks, blasts, crowds, beasts,
+  water, tools) is generated with ElevenLabs by `scripts/sfx-record.mjs`; keep musical and pitched
+  sounds in `scripts/sfx.mjs`. `scripts/lib/sfx-prompts.mjs` holds the prompts (`RECORDINGS`, shared: any
+  Game cuts from any of them) and each Game's cuts (`SOUNDS`). The owner has few credits (20 a second),
+  so reuse a recording before asking for one. A sound may have several takes (`<name>.wav`,
+  `<name>-2.wav`...), of which `Sounds` in `packages/solo` plays one at random. The whole takes are not in
+  the repo (the license forbids sharing them on their own); the owner has them. The free plan asks
+  for the credit in `LICENSE-ElevenLabs.txt` and no commercial use.
