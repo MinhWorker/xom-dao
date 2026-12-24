@@ -645,3 +645,50 @@ describe('an invite link', () => {
     mai.ws.close();
   });
 });
+
+describe('passwords over the socket', () => {
+  const post = (path: string, body: object, ip: string) =>
+    fetch(`${httpUrl}/api/auth/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+      body: JSON.stringify(body),
+    });
+
+  it('changes the password, keeping this device and closing the others', async () => {
+    const username = `doi${Date.now().toString(36)}`;
+    const account = { username, password: 'secret1', name: 'Đổi', avatar: 'boy' };
+    const { token } = (await (await post('register', account, '1.1.1.1')).json()) as {
+      token: string;
+    };
+    const login = { protocol: PROTOCOL_VERSION };
+    const here = await connect();
+    const tab = await connect();
+    const phone = await connect();
+    await here.request('auth:token', { ...login, token });
+    await tab.request('auth:token', { ...login, token });
+    const { token: phoneToken } = await phone.request('auth:login', { ...login, ...account });
+    const gone = new Promise((resolve) => phone.ws.once('close', resolve));
+    const change = { current: 'secret1', next: 'secret2' };
+    expect(await here.request('account:password', change)).toEqual({ ok: true });
+    await gone;
+    expect(await here.request('history:recent')).toMatchObject({ ok: true });
+    expect(await tab.request('history:recent')).toMatchObject({ ok: true });
+    const back = await connect();
+    expect(await back.request('auth:token', { ...login, token: phoneToken })).toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+    for (const { ws } of [here, tab, back]) ws.close();
+  });
+
+  it('answers 429 after too many wrong passwords from one address', async () => {
+    const wrong = { username: 'nobody', password: 'wrong1' };
+    for (let i = 0; i < 5; i++) expect((await post('login', wrong, '2.2.2.2')).status).toBe(400);
+    const refused = await post('login', wrong, '2.2.2.2');
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      message: 'Sai mật khẩu quá nhiều lần, thử lại sau 1 phút',
+    });
+    expect((await post('login', wrong, '3.3.3.3')).status).toBe(400);
+  });
+});

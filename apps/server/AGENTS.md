@@ -100,6 +100,11 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
   The Hub logs in and makes guests over HTTP; only `npm run smoke` and tests use `auth:guest`.
   `WsGateway` then runs the matching `RoomsGateway` handler (`handlerFor`);
   `RoomsGateway.clients()` lists every connected client for broadcasts.
+- `LoginGuard` (in memory) makes wrong passwords wait: after 5 from one address on one account, 30
+  from one address, or 30 on one account, each further one doubles the wait, from 1 minute to 1
+  hour. `clientIp` reads the address from `CF-Connecting-IP` (Render is behind Cloudflare).
+- `account:password { current, next }` changes the password, deletes the account's other sessions
+  and closes their sockets.
 - Room codes are 4 characters without 0/O/1/I; `room:join` takes them in any case.
 - Being in a room belongs to the account. After every connect, the client sends `session:resume`
   to get back to its seat from any tab or device.

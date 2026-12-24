@@ -23,13 +23,17 @@ import { type Room, RoomError, RoomsService } from './rooms.service.js';
 export interface SocketData {
   /** Set when the client logs in (`WsGateway`); handlers only see logged-in clients. */
   user: User;
+  /** The login token it came with. */
+  token: string;
+  /** The address it connects from. */
+  ip: string;
   /** The Room this socket shows. Your id in it is `user.id`. */
   roomCode?: string;
 }
 
 /**
- * A logged-in client: a WebSocket connection wrapped by `WsGateway`. Handlers only read `data` and
- * `emit` events.
+ * A logged-in client: a WebSocket connection wrapped by `WsGateway`. Handlers only read `data`,
+ * `emit` events and `close` it.
  */
 export interface Client {
   data: SocketData;
@@ -37,6 +41,7 @@ export interface Client {
     event: E,
     ...args: Parameters<ServerToClientEvents[E]>
   ): boolean;
+  close(): void;
 }
 /** A handler's reply, sent back as the request's ack. */
 export type Result = { ok: true; [key: string]: unknown } | { ok: false; error: string };
@@ -206,6 +211,17 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     return this.handle(async () => ({
       user: this.changed(await this.accounts.claim(socket.data.user.id, req)),
     }));
+  }
+
+  /** The other devices' tokens are gone, so their sockets are closed and cannot come back. */
+  @On('account:password')
+  changePassword(socket: Client, req: unknown) {
+    return this.handle(async () => {
+      const { user, token, ip } = socket.data;
+      await this.accounts.changePassword(user.id, req, token, ip);
+      for (const s of this.socketsOf(user.id)) if (s.data.token !== token) s.close();
+      return {};
+    });
   }
 
   @On('stats:get')
