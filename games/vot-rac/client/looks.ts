@@ -25,7 +25,7 @@ const LOOKS: readonly Colours[] = [
   look('#f7ead0', '#2f9fd0', '#d8668a', '#35bfe0', '#5c6a52'),
   look('#cfc3a4', '#2f6f8f', '#7a6ab8', '#3f9cb8', '#3b3c36'),
   look('#dccfa6', '#1f6f9c', '#2f8f8a', '#2f98c4', '#545a48'),
-  look('#e6d9b8', '#1b5fa8', '#e08a4a', '#2a86d0', '#5f5a48'),
+  look('#e6d9b8', '#1b5fa8', '#c072c8', '#2a86d0', '#5f5a48'),
   look('#cfd8c8', '#174f94', '#4f8fc0', '#2474c4', '#4f5a52'),
   look('#e2d2bc', '#2a4f8a', '#a86ab0', '#3a78c0', '#5a4f4a'),
 ];

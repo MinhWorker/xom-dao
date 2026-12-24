@@ -86,7 +86,7 @@ export class Swarm {
         let best = 9;
         for (let k = 0; k < 7; k++) {
           const a = Math.random() * Math.PI * 2;
-          const far = sight * (0.15 + Math.random() * 0.6);
+          const far = sight * (0.12 + Math.random() * 0.45);
           const x = boat.x + Math.cos(a) * far;
           const y = boat.y + Math.sin(a) * far * 0.7;
           const foul = life.way === 'sky' ? 0 : murk.at(x, y);

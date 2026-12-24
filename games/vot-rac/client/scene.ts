@@ -6,7 +6,7 @@ import { around, type Layout, layoutOf } from '../server/game/bays.js';
 import { CREATURES, FINDS, SPAN, TRASH } from '../server/game/content.js';
 import { cleanOf, holdOf, hullOf, priceOf, reachOf, seaOf } from '../server/game/economy.js';
 import { type Event, type State, TICK_RATE } from '../server/game/model.js';
-import { clearAt, isGone, NET, sizeOf } from '../server/game/sea.js';
+import { clearAt, isAwaited, isGone, NET, sizeOf } from '../server/game/sea.js';
 import { RAFT, WORK } from '../server/game/tuning.js';
 import { type Atlas, makeAtlas } from './atlas.js';
 import { Batch, Painter, type SeaLook, type Sprite, type Tone } from './gl.js';
@@ -71,6 +71,8 @@ export class SeaView {
   /** A piece reached the mouth: how large, and where from -1 to 1 across the window. */
   swallow: (size: number, pan: number) => void = () => {};
   low = false;
+  /** How far from the middle of the picture the boat stands, and how close the view is (`?splash`). */
+  aside = { x: 0, y: 0, close: 1 };
   readonly atlas: Atlas;
   private readonly painter: Painter;
   private readonly batch = new Batch(MOST);
@@ -347,7 +349,17 @@ export class SeaView {
 
     this.sight +=
       (hull.sight * (state.swirl > 0 ? 1.14 : 1) - this.sight) * (1 - Math.exp(-dt * 1.8));
-    Object.assign(camera, cameraFor(camera, bx, by, boat, this.sight, dt));
+    Object.assign(
+      camera,
+      cameraFor(
+        camera,
+        bx - this.aside.x,
+        by - this.aside.y,
+        boat,
+        this.sight / this.aside.close,
+        dt,
+      ),
+    );
     this.shake = Math.max(0, this.shake - dt);
     const jolt = this.low ? 0 : this.shake * this.sight * 0.03;
     const [ex, ey] = [Math.sin(time * 71) * jolt, Math.cos(time * 83) * jolt];
@@ -765,7 +777,7 @@ export class SeaView {
         ...(tone && { tone }),
       });
     };
-    if (full) point(layout.raft.x, layout.raft.y);
+    if (full || isAwaited(state)) point(layout.raft.x, layout.raft.y);
     if (sea.done || clean > 0.8) {
       const nearest = [
         ...layout.nets.filter((_, i) => !((sea.nets >> i) & 1)),

@@ -55,6 +55,8 @@ export interface State {
   /** Ticks a freed creature still swims along. */
   friend: number;
   fleet: Helper[];
+  /** Has been back to the raft after the last letter. */
+  met: boolean;
   away: { seconds: number; cash: number } | null;
 }
 
@@ -84,6 +86,8 @@ export type Event =
   | { kind: 'find'; find: number; x: number; y: number; cash: number }
   | { kind: 'freed'; x: number; y: number; cash: number }
   | { kind: 'letter'; letter: number }
+  /** Bà Sáu, who wrote the letters, is the one on the raft. */
+  | { kind: 'meet' }
   | { kind: 'open'; bay: number }
   /** The tide brings the last pieces in. */
   | { kind: 'clear'; bay: number; cash: number; rest: number[] }

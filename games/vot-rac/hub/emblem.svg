@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="currentColor" fill-rule="evenodd" d="M32 1.85L58.11 16.92V47.08L32 62.15L5.89 47.08V16.92ZM32 4.15L7.89 18.08V45.92L32 59.85L56.11 45.92V18.08Z"/>
+  <path fill="currentColor" d="M12.500 33.500H51.500C50 43.500 42.500 49 32 49C21.500 49 14 43.500 12.500 33.500Z"/>
+  <path fill="currentColor" d="M22 23.500C24.500 17.500 29 14.500 31 13.200C32.300 14.500 37.500 17.500 40 23.500C34 25.600 28 25.600 22 23.500Z"/>
+  <path fill="currentColor" d="M25.500 26.600C29.500 27.600 32.500 27.600 36.500 26.600C37.600 28.200 38.200 29.800 38.400 31.500H23.600C23.800 29.800 24.400 28.200 25.500 26.600Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M43.500 31.500V24.500C43.500 21.500 45 20 47.500 20H49.500"/>
+  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 53C21 51.200 24 51.200 27 53C30 54.800 34 54.800 37 53C40 51.200 43 51.200 46 53"/>
+</svg>

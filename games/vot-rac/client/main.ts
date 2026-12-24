@@ -10,6 +10,7 @@ import {
   FINDS,
   HULLS,
   LETTERS,
+  MEETING,
   PERK_SAYS,
   RETURNS,
   UPGRADE_IDS,
@@ -28,6 +29,7 @@ import {
   doorPicture,
   findPicture,
   hullPicture,
+  raftPicture,
   upgradePicture,
 } from './icons.js';
 import { el, Live, pic } from './live.js';
@@ -362,7 +364,7 @@ function rise(text: string, x: number, y: number, look: string) {
   if (!text || document.hidden || labelsEl.childElementCount > 14) return;
   const node = el('span', { class: look }, text);
   node.style.left = `${Math.max(60, Math.min(innerWidth - 60, x))}px`;
-  node.style.top = `${Math.max(90, y)}px`;
+  node.style.top = `${Math.max(140, y)}px`;
   labelsEl.append(node);
   node.addEventListener('animationend', () => node.remove());
 }
@@ -455,6 +457,18 @@ function happen(event: Event) {
     case 'letter':
       sounds.play('letter');
       window.setTimeout(() => letter(event.letter), 700);
+      break;
+    case 'meet':
+      sounds.play('back');
+      if (params.has('auto')) break;
+      card(
+        'back',
+        'Ngồi xuống uống',
+        () => sounds.play('clear'),
+        pic(raftPicture()),
+        el('h2', {}, 'Bà Sáu trên bè'),
+        el('p', {}, MEETING),
+      );
       break;
     case 'open':
       news.tell({
@@ -600,6 +614,10 @@ declare global {
       act(input: Input): void;
       open(door: Door | null): void;
       letter(i: number): void;
+      /** Where something of this bay lies. */
+      spot(what: 'raft' | 'net' | 'find' | 'letter'): { x: number; y: number };
+      /** Puts the boat there, in `?demo`. */
+      put(x: number, y: number): void;
       state(): State | null;
     };
   }
@@ -610,5 +628,14 @@ window.votRac = {
   act,
   open: (door) => pages.open(door),
   letter,
+  spot(what) {
+    const { raft, nets, finds, letter: bottle } = layoutOf(now().bay);
+    return { raft, net: nets[0], find: finds[0], letter: bottle }[what] ?? raft;
+  },
+  put(x, y) {
+    if (!params.has('demo')) return;
+    Object.assign(now().boat, { x, y, vx: 0, vy: 0 });
+    view.reset(now());
+  },
   state: () => app.runner.state,
 };

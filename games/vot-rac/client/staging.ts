@@ -11,7 +11,8 @@ export function prepare(state: State, params: URLSearchParams) {
   const still = () => {};
   const bay = number('bay');
   state.hull = number('hull');
-  for (const id of UPGRADE_IDS) state.ups[id] = Math.min(topOf(state, id), number('levels'));
+  for (const id of UPGRADE_IDS)
+    if (id !== 'fleet') state.ups[id] = Math.min(topOf(state, id), number('levels'));
   if (bay > 0) {
     while (state.seas.length <= bay) state.seas.push(newSea(state.seas.length));
     for (const sea of state.seas.slice(0, bay))

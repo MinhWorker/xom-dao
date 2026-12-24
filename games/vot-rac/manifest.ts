@@ -10,5 +10,5 @@ export default defineManifest({
   status: 'ready',
   bots: false,
   island: 'nao-nhiet',
-  focus: { x: 68, y: 50 },
+  focus: { x: 60, y: 50 },
 });

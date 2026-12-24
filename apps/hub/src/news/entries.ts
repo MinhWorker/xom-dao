@@ -6,6 +6,35 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'vot-rac',
+    kind: 'Game mới',
+    title: 'Vớt Rác Biển',
+    date: '2026-12-24',
+    gameId: 'vot-rac',
+    pictures: [
+      { files: ['vot-rac-dao-rac'], alt: 'Tàu mẹ và đội thúng dọn Đảo Rác' },
+      { files: ['vot-rac-ran-san-ho'], alt: 'Rạn san hô đã sạch, cá và rùa bơi về' },
+      { files: ['vot-rac-la-thu'], alt: 'Lá thư viết tay tìm thấy trong chai' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Biển xóm mình đục ngầu vì rác. Bắt đầu bằng một cái thúng chèo với cái vòi hút, hút tới đâu nước trong tới đó.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Sáu đời tàu',
+            text: 'từ thúng chèo hút túi ni lông tới tàu mẹ nuốt cả xác tàu.',
+          },
+          { head: 'Biển sống lại', text: 'dọn sạch dần thì cá, rùa, cá heo rủ nhau về.' },
+          { head: 'Thư trong chai', text: 'mỗi vịnh giấu một lá, đọc tới lá cuối nhớ ghé bè.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'dan-kien',
     kind: 'Game mới',
     title: 'Đàn Kiến Tha Mồi',

@@ -1,4 +1,5 @@
 /** A tick on the water: the boat, what it sucks in, the raft, the small boats and what comes back. */
+import { cos, sin } from '@xomdao/solo';
 import { around, type Layout, layoutOf, richness } from './bays.js';
 import { BAYS, DIRT, HULLS, RETURNS, SPAN, TRASH } from './content.js';
 import {
@@ -172,11 +173,21 @@ function suck(state: State, layout: Layout, emit: Emit) {
   }
 }
 
+/** The last letter asks to come back to the raft. */
+export const isAwaited = (state: State): boolean =>
+  !state.met && (state.seas[BAYS.length - 1]?.letter ?? false);
+
 function unload(state: State, layout: Layout, emit: Emit) {
   const { boat, hold } = state;
-  if (hold <= 0) return;
+  const awaited = isAwaited(state);
+  if (hold <= 0 && !awaited) return;
   const room = RAFT.r + RAFT.reach + hullOf(state).r;
   if (apart(boat.x, boat.y, layout.raft.x, layout.raft.y) > room) return;
+  if (awaited) {
+    state.met = true;
+    emit({ kind: 'meet' });
+  }
+  if (hold <= 0) return;
   if (state.tick % 3) return;
   const kg = Math.min(hold, Math.max(1, (Math.max(hold, holdOf(state)) * 0.1) / RAFT.seconds));
   state.hold = hold - kg < 0.01 ? 0 : hold - kg;
@@ -276,7 +287,12 @@ function sail(state: State, layout: Layout, emit: Emit) {
     // One looks around at a time.
     if (boat.to === -1 || (boat.to >= 0 && isGone(sea, boat.to))) {
       if ((state.tick + by) % 8) return;
-      boat.to = choose(state, layout, boat.x, boat.y);
+      // They work around the player, each on its own side.
+      const { r, sight } = hullOf(state);
+      const along = apart(boat.x, boat.y, state.boat.x, state.boat.y) > sight * 0.45;
+      const x = along ? state.boat.x + sin(by * 2.4) * r * 3 : boat.x;
+      const y = along ? state.boat.y + cos(by * 2.4) * r * 3 : boat.y;
+      boat.to = choose(state, layout, x, y);
       if (boat.to < 0 && boat.kg > 0) boat.to = -2;
       if (boat.to === -1) boat.wait = TICK_RATE;
     }

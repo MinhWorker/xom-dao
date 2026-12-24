@@ -42,7 +42,7 @@ the wayfinder map, issue #200, and the decisions linked from it.
 - `npm run smoke`: bots log in, make a Room and start a Match against a running server.
 - `npm run smoke:web`: a headless browser plays Đặt Bom's, Cờ Tỷ Phú's, Cá Ngựa's, Hải Chiến's,
   Bắn Trứng's, Bánh Mì's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's, Dò San Hô's,
-  Lò Pháo Hoa's, Trâu Về Chuồng's, Đàn Kiến Tha Mồi's and Đào Xuyên Đảo's clients through the
+  Lò Pháo Hoa's, Trâu Về Chuồng's, Đàn Kiến Tha Mồi's, Đào Xuyên Đảo's and Vớt Rác Biển's clients through the
   Harness (`games/AGENTS.md`). CI runs it.
 - `npm run smoke:hub`: two headless browsers become friends, invite each other into a Room and open
   a profile on the Hub, and every built Game's rules pages are checked for cut titles and pictures

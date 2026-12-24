@@ -1,7 +1,7 @@
 /** The pictures on buttons and pages, painted like everything else. */
 import { BAYS, CREATURES, FINDS, HULLS, TRASH, type UpgradeId } from '../server/game/content.js';
 import { picture } from './atlas.js';
-import { BOATS, helper, PAINT, SHIRTS } from './boats.js';
+import { BOATS, helper, PAINT, raft, SHIRTS } from './boats.js';
 import { bottle, FIND_ART } from './finds.js';
 import { LIFE } from './life.js';
 import { type Ctx, curve, dark, disc, hat, line, round, solid, stroke } from './paint.js';
@@ -235,6 +235,7 @@ export const creaturePicture = (i: number) =>
   );
 export const findPicture = (i: number) =>
   kept(`find:${i}`, (c) => FIND_ART[FINDS[i]?.id ?? '']?.(c), 180);
+export const raftPicture = () => kept('raft', raft, 300);
 export const bottlePicture = () =>
   kept(
     'bottle',

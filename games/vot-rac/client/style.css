@@ -934,6 +934,11 @@ button:focus-visible {
   box-shadow: 0 5px 0 #b57c12;
   font: 400 19px / 1 var(--stencil);
 }
+.card.back .pic {
+  width: 150px;
+  height: 150px;
+  margin: -8px auto 6px;
+}
 .card.letter {
   text-align: left;
   background: repeating-linear-gradient(#fff6d8 0 30px, #cfe0dc 30px 31.5px);

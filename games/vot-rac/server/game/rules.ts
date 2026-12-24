@@ -15,6 +15,7 @@ export function newRun(seed: number): State {
     boat: { x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, stuck: -1 },
     ...{ hold: 0, bank: 0, charge: 0, swirl: 0, work: -1, worked: 0, friend: 0 },
     fleet: [],
+    met: false,
     away: null,
   };
   moor(state);

@@ -364,6 +364,9 @@ export const BY_SIZE: readonly (readonly number[])[] = Array.from({ length: SIZE
   TRASH.flatMap((trash, i) => (trash.size === size ? [i] : [])),
 );
 
+export const MEETING =
+  'Bà dừng máy ép, rót ly nước chanh, đẩy qua cho bạn. Cái chai rỗng trên tay bạn, bà nhìn là biết liền. "Trong y như hồi đó," bà nói. Rồi bà cúi sát mặt nước, hỏi có gặp con Mẻ không.';
+
 export interface Bay {
   name: string;
   says: string;
