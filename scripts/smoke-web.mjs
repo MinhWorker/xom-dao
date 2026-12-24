@@ -34,6 +34,7 @@ const games =
         'gach-bong',
         'noi-thu',
         'do-san-ho',
+        'dao-xuyen-dao',
       ];
 const children = [];
 const output = [];
@@ -177,6 +178,7 @@ const READY = {
   'gach-bong': '#view',
   'noi-thu': '#view',
   'do-san-ho': '#view',
+  'dao-xuyen-dao': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -187,9 +189,37 @@ const SOLO = new Set([
   'gach-bong',
   'noi-thu',
   'do-san-ho',
+  'dao-xuyen-dao',
 ]);
 
 const SCENARIOS = {
+  'dao-xuyen-dao': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the island on the server', run);
+    await page.click('#go');
+    await until('the dive', async () => (await run()).dive);
+    await until('the digger to dig down', async () => (await run()).dive?.digger.y >= 2, 30);
+    await page.keyboard.down('ArrowRight');
+    const { dive } = await until('the digger to turn right', async () => {
+      const now = await run();
+      return now.dive?.digger.x >= 7 && now;
+    });
+    await page.keyboard.up('ArrowRight');
+    await page.click('#rise');
+    const { cash } = await until('the haul to be sold', async () => {
+      const now = await run();
+      return now.phase === 'camp' && now;
+    });
+    if (cash < dive.cash || cash <= 0) throw new Error(`the first dive sold for ${cash}`);
+    await sleep(1600);
+    if (cash >= 12) {
+      await page.click('.up-tool');
+      await until('a better spade', async () => (await run()).ups.tool === 1);
+    }
+    await page.click('.tab:last-child');
+    await page.waitForSelector('.shelf .missing');
+    return `dug, turned, sold the haul for ${Math.floor(cash)} and looked at the finds`;
+  },
   'noi-thu': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the river on the server', run);
