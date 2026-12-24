@@ -51,6 +51,8 @@ export interface Desk {
   sky(): void;
   /** Shows a good's card. */
   good(item: Item): void;
+  /** Shows a customer's order beside their face. */
+  guest(order: number): void;
   /** Opens the tree of trades, at one of its nodes. */
   tree(node?: NodeId): void;
   /** Opens a workshop's page. */
@@ -125,7 +127,7 @@ export function buildGuests(live: Live, desk: Desk) {
             class: `guest${seenGuests.has(order.id) ? '' : ' fresh'}`,
             label: sender.name,
             title: sender.name,
-            onclick: () => desk.open('don'),
+            onclick: () => desk.guest(order.id),
           },
           pic(sender.icon),
         );
@@ -162,7 +164,11 @@ export function orderCards(live: Live, desk: Desk) {
   );
 }
 
-function orderCard(live: Live, desk: Desk, order: Order) {
+/**
+ * One order: who waits, for what, and the button that hands it over. On a card of its own the cross
+ * closes the card with `shut`, and turning the customer away is said in words.
+ */
+export function orderCard(live: Live, desk: Desk, order: Order, shut?: () => void) {
   const s = desk.state;
   const sender = senderOf(order);
   const feast = typeof order.from === 'number';
@@ -170,6 +176,7 @@ function orderCard(live: Live, desk: Desk, order: Order) {
   const now = () => s().orders.find((o) => o.id === order.id) ?? order;
   const card = el('article', { class: `order${feast ? ' feast' : ''}` });
   const timer = el('i');
+  const refuse = () => desk.act({ act: 'refuse', order: order.id });
   live.fill(timer, () => now().left / now().wait);
   live.flag(card, 'late', () => now().left < 25);
   live.flag(card, 'ready', () => enough(s(), order));
@@ -180,13 +187,13 @@ function orderCard(live: Live, desk: Desk, order: Order) {
       pic(sender.icon, 'face'),
       el('span', { class: 'who' }, sender.name),
       live.text(el('time'), () => clock(now().left)),
-      !feast &&
+      (shut || !feast) &&
         el(
           'button',
           {
             class: 'x',
-            label: `Từ chối ${sender.name}`,
-            onclick: () => desk.act({ act: 'refuse', order: order.id }),
+            label: shut ? 'Đóng' : `Từ chối ${sender.name}`,
+            onclick: shut ?? refuse,
           },
           '×',
         ),
@@ -216,6 +223,8 @@ function orderCard(live: Live, desk: Desk, order: Order) {
       () => enough(s(), order),
     ),
   );
+  if (shut && !feast)
+    card.append(el('button', { class: 'away', onclick: refuse }, 'Từ chối đơn này'));
   return card;
 }
 
@@ -400,14 +409,15 @@ export function pageTabs(live: Live, desk: Desk, current: () => Page | null) {
 }
 
 const said = new Map<string, number>();
-/** A line that shows for a moment; the same one is not said twice at once. */
-export function toast(text: string, icon?: IconId, loud = false) {
+/** A line that shows for a moment; the same one is not said twice at once. Tells whether it was said. */
+export function toast(text: string, icon?: IconId, loud = false): boolean {
   const now = performance.now();
-  if (now - (said.get(text) ?? -9999) < 1600) return;
+  if (now - (said.get(text) ?? -9999) < 1600) return false;
   said.set(text, now);
   const box = byId('toasts');
   const line = el('p', { class: loud ? 'toast loud' : 'toast' }, icon && pic(icon), text);
   box.append(line);
   while (box.children.length > 3) box.firstElementChild?.remove();
   window.setTimeout(() => line.remove(), loud ? 3600 : 2200);
+  return true;
 }

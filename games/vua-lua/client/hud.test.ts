@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEM_IDS, NODE_IDS, TREE } from '../server/game/content.js';
 import { decide, hands } from '../server/game/player.js';
 import { newRun, step } from '../server/game/rules.js';
-import { brief, fullness, shelvesOf } from './goods.js';
+import { brief, fullness, shelfKey, shelvesOf } from './goods.js';
 import { PARTS, pagesOf, partsOf } from './parts.js';
 import { Pool, Tally } from './tally.js';
 import { SPOTS, TREE_BOX, treeSvg } from './tree-art.js';
@@ -53,6 +53,15 @@ describe('the parts of the screen', () => {
 });
 
 describe('the goods', () => {
+  it('ask for more room when the store holds a digit more', () => {
+    const state = newRun(1);
+    const small = shelfKey(state);
+    state.ups.kho = 1;
+    expect(shelfKey(state)).toBe(small);
+    state.ups.kho = 6;
+    expect(shelfKey(state)).not.toBe(small);
+  });
+
   it('have one place each, which no new good moves', () => {
     const known: (typeof ITEM_IDS)[number][] = [];
     for (const item of [...ITEM_IDS].reverse()) {

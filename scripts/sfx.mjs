@@ -3079,7 +3079,7 @@ function powerLines() {
   };
 }
 
-/** Vựa Lúa: earth, water, straw and a pestle, with a zither's five notes for good news. */
+/** Vựa Lúa: leaves, and a zither for a new level alone; earth, water, straw, wood and coins are recorded. */
 function riceFarm() {
   /** One plucked string that settles down onto its note. */
   const pluck = (freq, seconds, seed) => {
@@ -3105,105 +3105,12 @@ function riceFarm() {
       decay,
     );
   return {
-    reap: () => {
-      const out = buffer(0.8);
-      mix(out, rustle(0.4, 1400, 4200, 841, 0.09), 0, 0.7);
-      mix(out, rustle(0.3, 2600, 1200, 843, 0.08), 0.14, 0.45);
-      mix(
-        out,
-        tune(
-          587.33,
-          [
-            [0, 0],
-            [7, 0.07],
-          ],
-          0.65,
-          0.16,
-        ),
-        0.05,
-        0.5,
-      );
-      return finish(out, 0.5);
-    },
-    made: () =>
-      finish(
-        tune(
-          783.99,
-          [
-            [0, 0],
-            [5, 0.06, 0.7],
-          ],
-          0.6,
-          0.14,
-        ),
-        0.32,
-      ),
-    deliver: () =>
-      finish(
-        tune(
-          523.25,
-          [
-            [0, 0],
-            [5, 0.09],
-            [7, 0.18],
-            [12, 0.3],
-          ],
-          1.3,
-        ),
-        0.6,
-      ),
-    order: () => {
-      const out = buffer(0.7);
-      mix(out, knock(620, { q: 8, decay: 0.035, seed: 861 }), 0, 0.8);
-      mix(out, knock(620, { q: 8, decay: 0.035, seed: 863 }), 0.13, 0.7);
-      mix(out, tune(659.26, [[0, 0]], 0.5, 0.2), 0.13, 0.35);
-      return finish(out, 0.42);
-    },
-    /** A new branch: leaves that open, then a run of notes upwards. */
+    /** A new branch: leaves that open, and no notes, for it is heard often. The rest is recorded. */
     bloom: () => {
-      const out = buffer(1.3);
-      mix(out, rustle(0.5, 1200, 5200, 875, 0.14), 0, 0.5);
-      mix(
-        out,
-        tune(
-          587.33,
-          [
-            [0, 0.05, 0.8],
-            [5, 0.13, 0.8],
-            [7, 0.21, 0.9],
-            [12, 0.29],
-          ],
-          1.2,
-        ),
-        0,
-        0.7,
-      );
-      return finish(out, 0.45);
-    },
-    buy: () => {
-      const out = buffer(0.6);
-      mix(out, knock(300, { q: 5, decay: 0.03, seed: 871 }), 0, 0.8);
-      mix(
-        out,
-        tune(
-          587.33,
-          [
-            [0, 0.03],
-            [5, 0.1],
-          ],
-          0.55,
-          0.16,
-        ),
-        0,
-        0.6,
-      );
-      return finish(out, 0.45);
-    },
-    no: () => {
-      const out = buffer(0.25);
-      mix(out, knock(230, { q: 6, decay: 0.03, seed: 881 }), 0, 0.8);
-      mix(out, knock(190, { q: 6, decay: 0.035, seed: 883 }), 0.08, 0.8);
-      return finish(out, 0.3);
+      const out = buffer(0.7);
+      mix(out, rustle(0.55, 900, 2600, 875, 0.15), 0, 0.6);
+      mix(out, rustle(0.4, 1500, 3200, 877, 0.1), 0.16, 0.35);
+      return finish(out, 0.2);
     },
     level: () =>
       finish(
@@ -3223,22 +3130,6 @@ function riceFarm() {
           0.3,
         ),
         0.68,
-      ),
-    season: () =>
-      finish(
-        tune(
-          293.66,
-          [
-            [0, 0],
-            [7, 0.24],
-            [9, 0.48],
-            [12, 0.76],
-            [7, 1.02, 0.6],
-          ],
-          2.2,
-          0.36,
-        ),
-        0.45,
       ),
   };
 }
