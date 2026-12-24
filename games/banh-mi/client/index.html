@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#103f3c" />
+    <title>Xe Bánh Mì</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Xe bánh mì"></canvas>
+    <div id="stage">
+      <header id="till"></header>
+      <button id="goal" type="button"></button>
+      <div id="rush" role="status" hidden></div>
+      <button id="say" type="button" hidden></button>
+      <nav id="where" aria-label="Các tiệm"></nav>
+      <section id="bench" aria-label="Kẹp bánh" hidden></section>
+      <div id="toasts" role="status"></div>
+    </div>
+    <aside id="panel">
+      <nav id="tabs" aria-label="Mục"></nav>
+      <div id="body"></div>
+    </aside>
+    <div id="sheet" hidden></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

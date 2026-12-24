@@ -183,6 +183,15 @@ Where to look:
   The Alegreya fonts have their digits remapped to lining tabular figures. `?demo[=seed]&auto&low` plays
   with no server; there `window.vuaLua.skip(seconds)` plays on at once, and
   `window.vuaLua.at({ plot: 0 })` tells browser tests where a plot or `{ building: 'bep' }` is.
+- **Xe Bánh Mì** (`games/banh-mi`) is a solo incremental Game: from a sidewalk cart to shops everywhere. A
+  sandwich is a bit mask over `FILL_IDS` (`sandwich.ts`), so the order of `FILLINGS`, `COMBOS` and `PLACES` in
+  `content.ts` is part of every save: add at the end only. `shops.ts` has the economy, `guests.ts` the regulars
+  (a wish is only asked if a sandwich grants it), `rules.ts` the inputs, the van, franchising and `goneFor`.
+  `npm run simulate -w @xomdao/game-banh-mi -- [--runs 3] [--hours 3] [--taps 1.5] [--find 90]` prints when a
+  player gets where; run it after changing `content.ts` or `tuning.ts`. The client is a 2D canvas
+  (`scene.ts`: the street, or the board where fillings go in) beside a panel of pages (`panels.ts`, built like Vựa
+  Lúa's); `foods.ts`, `people.ts`, `places.ts` and `stall.ts` paint. `?demo[=seed]&auto&low` plays with no
+  server; there `window.banhMi.skip(seconds)` plays on at once, and `.at('stall')` tells browser tests where to tap.
 - **Cúp Điện** (`games/cup-dien`) is the solo puzzle with levels: turn junction boxes on hexagons until
   every house has power and nothing shorts. One run is the way through all levels (`over` is never true; the
   score is the bulbs earned). `server/game/circuit.ts` (`flow`) says where the current goes and is shared by the
@@ -327,7 +336,7 @@ a refusal exits with 1:
 (`npx playwright-core install chromium` once), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
-Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
+Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next, and
 Nối Thú Chợ Nổi's must pair its first river empty
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
