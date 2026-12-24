@@ -10,6 +10,7 @@ import { levelAt } from '../server/game/rules.js';
 import { boxOf, cellsOf, turnsOf } from '../server/game/shapes.js';
 import { crate, DYES, hand, screed, sheet, tile } from './art.js';
 import { emptyCells, outline, paintBed } from './floor.js';
+import { gripOf, middleOf, type Point } from './grip.js';
 import { lookOf } from './houses.js';
 import { type Layout, layoutOf } from './layout.js';
 
@@ -33,14 +34,12 @@ interface Sprite {
   shadow: HTMLCanvasElement;
 }
 
-/** A piece in the hand: where on it the pointer holds it, in cells from its middle. */
+/** A piece in the hand: the point of it that is held (`gripOf`), and where the pointer is. */
 interface Held {
   piece: number;
-  gx: number;
-  gy: number;
+  grip: Point;
   x: number;
   y: number;
-  touch: boolean;
 }
 
 interface Press {
@@ -201,8 +200,9 @@ export class FloorView {
   pieceAt(piece: number) {
     const pose = this.poses[piece] as Pose;
     const { shape } = this.level.pieces[piece] as Level['pieces'][number];
-    const [w, h] = boxOf(shape, pose.turn);
-    const [x, y] = cellsOf(shape, pose.turn)[0] as readonly [number, number];
+    const turn = Math.round(pose.turn);
+    const [w, h] = boxOf(shape, turn);
+    const [x, y] = cellsOf(shape, turn)[0] as readonly [number, number];
     return { x: pose.x + (x + 0.5 - w / 2) * pose.cell, y: pose.y + (y + 0.5 - h / 2) * pose.cell };
   }
 
@@ -268,16 +268,7 @@ export class FloorView {
     const { floor, cell, slots } = this.layout;
     const turn = this.turns[i] ?? 0;
     const { held } = this;
-    if (held?.piece === i) {
-      const up = held.touch ? cell * 1.15 : 0;
-      return {
-        x: held.x - held.gx * cell,
-        y: held.y - held.gy * cell - up,
-        cell,
-        turn,
-        lift: 1,
-      };
-    }
+    if (held?.piece === i) return { ...middleOf(held, held.grip, cell, turn), cell, turn, lift: 1 };
     const spot = this.sent?.piece === i ? this.sent.spot : this.spots[i];
     if (spot) {
       const [w, h] = boxOf((this.level.pieces[i] as Level['pieces'][number]).shape, spot[2]);
@@ -314,8 +305,9 @@ export class FloorView {
         }
         return;
       }
-      const [w, h] = boxOf(shape, pose.turn);
-      for (const [u, v] of cellsOf(shape, pose.turn)) {
+      const turn = Math.round(pose.turn);
+      const [w, h] = boxOf(shape, turn);
+      for (const [u, v] of cellsOf(shape, turn)) {
         const dx = Math.abs(x - (pose.x + (u + 0.5 - w / 2) * cell)) - cell / 2;
         const dy = Math.abs(y - (pose.y + (v + 0.5 - h / 2) * cell)) - cell / 2;
         const off = Math.max(dx, dy, 0);
@@ -363,19 +355,10 @@ export class FloorView {
       held.y = e.clientY;
     } else if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > SLOP) {
       const pose = this.poses[press.piece] as Pose;
-      const [w, h] = boxOf(
-        (this.level.pieces[press.piece] as Level['pieces'][number]).shape,
-        pose.turn,
-      );
-      const hold = (at: number, half: number) => Math.max(-half, Math.min(half, at / pose.cell));
-      this.held = {
-        piece: press.piece,
-        gx: hold(press.x - pose.x, w / 2),
-        gy: hold(press.y - pose.y, h / 2),
-        x: e.clientX,
-        y: e.clientY,
-        touch: e.pointerType !== 'mouse',
-      };
+      const { shape } = this.level.pieces[press.piece] as Level['pieces'][number];
+      const at = { x: (press.x - pose.x) / pose.cell, y: (press.y - pose.y) / pose.cell };
+      const grip = gripOf(shape, at, pose.turn);
+      this.held = { piece: press.piece, grip, x: e.clientX, y: e.clientY };
       this.canvas.style.cursor = 'grabbing';
       this.deps.sound('pick');
     }
@@ -446,14 +429,6 @@ export class FloorView {
     const { held } = this;
     if (!held) return;
     this.turns[held.piece] = (this.turns[held.piece] ?? 0) + (by === 3 ? -1 : 1);
-    const { gx, gy } = held;
-    if (by === 3) {
-      held.gx = gy;
-      held.gy = -gx;
-    } else {
-      held.gx = -gy;
-      held.gy = gx;
-    }
     this.lesson = null;
     this.dirty = true;
     this.deps.sound('turn');
@@ -529,10 +504,8 @@ export class FloorView {
     }
     let moving = this.held !== null || this.shakes.size > 0 || this.lesson !== null;
     const near = 1 - Math.exp(-dt * 18);
-    const hold = 1 - Math.exp(-dt * 38);
     this.poses.forEach((pose, i) => {
       const goal = this.goal(i);
-      const inHand = this.held?.piece === i;
       const step = (key: keyof Pose, by: number, done: number) => {
         const off = goal[key] - pose[key];
         if (Math.abs(off) < done) pose[key] = goal[key];
@@ -541,11 +514,15 @@ export class FloorView {
           moving = true;
         }
       };
-      step('x', inHand ? hold : near, 0.1);
-      step('y', inHand ? hold : near, 0.1);
       step('cell', near, 0.05);
       step('turn', near, 0.004);
       step('lift', near, 0.01);
+      if (this.held?.piece === i) {
+        Object.assign(pose, middleOf(this.held, this.held.grip, pose.cell, pose.turn));
+        return;
+      }
+      step('x', near, 0.1);
+      step('y', near, 0.1);
     });
     for (const [i, at] of this.shakes) if (this.clock - at > 0.35) this.shakes.delete(i);
     if (this.doneAt !== null && !this.told) {
@@ -579,30 +556,34 @@ export class FloorView {
     g.setTransform(px, 0, 0, px, 0, 0);
     const spot = held && this.nearest(held);
     const since = this.doneAt === null ? null : this.clock - this.doneAt;
-    if (held && spot) this.ghost(held.piece, spot);
+    if (held && spot) this.ghost(held.piece, spot, 'fill');
     this.numbers(held, spot, since);
     if (since === null) this.places();
     const last = held?.piece ?? -1;
     const rank = (i: number) => (i === last ? 2 : (this.poses[i]?.lift ?? 0) > 0.02 ? 1 : 0);
     const all = this.level.pieces.map((_, i) => i).sort((a, b) => rank(a) - rank(b));
     for (const i of all) this.piece(i, since);
+    if (held && spot) this.ghost(held.piece, spot, 'line');
     if (since !== null) this.finish(since);
     if (this.lesson && !held) this.teach();
   }
 
-  /** Where the held piece would go. */
-  private ghost(piece: number, spot: Spot) {
+  /** Where the held piece would go: filled in under the piece, outlined over it. */
+  private ghost(piece: number, spot: Spot, part: 'fill' | 'line') {
     const { g } = this;
     const { floor, cell } = this.layout;
     const it = this.level.pieces[piece] as Level['pieces'][number];
     const { house } = ALL[this.index] as (typeof ALL)[number];
     const chalk = DYES[lookOf(house, it.colour)[1]].chalk;
     const cells = cellsOf(it.shape, spot[2]);
-    g.fillStyle = chalk;
-    g.globalAlpha = 0.42;
-    for (const [u, v] of cells)
-      g.fillRect(floor.x + (spot[0] + u) * cell, floor.y + (spot[1] + v) * cell, cell, cell);
-    g.globalAlpha = 1;
+    if (part === 'fill') {
+      g.fillStyle = chalk;
+      g.globalAlpha = 0.42;
+      for (const [u, v] of cells)
+        g.fillRect(floor.x + (spot[0] + u) * cell, floor.y + (spot[1] + v) * cell, cell, cell);
+      g.globalAlpha = 1;
+      return;
+    }
     g.strokeStyle = chalk;
     g.lineWidth = 3;
     g.beginPath();
@@ -752,7 +733,7 @@ export class FloorView {
     // Laid for good it is knocked down level with the floor.
     const knock = since === null ? (flat ? 1 : 0) : clamp(since / KNOCK);
     const thick = pose.cell * 0.085 * (1 - knock);
-    const up = pose.lift * pose.cell * 0.16 + (since !== null ? Math.sin(knock * Math.PI) * 3 : 0);
+    const up = since !== null ? Math.sin(knock * Math.PI) * 3 : 0;
     const put = (image: HTMLCanvasElement, dx: number, dy: number, alpha = 1) => {
       g.save();
       g.globalAlpha = alpha;
@@ -761,13 +742,14 @@ export class FloorView {
       g.drawImage(image, -size / 2, -size / 2, size, size);
       g.restore();
     };
+    // The face lies right on its cells, so that a piece is where it is touched: the edge shows below
+    // it, and only the shadow tells that it is lifted.
     if (knock < 1 || up > 0) {
-      const far = thick + up;
+      const far = thick + up + pose.lift * pose.cell * 0.16;
       put(sprite.shadow, far * 0.35, far * 1.5, 0.62 - pose.lift * 0.2);
-      for (let k = thick; k > 0; k -= 1) put(sprite.edge, 0, -up + k - thick);
-      put(sprite.edge, 0, -up);
+      for (let k = thick; k > 0; k -= 1) put(sprite.edge, 0, k - up);
     }
-    put(sprite.face, 0, -up - thick);
+    put(sprite.face, 0, -up);
   }
 
   private finish(since: number) {
