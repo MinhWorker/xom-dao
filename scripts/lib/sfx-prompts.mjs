@@ -294,6 +294,48 @@ export const RECORDINGS = {
     say: 'A ceramic tile sliding off another one, short gritty scrape and clink, loud and close up',
     seconds: 1,
   },
+  'mahjong-slap': {
+    say: 'One thick mahjong tile slapped down on a wooden table, a solid bright clack, dry and close up',
+    seconds: 1,
+  },
+  'mahjong-tap': {
+    say: 'One mahjong tile tapped lightly against another, a small clean click, close up',
+    seconds: 1,
+  },
+  'mahjong-push': {
+    say: 'Three mahjong tiles pushed together on a table, one quick short clatter, close up',
+    seconds: 1.2,
+  },
+  'mahjong-row': {
+    say: 'A row of mahjong tiles tipped over face up all at once, one fast rippling clatter, close up',
+    seconds: 1.4,
+  },
+  'mahjong-block': {
+    say: 'A small stack of four mahjong tiles set down on a table, one short double clack, close up',
+    seconds: 1,
+  },
+  chips: {
+    say: 'A handful of plastic gambling chips dropped in a pile and pushed across a table, close up',
+    seconds: 1.4,
+  },
+  'guzheng-win': {
+    say: 'A fast rising guzheng glissando ending on a bright ringing chord with one Chinese gong hit, triumphant',
+    seconds: 3,
+  },
+  'guzheng-lose': {
+    say: 'A short slow falling phrase of four plucked guzheng notes, wistful, fading away',
+    seconds: 2.6,
+  },
+  'guzheng-flower': {
+    say: 'Two quick high plucked guzheng notes, bright and delicate',
+    seconds: 1.4,
+  },
+  'guzheng-note': { say: 'One soft plucked guzheng note, warm and clear', seconds: 1.2 },
+  'soft-gong': { say: 'One soft hit on a small Chinese gong, mellow, fading away', seconds: 2.2 },
+  'mahjong-storm': {
+    say: 'Hundreds of hard plastic dominoes swirled around on a table by many hands, dense bright continuous clacking and clattering, loud, close up',
+    seconds: 2.5,
+  },
 };
 
 /**
@@ -302,6 +344,7 @@ export const RECORDINGS = {
  *   long   seconds to keep                    loud     dB of its loudest 100 ms
  *   from   seconds to skip                    fade     seconds of fade-out
  *   above  Hz: takes out what is lower        reverse  plays it backwards, so that it swells
+ *   over   another take, laid over it from its own first sound
  */
 export const SOUNDS = {
   'phao-hoa': {
@@ -640,5 +683,85 @@ export const SOUNDS = {
       ],
     },
     knock: { long: 0.45, loud: -16, takes: [['mallet-1', { from: 0.34 }]] },
+  },
+  'mat-chuoc': {
+    draw: {
+      long: 0.12,
+      loud: -26,
+      takes: [
+        ['mahjong-tap-1', { from: 0.52 }],
+        ['mahjong-tap-3', { from: 0.46 }],
+      ],
+    },
+    throw: {
+      long: 0.28,
+      loud: -15,
+      takes: [
+        ['mahjong-slap-1', { from: 0.35 }],
+        ['mahjong-slap-2', { from: 0.28 }],
+        ['mahjong-slap-3', { from: 0.31 }],
+        ['mahjong-slap-4', { from: 0.33 }],
+      ],
+    },
+    take: {
+      long: 0.3,
+      loud: -17,
+      takes: [
+        ['mahjong-push-1', { from: 0.64 }],
+        ['mahjong-push-2', { from: 0.32 }],
+        ['mahjong-push-3', { from: 0.48 }],
+      ],
+    },
+    shuffle: {
+      long: 1.8,
+      loud: -18,
+      fade: 0.5,
+      takes: [
+        ['mahjong-storm-3', { from: 0.3, over: 'mahjong-storm-4' }],
+        ['mahjong-storm-4', { from: 0.6, over: 'mahjong-storm-2' }],
+      ],
+    },
+    deal: {
+      long: 0.32,
+      loud: -20,
+      takes: [
+        ['mahjong-block-1', { from: 0.22 }],
+        ['mahjong-block-2', { from: 0.22 }],
+        ['mahjong-block-3', { from: 0.31 }],
+      ],
+    },
+    reveal: {
+      long: 0.7,
+      loud: -18,
+      takes: [
+        ['mahjong-row-2', { from: 0.48, over: 'mahjong-row-3' }],
+        ['mahjong-row-3', { from: 0.44, over: 'mahjong-row-1' }],
+      ],
+    },
+    flower: {
+      long: 1.2,
+      loud: -18,
+      fade: 0.4,
+      takes: [['guzheng-flower-1'], ['guzheng-flower-2'], ['guzheng-flower-3']],
+    },
+    select: {
+      long: 0.1,
+      loud: -28,
+      takes: [
+        ['mahjong-tap-2', { from: 0.23 }],
+        ['mahjong-tap-4', { from: 0.41 }],
+      ],
+    },
+    call: { long: 0.42, loud: -15, takes: [['wood-1', { from: 0.25 }]] },
+    ready: { long: 1, loud: -18, fade: 0.4, takes: [['guzheng-note-2']] },
+    win: {
+      long: 2.9,
+      loud: -12.5,
+      fade: 1,
+      takes: [['guzheng-win-1'], ['guzheng-win-2'], ['guzheng-win-3']],
+    },
+    lose: { long: 2.4, loud: -14, fade: 1, takes: [['guzheng-lose-1'], ['guzheng-lose-2']] },
+    drawn: { long: 2, loud: -16, fade: 0.8, takes: [['soft-gong-1']] },
+    pay: { long: 0.75, loud: -22, takes: [['chips-1'], ['chips-2', { from: 0.52 }]] },
   },
 };
