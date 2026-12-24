@@ -82,6 +82,11 @@ export interface GameManifest<
   status: 'wip' | 'ready';
   /** Whether the computer can take seats (the Game has a `bot` hook). */
   bots: boolean;
+  /**
+   * People in the Room without a seat see the Match as it is played: the Game's `view` hides from a
+   * `null` viewer all they must not know, and its client draws a Match its player has no seat in.
+   */
+  spectators?: boolean;
   /** The subject of `hub/key-art.png`, in % of its width and height: crops centre on it. */
   focus: { x: number; y: number };
   /** Room options; their keys are what the Game reads in `ctx.options`. */
@@ -166,6 +171,7 @@ export const GameManifestSchema = z
     duration: z.object({ min: z.number().positive(), max: z.number().positive() }),
     status: z.enum(['wip', 'ready']),
     bots: z.boolean(),
+    spectators: z.boolean().optional(),
     focus: z.object({ x: percent, y: percent }),
     options: z
       .record(

@@ -646,6 +646,9 @@ Whatever engine a game uses, its folder is an npm workspace that Turborepo drive
   3. sends each member a `room:state` built by `view(ctx, viewer)`.
 - **Never send raw state.** Hide other players' cards and the deck in `view`. Spectators get
   `viewer = null`, and events listed in `secretEvents` stay hidden from others.
+- **Letting people watch.** `spectators: true` in the manifest sends a Room's watchers the `null` viewer's
+  view, and the Hub opens the Match for them. Before setting it, check that this view holds no secret (hands, deck, `rng`) and that
+  the client draws an `init` whose player is in no seat: no input, no "Bạn", and an end told by who won.
 - Hooks are pure and return a new state. Randomness goes only through `ctx.rng`.
 - Optional `override readonly commands` declares `z.object` schemas; each needs a `cmd<Name>`
   hook (`move-token` → `cmdMoveToken`). `CommandContext<State, Options, Args>` adds validated

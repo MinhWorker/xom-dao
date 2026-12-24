@@ -86,6 +86,8 @@ interface ActiveMatch {
   sync?: { tick: number; acks: Record<string, number> };
   rng?: Rng;
   views?: Map<string, unknown>;
+  /** What people without a seat see; `undefined` for a Game without `spectators`. */
+  watcherView?: unknown;
   /** When each seat's moves of the last second arrived. */
   recentMoves: Map<string, number[]>;
   /** Seats kept for disconnected players, until `MATCH_LIMITS.seatHoldMs`. */
@@ -121,7 +123,7 @@ interface GameRuntime {
   bot?(stored: Stored<unknown, unknown>, playerId: string, rng: Rng): GameEvent | null;
   botDelay?(stored: Stored<unknown, unknown>, playerId: string, rng: Rng): number;
   save?(stored: Stored<unknown, unknown>): GameSave;
-  view(stored: Stored<unknown, unknown>, playerId: string): unknown;
+  view(stored: Stored<unknown, unknown>, playerId: string | null): unknown;
   result(stored: Stored<unknown, unknown>): MatchResult | null;
 }
 
@@ -146,7 +148,7 @@ interface RealtimeRuntime {
     rng: Rng,
   ): RealtimeStored<unknown, unknown>;
   bot?(stored: RealtimeStored<unknown, unknown>, playerId: string, rng: Rng): RealtimeInput | null;
-  view(stored: RealtimeStored<unknown, unknown>, playerId: string): unknown;
+  view(stored: RealtimeStored<unknown, unknown>, playerId: string | null): unknown;
   result(stored: RealtimeStored<unknown, unknown>): MatchResult | null;
 }
 
@@ -294,6 +296,12 @@ export class GameHostService implements OnModuleDestroy {
     const match = this.matches.get(matchId);
     if (match?.status !== 'playing') return undefined;
     return match.views?.get(playerId);
+  }
+
+  /** What someone without a seat sees of a Match being played, if its Game has `spectators`. */
+  watcherView(matchId: string) {
+    const match = this.matches.get(matchId);
+    return match?.status === 'playing' ? match.watcherView : undefined;
   }
 
   /** The `ack` of a Realtime Match's last snapshot: the last input `seq` applied for the seat. */
@@ -826,23 +834,22 @@ export class GameHostService implements OnModuleDestroy {
 
   private refreshViews(match: ActiveMatch) {
     const { rules, stored, realtime, realtimeStored } = match;
-    const viewOf = (id: string) =>
-      realtime && realtimeStored
-        ? realtime.view(realtimeStored, id)
-        : rules && stored
-          ? rules.view(stored, id)
-          : undefined;
+    const viewOf = (id: string | null) => {
+      const view =
+        realtime && realtimeStored
+          ? realtime.view(realtimeStored, id)
+          : rules && stored
+            ? rules.view(stored, id)
+            : undefined;
+      const bytes = Buffer.byteLength(JSON.stringify(view) ?? '');
+      if (bytes > MATCH_LIMITS.viewBytes) throw new LimitError(`view is ${bytes} bytes`);
+      return view;
+    };
     if (!(rules && stored) && !(realtime && realtimeStored)) {
       throw new Error('Match has no Game state');
     }
-    match.views = new Map(
-      match.start.players.map(({ id }) => {
-        const view = viewOf(id);
-        const bytes = Buffer.byteLength(JSON.stringify(view) ?? '');
-        if (bytes > MATCH_LIMITS.viewBytes) throw new LimitError(`view is ${bytes} bytes`);
-        return [id, view];
-      }),
-    );
+    match.views = new Map(match.start.players.map(({ id }) => [id, viewOf(id)]));
+    if (this.server(match.start.gameId)?.manifest.spectators) match.watcherView = viewOf(null);
   }
 
   private server(gameId: string) {
