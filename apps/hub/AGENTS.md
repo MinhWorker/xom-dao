@@ -49,7 +49,7 @@ vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (min
   Bến, Sea chart, Room, GameFrame or Results.
 - Check screens at 640×360, 667×375, 844×390, 932×430, 1024×768 and 1280×720 (landscape, 4:3 to about 21:9; under 360 px high is not supported). `/dev/kit` shows the kit at the phone sizes, at both
   graphics levels and with less motion; `/dev/kit#motion` is the approved motion prototype (#295), still the
-  reference for the loading screens. `/dev/kit#emblems` shows every Emblem: the Hub's, the Islands' (#302) and the Games' (#303). The Sea chart is the real screen at `/sea` (approved in #306), with glass three-layer cards
+  reference for the loading screens. `/dev/kit#emblems` shows every Emblem: the Hub's, the Islands' (#302) and the Games' (#303). `/dev/kit#rules` opens any built Game's rules with no Room and no server (`#rules/<game id>` at once; `#rules/mau` is sample pages as full as they may be). The Sea chart is the real screen at `/sea` (approved in #306), with glass three-layer cards
   (`GameTiles`) and a rules button that opens `RulesPager`.
 - Before writing client HTML/CSS/JS, look it up with the `modern-web-guidance` skill.
 
@@ -115,7 +115,11 @@ goes back to the waiting room, so playing again reuses it.
 - Rules: `screens/rules/RulesPager` is a modal `<dialog>` over everything, opened from the
   waiting room's "Luật chơi" button and from the corner menu during a Match (the Match keeps
   running under it). It is a scroll-snap track, one slide per page of `HubGame.rules`; mount it to
-  open it. It never opens by itself.
+  open it. It never opens by itself. A slide's title stays outside the part that scrolls, and its picture
+  is never cropped (a tap enlarges it). The layout follows container queries on the dialog (`pager`: one bar over
+  the whole screen, or arrows and dots around a panel under the HUD's band when there is room) and on
+  the slide (`slide`: the picture beside the text, or over it on a squarish page). `scripts/lib/rules-fit.mjs`
+  checks every built Game's pages on many screens; `npm run smoke:hub` runs it on three.
 - `settings` carries the Hub's volume, mute, `music` and `effects` levels, its `graphics` level
   (`high`/`low`) and the player's `preferences` for the Game, and is resent when any changes.
 - A Game's `preferences` (manifest) are the player's own: `settings/preferences.ts` keeps them per
