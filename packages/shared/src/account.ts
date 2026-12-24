@@ -114,6 +114,9 @@ export const registerSchema = z.object({
   frame: starterFrameSchema.default(DEFAULT_FRAME),
 });
 
+/** What turns a guest into an account that can log in anywhere (`account:claim`). */
+export const claimSchema = registerSchema.pick({ username: true, password: true });
+
 export const loginSchema = z.object({
   username: z.string().trim().toLowerCase(),
   password: z.string(),
@@ -130,7 +133,7 @@ export type RegisterRequest = z.input<typeof registerSchema>;
 export type LoginRequest = z.input<typeof loginSchema>;
 export type ProfileUpdate = z.input<typeof profileSchema>;
 
-/** Reply of POST /api/auth/register and /api/auth/login. */
+/** Reply of POST /api/auth/register, /api/auth/login and /api/auth/guest. */
 export interface AuthResponse {
   /** Send with `auth:token` after connecting to /ws. Kept on the device. */
   token: string;

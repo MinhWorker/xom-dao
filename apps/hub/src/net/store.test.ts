@@ -391,4 +391,49 @@ describe('store', () => {
     store.logout();
     expect(store.getState()).toMatchObject({ invite: null, friends: [] });
   });
+
+  it('previews a Room without logging in and tells a missing Room from a server not up yet', async () => {
+    const store = createStore(deps);
+    const room = {
+      code: 'ABCD',
+      gameId: 'caro',
+      host: { name: 'Lan', avatar: 'girl', frame: 'gold' },
+      seated: 1,
+      seats: 2,
+      status: 'waiting',
+    };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ room })));
+    expect(await store.roomPreview('ABCD')).toEqual(room);
+    expect(fetchMock).toHaveBeenCalledWith('http://srv/api/rooms/ABCD');
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ room: null })));
+    expect(await store.roomPreview('ABCD')).toBeNull();
+    fetchMock.mockResolvedValueOnce(new Response('waking', { status: 503 }));
+    await expect(store.roomPreview('ABCD')).rejects.toMatchObject({ offline: true });
+    fetchMock.mockRejectedValueOnce(new TypeError('network'));
+    await expect(store.roomPreview('ABCD')).rejects.toMatchObject({ offline: true });
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 404 }));
+    await expect(store.roomPreview('ABCD')).rejects.toMatchObject({ offline: false });
+    expect(sockets).toHaveLength(0);
+  });
+
+  it('goes in as a guest by name, then keeps the account the server returns for a claim', async () => {
+    const guest = { ...user, username: 'khach1', guest: true };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ token: 't1', user: guest })));
+    const store = createStore(deps);
+    await store.guest('Minh');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://srv/api/auth/guest',
+      expect.objectContaining({ body: JSON.stringify({ name: 'Minh' }) }),
+    );
+    expect(store.getState().user?.guest).toBe(true);
+    lastSocket().open();
+    lastSocket().reply('auth:token', { ok: true, token: 't1', user: guest });
+    await flush();
+    lastSocket().reply('session:resume', { ok: true, user: guest, room: null, balances: {} });
+    await flush();
+    const claimed = store.request('account:claim', { username: 'minh', password: 'secret1' });
+    lastSocket().reply('account:claim', { ok: true, user });
+    await claimed;
+    expect(store.getState().user).toEqual(user);
+  });
 });

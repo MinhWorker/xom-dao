@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AuthResponse,
+  claimSchema,
   DEFAULT_AVATAR,
   DEFAULT_FRAME,
   displayNameSchema,
@@ -60,7 +61,7 @@ export class AccountsService {
 
   /**
    * A guest: a new account with only a display name. Its username (`khach…`) and password are
-   * random and never shown, so the login token is the only way back in.
+   * random and never shown, so the login token is the only way back in until the player claims it.
    */
   async guest(input: unknown): Promise<AuthResponse> {
     const name = displayNameSchema.safeParse(input);
@@ -74,10 +75,23 @@ export class AccountsService {
         name: name.data,
         avatar: STARTER_AVATARS[randomInt(STARTER_AVATARS.length)] ?? DEFAULT_AVATAR,
         frame: DEFAULT_FRAME,
+        guest: true,
       });
       if (user) return this.startSession(user);
     }
     throw new AccountError('Không tạo được tài khoản khách, thử lại sau');
+  }
+
+  /** A guest picks a username and password: the same account, with a way back in. */
+  async claim(userId: string, input: unknown): Promise<User> {
+    const parsed = claimSchema.safeParse(input);
+    if (!parsed.success) throw new AccountError(firstIssue(parsed.error));
+    if (!(await this.store.userById(userId))?.guest)
+      throw new AccountError('Tài khoản này đã có mật khẩu');
+    const { username, password } = parsed.data;
+    const user = await this.store.claimGuest(userId, username, await hashPassword(password));
+    if (!user) throw new AccountError('Tên đăng nhập này đã có người dùng');
+    return user;
   }
 
   async login(input: unknown): Promise<AuthResponse> {
