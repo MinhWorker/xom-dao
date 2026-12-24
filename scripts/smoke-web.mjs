@@ -381,7 +381,7 @@ const SCENARIOS = {
     await page.waitForSelector('#book:not([hidden]) .leaf .helmets');
     return 'emptied the first lot by taps, went on to the second and opened the list of lots';
   },
-  'dao-xuyen-dao': async ({ page, state }) => {
+  'dao-xuyen-dao': async ({ page, state, command }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the island on the server', run);
     await page.click('#go');
@@ -406,7 +406,22 @@ const SCENARIOS = {
     }
     await page.click('.tab:last-child');
     await page.waitForSelector('.shelf .missing');
-    return `dug, turned, sold the haul for ${Math.floor(cash)} and looked at the finds`;
+    // A player who wants keys alone: the mouse no longer steers, the arrows still do.
+    await page.mouse.move(420, 300);
+    await command('settings', { player: 0, preferences: { control: 'keys' } });
+    await page.click('#go');
+    const digger = async () => (await run()).dive?.digger;
+    await until('the second dive', async () => (await digger())?.y >= 1, 30);
+    await page.mouse.move(700, 120);
+    await sleep(1200);
+    if ((await digger()).x !== 6) throw new Error('the mouse steers a player of keys');
+    await page.keyboard.press('ArrowLeft');
+    await until('the digger to turn left', async () => (await digger()).x <= 5);
+    await page.click('#rise');
+    await until('the camp again', async () => (await run()).phase === 'camp');
+    await sleep(1600);
+    await page.click('.tab:last-child');
+    return `dug, turned, sold the haul for ${Math.floor(cash)}, looked at the finds and dug by keys alone`;
   },
   'phao-hoa': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;

@@ -1,7 +1,8 @@
 /**
  * Đào Xuyên Đảo's client. `createSoloApp` runs the rules and talks to the Hub; this file steers,
- * and writes what lies over the scene. A finger steers by dragging anywhere, a mouse by pointing;
- * the digger keeps going the way it was last sent.
+ * and writes what lies over the scene. A finger steers by dragging anywhere, keys and a mouse by
+ * pointing, or keys alone if the player prefers (`control` in the manifest); the digger
+ * keeps going the way it was last sent.
  */
 import { createSoloApp } from '@xomdao/solo/client';
 import { haulOf } from '../server/game/bag.js';
@@ -96,6 +97,7 @@ const app = createSoloApp({
   onSettings(settings) {
     sounds.apply(settings);
     view.setGraphics(settings.graphics === 'low');
+    steerBy(settings.preferences?.control === 'keys');
   },
   onHidden(now) {
     hidden = now;
@@ -454,6 +456,19 @@ const keys = new Keys();
 const drag = new Drag();
 let finger = -1;
 let mouse: [number, number] | null = null;
+let keysAlone = false;
+
+/** By keys alone the mouse neither steers nor throws; else the last one touched steers. */
+function steerBy(alone: boolean) {
+  keysAlone = alone;
+  if (alone) mouse = null;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  hint.textContent = coarse
+    ? 'Kéo ngón tay để lái'
+    : alone
+      ? 'Bấm phím mũi tên để lái'
+      : 'Rê chuột để lái';
+}
 
 function head(way: number) {
   const { dive } = now();
@@ -483,6 +498,7 @@ const goDown = () => {
 canvas.addEventListener('pointerdown', (event) => {
   if (!now().dive) return;
   if (event.pointerType === 'mouse') {
+    if (keysAlone) return;
     mouse = [event.clientX, event.clientY];
     if (event.button === 0) throwBomb();
     return;
@@ -495,7 +511,7 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerType === 'mouse') {
-    if (now().dive) mouse = [event.clientX, event.clientY];
+    if (now().dive && !keysAlone) mouse = [event.clientX, event.clientY];
     return;
   }
   if (event.pointerId !== finger || view.riding) return;
@@ -532,6 +548,9 @@ addEventListener('keyup', (event) => {
   const way = keys.press(event.code, false);
   if (way !== null && now().dive) head(way);
 });
+
+// Whoever looks away lets go of the keys, though no `keyup` comes.
+addEventListener('blur', () => keys.clear());
 
 goButton.addEventListener('click', () => {
   goDown();
@@ -576,8 +595,7 @@ async function open() {
     document.fonts.load('700 20px "Encode Sans Semi Condensed"', 'Đảo'),
   ]).catch(() => {});
   resize();
-  const coarse = matchMedia('(pointer: coarse)').matches;
-  hint.textContent = coarse ? 'Kéo ngón tay để lái' : 'Rê chuột để lái';
+  steerBy(params.get('control') === 'keys');
   if (params.has('splash')) {
     const { stage } = await import('./splash.js');
     stage(view);

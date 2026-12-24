@@ -10,7 +10,7 @@ Chơi một mình, không có hồi kết. Xếp hạng theo **số mét đã đ
 
 ![Thợ đào trong đá vôi, thanh đèn dầu ở trên, nút thuốc nổ ở góc](hub/rules/chuyen-dao.webp)
 
-- Kéo ngón tay, rê chuột hoặc bấm phím mũi tên để lái.
+- Kéo ngón tay, rê chuột hoặc bấm phím để lái. Chỉ thích phím thì chọn ở **Cài đặt**.
 - Đèn cạn thì phải lên. Nhặt **bình dầu** để thêm giờ.
 - Đào liền tay thì **đà** tăng, bán được giá hơn.
 - Bấm nút hoặc phím cách để ném **thuốc nổ**.
