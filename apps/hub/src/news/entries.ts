@@ -288,12 +288,12 @@ export const ENTRIES: readonly NewsEntry[] = [
   {
     id: 'vua-lua-cay-ky-nang',
     kind: 'Cập nhật',
-    title: 'Vựa Lúa: cây kỹ năng mới',
+    title: 'Vựa Lúa: cây nghề mới',
     date: '2026-12-24',
     gameId: 'vua-lua',
     pictures: [
-      { files: ['vua-lua-mua-gat'], alt: 'Mùa gặt trên ruộng nhà' },
-      { files: ['vua-lua-cay-ky-nang'], alt: 'Nâng cấp của vựa lúa' },
+      { files: ['vua-lua-nong-trai'], alt: 'Gặt xong, lúa và rơm bay về kho bên phải' },
+      { files: ['vua-lua-cay-ky-nang'], alt: 'Cây nghề với ba cành Ruộng, Xưởng, Bán hàng' },
       { files: ['vua-lua-lang'], alt: 'Các xưởng trong làng' },
     ],
     body: [
@@ -305,8 +305,8 @@ export const ENTRIES: readonly NewsEntry[] = [
         kind: 'points',
         items: [
           {
-            head: 'Cây kỹ năng',
-            text: 'nâng cấp nay mọc thành cành, mở cành này mới lộ cành sau, muốn mạnh hướng nào thì nuôi hướng đó.',
+            head: 'Cây nghề',
+            text: 'cây kỹ năng của cả nhà. Mở cành này mới tới cành sau, muốn mạnh hướng nào thì nuôi hướng đó.',
           },
           {
             head: 'Kho ngay trước mắt',
