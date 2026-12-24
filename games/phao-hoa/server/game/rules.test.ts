@@ -1,4 +1,4 @@
-import { sin } from '@xomdao/solo';
+import { MAX_BATCH_TICKS, sin } from '@xomdao/solo';
 import { describe, expect, it } from 'vitest';
 import { KINDS, MIXES, mixOf, RELIC_IDS, type RelicId, UPGRADE_IDS, UPGRADES } from './content.js';
 import { rays, sparkAt, touches } from './fire.js';
@@ -219,25 +219,35 @@ describe('Giao thừa', () => {
   });
 });
 
-it('stays small and quick with everything bought', () => {
+it('stays small and light with everything bought', () => {
   const state = newRun(9);
   for (const id of UPGRADE_IDS) state.ups[id] = UPGRADES[id].max;
   state.relics = [...RELIC_IDS];
   state.place = 4;
   let size = 0;
-  const began = performance.now();
-  let ticks = 0;
-  play(
-    state,
-    (s) => s.year === 2,
-    (s) => {
-      if (++ticks % 15 === 0) size = Math.max(size, JSON.stringify(s).length);
-      return decide(s);
-    },
-  );
-  // The server refuses a view of 64 KB, and a batch of moves that takes it 250 ms.
+  /** The paths worked out at each tick: every spark against every shell. */
+  const work: number[] = [];
+  while (state.year < 2 && work.length < 40_000) {
+    let paths = 0;
+    const shells = state.shells.length;
+    step(state, decide(state), (e) => {
+      if (e.kind === 'spark') paths += Math.max(1, e.fire.n) * shells;
+    });
+    work.push(paths);
+    if (work.length % 15 === 0) size = Math.max(size, JSON.stringify(state).length);
+  }
+  expect(state.year).toBe(2);
+  // The server refuses a view of 64 KB.
   expect(size).toBeLessThan(45_000);
-  expect((performance.now() - began) / ticks).toBeLessThan(1);
+  // It also refuses moves that take it 250 ms. The most it is sent at once is `MAX_BATCH_TICKS`, and a
+  // computer works out at least 40,000 paths a millisecond; a count, unlike a clock, is the same on a busy one.
+  let batch = 0;
+  let most = 0;
+  work.forEach((paths, i) => {
+    batch += paths - (work[i - MAX_BATCH_TICKS] ?? 0);
+    most = Math.max(most, batch);
+  });
+  expect(most).toBeLessThan(6_000_000);
 });
 
 it('plays the same from a copy', () => {
