@@ -39,7 +39,7 @@ the wayfinder map, issue #200, and the decisions linked from it.
   `setup:godot` for Tiến Lên's build, not `godot:verify`.
 - `npm run smoke`: bots log in, make a Room and start a Match against a running server.
 - `npm run smoke:web`: a headless browser plays Đặt Bom's, Cờ Tỷ Phú's, Cá Ngựa's, Hải Chiến's,
-  Bắn Trứng's, Vựa Lúa's, Cúp Điện's, Gạch Bông's and Nối Thú Chợ Nổi's clients through the Harness
+  Bắn Trứng's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's and Lò Pháo Hoa's clients through the Harness
   (`games/AGENTS.md`). CI runs it.
 - `npm run smoke:hub`: two headless browsers become friends, invite each other into a Room and open
   a profile on the Hub (`apps/hub/AGENTS.md`). CI runs it.

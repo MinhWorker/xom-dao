@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0a1230" />
+    <title>Lò Pháo Hoa</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Bầu trời"></canvas>
+    <div id="aim" hidden></div>
+    <section id="hud">
+      <div class="when"><b id="night"></b><span id="where"></span></div>
+      <div class="chain" id="chain" hidden><b id="count"></b><span id="earned"></span></div>
+      <div class="eve" id="eve" hidden>
+        <b id="clock"></b>
+        <span class="goal"><i id="bar"></i><em id="goal"></em></span>
+      </div>
+      <div class="shout" id="shout" role="status"></div>
+      <div class="lights" id="lights"></div>
+      <button class="end" id="end" type="button" hidden>Về lò</button>
+    </section>
+    <main id="workshop" hidden></main>
+    <button id="pause" type="button" hidden><span>Bắn tiếp</span></button>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

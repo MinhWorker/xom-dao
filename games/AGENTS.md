@@ -222,6 +222,17 @@ Where to look:
   On a tall window the board is turned over its diagonal (`spotOf` in the tested `layout.ts`).
   `?demo[=seed]&level=<1-48>&low` plays with no server; `window.noiThu.at(cell)` and `.pair()` tell browser tests
   where to tap.
+- **Lò Pháo Hoa** (`games/phao-hoa`) is the solo incremental of chain reactions: one shot a night, then a
+  workshop. A burst's sparks follow from its numbers alone (`server/game/fire.ts`), so `reachOut` in `rules.ts`
+  works out once, as it bursts, which shells it lights and when (`fuse`), and the state holds shells but no sparks;
+  the shader in `client/shaders.ts` draws the same curves, so change both. `content.ts` has the kinds of shell, their
+  mixes, upgrades, secrets and places, `tuning.ts` the numbers, `sky.ts` how a night's shells hang. `npm run simulate -w
+  @xomdao/game-phao-hoa -- [--runs 2] [--years 8] [--tries 8] [--nights]` prints each year of a computer player: the
+  start of a place should leave most shells unlit and its end clear the sky. Run it after changing a
+  number. The client (`show.ts`, plain WebGL 2) keeps fires as instances and draws in about ten calls; `land.ts`
+  paints each place twice, dark and lit, and the shader adds the second by the light in the sky. It lowers its own
+  sharpness when frames are slow. `?demo[=seed]&place=<0-4>&night=<0-7>&rich=<purchases>&cash=<k>&shop&auto&fast&low`
+  plays with no server; `window.phaoHoa.best()` tells browser tests where to shoot.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -328,8 +339,8 @@ a refusal exits with 1:
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
 Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
-must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next, and
-Nối Thú Chợ Nổi's must pair its first river empty
+must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
+Nối Thú Chợ Nổi's must pair its first river empty, and Lò Pháo Hoa's must set off its first night and open the next
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
