@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|trau-ve-chuong]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -569,6 +569,202 @@ function floatingMarket() {
         ),
         0.5,
       ),
+  };
+}
+
+/** Trâu Về Chuồng: buffaloes on wet mud, heads on wood, moos, a duck, and wooden bells. */
+function buffaloes() {
+  /** A throat: a buzz through two formants that open from "m" to "o". */
+  const moo = (seconds, low, seed) => {
+    const pitch = (t) => {
+      const k = t / seconds;
+      return (
+        low *
+        (1 + 0.16 * Math.sin(Math.min(1, k * 1.5) * Math.PI) - 0.12 * k + 0.012 * Math.sin(t * 38))
+      );
+    };
+    const voice = osc(seconds, pitch, 'saw');
+    const open = (t) => Math.sin(Math.min(1, (t / seconds) * 1.25) * Math.PI) ** 0.7;
+    const out = buffer(seconds);
+    mix(
+      out,
+      biquad(voice, 'lowpass', (t) => 230 + 420 * open(t), 1.6),
+      0,
+      1,
+    );
+    mix(
+      out,
+      biquad(voice, 'bandpass', (t) => 480 + 380 * open(t), 5),
+      0,
+      0.9,
+    );
+    mix(out, biquad(noise(seconds, seed), 'bandpass', 700, 1.5), 0, 0.05);
+    return env(out, 0.05, seconds * 0.16, seconds * 0.52);
+  };
+  /** Mud under a belly: low noise that gurgles. */
+  const slosh = (seconds, seed) => {
+    const out = env(
+      biquad(noise(seconds, seed), 'bandpass', (t) => 520 + 380 * Math.sin(t * 34) + t * 500, 1.1),
+      0.03,
+      seconds * 0.3,
+    );
+    const r = random(seed + 4);
+    for (let i = 0; i < 7; i++) {
+      const f = 240 + Math.abs(r()) * 320;
+      mix(
+        out,
+        env(
+          osc(0.07, (t) => f + t * 3800),
+          0.004,
+          0.02,
+        ),
+        Math.abs(r()) * seconds * 0.7,
+        0.22,
+      );
+    }
+    return out;
+  };
+  const wood = (freq, seed) =>
+    knock(freq, { q: 12, decay: 0.045, click: 0.25, seed, seconds: 0.3 });
+  /** A wooden bell: two clappers, one after the other. */
+  const lowing = (root, seed) => {
+    const out = buffer(0.5);
+    mix(out, wood(root, seed), 0, 1);
+    mix(out, wood(root * 1.26, seed + 1), 0.085, 0.7);
+    mix(out, env(osc(0.4, root * 2.02), 0.001, 0.07), 0, 0.25);
+    return out;
+  };
+  return {
+    slide: () => finish(slosh(0.5, 901), 0.4),
+    hop: () => {
+      const out = buffer(0.2);
+      mix(
+        out,
+        env(
+          osc(0.14, (t) => 210 + t * 1500),
+          0.004,
+          0.035,
+        ),
+        0,
+        0.7,
+      );
+      mix(out, slosh(0.12, 905), 0.05, 0.6);
+      return finish(out, 0.32);
+    },
+    thud: () => {
+      const out = buffer(0.35);
+      mix(out, boom(0.3, { from: 150, to: 60, body: 0.06, seed: 907, bright: 500 }), 0, 1);
+      mix(out, slosh(0.2, 908), 0.02, 0.5);
+      return finish(out, 0.62);
+    },
+    bonk: () => {
+      const out = buffer(0.45);
+      mix(out, wood(330, 910), 0, 1);
+      mix(out, boom(0.2, { from: 170, to: 80, body: 0.04, seed: 911, bright: 400 }), 0, 0.5);
+      // It keeps ringing in the head.
+      mix(
+        out,
+        env(
+          osc(0.4, (t) => 660 * (1 + 0.03 * Math.sin(t * 90))),
+          0.002,
+          0.1,
+        ),
+        0.01,
+        0.2,
+      );
+      return finish(reverb(out, { wet: 0.12, size: 0.5, tail: 0.25 }), 0.65);
+    },
+    moo: () => finish(reverb(moo(0.62, 138, 913), { wet: 0.1, size: 0.7, tail: 0.3 }), 0.5),
+    calf: () => finish(reverb(moo(0.42, 262, 915), { wet: 0.1, size: 0.6, tail: 0.25 }), 0.42),
+    quack: () => {
+      const voice = osc(0.15, (t) => 330 - t * 620, 'saw');
+      const out = buffer(0.17);
+      mix(out, biquad(voice, 'bandpass', 1150, 3), 0, 1);
+      mix(out, biquad(voice, 'bandpass', 2300, 4), 0, 0.6);
+      return finish(env(out, 0.008, 0.03, 0.07), 0.4);
+    },
+    splash: () => {
+      const out = buffer(0.9);
+      mix(out, splash(0.8, 917), 0, 1);
+      mix(out, slosh(0.4, 918), 0.03, 0.8);
+      return finish(reverb(out, { wet: 0.12, size: 0.6, tail: 0.3 }), 0.55);
+    },
+    munch: () => {
+      const out = buffer(0.95);
+      for (const [n, at] of [0, 0.22, 0.44, 0.66].entries())
+        mix(
+          out,
+          env(
+            biquad(noise(0.16, 920 + n), 'bandpass', (t) => 2600 - t * 9000, 1.1),
+            0.012,
+            0.035,
+          ),
+          at,
+          1 - n * 0.16,
+        );
+      return finish(out, 0.4);
+    },
+    stuck: () => {
+      const out = buffer(0.3);
+      mix(out, moo(0.26, 96, 925), 0, 1);
+      return finish(biquad(out, 'lowpass', 700), 0.45);
+    },
+    bell: () => finish(reverb(lowing(620, 927), { wet: 0.16, size: 0.5, tail: 0.3 }), 0.55),
+    back: () => {
+      const out = buffer(0.24);
+      mix(
+        out,
+        env(
+          osc(0.2, (t) => 620 - t * 1900),
+          0.006,
+          0.05,
+        ),
+        0,
+        0.6,
+      );
+      mix(out, slosh(0.18, 929), 0, 0.5);
+      return finish(out, 0.3);
+    },
+    hint: () =>
+      finish(
+        reverb(
+          arpeggio(
+            523.25,
+            [
+              [0, 0],
+              [7, 0.1],
+            ],
+            0.8,
+            0.2,
+          ),
+          { wet: 0.2, tail: 0.5 },
+        ),
+        0.42,
+      ),
+    win: () => {
+      const out = buffer(2);
+      // A bamboo flute's phrase over wooden bells.
+      for (const [semi, at, long] of [
+        [0, 0, 0.16],
+        [4, 0.15, 0.16],
+        [7, 0.3, 0.16],
+        [9, 0.45, 0.3],
+        [7, 0.72, 0.16],
+        [12, 0.87, 0.75],
+      ]) {
+        const f = 587.33 * 2 ** (semi / 12);
+        const note = osc(
+          long + 0.12,
+          (t) => f * (1 + 0.007 * Math.sin(t * 34) * Math.min(1, t * 6)),
+        );
+        mix(note, osc(long + 0.12, f * 2), 0, 0.18);
+        mix(note, biquad(noise(long + 0.12, 940 + semi), 'bandpass', f * 1.5, 2), 0, 0.12);
+        mix(out, env(note, 0.025, 0.05, long * 0.8), at, 0.6);
+      }
+      for (const [n, at] of [0, 0.3, 0.45, 0.87, 1.02].entries())
+        mix(out, lowing([392, 494, 587, 784, 587][n], 950 + n * 3), at, 0.5);
+      return finish(reverb(out, { wet: 0.24, size: 0.9, tail: 0.7 }), 0.6);
+    },
   };
 }
 
@@ -3036,6 +3232,7 @@ const SOUNDS = {
   'cup-dien': powerLines(),
   'gach-bong': tiling(),
   'noi-thu': floatingMarket(),
+  'trau-ve-chuong': buffaloes(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),

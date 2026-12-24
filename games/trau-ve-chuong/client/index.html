@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#5fa336" />
+    <title>Trâu Về Chuồng</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Ruộng bùn và đàn trâu"></canvas>
+    <p class="bubble" id="bubble" role="status" hidden></p>
+    <section class="notes" id="notes">
+      <button class="sign" id="list" type="button" aria-label="Chọn ruộng"></button>
+      <h1 id="place"></h1>
+      <div class="count" id="count"></div>
+    </section>
+    <section class="tools" id="tools">
+      <button class="wood undo" id="undo" type="button"></button>
+      <button class="wood" id="again" type="button"></button>
+      <button class="wood" id="hint" type="button"></button>
+    </section>
+    <section class="end" id="end" role="status" hidden></section>
+    <main class="village" id="village" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
