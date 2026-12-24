@@ -27,6 +27,7 @@ import {
 import { playSound, sounds, useEffects, useMusic, useMuted, useVolume } from '../../sound/index.js';
 import { ClaimDialog } from '../profile/ClaimDialog.js';
 import { PreferenceFields } from '../room/RoomOptions.js';
+import { PasswordDialog } from './PasswordDialog.js';
 import styles from './SettingsOverlay.module.css';
 
 const percent = (value: number) => `${value}%`;
@@ -122,6 +123,7 @@ function SoundTab() {
 function AccountTab() {
   const user = useHub((s) => s.user);
   const [claiming, setClaiming] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const guest = !!user?.guest;
   return (
@@ -132,11 +134,12 @@ function AccountTab() {
           <p className={styles.version}>{guest ? 'Khách' : `@${user.username}`}</p>
         </div>
       )}
-      {guest && (
-        <Button className={styles.claim} onClick={() => setClaiming(true)}>
-          Giữ tài khoản
-        </Button>
-      )}
+      <Button
+        className={styles.password}
+        onClick={() => (guest ? setClaiming(true) : setChanging(true))}
+      >
+        {guest ? 'Giữ tài khoản' : 'Đổi mật khẩu'}
+      </Button>
       <Button
         sound="close"
         className={styles.logout}
@@ -145,6 +148,11 @@ function AccountTab() {
         Đăng xuất
       </Button>
       <ClaimDialog open={claiming} onClose={() => setClaiming(false)} />
+      <PasswordDialog
+        open={changing}
+        username={user?.username ?? ''}
+        onClose={() => setChanging(false)}
+      />
       <Dialog
         open={leaving}
         onClose={() => setLeaving(false)}
@@ -208,7 +216,7 @@ export interface SettingsOverlayProps {
 
 /**
  * The Hub's settings: a full-screen frosted overlay (a modal `<dialog>`) with one tab each for
- * graphics, sound and About, and outside a Room one for the account (sign out). The title and tabs stay where they are whichever tab shows; nothing scrolls.
+ * graphics, sound and About, and outside a Room one for the account (password, sign out). The title and tabs stay where they are whichever tab shows; nothing scrolls.
  */
 export function SettingsOverlay({ open, game, onClose }: SettingsOverlayProps) {
   const modal = useModal(open, onClose);
