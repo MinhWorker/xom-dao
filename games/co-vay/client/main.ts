@@ -12,8 +12,8 @@ import { BLACK, EMPTY, SIZE, type State, type Stone } from '../server/game/model
 import { demo } from './demo.js';
 import { type Arrangement, BOX, type Box, type Panels, stepIn } from './layout.js';
 import { changes, countedBy, stoneOf, tryPlay } from './present.js';
-import { BoardView, type Cue, type Scene } from './scene.js';
-import { Sounds } from './sound.js';
+import { BoardView, type Scene } from './scene.js';
+import { type Sound, Sounds } from './sound.js';
 import { Sprites } from './sprites.js';
 
 const ABORT_MS = 600;
@@ -55,7 +55,7 @@ const query = new URLSearchParams(location.search);
 const [sprites] = await Promise.all([
   Sprites.load(),
   // The board's letters are painted once, so their font comes first.
-  document.fonts.load('800 16px "Be Vietnam Pro"', 'A1').catch(() => []),
+  document.fonts.load('500 16px "Be Vietnam Pro"', 'A1').catch(() => []),
 ]);
 const view = new BoardView(canvas, sprites);
 const sounds = new Sounds();
@@ -89,7 +89,8 @@ const applySettings = (settings: BridgeSettings) => {
   frame();
 };
 
-const cue = (name: Cue, delay: number) => sounds.play(name, Math.max(0, delay));
+const cue = (sound: Sound, delay: number, loud?: number) =>
+  sounds.play(sound, Math.max(0, delay), loud);
 
 const bridge = createGameBridge({
   onInit(init) {
@@ -137,7 +138,7 @@ function take(push: MatchPush) {
 /** The opening of a Match: who has which stones. */
 function begin(state: State) {
   view.setup(performance.now());
-  sounds.play('setup');
+  sounds.play('stir');
   const mine = stoneOf(state, me);
   if (mine) banner(`Bạn cầm ${colourName(mine)}`, mine === BLACK ? 'Đi trước' : 'Đi sau', 1700);
   frame();
@@ -182,21 +183,20 @@ function moved(before: State, state: State) {
   else if (placed !== null) {
     const own = last !== null && 'x' in last && last.stone === scene.mine;
     view.play(before, state, placed, taken, own, cue);
-    if (state.phase === 'play' && state.turn === me) sounds.play('turn', 640);
   } else if (last && 'pass' in last && state.moves > before.moves) {
-    sounds.play('pass');
+    sounds.play('lid');
     if (state.phase === 'play') call(`${colourName(last.pass)} bỏ lượt`, last.pass);
   }
   if (state.phase === 'score') {
     if (before.phase === 'play') {
-      sounds.play('count');
+      sounds.play('stir');
       banner('Đếm đất', '', 1300);
       view.score(state, null, true);
     } else if (before.dead.join() !== state.dead.join()) {
       const was = new Set(before.dead);
       const is = new Set(state.dead);
       const at = [...state.dead, ...before.dead].find((i) => was.has(i) !== is.has(i));
-      sounds.play('mark');
+      sounds.play('lid', 0, 0.5);
       view.score(state, at ?? null, true);
     }
   }
@@ -205,6 +205,12 @@ function moved(before: State, state: State) {
     say('Đánh tiếp');
   }
   if (before.phase !== 'over' && state.phase === 'over') end(state, true);
+}
+
+/** Two dull taps: that may not be. */
+function refuse() {
+  sounds.play('lid', 0, 0.7);
+  sounds.play('lid', 110, 0.45);
 }
 
 let callTimer = 0;
@@ -325,8 +331,6 @@ function updateHud() {
     card.dataset.stone = stoneOf(state, id) === BLACK ? 'black' : 'white';
     const seat = seats.find((s) => s.id === id);
     (card.querySelector('.name') as HTMLElement).textContent = seat?.name ?? '';
-    (card.querySelector('.who') as HTMLElement).textContent =
-      id === me ? 'Bạn' : seat?.bot ? 'Máy' : '';
     showAvatar(card, seat);
     const wins = card.querySelector('.wins') as HTMLElement;
     const won = state.phase === 'over' && state.winner === id;
@@ -448,7 +452,7 @@ function send(event: string, payload: object) {
         if (last && 'x' in last) view.back(last.stone, last.y * confirmed.size + last.x);
       }
       if (code && code !== BRIDGE_RESET && code !== BRIDGE_UNAVAILABLE) {
-        sounds.play('refused');
+        refuse();
         say(code);
       }
     })
@@ -472,7 +476,6 @@ function aim(point: number | null, chosen: boolean) {
     scene.ghost = null;
   } else {
     if (scene.ghost?.point === point && scene.ghost.chosen === chosen) return;
-    if (chosen) sounds.play('mark');
     scene.ghost = { point, chosen, wrong: 'error' in tryPlay(state, point) };
   }
   updateHud();
@@ -486,7 +489,7 @@ function put(point: number) {
   const after = tryPlay(state, point);
   scene.ghost = null;
   if ('error' in after) {
-    sounds.play('refused');
+    refuse();
     say(after.error);
     updateHud();
     frame();
@@ -573,7 +576,7 @@ function drawLoupe() {
   const at = view.onPage(scene.ghost.point);
   const g = loupe.getContext('2d') as CanvasRenderingContext2D;
   const wide = px / zoom;
-  g.fillStyle = '#1d222b';
+  g.fillStyle = '#2b2723';
   g.fillRect(0, 0, px, px);
   g.imageSmoothingQuality = 'high';
   g.drawImage(canvas, at.x * ratio - wide / 2, at.y * ratio - wide / 2, wide, wide, 0, 0, px, px);
@@ -664,19 +667,10 @@ function layout() {
   placeEl.style.height = `${step * BOX.h}px`;
   const at = boxOf(placeEl);
   const trays = { mine: boxOf(trayMe), theirs: boxOf(trayThem) };
-  // The bare gravel: under the far panel at the side, or between the two in a column.
-  const [mine, them] = [boxOf(sideMe), boxOf(sideThem)];
-  const top = them.y + them.h;
-  const spare: Box = {
-    x: them.x,
-    y: top,
-    w: them.w,
-    h: best === 'stack' ? 0 : (best === 'column' ? mine.y : innerHeight) - top,
-  };
-  const now = JSON.stringify([innerWidth, innerHeight, devicePixelRatio, step, at, trays, spare]);
+  const now = JSON.stringify([innerWidth, innerHeight, devicePixelRatio, step, at, trays]);
   if (now === sized) return;
   sized = now;
-  view.resize(innerWidth, innerHeight, step, at.x + at.w / 2, at.y + step * BOX.up, trays, spare);
+  view.resize(innerWidth, innerHeight, step, at.x + at.w / 2, at.y + at.h / 2, trays);
   document.documentElement.style.setProperty('--cx', `${at.x + at.w / 2}px`);
   document.documentElement.style.setProperty('--cy', `${at.y + at.h / 2}px`);
   frame();

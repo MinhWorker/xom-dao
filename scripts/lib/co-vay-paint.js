@@ -1,7 +1,7 @@
 // Cờ Vây's painter, run in headless Chromium by `co-vay-art.mjs`: models the kaya board, the slate and
-// shell stones, their turned bowls and the garden's rocks in Three.js and renders each
-// (`paint-studio.js`) as sprites of one parallel view. `VIEW`, the cells and the sheet layouts are
-// mirrored by the client's `client/sprites.ts`; the lines and the gravel are drawn there.
+// shell stones and their turned bowls in Three.js and renders each (`paint-studio.js`) as sprites seen
+// from straight above, so that the board is square and the stones are round. The cells and the sheet
+// layouts are mirrored by the client's `client/sprites.ts`; the lines and the table are drawn there.
 import * as THREE from 'three';
 import {
   at,
@@ -20,16 +20,13 @@ import {
   wood,
 } from './paint-studio.js';
 
-/** The parallel view: one unit is one step between lines. */
-const VIEW = { rise: 0.475, depth: 0.88 };
-setView(VIEW);
-/** Sprite cells, in steps: `w` × `h`, the foot `foot` above the bottom; `px` per step. */
+setView({ rise: 0, depth: 1 });
+/** Sprite cells, in steps between lines: `w` × `h`, the foot `foot` above the bottom; `px` per step. */
 const CELL = {
-  stone: { w: 1, h: 0.96, foot: 0.4, px: 144 },
-  shadow: { w: 2, h: 1.8, foot: 0.9, px: 56 },
-  bowl: { w: 6.8, h: 7.8, foot: 3, px: 60 },
-  bowlShadow: { w: 10.4, h: 8.4, foot: 4.2, px: 18, radius: 6.5 },
-  rock: { w: 5.4, h: 4.8, foot: 1.7, px: 100 },
+  stone: { w: 1, h: 1, foot: 0.5, px: 160 },
+  shadow: { w: 2, h: 2, foot: 1, px: 56 },
+  bowl: { w: 6.8, h: 6.8, foot: 3.4, px: 72 },
+  bowlShadow: { w: 10.4, h: 10.4, foot: 5.2, px: 18, radius: 6.5 },
 };
 const N = 200;
 /** A stone: a lens of radius `R`, `TALL` high. */
@@ -38,20 +35,20 @@ const TALL = 0.36;
 
 // ---- Stones ---------------------------------------------------------------------------------
 
-/** Clamshell: cream with the fine arcs of its growth, on a slant of its own. */
+/** Clamshell: warm white with the fine, nearly straight lines of its growth, on a slant of its own. */
 const shell = (seed) =>
   painted(512, 512, (g, S) => {
     const r = rng(seed * 131 + 7);
-    g.fillStyle = '#f4f1e8';
+    g.fillStyle = '#f3efe6';
     g.fillRect(0, 0, S, S);
     g.translate(S / 2, S / 2);
     g.rotate([0.35, 1.25, 2.2, 2.85][seed]);
     for (let i = 0; i < 9; i++) r();
-    const bow = 500 + r() * 700;
-    for (let y = -S; y < S; y += 13 + r() * 12) {
-      g.strokeStyle = r() < 0.7 ? '#a99a78' : '#fffefa';
-      g.globalAlpha = 0.18 + r() * 0.3;
-      g.lineWidth = 1.6 + r() * 3.4;
+    const bow = 900 + r() * 900;
+    for (let y = -S; y < S; y += 15 + r() * 9) {
+      g.strokeStyle = '#b3a583';
+      g.globalAlpha = 0.24 + r() * 0.26;
+      g.lineWidth = 1.4 + r() * 2;
       g.beginPath();
       g.arc(0, y + bow, bow, -Math.PI * 0.85, -Math.PI * 0.15);
       g.stroke();
@@ -109,20 +106,24 @@ const lens = (() => {
 const stone = (colour, skin) => mesh(lens, SKIN[colour][skin % 4]);
 const colourOf = (row) => (row ? 'white' : 'black');
 
-/** The window's gleam on a rendered stone, `k` strong, up and to the left of its middle. */
+/** The window's soft gleam on a rendered stone, `k` strong, up and to the left of its middle. */
 function gleam(c, row, k) {
   const g = c.getContext('2d');
-  const { px, foot, h } = CELL.stone;
+  const { px } = CELL.stone;
   g.save();
   g.globalCompositeOperation = 'source-atop';
-  g.translate(c.width / 2 - 0.15 * px, (h - foot - 0.085 - 0.17) * px);
-  g.rotate(-0.42);
-  g.scale(0.2 * px, 0.105 * px);
+  g.translate(c.width / 2 - 0.16 * px, c.height / 2 - 0.15 * px);
+  g.rotate(-0.75);
+  g.scale(0.25 * px, 0.15 * px);
   const f = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  const tint = row ? '255 255 255' : '226 236 250';
-  f.addColorStop(0, `rgb(${tint} / ${(row ? 1 : 0.78) * k})`);
-  f.addColorStop(0.45, `rgb(${tint} / ${(row ? 0.75 : 0.42) * k})`);
-  f.addColorStop(1, `rgb(${tint} / 0)`);
+  const tint = row ? '255 255 255' : '222 228 236';
+  for (const [at, a] of [
+    [0, row ? 0.9 : 0.42],
+    [0.35, row ? 0.62 : 0.26],
+    [0.7, row ? 0.2 : 0.08],
+    [1, 0],
+  ])
+    f.addColorStop(at, `rgb(${tint} / ${a * k})`);
   g.fillStyle = f;
   g.fillRect(-1, -1, 2, 2);
   g.restore();
@@ -167,52 +168,43 @@ const shadow = (quality) =>
 // ---- The board ------------------------------------------------------------------------------
 
 /** 18 × 18 steps with `margin` of wood around the lines, `tall` steps thick. */
-const BOARD = { margin: 0.98, tall: 1.05, w: 20.2, h: 18.4, foot: 9.4, px: 104 };
-const KAYA = ['#dd9a58', '#9c5c26', '#f0c085'];
+const BOARD = { margin: 0.94, tall: 1.05, w: 20, h: 20, foot: 10, px: 104 };
+const KAYA = ['#d9a566', '#a36a34'];
 
-/** The top: one plank with a straight grain that wanders a little. */
+/** The top: one plank, its straight grain fine and quiet. */
 function boardTop(lined = false) {
   return painted(2048, 2048, (g, S) => {
     const r = rng(9);
     g.fillStyle = KAYA[0];
     g.fillRect(0, 0, S, S);
     // Broad drifts of tone, then the growth lines: close at the left, wider to the right.
-    for (let i = 0; i < 26; i++) {
-      const [x, w] = [r() * S, 60 + r() * 260];
+    for (let i = 0; i < 16; i++) {
+      const [x, w] = [r() * S, 160 + r() * 380];
       const f = g.createLinearGradient(x - w, 0, x + w, 0);
-      const c = r() < 0.5 ? '168 98 42' : '242 192 128';
+      const c = r() < 0.5 ? '182 122 66' : '236 192 134';
       f.addColorStop(0, `rgb(${c} / 0)`);
-      f.addColorStop(0.5, `rgb(${c} / 0.17)`);
+      f.addColorStop(0.5, `rgb(${c} / 0.13)`);
       f.addColorStop(1, `rgb(${c} / 0)`);
       g.fillStyle = f;
       g.fillRect(x - w, 0, w * 2, S);
     }
-    let x = -30;
-    while (x < S + 30) {
-      const dark = 0.12 + r() * 0.26;
-      const w = 1 + r() * 3.2;
-      const [a, b] = [r() * 6, 3 + r() * 5];
-      for (const [dx, alpha, line] of [
-        [0, dark, w],
-        [w * 1.6, dark * 0.45, w * 2.6],
-      ]) {
-        g.strokeStyle = KAYA[1];
-        g.globalAlpha = alpha;
-        g.lineWidth = line;
-        g.beginPath();
-        for (let y = -10; y <= S + 10; y += 20) {
-          const u = y / S;
-          const bend = Math.sin(u * 2.4 + x * 0.0016) * 26 + Math.sin(u * 7 + a) * b * 0.5;
-          if (y < 0) g.moveTo(x + dx + bend, y);
-          else g.lineTo(x + dx + bend, y);
-        }
-        g.stroke();
+    g.strokeStyle = KAYA[1];
+    for (let x = -30; x < S + 30; x += 9 + r() * (8 + (16 * Math.max(0, x)) / S)) {
+      const [a, b] = [r() * 6, 2 + r() * 3];
+      g.globalAlpha = 0.07 + r() * 0.13;
+      g.lineWidth = 1 + r() * 2.4;
+      g.beginPath();
+      for (let y = -10; y <= S + 10; y += 20) {
+        const u = y / S;
+        const bend = Math.sin(u * 2.1 + x * 0.0012) * 16 + Math.sin(u * 6 + a) * b * 0.5;
+        if (y < 0) g.moveTo(x + bend, y);
+        else g.lineTo(x + bend, y);
       }
-      x += 9 + r() * (10 + (22 * Math.max(0, x)) / S);
+      g.stroke();
     }
     g.fillStyle = '#8a5a22';
-    for (let i = 0; i < 5200; i++) {
-      g.globalAlpha = 0.05 + r() * 0.13;
+    for (let i = 0; i < 4200; i++) {
+      g.globalAlpha = 0.03 + r() * 0.07;
       g.fillRect(r() * S, r() * S, 1 + r(), 6 + r() * 26);
     }
     g.globalAlpha = 1;
@@ -223,7 +215,7 @@ function boardTop(lined = false) {
     g.scale(u, u);
     g.strokeStyle = g.fillStyle = '#2a1206';
     for (let k = -9; k <= 9; k++) {
-      g.lineWidth = Math.abs(k) === 9 ? 0.075 : 0.045;
+      g.lineWidth = Math.abs(k) === 9 ? 0.06 : 0.04;
       g.beginPath();
       g.moveTo(-9, k);
       g.lineTo(9, k);
@@ -287,13 +279,14 @@ function boardModel(lined = false) {
 }
 
 const board = (quality) =>
-  render(boardModel(), { ...BOARD, n: 120 * quality, radius: 14, map: 2048, sun: 2, sky: 1.15 });
+  render(boardModel(), { ...BOARD, n: 120 * quality, radius: 15, map: 2048, sun: 2, sky: 1.15 });
 
 // ---- Bowls ----------------------------------------------------------------------------------
 
-const quince = wood(33, '#7a3a1a', '#38130a', '#b0683a', { streaks: 110, pores: 700, wave: 16 });
-const TURNED = matte({ map: quince, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.14 });
-const INNER = matte({ map: quince, color: '#8d7a70', roughness: 0.6 });
+const walnut = wood(33, '#4a2c1c', '#24130b', '#6d4730', { streaks: 90, pores: 700, wave: 14 });
+const TURNED = matte({ map: walnut, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.28 });
+const PLAIN = matte({ map: walnut, roughness: 0.55, clearcoat: 0.1, clearcoatRoughness: 0.4 });
+const INNER = matte({ map: walnut, color: '#8d7a70', roughness: 0.65 });
 
 /** A bowl full of stones. */
 function bowl(colour) {
@@ -356,7 +349,7 @@ function lid() {
           at(0, 0.36),
         ),
       ),
-      TURNED,
+      PLAIN,
     ),
   );
 }
@@ -374,90 +367,7 @@ const bowls = (quality) =>
 const bowlShadows = (quality) =>
   shadowSheet(2, CELL.bowlShadow, N * quality, (col) => (col ? lid() : bowl('black')));
 
-// ---- The garden -----------------------------------------------------------------------------
-
-/** Smooth noise over space, from a few turned waves. */
-function lumps(seed) {
-  const r = rng(seed);
-  const waves = Array.from({ length: 14 }, (_, i) => {
-    const v = new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize();
-    const f = 0.9 * 1.32 ** i;
-    return { v: v.multiplyScalar(f), p: r() * 6, a: 0.8 / f };
-  });
-  return (x, y, z) =>
-    waves.reduce((sum, { v, p, a }) => sum + a * Math.sin(v.x * x + v.y * y + v.z * z + p), 0);
-}
-
-/** A weathered rock with moss on its shoulders. */
-function rock(seed, sx, sy, sz) {
-  const noise = lumps(seed);
-  const g = new THREE.IcosahedronGeometry(1, 48);
-  const p = g.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const k =
-      1 +
-      0.26 * noise(v.x * 1.7, v.y * 1.7, v.z * 1.7) -
-      0.06 * Math.abs(noise(v.x * 5, v.y * 3, v.z * 5));
-    p.setXYZ(i, v.x * k * sx, Math.max(-0.05, v.y * k * sy), v.z * k * sz);
-  }
-  g.computeVertexNormals();
-  const n = g.attributes.normal;
-  const colours = new Float32Array(p.count * 3);
-  const c = new THREE.Color();
-  const [moss, light, grey, dark] = ['#2b3b1c', '#4d5b28', '#6b7075', '#3b4045'].map(
-    (x) => new THREE.Color(x),
-  );
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    const grain = noise(x * 9, y * 9, z * 9);
-    const cover = n.getY(i) * 1.1 - 0.52 + 0.3 * noise(x * 2.6 + 4, y * 2, z * 2.6);
-    c.copy(dark).lerp(grey, Math.min(1, Math.max(0, 0.6 + grain * 0.7)));
-    const m = Math.min(1, Math.max(0, cover * 4));
-    c.lerp(moss.clone().lerp(light, Math.min(1, Math.max(0, 0.35 + grain * 0.9))), m);
-    colours.set([c.r, c.g, c.b], i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  return mesh(g, matte({ vertexColors: true, roughness: 0.95, specularIntensity: 0.15 }));
-}
-
-/** Three rocks standing in their moss. */
-function rocksModel() {
-  const g = new THREE.Group();
-  const place = (m, x, z, turn) => {
-    m.position.set(x, 0, z);
-    m.rotation.y = turn;
-    g.add(m);
-  };
-  place(rock(5, 1.15, 2.5, 0.95), -0.35, -0.35, 0.4);
-  place(rock(12, 0.85, 1.15, 0.75), 1.1, 0.25, 1.2);
-  place(rock(23, 0.62, 0.5, 0.55), -1.25, 0.75, 0);
-  // The bed of moss: low cushions.
-  const r = rng(8);
-  const green = ['#2d3d1b', '#384b20', '#455826', '#243216'].map((color) =>
-    matte({ color, roughness: 1, specularIntensity: 0.05 }),
-  );
-  const ball = new THREE.SphereGeometry(1, 20, 12);
-  for (let i = 0; i < 1500; i++) {
-    const [a, d] = [r() * Math.PI * 2, Math.sqrt(r())];
-    const edge = 1 + 0.12 * Math.sin(a * 3 + 1) + 0.08 * Math.sin(a * 5);
-    const m = mesh(
-      ball,
-      green[Math.floor(r() * 4)],
-      Math.cos(a) * d * 2.1 * edge,
-      0,
-      Math.sin(a) * d * 1.35 * edge + 0.1,
-    );
-    const k = 0.055 + r() * 0.085;
-    m.scale.set(k, k * (0.8 + (1 - d) * 1.4), k);
-    g.add(m);
-  }
-  return g;
-}
-
-const rocks = (quality) =>
-  render(rocksModel(), { ...CELL.rock, n: N * quality, radius: 3.4, map: 1024 });
+// ---- Leaves and the Hub's art -----------------------------------------------------------------
 
 /** Fallen maple leaves, three colours of autumn, seen from above. */
 function leaves() {
@@ -520,34 +430,32 @@ function leaves() {
   return c;
 }
 
-/** The gravel around the board for the Hub's art: rings, then straight furrows, as a bump map. */
-function gravel(half, islands) {
-  const S = 4096;
-  const c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d');
-  const image = g.createImageData(S, S);
-  const r = rng(3);
-  for (let y = 0; y < S; y++)
-    for (let x = 0; x < S; x++) {
-      const [wx, wz] = [((x + 0.5) / S - 0.5) * 2 * half, ((y + 0.5) / S - 0.5) * 2 * half];
-      let d = 99;
-      for (const [ix, iz, side, round] of islands)
-        d = Math.min(
-          d,
-          Math.hypot(Math.max(0, Math.abs(wx - ix) - side), Math.max(0, Math.abs(wz - iz) - side)) -
-            round,
-        );
-      const u = (d < 3.2 ? d : wz) / 0.8;
-      const k = 2 * (u - Math.floor(u)) - 1;
-      const v = 225 * Math.sqrt(1 - k ** 4) + r() * 30;
-      image.data.set([v, v, v, 255], (y * S + x) * 4);
+/** The dark table the board stands on, under a window's light and the shadows of bamboo leaves: the
+ * colours of the client's `table.ts`. */
+const table = () =>
+  painted(2048, 2048, (g, S) => {
+    const r = rng(12);
+    g.fillStyle = '#4b443c';
+    g.fillRect(0, 0, S, S);
+    g.filter = 'blur(7px)';
+    g.fillStyle = 'rgb(12 10 8 / 0.42)';
+    for (let i = 0; i < 26; i++) {
+      const [x, y, a] = [r() * S, r() * S, 0.5 + r() * 0.5];
+      for (let k = 0; k < 5; k++) {
+        const [long, wide] = [120 + r() * 90, 12 + r() * 8];
+        g.save();
+        g.translate(x, y);
+        g.rotate(a + (k - 2) * 0.42);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(long * 0.35, -wide, long, 0);
+        g.quadraticCurveTo(long * 0.35, wide, 0, 0);
+        g.fill();
+        g.restore();
+      }
     }
-  g.putImageData(image, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.anisotropy = 16;
-  return t;
-}
+    g.filter = 'none';
+  });
 
 /** The Hub's art: a stone comes down in the middle of a fight, seen low over the board. */
 function splash(quality = 1) {
@@ -557,17 +465,7 @@ function splash(quality = 1) {
   g.add(
     mesh(
       new THREE.PlaneGeometry(half * 2, half * 2).rotateX(-Math.PI / 2),
-      matte({
-        color: '#59616f',
-        roughness: 0.95,
-        specularIntensity: 0.1,
-        bumpMap: gravel(half, [
-          [0, 0, 9 + BOARD.margin, 0],
-          [13.6, -2.4, 0, 2.5],
-          [4.5, -15.5, 0, 3.4],
-        ]),
-        bumpScale: 9,
-      }),
+      matte({ map: table(), roughness: 0.9, specularIntensity: 0.12 }),
       0,
       ground,
       0,
@@ -609,10 +507,7 @@ function splash(quality = 1) {
   g.add(falling);
   const full = bowl('white');
   full.position.set(13.6, ground, -2.4);
-  const stones = rocksModel();
-  stones.position.set(4.5, ground, -15.5);
-  stones.scale.setScalar(1.7);
-  g.add(full, stones);
+  g.add(full);
   const camera = new THREE.PerspectiveCamera(22, 2560 / 1152, 1, 120);
   camera.position.set(-9, 14, 29);
   camera.lookAt(-0.6, 0, -2.2);
@@ -639,7 +534,6 @@ window.PAINT = {
   board,
   bowls,
   'bowl-shadows': bowlShadows,
-  rocks,
   leaves,
 };
 window.ready = true;

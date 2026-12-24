@@ -1,9 +1,8 @@
 /** Where things go in the window: how big the board can be, the bowls beside it and the stones in a lid.
  * Pure. */
 
-/** The board's box in steps, its front face included. `up` is how much of the height is above the
- * board's middle. */
-export const BOX = { w: 20.05, h: 18.15, up: 8.82 };
+/** The board's box in steps, square. */
+export const BOX = { w: 20, h: 20 };
 
 export type Arrangement = 'split' | 'column' | 'stack';
 
@@ -34,38 +33,36 @@ export interface Box {
 }
 
 /** A bowl with its lid beside it (or below), in units of the stones in them. */
-const BOWL = { w: 6.6, up: 4.35, down: 2.8 };
-const LID = { w: 5.9, up: 2.75, down: 2.6 };
+const BOWL = { w: 6.7, half: 3.3 };
+const LID = { w: 5.9, half: 2.95 };
 
 export interface TrayPlan {
   /** A stone's step here. */
   unit: number;
-  /** The feet of the bowl and of the lid. */
+  /** The middles of the bowl and of the lid. */
   bowl: { x: number; y: number };
   lid: { x: number; y: number };
 }
 
 /** How a bowl and its lid stand in `tray`, as large as they fit; `null` where there is no room. */
 export function trayPlan(tray: Box): TrayPlan | null {
-  const across = Math.min(tray.w / (BOWL.w + LID.w), tray.h / (BOWL.up + BOWL.down));
-  const down = Math.min(tray.w / BOWL.w, tray.h / (BOWL.up + BOWL.down + LID.up + LID.down));
+  const across = Math.min(tray.w / (BOWL.w + LID.w), tray.h / (2 * BOWL.half));
+  const down = Math.min(tray.w / BOWL.w, tray.h / (2 * (BOWL.half + LID.half)));
   const unit = Math.max(across, down);
   if (unit < 4) return null;
   const [cx, cy] = [tray.x + tray.w / 2, tray.y + tray.h / 2];
   if (across >= down) {
-    const foot = cy + ((BOWL.up - BOWL.down) / 2) * unit;
     const left = cx - ((BOWL.w + LID.w) / 2) * unit;
     return {
       unit,
-      bowl: { x: left + (BOWL.w / 2) * unit, y: foot },
-      lid: { x: left + (BOWL.w + LID.w / 2) * unit, y: foot },
+      bowl: { x: left + (BOWL.w / 2) * unit, y: cy },
+      lid: { x: left + (BOWL.w + LID.w / 2) * unit, y: cy },
     };
   }
-  const top = cy - ((BOWL.up + BOWL.down + LID.up + LID.down) / 2) * unit;
   return {
     unit,
-    bowl: { x: cx, y: top + BOWL.up * unit },
-    lid: { x: cx, y: top + (BOWL.up + BOWL.down + LID.up) * unit },
+    bowl: { x: cx, y: cy - LID.half * unit },
+    lid: { x: cx, y: cy + BOWL.half * unit },
   };
 }
 
@@ -73,15 +70,15 @@ export function trayPlan(tray: Box): TrayPlan | null {
 const LAYERS = [13, 9, 6, 3];
 export const LID_HOLDS = LAYERS.reduce((a, b) => a + b);
 
-/** Where the `index`th stone lies in a lid: across, up and toward the player, in stones. */
-export function lidSpot(index: number): { x: number; y: number; z: number } {
+/** Where the `index`th stone lies in a lid: across and toward the player, in stones. */
+export function lidSpot(index: number): { x: number; y: number } {
   let i = index % LID_HOLDS;
   let layer = 0;
   while (i >= (LAYERS[layer] as number)) i -= LAYERS[layer++] as number;
   const n = LAYERS[layer] as number;
   const r = (1.92 - layer * 0.4) * Math.sqrt((i + 0.4) / n);
   const a = i * 2.39996 + layer * 1.1;
-  return { x: Math.cos(a) * r, y: 0.36 + layer * 0.3, z: Math.sin(a) * r };
+  return { x: Math.cos(a) * r, y: Math.sin(a) * r };
 }
 
 /** Whether the two boxes overlap. */

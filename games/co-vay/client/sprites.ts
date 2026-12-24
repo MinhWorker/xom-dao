@@ -4,29 +4,21 @@ import boardUrl from '../assets/board.webp';
 import bowlShadowsUrl from '../assets/bowl-shadows.webp';
 import bowlsUrl from '../assets/bowls.webp';
 import leavesUrl from '../assets/leaves.webp';
-import rocksUrl from '../assets/rocks.webp';
 import shadowUrl from '../assets/shadow.webp';
 import stonesUrl from '../assets/stones.webp';
 import tumbleUrl from '../assets/tumble.webp';
 
-/** The parallel view: on screen a height is `RISE` tall and a depth `DEPTH`, in steps. */
-export const RISE = 0.475;
-export const DEPTH = 0.88;
-
 interface Cell {
-  /** In steps; `foot` is how far the foot stands above the bottom. */
+  /** In steps; what stands there has its foot in the middle. */
   w: number;
   h: number;
-  foot: number;
 }
-export const STONE: Cell = { w: 1, h: 0.96, foot: 0.4 };
-export const SHADOW: Cell = { w: 2, h: 1.8, foot: 0.9 };
-export const BOARD = { w: 20.2, h: 18.4, foot: 9.4, half: 9.98, tall: 1.05 };
-export const BOWL: Cell = { w: 6.8, h: 7.8, foot: 3 };
-export const BOWL_SHADOW: Cell = { w: 10.4, h: 8.4, foot: 4.2 };
-export const ROCKS: Cell = { w: 5.4, h: 4.8, foot: 1.7 };
-/** A stone's height, and the sheets' columns: skins at rest, steps of half a turn. */
-export const TALL = 0.36;
+export const STONE: Cell = { w: 1, h: 1 };
+export const SHADOW: Cell = { w: 2, h: 2 };
+export const BOARD = { w: 20, h: 20, half: 9.94 };
+export const BOWL: Cell = { w: 6.8, h: 6.8 };
+export const BOWL_SHADOW: Cell = { w: 10.4, h: 10.4 };
+/** The sheets' columns: skins at rest, steps of half a turn. */
 export const SKINS = 4;
 export const TURNS = 8;
 export const LEAVES = 3;
@@ -82,22 +74,20 @@ export class Sprites {
     readonly board: HTMLImageElement,
     readonly bowls: HTMLImageElement,
     readonly bowlShadows: HTMLImageElement,
-    readonly rocks: HTMLImageElement,
     readonly leaves: HTMLImageElement,
   ) {}
 
   static async load() {
-    const [stones, tumble, shadow, board, bowls, bowlShadows, rocks, leaves] = await Promise.all([
+    const [stones, tumble, shadow, board, bowls, bowlShadows, leaves] = await Promise.all([
       load(stonesUrl),
       load(tumbleUrl),
       load(shadowUrl),
       load(boardUrl),
       load(bowlsUrl),
       load(bowlShadowsUrl),
-      load(rocksUrl),
       load(leavesUrl),
     ]);
-    return new Sprites(stones, tumble, shadow, board, bowls, bowlShadows, rocks, leaves);
+    return new Sprites(stones, tumble, shadow, board, bowls, bowlShadows, leaves);
   }
 
   /** The stones and their shadow at `step` pixels per step, each cell a whole number of pixels. */
