@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|mua-roi-bong]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -3448,6 +3448,271 @@ function ants() {
   };
 }
 
+/** Bãi Giữ Xe: small engines, bells and horns in a paved lot, and helmets set down on a counter. */
+function parking() {
+  const yard = (out, wet = 0.12, tail = 0.4) => reverb(out, { wet, size: 0.8, tail });
+  /** An engine turning over: a pulse per firing, its rate following `rate(t)`, through a pipe. */
+  const engine = (seconds, rate, pipe, seed, rough = 0.5) => {
+    const r = random(seed);
+    const out = buffer(seconds);
+    let phase = 1;
+    let gain = 1;
+    let since = 0;
+    for (let i = 0; i < out.length; i++) {
+      phase += rate(i / RATE) / RATE;
+      if (phase >= 1) {
+        phase -= 1;
+        gain = 1 - Math.abs(r()) * rough;
+        since = 0;
+      }
+      const t = since++ / RATE;
+      out[i] = gain * (Math.exp(-t * 420) * 1.1 + r() * 0.35 * Math.exp(-t * 160));
+    }
+    const low = biquad(out, 'bandpass', pipe, 1.1);
+    const high = biquad(out, 'bandpass', pipe * 3.4, 1.4);
+    return drive(mix(low, high, 0, 0.55), 1.6);
+  };
+  /** Rises, holds and falls away: a vehicle setting off and leaving the ear. */
+  const swell = (out, up, down) => {
+    const end = out.length / RATE;
+    return out.map((x, i) => {
+      const t = i / RATE;
+      return x * Math.min(1, t / up) * Math.min(1, ((end - t) / down) ** 1.5);
+    });
+  };
+  const thump = (seconds, from, to, decay, seed, bright) =>
+    mix(
+      env(
+        osc(seconds, (t) => to + (from - to) * Math.exp(-t * 40)),
+        0.001,
+        decay,
+      ),
+      env(biquad(noise(seconds, seed), 'lowpass', bright), 0.001, decay * 0.7),
+      0,
+      0.8,
+    );
+  /** A bicycle bell struck once: two close, high partials beating. */
+  const ding = (freq, seconds, decay) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain] of [
+      [1, 1],
+      [1.006, 0.8],
+      [2.71, 0.4],
+      [5.1, 0.14],
+    ])
+      mix(out, env(osc(seconds, freq * ratio), 0.001, decay / ratio ** 0.6), 0, gain);
+    return mix(out, env(biquad(noise(0.02, 1710), 'highpass', 4000), 0.0005, 0.003), 0, 0.5);
+  };
+  /** A small electric horn: two reeds a third apart. */
+  const toot = (seconds, freq) => {
+    const out = mix(osc(seconds, freq, 'saw'), osc(seconds, freq * 1.26, 'square'), 0, 0.6);
+    const reed = biquad(biquad(out, 'bandpass', 1500, 0.7), 'lowpass', 3600);
+    return env(reed, 0.006, 0.018, seconds - 0.08);
+  };
+  const tune = (root, notes, seconds, decay = 0.4) => arpeggio(root, notes, seconds, decay);
+  return {
+    motor: () =>
+      finish(
+        yard(
+          swell(
+            engine(0.62, (t) => 46 + 110 * (1 - Math.exp(-t * 5)), 260, 1701),
+            0.03,
+            0.4,
+          ),
+        ),
+        0.5,
+      ),
+    bell: () => {
+      const out = buffer(0.9);
+      mix(out, ding(2093, 0.8, 0.16), 0, 0.8);
+      mix(out, ding(2093, 0.75, 0.2), 0.11, 1);
+      return finish(yard(out, 0.16), 0.36);
+    },
+    pedal: () => {
+      const out = buffer(0.6);
+      for (let i = 0; i < 9; i++)
+        mix(
+          out,
+          knock(1500 + (i % 3) * 170, { q: 14, decay: 0.012, seed: 1720 + i, seconds: 0.07 }),
+          0.01 + i * 0.055 * (1 - i * 0.02),
+          0.35 + 0.35 * Math.sin((i / 8) * Math.PI),
+        );
+      const wheel = biquad(noise(0.55, 1731), 'bandpass', 700, 0.8);
+      mix(out, swell(wheel, 0.1, 0.3), 0, 0.22);
+      return finish(yard(out), 0.42);
+    },
+    diesel: () =>
+      finish(
+        yard(
+          swell(
+            engine(0.95, (t) => 21 + 26 * (1 - Math.exp(-t * 3)), 130, 1741, 0.7),
+            0.03,
+            0.55,
+          ),
+        ),
+        0.68,
+      ),
+    bump: () => {
+      const out = buffer(0.35);
+      mix(out, thump(0.3, 190, 74, 0.05, 1751, 900), 0, 1);
+      mix(out, knock(820, { q: 7, decay: 0.03, seed: 1752 }), 0.004, 0.5);
+      return finish(yard(out), 0.6);
+    },
+    horn: () => {
+      const out = buffer(0.4);
+      mix(out, toot(0.11, 415), 0, 1);
+      mix(out, toot(0.17, 415), 0.15, 1);
+      return finish(yard(out, 0.14), 0.34);
+    },
+    shove: () => {
+      const out = buffer(0.6);
+      mix(out, thump(0.4, 130, 52, 0.09, 1761, 700), 0, 1);
+      const scrape = biquad(noise(0.5, 1762), 'bandpass', (t) => 1500 - t * 1700, 2.4);
+      mix(out, swell(scrape, 0.04, 0.4), 0.03, 0.55);
+      return finish(yard(out), 0.62);
+    },
+    park: () => {
+      const out = buffer(0.35);
+      mix(out, knock(980, { q: 16, decay: 0.03, seed: 1771 }), 0, 0.5);
+      mix(out, knock(640, { q: 9, decay: 0.05, seed: 1772 }), 0.07, 1);
+      return finish(yard(out), 0.42);
+    },
+    hand: () =>
+      finish(
+        yard(
+          tune(
+            783.99,
+            [
+              [0, 0],
+              [7, 0.07, 1.1],
+            ],
+            0.7,
+            0.2,
+          ),
+          0.18,
+        ),
+        0.46,
+      ),
+    zoom: () => {
+      const out = swell(
+        engine(0.75, (t) => 95 + 190 * t, 420, 1781, 0.35),
+        0.02,
+        0.6,
+      );
+      mix(
+        out,
+        swell(
+          biquad(noise(0.7, 1782), 'bandpass', (t) => 900 + t * 1600, 1),
+          0.1,
+          0.5,
+        ),
+        0,
+        0.3,
+      );
+      return finish(yard(out), 0.44);
+    },
+    unlock: () => {
+      const out = buffer(0.75);
+      mix(out, knock(2300, { q: 20, decay: 0.03, click: 0.8, seed: 1791 }), 0, 0.8);
+      for (let i = 0; i < 9; i++)
+        mix(
+          out,
+          knock(2700 + (i % 4) * 420, { q: 18, decay: 0.018, seed: 1792 + i, seconds: 0.1 }),
+          0.1 + i * 0.034,
+          0.55 * (1 - i / 12),
+        );
+      return finish(yard(out, 0.18), 0.46);
+    },
+    locked: () => {
+      const out = buffer(0.35);
+      for (const [i, at] of [0, 0.06, 0.11].entries())
+        mix(
+          out,
+          knock(1500 + i * 260, { q: 13, decay: 0.022, seed: 1811 + i, seconds: 0.12 }),
+          at,
+          0.8,
+        );
+      mix(out, thump(0.15, 170, 110, 0.03, 1815, 600), 0, 0.6);
+      return finish(yard(out), 0.42);
+    },
+    full: () => {
+      const out = buffer(0.5);
+      mix(out, biquad(toot(0.13, 294), 'lowpass', 1500), 0, 1);
+      mix(out, biquad(toot(0.2, 247), 'lowpass', 1300), 0.17, 1);
+      return finish(yard(out), 0.4);
+    },
+    back: () => {
+      const out = buffer(0.35);
+      const roll = biquad(noise(0.3, 1821), 'bandpass', (t) => 500 + t * 3200, 1.6);
+      mix(out, swell(roll, 0.16, 0.12), 0, 0.8);
+      mix(out, knock(880, { q: 8, decay: 0.02, seed: 1822, seconds: 0.1 }), 0.2, 0.5);
+      return finish(out, 0.34);
+    },
+    hint: () => {
+      const out = buffer(0.8);
+      const whistle = (seconds, from, to) =>
+        env(
+          mix(
+            osc(
+              seconds,
+              (t) => (from + (to - from) * (t / seconds)) * (1 + 0.018 * Math.sin(t * 230)),
+            ),
+            biquad(noise(seconds, 1831), 'bandpass', 2500, 5),
+            0,
+            0.35,
+          ),
+          0.012,
+          0.03,
+          seconds - 0.12,
+        );
+      mix(out, whistle(0.2, 2150, 2300), 0, 0.8);
+      mix(out, whistle(0.32, 2200, 2700), 0.21, 1);
+      return finish(yard(out, 0.2), 0.32);
+    },
+    helmet: () => {
+      const out = buffer(0.6);
+      mix(out, knock(340, { q: 7, decay: 0.05, click: 0.5, seed: 1841 }), 0, 1);
+      mix(
+        out,
+        tune(
+          880,
+          [
+            [0, 0],
+            [12, 0.05, 0.6],
+          ],
+          0.55,
+          0.16,
+        ),
+        0.02,
+        0.6,
+      );
+      return finish(yard(out, 0.18), 0.55);
+    },
+    win: () => {
+      const out = buffer(2);
+      mix(
+        out,
+        tune(
+          523.25,
+          [
+            [0, 0],
+            [4, 0.1],
+            [7, 0.2],
+            [12, 0.3, 1.1],
+            [9, 0.48],
+            [16, 0.62, 1.2],
+          ],
+          2,
+          0.55,
+        ),
+      );
+      mix(out, ding(2093, 0.7, 0.2), 0.62, 0.3);
+      mix(out, ding(2093, 0.7, 0.24), 0.74, 0.35);
+      return finish(yard(out, 0.24, 0.9), 0.66);
+    },
+  };
+}
+
 const SOUNDS = {
   caro: notebook(),
   'ban-trung': eggs(),
@@ -3461,6 +3726,7 @@ const SOUNDS = {
   'do-san-ho': reef(),
   'trau-ve-chuong': buffaloes(),
   'dao-xuyen-dao': digging(),
+  'bai-giu-xe': parking(),
   'mua-roi-bong': puppetNight(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),

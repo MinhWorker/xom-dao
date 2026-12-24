@@ -32,6 +32,35 @@ export const ENTRIES: readonly NewsEntry[] = [
     ],
   },
   {
+    id: 'bai-giu-xe',
+    kind: 'Game mới',
+    title: 'Bãi Giữ Xe',
+    date: '2026-12-24',
+    gameId: 'bai-giu-xe',
+    pictures: [
+      { files: ['bai-giu-xe-ket-xe'], alt: 'Bãi xe chợ đầu mối chật cứng, khách xếp hàng chờ' },
+      { files: ['bai-giu-xe-ba-gac'], alt: 'Ba gác ủi chiếc xe máy trong bãi' },
+      { files: ['bai-giu-xe-hoi-cho'], alt: 'Bãi xe đêm hội chợ đủ loại xe' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Bãi thì kẹt cứng, khách thì xếp hàng chờ. Gỡ từng chiếc ra cho đúng thứ tự, khéo thì một lượt trả liền năm xe.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Mỗi xe một nết',
+            text: 'xe đạp dắt bốn hướng, xích lô biết lùi, ba gác ủi hết.',
+          },
+          { head: 'Khóa bánh', text: 'chủ xe lên đầu hàng thì khóa mới mở.' },
+          { head: 'Sáu khu', text: 'từ chợ xóm tới đêm hội chợ, bảy mươi hai bãi.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'dan-kien',
     kind: 'Game mới',
     title: 'Đàn Kiến Tha Mồi',

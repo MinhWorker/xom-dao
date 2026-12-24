@@ -7,8 +7,8 @@
 // and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
 // first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
 // reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
-// Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, and Múa Rối
-// Bóng make its first picture and open the next. The server
+// Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
+// Xe empty its first lot, and Múa Rối Bóng make its first picture and open the next. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -40,6 +40,7 @@ const games =
         'trau-ve-chuong',
         'dan-kien',
         'dao-xuyen-dao',
+        'bai-giu-xe',
         'mua-roi-bong',
       ];
 const children = [];
@@ -194,6 +195,7 @@ const READY = {
   'trau-ve-chuong': '#view',
   'dan-kien': '#view',
   'dao-xuyen-dao': '#view',
+  'bai-giu-xe': '#view',
   'mua-roi-bong': '#view',
 };
 /** Games for one: no computer takes a seat. */
@@ -209,6 +211,7 @@ const SOLO = new Set([
   'trau-ve-chuong',
   'dan-kien',
   'dao-xuyen-dao',
+  'bai-giu-xe',
   'mua-roi-bong',
 ]);
 
@@ -264,6 +267,24 @@ const SCENARIOS = {
     await page.keyboard.press('Escape');
     await sleep(800);
     return `made the first picture in ${solved.takes} takes, for three lanterns, and opened the next`;
+  },
+  'bai-giu-xe': async ({ page, state }) => {
+    const lot = async () => (await state()).players[0]?.view?.state;
+    await until('the lot on the server', lot);
+    const way = await until('the way', () => page.evaluate(() => window.baiGiuXe.way()));
+    for (const [i, { vehicle }] of way.entries()) {
+      await until('the picture', () => page.evaluate(() => window.baiGiuXe.caught()));
+      const { x, y } = await page.evaluate((v) => window.baiGiuXe.at(v), vehicle);
+      await page.mouse.click(x, y);
+      await until(`move ${i + 1}`, async () => (await lot()).moves.length === 2 * (i + 1));
+    }
+    const { helmets, done } = await lot();
+    if (!done || helmets[0] !== 7) throw new Error(`the first lot gave ${helmets[0]}`);
+    await page.click('#end .main', { timeout: 60_000 });
+    await until('the next lot', async () => (await lot()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#book:not([hidden]) .leaf .helmets');
+    return 'emptied the first lot by taps, went on to the second and opened the list of lots';
   },
   'dao-xuyen-dao': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
