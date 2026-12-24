@@ -9,6 +9,7 @@
 // needs the Game server (Render) has no use for the client. With XOMDAO_SHIP=1 (the Hub's build on
 // Vercel, `vercel.json`) it installs Godot instead, as players get what that build makes.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -84,6 +85,49 @@ cpSync(source, staging, {
 });
 writeFileSync(join(staging, 'export_presets.cfg'), preset);
 
+/**
+ * Each exported file but the page → its name with a content hash. The engine finds its own files by
+ * one shared name, so they share a hash; the Game's `.pck` has its own, as it changes far more often.
+ */
+function hashedNames(dir) {
+  const names = readdirSync(dir)
+    .filter((name) => name !== 'godot.html')
+    .sort();
+  const hash = (some) => {
+    const sum = createHash('sha256');
+    for (const name of some) sum.update(`${name}\0`).update(readFileSync(join(dir, name)));
+    return sum.digest('hex').slice(0, 12);
+  };
+  const isPack = (name) => name.endsWith('.pck');
+  const engine = hash(names.filter((name) => !isPack(name)));
+  return new Map(
+    names.map((name) => [
+      name,
+      name.replace(/^godot\./, `godot.${isPack(name) ? hash([name]) : engine}.`),
+    ]),
+  );
+}
+
+/** The exported page, loading the files by their hashed names. */
+function pointPageAt(html, files) {
+  const script = files.get('godot.js');
+  const pack = files.get('godot.pck');
+  const config = /^const GODOT_CONFIG = (\{.*\});$/m;
+  const found = config.exec(html);
+  if (!script || !pack || !found || !html.includes('src="godot.js"')) {
+    throw new Error('The exported page is not the one web_shell.html describes');
+  }
+  const settings = JSON.parse(found[1]);
+  settings.executable = script.slice(0, -'.js'.length);
+  settings.mainPack = pack;
+  settings.fileSizes = Object.fromEntries(
+    Object.entries(settings.fileSizes).map(([name, size]) => [files.get(name) ?? name, size]),
+  );
+  return html
+    .replace('src="godot.js"', `src="${script}"`)
+    .replace(config, () => `const GODOT_CONFIG = ${JSON.stringify(settings)};`);
+}
+
 function run(godotArgs) {
   const result = godot(godotArgs, { project: staging });
   if (result.status !== 0) {
@@ -94,7 +138,8 @@ function run(godotArgs) {
 
 // Godot names every file after the page (godot.html gives godot.js, godot.wasm and godot.pck),
 // so nothing overwrites a dist/index.js the Game's own build wrote. The page becomes index.html,
-// which is what the Hub loads.
+// which is what the Hub loads, and the others get a content hash in their names, as browsers keep
+// them for good (`vercel.json`).
 const built = `${staging}-out`;
 rmSync(built, { recursive: true, force: true });
 mkdirSync(built, { recursive: true });
@@ -108,8 +153,11 @@ mkdirSync(out, { recursive: true });
 for (const name of readdirSync(out)) {
   if (name === 'index.html' || name.startsWith('godot.')) rmSync(join(out, name), { force: true });
 }
-for (const name of readdirSync(built)) {
-  cpSync(join(built, name), join(out, name === 'godot.html' ? 'index.html' : name));
-}
+const files = hashedNames(built);
+for (const [name, hashed] of files) cpSync(join(built, name), join(out, hashed));
+writeFileSync(
+  join(out, 'index.html'),
+  pointPageAt(readFileSync(join(built, 'godot.html'), 'utf8'), files),
+);
 rmSync(built, { recursive: true, force: true });
 console.log(`Exported ${basename(source)} to ${out} (${debug ? 'debug' : 'release'}, nothreads)`);

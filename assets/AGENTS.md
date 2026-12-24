@@ -83,6 +83,8 @@
     (MIT, notice in `assets/app/images/LICENSE-FluentEmoji.txt`). Add avatar ids to `AVATARS`, `FIRST` in the Hub's `AvatarPicker` if it is a person, and the generation script;
     add frame ids to `FRAMES` in `account.ts` and the script's `FRAMES` map.
 
+- **The link preview** (`apps/hub/public/link-preview.jpg`, 1200×630), which chat apps show under a link to the Hub, is
+  `harbour-night.webp` with the Hub's Emblem and name: `node scripts/link-preview.mjs` (`--chrome=<path>` as above).
 - **The hand cursor** (`cursor-hand.png`, `cursor-hand@2x.png`) wears a black fingerless glove and is drawn as SVG in
   `scripts/cursor.mjs`; `node scripts/cursor.mjs` writes both. Its hotspot is (7, 2).
 
