@@ -91,7 +91,7 @@ async function seat(browser, { server, hub }, game) {
       username: bob.username,
       password,
       name: bob.name,
-      avatar: 'boy',
+      avatar: 'scout',
       frame: 'gold',
     }),
   });

@@ -253,7 +253,7 @@ describe('starting a Match', () => {
   it('hands over the seats in order with bots marked, skipping empty ones', () => {
     const rooms = setup();
     const room = rooms.create('party', acc('Lan'));
-    rooms.join(room.code, { ...acc('Minh'), avatar: 'boy' });
+    rooms.join(room.code, { ...acc('Minh'), avatar: 'scout' });
     rooms.addBot(room.code, 'lan');
     rooms.leave(room.code, 'minh');
     expect(rooms.start(room.code, 'lan').players).toEqual([
@@ -311,11 +311,11 @@ describe('profiles and empty Rooms', () => {
   it('follows a renamed account into its seat', () => {
     const rooms = setup();
     const room = rooms.create('caro', acc('Lan'));
-    expect(rooms.rename('lan', { name: 'Lan Anh', avatar: 'girl' })).toBe(room);
+    expect(rooms.rename('lan', { name: 'Lan Anh', avatar: 'odango' })).toBe(room);
     expect(rooms.stateOf(room.code).seats[0]).toEqual({
       id: 'lan',
       name: 'Lan Anh',
-      avatar: 'girl',
+      avatar: 'odango',
       connected: true,
     });
   });
