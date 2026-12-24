@@ -37,7 +37,8 @@ export default [
       await page.evaluate(() => {
         window.phaoHoa.state().cash = 38_400;
       });
-      await page.getByRole('button', { name: /Nâng/ }).click();
+      await page.locator('.label.can').first().click();
+      await page.getByRole('button', { name: /Nâng|Mua/ }).click();
       await sleep(900);
     },
   },

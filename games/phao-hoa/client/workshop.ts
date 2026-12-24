@@ -15,6 +15,7 @@ import { canBuy, costOf, goalOf, isOpen, level } from '../server/game/tuning.js'
 import { css, fireOf } from './atlas.js';
 import { el, money } from './dom.js';
 import { icon } from './icons.js';
+import { type Box, beside } from './layout.js';
 
 export interface Hands {
   buy(id: UpgradeId): void;
@@ -50,15 +51,35 @@ export const nightName = (night: number) =>
   night === NIGHTS ? 'Giao thừa' : `${23 + night} tháng Chạp`;
 export const placeName = (place: number) => PLACES[place % PLACES.length]?.name ?? '';
 
+/** The box around all of `nodes`, in the window. */
+function around(nodes: Iterable<Element>): Box {
+  const rects = [...nodes].map((node) => node.getBoundingClientRect());
+  const x = Math.min(...rects.map((r) => r.left));
+  const y = Math.min(...rects.map((r) => r.top));
+  return {
+    x,
+    y,
+    w: Math.max(...rects.map((r) => r.right)) - x,
+    h: Math.max(...rects.map((r) => r.bottom)) - y,
+  };
+}
+
 export class Workshop {
-  /** The label the card tells about. */
+  /** The label whose card is up. */
   private chosen: UpgradeId | null = null;
+  /** The label whose card was up when the workshop was last drawn. */
+  private shown: UpgradeId | null = null;
+  private state: State | null = null;
   private book = false;
 
   constructor(
     private readonly root: HTMLElement,
     private readonly hands: Hands,
-  ) {}
+  ) {
+    root.addEventListener('click', ({ target }) => {
+      if (this.chosen && !(target as Element).closest('button, .card')) this.choose(null);
+    });
+  }
 
   get open() {
     return !this.root.hidden;
@@ -67,28 +88,67 @@ export class Workshop {
   close() {
     this.root.hidden = true;
     this.book = false;
+    this.chosen = this.shown = null;
   }
 
   /** Shows the workshop as `state` has it; `fresh` when a night has just ended. */
   show(state: State, fresh = false) {
-    const kept = this.chosen;
-    const next =
-      kept && level(state, kept) < UPGRADES[kept].max
-        ? kept
-        : (UPGRADE_IDS.filter(
-            (id) => isOpen(state, id) && level(state, id) < UPGRADES[id].max,
-          ).sort((a, b) => costOf(state, a) - costOf(state, b))[0] ?? kept);
-    this.chosen = fresh ? next : (kept ?? next);
+    this.state = state;
+    if (fresh || this.book) this.chosen = this.shown = null;
     this.root.replaceChildren(
       ...(state.phase === 'pick'
         ? [this.report(state), this.secrets(state)]
         : this.book
           ? [this.pages(state)]
-          : [this.head(state), this.bench(state), this.side(state)]),
+          : [this.head(state), this.bench(state), this.side(state), ...this.cards(state)]),
     );
     this.root.dataset.page = state.phase === 'pick' ? 'pick' : this.book ? 'book' : 'bench';
     this.root.hidden = false;
     this.root.classList.toggle('fresh', fresh);
+    this.settle();
+    for (const card of this.root.querySelectorAll('.card.away')) {
+      if (card.getAnimations().length) card.addEventListener('animationend', () => card.remove());
+      else card.remove();
+    }
+  }
+
+  /** Puts each card beside its label, wherever the window has it now. */
+  settle() {
+    const cards = this.root.querySelectorAll<HTMLElement>('.card');
+    if (!cards.length) return;
+    const inside = this.root.querySelectorAll('.bench, .side');
+    const bench = around(this.root.querySelectorAll('.bench'));
+    const { x, w } = around(inside);
+    const labels = [...this.root.querySelectorAll<HTMLElement>('.label')];
+    for (const card of cards) {
+      const own = labels.find(({ dataset }) => dataset.id === card.dataset.id);
+      if (!own) continue;
+      const others = labels.filter((label) => label !== own).map((label) => around(label.children));
+      const spot = beside(
+        around(own.children),
+        { w: card.offsetWidth, h: card.offsetHeight },
+        { ...bench, x, w },
+        others,
+        [around(this.root.querySelectorAll('.go'))],
+      );
+      card.dataset.side = spot.side;
+      card.style.left = `${spot.x}px`;
+      card.style.top = `${spot.y}px`;
+      card.style.setProperty('--tail', `${spot.tail}px`);
+    }
+  }
+
+  /** Shakes the card: there is not enough money for it. */
+  refuse() {
+    const card = this.root.querySelector('.card:not(.away)');
+    card?.classList.remove('pop', 'no');
+    card?.getBoundingClientRect();
+    card?.classList.add('no');
+  }
+
+  private choose(id: UpgradeId | null) {
+    this.chosen = id;
+    if (this.state) this.show(this.state);
   }
 
   private head(state: State) {
@@ -161,13 +221,10 @@ export class Workshop {
           class: `label${open ? '' : ' shut'}${l >= max ? ' full' : ''}${canBuy(state, id) ? ' can' : ''}${id === this.chosen ? ' chosen' : ''}`,
           label: open ? `${name}, bậc ${l}` : 'Chưa mở',
           onclick: () => {
-            if (!open) return;
-            // A second tap on the same label buys it.
-            if (this.chosen === id && canBuy(state, id)) this.hands.buy(id);
-            else {
-              this.chosen = id;
-              this.show(state);
-            }
+            if (!open) this.choose(null);
+            else if (this.chosen !== id) this.choose(id);
+            else if (l >= max) this.choose(null);
+            else this.hands.buy(id);
           },
         },
         el('span', { class: 'disc' }, icon(open ? id : 'lock')),
@@ -181,25 +238,37 @@ export class Workshop {
     return bench;
   }
 
+  /** The card of the chosen label, and the one it takes over from on its way out. */
+  private cards(state: State) {
+    const { chosen, shown } = this;
+    this.shown = chosen;
+    if (chosen === shown) return chosen ? [this.card(state, chosen)] : [];
+    return [
+      ...(shown ? [this.card(state, shown, 'away')] : []),
+      ...(chosen ? [this.card(state, chosen, 'pop')] : []),
+    ];
+  }
+
+  private card(state: State, id: UpgradeId, motion = '') {
+    const { name, gives, max } = UPGRADES[id];
+    const l = level(state, id);
+    const card = el(
+      'div',
+      { class: `card ${motion}` },
+      el('h2', {}, name),
+      el('p', { class: 'now' }, l ? gives(l) : 'Chưa có'),
+      l < max && el('p', { class: 'next' }, gives(l + 1)),
+      this.buyButton(state, id),
+    );
+    card.dataset.id = id;
+    return card;
+  }
+
   private side(state: State) {
-    const side = el('aside', { class: 'side' });
-    const id = this.chosen;
-    if (id) {
-      const { name, gives, max } = UPGRADES[id];
-      const l = level(state, id);
-      side.append(
-        el(
-          'div',
-          { class: 'card' },
-          el('h2', {}, name),
-          el('p', { class: 'now' }, l ? gives(l) : 'Chưa có'),
-          l < max && el('p', { class: 'next' }, gives(l + 1)),
-          this.buyButton(state, id),
-        ),
-      );
-    }
     const eve = state.night === NIGHTS;
-    side.append(
+    return el(
+      'aside',
+      { class: 'side' },
       el(
         'button',
         { class: `go${eve ? ' final' : ''}`, onclick: () => this.hands.night() },
@@ -214,7 +283,6 @@ export class Workshop {
         this.calendar(state),
       ),
     );
-    return side;
   }
 
   private buyButton(state: State, id: UpgradeId) {

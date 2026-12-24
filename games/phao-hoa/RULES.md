@@ -58,7 +58,7 @@ Pháo vàng và dây pháo có khi đã mua ở lò.
 
 ![Bàn nâng cấp trong lò, thẻ Tiền thưởng và nút Đêm nay](hub/rules/lo-phao.webp)
 
-Sau mỗi đêm bạn về lò tiêu tiền. Mua một món thì mở ra món nối với nó: thêm pháo, tia bay xa, tiền thưởng, loại pháo mới.
+Sau mỗi đêm bạn về lò tiêu tiền. Chạm một món để xem, chạm lần nữa để mua. Mua một món thì mở ra món nối với nó: thêm pháo, tia bay xa, tiền thưởng, loại pháo mới.
 
 Bấm **Đêm nay** để ra bắn tiếp. Rời ván thì game tự lưu.
 

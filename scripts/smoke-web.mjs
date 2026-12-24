@@ -181,6 +181,64 @@ async function run(gameId, scenario, server, browser) {
   }
 }
 
+/** Opens every label of a rich workshop of Lò Pháo Hoa in windows of many shapes: each card must be whole and beside it. */
+async function cardsFit(page) {
+  const { origin, pathname } = new URL(page.url());
+  const context = await page.context().browser().newContext({ deviceScaleFactor: 1.5 });
+  const demo = await context.newPage();
+  let seen = 0;
+  try {
+    await demo.goto(`${origin}${pathname}?demo=7&place=1&night=3&rich=90&shop`);
+    await demo.waitForSelector('#workshop:not([hidden]) .label');
+    for (const [width, height] of [
+      [854, 480],
+      [844, 390],
+      [667, 375],
+      [568, 320],
+      [390, 844],
+      [360, 640],
+      [768, 1024],
+      [1440, 900],
+    ]) {
+      await demo.setViewportSize({ width, height });
+      await sleep(200);
+      const { count, bad } = await demo.evaluate(() => {
+        const meet = (a, b) =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        const ids = [...document.querySelectorAll('.label:not(.shut)')].map((l) => l.dataset.id);
+        const bad = [];
+        for (const id of ids) {
+          const label = () => document.querySelector(`.label[data-id="${id}"]`);
+          label().click();
+          for (const motion of document.getAnimations()) motion.finish();
+          const card = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect();
+          const head = document.querySelector('.head').getBoundingClientRect();
+          const disc = label().querySelector('.disc').getBoundingClientRect();
+          if (card.left < 0 || card.right > innerWidth || card.bottom > innerHeight)
+            bad.push(`${id} leaves the window`);
+          if (card.top < head.bottom - 1) bad.push(`${id} is over the head`);
+          if (meet(card, disc)) bad.push(`${id} is over its label`);
+          if (
+            innerHeight >= 360 &&
+            meet(card, document.querySelector('.go').getBoundingClientRect())
+          )
+            bad.push(`${id} is over the way out`);
+        }
+        return { count: ids.length, bad };
+      });
+      if (bad.length) throw new Error(`Cards at ${width}x${height}: ${bad.join(', ')}`);
+      seen += count;
+      await demo.locator('.label[data-id="thuong"]').click();
+      await sleep(400);
+      await demo.screenshot({ path: resolve(root, `smoke-web/phao-hoa-${width}x${height}.png`) });
+    }
+  } finally {
+    await context.close();
+  }
+  return seen;
+}
+
 /** What shows that a Game's client has its init, when not its roster. */
 const READY = {
   'ca-ngua': 'body[data-ready]',
@@ -368,16 +426,22 @@ const SCENARIOS = {
     if (last.booms < 1) throw new Error('the shot set nothing off');
     await page.waitForSelector('#workshop:not([hidden]) .go');
     if (last.cash >= 6) {
-      // The cheapest upgrade is on the card already.
-      await page.click('.buy');
+      // The first tap puts the card up beside the label, the second buys.
+      await page.tap('.label[data-id="phao"]');
+      await page.waitForSelector('.card[data-id="phao"]');
+      if ((await run()).ups.phao) throw new Error('one tap already bought');
+      await page.tap('.label[data-id="phao"]');
       await until('the upgrade', async () => (await run()).ups.phao === 1);
+      await page.mouse.click(300, 382);
+      await page.waitForSelector('.card', { state: 'detached' });
     }
+    const cards = await cardsFit(page);
     await page.click('.go');
     await until('the second night', async () => {
       const now = await run();
       return now.phase === 'ready' && now.night === 1;
     });
-    return `set off ${last.booms} shells and opened the second night`;
+    return `set off ${last.booms} shells, put up ${cards} cards and opened the second night`;
   },
   'noi-thu': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
