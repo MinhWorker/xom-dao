@@ -1,5 +1,6 @@
 import { IconArrowLeft, IconBook2, IconEye, IconMenu2 } from '@tabler/icons-react';
 import { isSolo } from '@xomdao/sdk';
+import { DAILY_GAMES } from '@xomdao/shared/client';
 import { useEffect, useRef, useState } from 'react';
 import { FullscreenToggle } from '../../display/FullscreenToggle.js';
 import {
@@ -70,8 +71,9 @@ export function Room({ code }: { code: string }) {
   const [tab, setTab] = useState(location.hash === DAILY_HASH ? 'daily' : null);
   /** The day of the challenge on screen; between Matches the challenge is today's. */
   const matchDay = frameOpen ? match?.day : undefined;
-  const challenge = useDaily(game?.manifest.daily ? game.manifest.id : null, matchDay);
-  const loadingDaily = game?.manifest.daily === true && challenge === undefined;
+  const hasDaily = !!game && DAILY_GAMES.has(game.manifest.id);
+  const challenge = useDaily(hasDaily ? game.manifest.id : null, matchDay);
+  const loadingDaily = hasDaily && challenge === undefined;
   const daily = !!challenge && (tab ? tab === 'daily' : match?.day !== undefined);
   const save = daily ? challenge.save : freeSave;
   const playing = here?.status === 'playing';

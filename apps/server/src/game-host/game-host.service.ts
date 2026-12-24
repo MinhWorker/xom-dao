@@ -107,7 +107,6 @@ interface GameRuntime {
       options: RoomOptions;
       lastResult: MatchResult | null;
       save: OpenedSave | null;
-      seed: number | null;
     },
     rng: Rng,
   ): Stored<unknown, unknown>;
@@ -208,7 +207,7 @@ export class GameHostService implements OnModuleDestroy {
 
   /** Whether the Game has a challenge a day. */
   hasDaily(gameId: string) {
-    return this.server(gameId)?.manifest.daily === true;
+    return this.server(gameId)?.daily === true;
   }
 
   /** Refuses a Hub whose Game bundle was built from other Game server code. */
@@ -514,7 +513,7 @@ export class GameHostService implements OnModuleDestroy {
   private startPlaying(match: ActiveMatch, server: AnyGameServer) {
     clearTimeout(match.timer);
     try {
-      const rng = seededRng(randomInt(0, 0x1_0000_0000));
+      const rng = seededRng(match.start.daily?.seed ?? randomInt(0, 0x1_0000_0000));
       const first = {
         players: match.start.players,
         options: match.start.options,
@@ -533,7 +532,6 @@ export class GameHostService implements OnModuleDestroy {
           {
             ...first,
             save: match.start.save ?? null,
-            seed: match.start.daily?.seed ?? null,
           },
           rng,
         );

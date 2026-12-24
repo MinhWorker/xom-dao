@@ -87,14 +87,6 @@ describe('soloServer', () => {
     expect(game.result?.seats[0]?.score).toBeGreaterThanOrEqual(7);
   });
 
-  it('plays the seed of the day when it is given one', () => {
-    const rules = turnRules(soloServer(manifest, new Toy()).game);
-    const start = { players: [{ id: 'a', name: 'A', bot: false }], options: undefined };
-    const seeds = [1, 2].map((n) => rules.setup({ ...start, seed: 99 }, seededRng(n)).state.seed);
-    expect(seeds).toEqual([99, 99]);
-    expect(rules.setup(start, seededRng(1)).state.seed).not.toBe(99);
-  });
-
   it('saves a run and goes on from it, after `resume`', () => {
     const { game } = soloServer(manifest, new Toy());
     const rules = turnRules(game);

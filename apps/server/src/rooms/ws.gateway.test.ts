@@ -71,11 +71,11 @@ const counter = defineManifest({
 
 /** A solo Game: every `add` is a point. */
 class CounterServer extends Game<{ score: number }> {
-  readonly seeds: (number | null)[] = [];
+  readonly seeds: number[] = [];
   readonly events = { add: z.object({}), stop: z.object({}) };
 
   onStart(ctx: StartContext) {
-    this.seeds.push(ctx.seed);
+    this.seeds.push(ctx.rng());
     return (ctx.save?.data as { score: number } | undefined) ?? { score: 0 };
   }
 
@@ -590,10 +590,9 @@ describe('WebSocket transport', () => {
   it("gives everyone one run a day of a Game's challenge, on one seed and its own board", async () => {
     const manifests = app.get<GameManifest[]>(GAME_MANIFESTS);
     const servers = app.get<HostedGame[]>(GAME_SERVERS);
-    const daily = defineManifest({ ...counter, daily: true });
     const game = new CounterServer();
-    manifests.push(daily);
-    servers.push({ manifest: daily, game, version: 'counter-1' });
+    manifests.push(counter);
+    servers.push({ manifest: counter, game, version: 'counter-1', daily: true });
     const player = async (name: string) => {
       const client = await connect();
       await client.request('auth:guest', { protocol: PROTOCOL_VERSION, name });
@@ -645,9 +644,8 @@ describe('WebSocket transport', () => {
     ]);
     expect(ranking.me).toMatchObject({ rank: 2 });
     const [free, ...challenge] = game.seeds;
-    expect(free).toBeNull();
     expect(new Set(challenge).size).toBe(1);
-    expect(challenge[0]).toBeGreaterThan(0);
+    expect(challenge).not.toContain(free);
 
     // Nobody played on that day, and Caro has no challenge.
     const before = { gameId: 'counter', day: '2020-01-01' };

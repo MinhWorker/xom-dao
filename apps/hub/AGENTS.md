@@ -131,7 +131,7 @@ goes back to the waiting room, so playing again reuses it.
   checks every built Game's pages on many screens; `npm run smoke:hub` runs it on three.
 - `settings` carries the Hub's volume, mute, `music` and `effects` levels, its `graphics` level
   (`high`/`low`) and the player's `preferences` for the Game, and is resent when any changes.
-- A Game whose manifest says `daily` has a second tab in its waiting room, the challenge of the day
+- A Game in `DAILY_GAMES` (`@xomdao/shared`) has a second tab in its waiting room, the challenge of the day
   (`screens/room/daily.ts`): one run a day, whose copied result links to `/daily/<gameId>` (`DailyLink`: opens a Room on
   that tab, `#daily`). The Match on screen is one when `match.day` is set.
 - A Game's `preferences` (manifest) are the player's own: `settings/preferences.ts` keeps them per

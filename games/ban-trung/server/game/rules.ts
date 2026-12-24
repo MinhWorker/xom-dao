@@ -1,4 +1,4 @@
-import { cos, part, pick, random, randomInt, sin } from '@xomdao/solo';
+import { cos, pick, random, randomInt, sin } from '@xomdao/solo';
 import {
   BLAST,
   type Cell,
@@ -27,6 +27,7 @@ import {
   TOUCH,
   WIDTH,
 } from './model.js';
+import { part } from './part.js';
 import { TUNING } from './tuning.js';
 
 type Emit = (event: Event) => void;

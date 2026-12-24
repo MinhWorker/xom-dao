@@ -88,8 +88,6 @@ export interface GameManifest<
   options?: O;
   /** Each player's own choices for the Game's client, like a camera that follows the moves. */
   preferences?: P;
-  /** A solo Game with a challenge a day: one run each, on the same seed for everyone (`SoloGame`). */
-  daily?: boolean;
 }
 
 /** A Game not made yet: only `manifest.ts` and `hub/emblem.svg`, which the build skips. */
@@ -181,13 +179,8 @@ export const GameManifestSchema = z
         z.discriminatedUnion('type', [choiceOption, toggleOption]),
       )
       .optional(),
-    daily: z.boolean().optional(),
   })
   .strict()
-  .refine((m) => !m.daily || isSolo(m), {
-    message: 'daily is for solo Games',
-    path: ['daily'],
-  })
   .refine((m) => m.minPlayers <= m.maxPlayers, {
     message: 'maxPlayers must be at least minPlayers',
     path: ['maxPlayers'],

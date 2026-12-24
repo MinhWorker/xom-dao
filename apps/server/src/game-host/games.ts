@@ -1,5 +1,5 @@
 import type { GameManifest } from '@xomdao/sdk';
-import { serverGames } from '@xomdao/shared';
+import { DAILY_GAMES, serverGames } from '@xomdao/shared';
 import type { HostedGame } from './game-host.types.js';
 
 export const GAME_SERVERS = Symbol('GAME_SERVERS');
@@ -22,7 +22,11 @@ const SPECTATOR_GAMES: ReadonlySet<string> = new Set([
 export const gameServersProvider = {
   provide: GAME_SERVERS,
   useValue: serverGames.map(
-    (server): HostedGame => ({ ...server, spectators: SPECTATOR_GAMES.has(server.manifest.id) }),
+    (server): HostedGame => ({
+      ...server,
+      spectators: SPECTATOR_GAMES.has(server.manifest.id),
+      daily: DAILY_GAMES.has(server.manifest.id),
+    }),
   ),
 };
 export const manifestsProvider = {

@@ -41,4 +41,6 @@ export type HostedGame = AnyGameServer & {
   version: string;
   /** People in the Room without a seat get the `null` viewer's view (`SPECTATOR_GAMES`). */
   spectators?: boolean;
+  /** It has a challenge a day (`DAILY_GAMES`). */
+  daily?: boolean;
 };

@@ -49,7 +49,7 @@ class SoloMatch<State, Input, Options, Event> extends Game<Run<State>, Options> 
       this.solo.resume(saved.state, Math.max(0, ctx.save.awayMs) / 1000);
       return saved;
     }
-    const seed = ctx.seed ?? Math.floor(ctx.rng() * 0x1_0000_0000);
+    const seed = Math.floor(ctx.rng() * 0x1_0000_0000);
     return { seed, tick: 0, state: this.solo.start(seed, ctx.options) };
   }
 

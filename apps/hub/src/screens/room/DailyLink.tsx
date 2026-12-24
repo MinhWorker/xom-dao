@@ -1,3 +1,4 @@
+import { DAILY_GAMES } from '@xomdao/shared/client';
 import { useEffect, useRef, useState } from 'react';
 import { gameById } from '../../games.js';
 import { Button } from '../../kit/index.js';
@@ -18,7 +19,7 @@ export function DailyLink({ gameId }: { gameId: string }) {
     if (!online || tried.current) return;
     tried.current = true;
     const game = gameById(gameId);
-    if (!game?.manifest.daily) navigate('/', { replace: true });
+    if (!game || !DAILY_GAMES.has(gameId)) navigate('/', { replace: true });
     else if (room?.gameId === gameId) {
       navigate(`/room/${room.code}${DAILY_HASH}`, { replace: true });
     } else sail(game, { replace: true }, DAILY_HASH).catch((err) => setError(sailError(err)));

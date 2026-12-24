@@ -63,9 +63,9 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
 - A Match for one person whose Game has a `save` hook ends as `saved` where another aborts
   (leaving, 5 idle minutes, the server stopping), and has no 2-hour limit. `match:start` opens the
   save, or drops it with `fresh`; `save:get` tells the Hub of it. A failing `save` never stops play.
-- A solo Game with `daily: true` in its manifest has a challenge a day (`DailyService`): `match:start` with
-  `daily` plays the account's one run of today (days change at midnight in Vietnam) on `seedOf(gameId, day)`,
-  the same for everyone. That run is saved under `<gameId>@daily` and scored in `player_stats` as
+- A solo Game in `DAILY_GAMES` (`packages/shared/src/daily.ts`) has a challenge a day (`DailyService`): `match:start` with
+  `daily` plays the account's one run of today (days change at midnight in Vietnam) with its `rng` seeded
+  by `seedOf(gameId, day)`, the same for everyone. That run is saved under `<gameId>@daily` and scored in `player_stats` as
   `daily:<day>`, never in `best`; it belongs to the day it began. `match:state` carries its `day`, and
   `daily:get` returns the save, the final score and the day's board.
 - A Realtime Game (`RealtimeGame`) runs in the same `GameHostService`: once playing, a fixed

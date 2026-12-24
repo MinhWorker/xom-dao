@@ -448,7 +448,7 @@ export const requests = {
     req: z.object({
       version: z.string(),
       fresh: z.boolean().optional(),
-      /** Your one run of today's challenge, begun or gone on with (Games whose manifest says `daily`). */
+      /** Your one run of today's challenge, begun or gone on with (`DAILY_GAMES`). */
       daily: z.boolean().optional(),
     }),
     res: z.object({ matchId: z.string() }),
