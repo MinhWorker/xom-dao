@@ -103,17 +103,39 @@ function highpass(samples, freq) {
   return samples;
 }
 
+/** Where a recording's first sound starts. */
+function onset(samples) {
+  let peak = 0;
+  for (const x of samples) peak = Math.max(peak, Math.abs(x));
+  return samples.findIndex((x) => Math.abs(x) > peak * 0.03);
+}
+
+/** Mixes `over` into `samples`, as loud and starting together. */
+function layOver(samples, over) {
+  const gain = 10 ** ((loudest(samples) - loudest(over)) / 20);
+  const shift = onset(over) - onset(samples);
+  for (let i = 0; i < samples.length; i++) samples[i] += (over[i + shift] ?? 0) * gain;
+}
+
 /** From the first sound on, `long` seconds at most, its loudest 100 ms at `loud` dB. */
 function cut(
   raw,
-  { long, loud, from = 0, above = 0, reverse = false, fade = Math.min(0.25, long / 3) },
+  {
+    long,
+    loud,
+    from = 0,
+    above = 0,
+    over = null,
+    reverse = false,
+    fade = Math.min(0.25, long / 3),
+  },
 ) {
   const samples = highpass(raw.slice(Math.round(from * RATE)), above);
+  if (over) layOver(samples, over);
   if (reverse) samples.reverse();
   let peak = 0;
   for (const x of samples) peak = Math.max(peak, Math.abs(x));
-  const first = samples.findIndex((x) => Math.abs(x) > peak * 0.03);
-  const start = Math.max(0, first - Math.round(0.003 * RATE));
+  const start = Math.max(0, onset(samples) - Math.round(0.003 * RATE));
   let end = Math.min(samples.length, start + Math.round(long * RATE));
   while (end > start + 1 && Math.abs(samples[end - 1]) < peak * 0.004) end--;
   const out = samples.slice(start, end);
@@ -159,6 +181,7 @@ else if (job === 'cut')
       takes.forEach(([take, own], i) => {
         const file = i === 0 ? name : `${name}-${i + 1}`;
         const raw = decode(resolve(RAW, `${take}.mp3`));
-        wav(`games/${game}/assets/${file}.wav`, cut(raw, { ...recipe, ...own }));
+        const over = own?.over ? decode(resolve(RAW, `${own.over}.mp3`)) : null;
+        wav(`games/${game}/assets/${file}.wav`, cut(raw, { ...recipe, ...own, over }));
       });
 else throw new Error('usage: sfx-record.mjs ask <recording>... | cut [game]...');
