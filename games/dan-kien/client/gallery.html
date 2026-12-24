@@ -1,0 +1,6 @@
+<!doctype html><body style="margin:0;background:#cdbb9a"><script type="module">
+import {makeAtlas} from './atlas.ts';
+import {FLOORS} from './floors.ts';
+try{ if(!location.hash){const a=makeAtlas();document.body.append(a.canvas);} else {
+ const {paintFloor}=await import('./floors.ts'); const c=paintFloor(+location.hash.slice(1),{w:1280,h:720,tall:false,scale:1.02,cx:640,cy:360},1);document.body.append(c);} document.title='ok'}catch(e){document.title='ERR '+e.stack}
+</script></body>
