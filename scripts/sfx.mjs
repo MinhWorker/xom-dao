@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -248,6 +248,253 @@ function arpeggio(root, notes, seconds, decay = 0.7) {
     mix(out, bell(root * 2 ** (semi / 12), seconds - at, decay), at, gain);
   }
   return out;
+}
+
+/** Vớt Rác Biển: wet pops into a hose, a whirl, a boat's horn, and marimba for what comes back. */
+function seaSweep() {
+  const open = (out, wet = 0.18) => reverb(out, { wet, size: 1.1, tail: 0.8 });
+  /** A bubble: a tone that rises as it bursts. */
+  const bubble = (seconds, from, to, decay) =>
+    env(
+      osc(seconds, (t) => from + (to - from) * (1 - Math.exp(-t * 32))),
+      0.002,
+      decay,
+    );
+  /** A wooden bar: the tone, its fourth, and the mallet. */
+  const bar = (freq, seconds, decay = 0.28) => {
+    const out = mix(buffer(seconds), env(osc(seconds, freq), 0.002, decay), 0, 1);
+    mix(out, env(osc(seconds, freq * 3.95), 0.001, decay * 0.22), 0, 0.3);
+    return mix(out, env(biquad(noise(seconds, 5), 'bandpass', 1900, 1.4), 0.0005, 0.007), 0, 0.5);
+  };
+  const tune = (root, notes, seconds, decay) => {
+    const out = buffer(seconds);
+    for (const [semi, at, gain = 1] of notes)
+      mix(out, bar(root * 2 ** (semi / 12), seconds - at, decay), at, gain);
+    return out;
+  };
+  const honk = (seconds, freq, hold) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain] of [
+      [1, 1],
+      [1.26, 0.8],
+      [0.5, 0.6],
+    ])
+      mix(out, env(osc(seconds, freq * ratio, 'saw'), 0.05, 0.12, hold), 0, gain * 0.4);
+    return biquad(out, 'lowpass', 1100);
+  };
+  const wash = (seconds, seed, freq, decay) =>
+    env(biquad(noise(seconds, seed), 'bandpass', freq, 0.7), 0.05, decay);
+  return {
+    pop: () =>
+      finish(mix(bubble(0.13, 330, 760, 0.03), wash(0.13, 3, 2200, 0.012), 0, 0.25), 0.6, 0.03),
+    gulp: () => {
+      const out = bubble(0.3, 130, 330, 0.07);
+      mix(out, bubble(0.16, 260, 560, 0.035), 0.08, 0.6);
+      return finish(mix(out, wash(0.3, 8, 900, 0.05), 0, 0.5), 0.75, 0.05);
+    },
+    clang: () => {
+      const out = buffer(0.7);
+      for (const [f, gain, decay] of [
+        [310, 1, 0.12],
+        [743, 0.6, 0.09],
+        [1190, 0.35, 0.06],
+        [1817, 0.2, 0.04],
+      ])
+        mix(out, env(osc(0.7, f), 0.001, decay), 0, gain);
+      mix(out, bubble(0.4, 90, 210, 0.1), 0, 1.2);
+      return finish(open(out, 0.14), 0.7);
+    },
+    full: () =>
+      finish(
+        open(
+          mix(
+            tune(
+              262,
+              [
+                [7, 0],
+                [2, 0.13],
+              ],
+              0.6,
+              0.12,
+            ),
+            honk(0.4, 120, 0.12),
+            0,
+            0.5,
+          ),
+        ),
+      ),
+    coin: () => {
+      const out = env(osc(0.3, 1480), 0.001, 0.05);
+      mix(out, env(osc(0.28, 2217), 0.001, 0.07), 0.03, 0.7);
+      return finish(out, 0.5);
+    },
+    ready: () =>
+      finish(
+        open(
+          tune(
+            523.25,
+            [
+              [0, 0],
+              [7, 0.08],
+              [12, 0.16],
+            ],
+            0.8,
+            0.16,
+          ),
+          0.3,
+        ),
+        0.6,
+      ),
+    swirl: () => {
+      const seconds = 3.4;
+      const out = biquad(
+        noise(seconds, 21),
+        'bandpass',
+        (t) => 320 + 260 * Math.min(1, t * 2.4) + 240 * Math.sin(t * t * 1.5 + t * 9),
+        1.3,
+      );
+      mix(out, biquad(noise(seconds, 22), 'lowpass', 190), 0, 1.6);
+      return finish(env(out, 0.25, 0.4, 2.1), 0.75, 0.3);
+    },
+    back: () => {
+      const notes = [
+        [0, 0],
+        [4, 0.11],
+        [7, 0.22],
+        [12, 0.33],
+        [16, 0.5, 0.8],
+      ];
+      return finish(open(mix(tune(392, notes, 1.5, 0.3), splash(0.8, 31), 0.05, 0.4), 0.28), 0.8);
+    },
+    find: () => {
+      const notes = [
+        [0, 0.1],
+        [5, 0.2],
+        [9, 0.3],
+        [12, 0.42],
+      ];
+      const out = mix(arpeggio(587.33, notes, 1.5, 0.4), splash(0.6, 12), 0, 0.8);
+      return finish(open(out, 0.3), 0.7);
+    },
+    freed: () => {
+      const out = mix(buffer(1.6), splash(1.1, 44), 0, 1);
+      mix(out, knock(520, { decay: 0.05, seed: 6 }), 0, 0.9);
+      return finish(
+        open(
+          mix(
+            out,
+            tune(
+              440,
+              [
+                [0, 0],
+                [7, 0.12],
+                [14, 0.24],
+              ],
+              1.3,
+              0.3,
+            ),
+            0.2,
+            0.8,
+          ),
+          0.25,
+        ),
+      );
+    },
+    letter: () => {
+      const out = mix(buffer(1.7), bubble(0.2, 420, 980, 0.04), 0, 1);
+      return finish(
+        open(
+          mix(
+            out,
+            arpeggio(
+              659.25,
+              [
+                [0, 0],
+                [3, 0.2],
+                [7, 0.4],
+                [10, 0.62],
+              ],
+              1.5,
+              0.45,
+            ),
+            0.15,
+            0.7,
+          ),
+          0.35,
+        ),
+        0.7,
+      );
+    },
+    open: () => {
+      const out = mix(buffer(1.9), honk(0.9, 175, 0.4), 0, 0.7);
+      return finish(
+        open(
+          mix(
+            out,
+            tune(
+              349.23,
+              [
+                [0, 0],
+                [7, 0.14],
+                [12, 0.28],
+                [16, 0.42],
+              ],
+              1.4,
+              0.35,
+            ),
+            0.4,
+            0.8,
+          ),
+          0.25,
+        ),
+        0.8,
+      );
+    },
+    clear: () => {
+      const notes = [
+        [0, 0],
+        [4, 0.12],
+        [7, 0.24],
+        [12, 0.36],
+        [7, 0.54],
+        [12, 0.66],
+        [16, 0.78],
+        [19, 0.96],
+        [24, 0.96, 0.7],
+        [12, 0.96, 0.7],
+      ];
+      return finish(
+        open(mix(tune(349.23, notes, 2.4, 0.42), wash(2.4, 71, 1300, 0.7), 0.1, 0.35), 0.3),
+        0.85,
+      );
+    },
+    bump: () => {
+      const out = mix(buffer(0.4), knock(170, { decay: 0.07, q: 4, seed: 9, seconds: 0.35 }), 0, 1);
+      return finish(mix(out, wash(0.35, 14, 700, 0.06), 0.01, 0.5), 0.8);
+    },
+    buy: () => {
+      const out = buffer(0.6);
+      for (let i = 0; i < 4; i++)
+        mix(
+          out,
+          knock(900 + i * 90, { decay: 0.012, seed: 30 + i, seconds: 0.08 }),
+          i * 0.035,
+          0.6,
+        );
+      return finish(open(mix(out, bar(784, 0.42, 0.14), 0.15, 0.8), 0.15), 0.65);
+    },
+    horn: () => finish(open(honk(1.3, 138, 0.75), 0.25), 0.75, 0.2),
+    page: () =>
+      finish(
+        env(
+          biquad(noise(0.24, 52), 'bandpass', (t) => 1500 + 5200 * t, 0.9),
+          0.05,
+          0.05,
+        ),
+        0.4,
+      ),
+    no: () => finish(env(biquad(osc(0.2, 146, 'square'), 'lowpass', 640), 0.005, 0.06), 0.4),
+  };
 }
 
 /** Đào Xuyên Đảo: spadefuls, stones, brass bells for ore, and booms in a deep shaft. */
@@ -3726,6 +3973,7 @@ const SOUNDS = {
   'do-san-ho': reef(),
   'trau-ve-chuong': buffaloes(),
   'dao-xuyen-dao': digging(),
+  'vot-rac': seaSweep(),
   'bai-giu-xe': parking(),
   'mua-roi-bong': puppetNight(),
   'mat-chuoc': mahjong(),
