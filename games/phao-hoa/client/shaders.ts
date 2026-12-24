@@ -115,7 +115,7 @@ void main() {
   vec2 p = a.xy + vec2(o.x * co - o.y * s, o.x * s + o.y * co);
   gl_Position = vec4(p.x * px.x - 1.0, 1.0 - p.y * px.y, 0.0, 1.0);
   float cell = floor(b.y + 0.5);
-  uv = (vec2(mod(cell, 8.0), floor(cell / 8.0)) + v * 0.98 + 0.01) / vec2(8.0, 4.0);
+  uv = (vec2(mod(cell, 8.0), floor(cell / 8.0)) + v * 0.98 + 0.01) / vec2(8.0, 5.0);
   tint = vec4(c.rgb * b.z, b.z);
   glow = b.w;
 }`;

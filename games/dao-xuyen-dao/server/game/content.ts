@@ -23,6 +23,8 @@ export const K = {
   core: 18,
   gold: 19,
   pot: 20,
+  /** Never in a cell: beasts struck down, in the haul. */
+  beast: 21,
 } as const;
 export type Kind = (typeof K)[keyof typeof K];
 
@@ -143,6 +145,62 @@ export const RELICS: readonly string[] = [
   'Thằn lằn lửa',
 ];
 export const RELICS_EACH = 3;
+
+/** What sets a kind of beast apart from the others. */
+export type Nature = 'plain' | 'runner' | 'long' | 'ball' | 'thief' | 'spiky' | 'fiery';
+
+export interface Species {
+  name: string;
+  nature: Nature;
+  /** How many live in the layer. */
+  count: number;
+  /** What it takes to strike down, in cells of its layer's soil. */
+  hp: number;
+  /** Cells a tick, in the open and through the ground. */
+  walk: number;
+  burrow: number;
+  /** Ticks to eat an ore, and how many fill it. */
+  chew: number;
+  belly: number;
+  /** Cells from head to tail. */
+  length: number;
+  /** What striking it down pays besides what it ate, in the layer's dear ores. */
+  bounty: number;
+}
+
+/** The beast of each layer above the core. */
+export const BEASTS: readonly Species[] = [
+  {
+    ...{ name: 'Sùng đất', nature: 'plain', count: 2.2, hp: 1.6, walk: 0.05, burrow: 0.028 },
+    ...{ chew: 80, belly: 5, length: 1, bounty: 0.4 },
+  },
+  {
+    ...{ name: 'Cua cát', nature: 'runner', count: 2.4, hp: 1.3, walk: 0.11, burrow: 0.055 },
+    ...{ chew: 60, belly: 5, length: 1, bounty: 0.5 },
+  },
+  {
+    ...{ name: 'Rết đá', nature: 'long', count: 1.6, hp: 2.6, walk: 0.1, burrow: 0.06 },
+    ...{ chew: 40, belly: 7, length: 5, bounty: 1 },
+  },
+  {
+    ...{ name: 'Tê tê', nature: 'ball', count: 1.8, hp: 2, walk: 0.07, burrow: 0.045 },
+    ...{ chew: 60, belly: 5, length: 1, bounty: 0.7 },
+  },
+  {
+    ...{ name: 'Chuột cống', nature: 'thief', count: 3.6, hp: 0.9, walk: 0.13, burrow: 0.07 },
+    ...{ chew: 50, belly: 3, length: 1, bounty: 0.35 },
+  },
+  {
+    ...{ name: 'Nhím pha lê', nature: 'spiky', count: 2.4, hp: 1.9, walk: 0.06, burrow: 0.04 },
+    ...{ chew: 50, belly: 6, length: 1, bounty: 0.6 },
+  },
+  {
+    ...{ name: 'Kỳ nhông lửa', nature: 'fiery', count: 2.2, hp: 2.2, walk: 0.075, burrow: 0.04 },
+    ...{ chew: 55, belly: 5, length: 1, bounty: 0.8 },
+  },
+];
+/** How many of a kind earn its first, second and third star. */
+export const TROPHIES: readonly number[] = [1, 10, 40];
 
 export const ARTIFACT_IDS = [
   'trong',

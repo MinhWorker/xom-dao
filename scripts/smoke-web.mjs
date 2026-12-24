@@ -181,14 +181,14 @@ async function run(gameId, scenario, server, browser) {
   }
 }
 
-/** Opens every label of a rich workshop of Lò Pháo Hoa in windows of many shapes: each card must be whole and beside it. */
+/** Opens every label on both benches of a rich workshop of Lò Pháo Hoa in windows of many shapes: each card must be whole and beside it. */
 async function cardsFit(page) {
   const { origin, pathname } = new URL(page.url());
   const context = await page.context().browser().newContext({ deviceScaleFactor: 1.5 });
   const demo = await context.newPage();
   let seen = 0;
   try {
-    await demo.goto(`${origin}${pathname}?demo=7&place=1&night=3&rich=90&shop`);
+    await demo.goto(`${origin}${pathname}?demo=7&place=2&night=3&rich=90&slain=2&parts=300&shop`);
     await demo.waitForSelector('#workshop:not([hidden]) .label');
     for (const [width, height] of [
       [854, 480],
@@ -206,9 +206,9 @@ async function cardsFit(page) {
         const meet = (a, b) =>
           Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
           Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
-        const ids = [...document.querySelectorAll('.label:not(.shut)')].map((l) => l.dataset.id);
         const bad = [];
-        for (const id of ids) {
+        let count = 0;
+        const check = (id) => {
           const label = () => document.querySelector(`.label[data-id="${id}"]`);
           label().click();
           for (const motion of document.getAnimations()) motion.finish();
@@ -224,12 +224,18 @@ async function cardsFit(page) {
             meet(card, document.querySelector('.go').getBoundingClientRect())
           )
             bad.push(`${id} is over the way out`);
+        };
+        for (const bench of [1, 0]) {
+          document.querySelectorAll('.tabs button')[bench].click();
+          const labels = [...document.querySelectorAll('.label:not(.shut)')];
+          for (const { dataset } of labels) check(dataset.id);
+          count += labels.length;
         }
-        return { count: ids.length, bad };
+        return { count, bad };
       });
       if (bad.length) throw new Error(`Cards at ${width}x${height}: ${bad.join(', ')}`);
       seen += count;
-      await demo.locator('.label[data-id="thuong"]').click();
+      await demo.evaluate(() => document.querySelector('.label[data-id="thuong"]').click());
       await sleep(400);
       await demo.screenshot({ path: resolve(root, `smoke-web/phao-hoa-${width}x${height}.png`) });
     }
@@ -381,7 +387,7 @@ const SCENARIOS = {
     await page.waitForSelector('#book:not([hidden]) .leaf .helmets');
     return 'emptied the first lot by taps, went on to the second and opened the list of lots';
   },
-  'dao-xuyen-dao': async ({ page, state }) => {
+  'dao-xuyen-dao': async ({ page, state, command }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the island on the server', run);
     await page.click('#go');
@@ -406,7 +412,22 @@ const SCENARIOS = {
     }
     await page.click('.tab:last-child');
     await page.waitForSelector('.shelf .missing');
-    return `dug, turned, sold the haul for ${Math.floor(cash)} and looked at the finds`;
+    // A player who wants keys alone: the mouse no longer steers, the arrows still do.
+    await page.mouse.move(420, 300);
+    await command('settings', { player: 0, preferences: { control: 'keys' } });
+    await page.click('#go');
+    const digger = async () => (await run()).dive?.digger;
+    await until('the second dive', async () => (await digger())?.y >= 1, 30);
+    await page.mouse.move(700, 120);
+    await sleep(1200);
+    if ((await digger()).x !== 6) throw new Error('the mouse steers a player of keys');
+    await page.keyboard.press('ArrowLeft');
+    await until('the digger to turn left', async () => (await digger()).x <= 5);
+    await page.click('#rise');
+    await until('the camp again', async () => (await run()).phase === 'camp');
+    await sleep(1600);
+    await page.click('.tab:last-child');
+    return `dug, turned, sold the haul for ${Math.floor(cash)}, looked at the finds and dug by keys alone`;
   },
   'phao-hoa': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
@@ -638,8 +659,10 @@ const SCENARIOS = {
     if (!(await page.locator('#goods .chip[data-good="lua-te"]').isVisible()))
       throw new Error('The rice reaped is not among the goods');
     await page.locator('#dock [data-part="tree"]').click();
+    // The first tap tells about a node beside it, the second buys it.
     await page.locator('.node[data-node="liem"]').click();
-    await page.locator('.tree-about .buy:not(.off)').click();
+    await page.locator('.tree-about .buy:not(.off)').waitFor();
+    await page.locator('.node[data-node="liem"]').click();
     await until('the first branch', async () => (await farm()).ups.liem === 1, 30);
     await page.locator('.node[data-node="liem"].owned').waitFor();
     await page.keyboard.press('Escape');

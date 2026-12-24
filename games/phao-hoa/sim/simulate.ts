@@ -32,7 +32,7 @@ for (let run = 1; run <= arg('runs', 2); run++) {
     const { year, place } = state;
     const inputs = decide(state, arg('tries', 8));
     if (inputs[0]?.act === 'buy') seconds += BUY;
-    if (state.phase === 'ready') seconds += AIM;
+    if (state.phase === 'ready' && inputs.length) seconds += AIM;
     const began = performance.now();
     let over = false;
     step(state, inputs, (e) => {
@@ -44,15 +44,19 @@ for (let run = 1; run <= arg('runs', 2); run++) {
     seconds += 1 / TICK_RATE;
     if (Math.floor(seconds * 30) % 20 === 0) size = Math.max(size, JSON.stringify(state).length);
     if (!over || !state.last) continue;
-    const { booms, cash, chain, met, eve } = state.last;
+    const { booms, cash, chain, met, eve, dragon, parts } = state.last;
+    // A dragon beaten is `!`, one that got away `~` and how much of it was knocked out.
+    const fight = dragon
+      ? `${dragon.beaten ? '!' : `~${dragon.down}/${dragon.need}`}+${parts}`
+      : '';
     if (!eve)
       nights.push(
-        process.argv.includes('--nights') ? `${booms}/${shells} ${cash}k` : `${booms}/${shells}`,
+        `${booms}/${shells}${fight}${process.argv.includes('--nights') ? ` ${cash}k` : ''}`,
       );
     else {
       console.log(
         `  ${(seconds / 60).toFixed(1)} min  năm ${year} ${PLACES[place % PLACES.length]?.name}: ${nights.join(' ')} | ` +
-          `giao thừa ${booms} of ${goalOf(place)}${met ? ' ✓' : ''}, chain ${chain}, ${cash}k, ${Object.values(state.ups).reduce((a, b) => a + b, 0)} upgrades`,
+          `giao thừa ${booms} of ${goalOf(place)}${met ? ' ✓' : ''}${fight}, chain ${chain}, ${cash.toExponential(1)}k, ${Object.values(state.ups).reduce((a, b) => a + b, 0)} upgrades, ${state.slain} dragons`,
       );
       nights = [];
     }

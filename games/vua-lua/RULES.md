@@ -44,12 +44,23 @@ Mỗi mùa dài 3 phút và hợp với giống lúa khác nhau.
 
 Dùng tiền mở nhánh: thêm ruộng, người làm, xưởng, máy móc, sạp chợ.
 
-- Nhánh sau mọc ra từ nhánh trước.
-- Bóng mờ là nhánh kế tiếp, chưa mở được.
+- Chạm một nhánh để xem, chạm lần nữa để mua.
+- Bóng mờ chưa mở được, lá vàng là đã đủ cấp.
 - Vài xưởng còn đợi đủ **cấp nhà**.
 - Giống lúa, món và khách mới tự mở theo cấp nhà.
 
-![Cây nghề với ba cành Ruộng, Xưởng, Bán hàng và thẻ của một nhánh](hub/rules/cay-nghe.webp)
+![Cây nghề với các cành Ruộng, Xưởng, Bán hàng, Drone và thẻ của một nhánh](hub/rules/cay-nghe.webp)
+
+## Drone
+
+Từ cấp nhà 7, cây nghề có thêm nhánh **Drone**.
+
+- Chiếc đầu tiên chỉ biết tưới.
+- Mở dần để drone trừ sâu, gieo, gặt, cày.
+- Nhánh cuối: hết việc thì drone chạm lúa không nghỉ.
+- Liềm sắc hơn thì drone cũng làm khoẻ hơn.
+
+![Bốn chiếc drone đội nón lá đang gieo, tưới và gặt trên ruộng](hub/rules/drone.webp)
 
 ## Xưởng
 

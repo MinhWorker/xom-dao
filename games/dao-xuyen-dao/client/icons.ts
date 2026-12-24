@@ -1,5 +1,6 @@
 /** The icons of the pages, drawn by hand as SVG on a grid of 32, in the plate's flat inks. */
 import { ARTIFACT_IDS, RELICS } from '../server/game/content.js';
+import { beastPortrait } from './beasts.js';
 import { mole, tool } from './figures.js';
 import { type Ctx, canvas } from './paint.js';
 import { thing } from './things.js';
@@ -242,6 +243,11 @@ export const toolPicture = (tier: number) =>
     ctx.scale(88, 88);
     ctx.translate(tier < 3 ? -0.17 : -0.24, 0);
     tool(ctx, tier);
+  });
+export const beastPicture = (kind: number) =>
+  picture(`beast:${kind}`, (ctx) => {
+    ctx.scale(88, 88);
+    beastPortrait(ctx, kind);
   });
 export const molePicture = () =>
   picture('mole', (ctx) => {

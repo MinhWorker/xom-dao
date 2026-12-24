@@ -179,6 +179,7 @@ goes back to the waiting room, so playing again reuses it.
 
 One Vercel project (`vercel.json` at the root): the Hub at `/`, each Game at `/games/<id>/`.
 `turbo run build --filter=@xomdao/hub` builds every Game first, through `@xomdao/shared`'s
-devDependencies.
+devDependencies. `XOMDAO_SHIP=1` in that command makes Tiến Lên's build install Godot when it is missing, and
+fails the Hub's build when a Game it would list has no client.
 The build bakes in `XOMDAO_SERVER_URL` (the Render server); the Hub calls it directly for
 `/api` and `/ws`. Every other path serves `index.html`.

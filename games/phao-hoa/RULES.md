@@ -12,7 +12,7 @@ Chơi một mình, không có hồi kết. Xếp hạng theo **tổng số quả
 
 Chạm vào trời để bắn vào đúng chỗ đó. Vòng nét đứt là tầm lửa của phát bắn.
 
-Hãy tìm chỗ pháo treo dày, xung quanh còn nhiều quả để lửa lan tiếp.
+Mua **Mồi lửa** ở lò để được châm thêm khi lửa sắp tắt. Số que diêm ở góc phải là số lần còn lại. Không châm nữa thì bấm **Về lò**.
 
 ## Chuỗi
 
@@ -22,27 +22,19 @@ Các quả nổ nối nhau thành **chuỗi**. Chuỗi càng dài, mỗi quả c
 
 Nổ sạch cả trời thì được thêm **nửa số tiền** của đêm.
 
-## Mồi lửa
+## Sáu loại pháo
 
-![Vòng ngắm nhỏ quanh cụm pháo còn sót, nút Về lò và que diêm ở dưới](hub/rules/moi-lua.webp)
-
-Mua **Mồi lửa** ở lò để được châm thêm trong đêm. Số que diêm ở góc phải là số lần còn lại.
-
-Lửa tắt rồi vẫn còn vài giây để châm tiếp. Không châm nữa thì bấm **Về lò**.
-
-## Năm loại pháo
-
-![Năm quả pháo xếp hàng, bên dưới là kiểu nổ của từng quả](hub/rules/loai-phao.webp)
+![Sáu quả pháo xếp hàng, bên dưới là kiểu nổ của từng quả](hub/rules/loai-phao.webp)
 
 Từ trái sang phải trong hình:
 
 | Pháo | Khi nổ |
 | --- | --- |
-| Cúc | Tia tỏa đều |
-| Liễu | Tia rủ xuống, lâu tàn |
+| Cúc và Liễu | Tia tỏa đều, tia rủ lâu tàn |
 | Thăng thiên | Tự bay tới quả ở xa |
 | Lách tách | Đầu tia nổ thêm |
 | Đại pháo | Nổ tròn cả vùng |
+| Pháo mẹ | Ném ra ba quả con |
 
 ## Vàng, ẩm và dây pháo
 
@@ -64,24 +56,36 @@ Bấm **Đêm nay** để ra bắn tiếp. Rời ván thì game tự lưu.
 
 ## Phối pháo
 
-![Sổ phối pháo đã tìm được năm kiểu, năm ô còn dấu hỏi](hub/rules/so-phoi.webp)
+![Sổ phối pháo đã tìm được năm kiểu, mười ô còn dấu hỏi](hub/rules/so-phoi.webp)
 
 Mua **Phối pháo** xong, quả nào bị lửa của **loại khác** châm sẽ nổ ra kiểu mới, tiền gấp rưỡi.
 
-Có 10 kiểu ghi trong sổ. Mỗi kiểu tìm được cho thêm **3% tiền** mãi mãi.
+Có 15 kiểu ghi trong sổ. Mỗi kiểu tìm được cho thêm **3% tiền** mãi mãi.
+
+## Rồng drone
+
+![Rồng kết bằng drone ngậm đầy pháo bay qua Cầu Rồng](hub/rules/rong.webp)
+
+Từ Sông Hoài, có đêm **rồng** bay tới nuốt pháo chưa nổ. Lửa trúng thân thì drone rụng, thành **linh kiện**. Quả đang ngậm trong bụng nổ luôn, tiền **gấp 3**.
+
+Đánh rụng đủ số trên thanh là hạ rồng: tiền đêm đó gấp đôi, mọi đêm sau thêm 10%.
+
+## Drone của bạn
+
+![Bàn Drone trong lò với thẻ Drone mồi](hub/rules/drone.webp)
+
+Linh kiện dùng ở bàn **Drone** trong lò.
+
+- **Drone mồi**: chạm lửa thì chở lửa đi châm quả ở xa.
+- **Quay phim**: thêm tiền thưởng.
+- **Đầu nổ xuyên**: đánh rồng đau hơn.
+
+Rồng đời sau to và trâu hơn đời trước.
 
 ## Giao thừa
 
-![Đêm giao thừa 23:59:31, thanh đếm 42/50 quả](hub/rules/giao-thua.webp)
+![Đêm giao thừa 23:59:31, thanh đếm 37/50 quả](hub/rules/giao-thua.webp)
 
-Sau bảy đêm, tính từ 23 tháng Chạp, là giao thừa. Pháo mọc lên liên tục suốt **30 giây**, mồi lửa hồi dần.
+Sau bảy đêm là giao thừa. Pháo mọc lên suốt **30 giây**, nổ đủ số quả trên thanh trước 0 giờ là đạt.
 
-Nổ đủ số quả trên thanh trước 0 giờ là đạt. Ao làng cần 50 quả, nơi sau cần nhiều hơn.
-
-## Sang năm mới
-
-![Ba thẻ bí quyết Cúc kép, Tiếng vọng và Đêm dài dưới dòng Chúc mừng năm mới](hub/rules/bi-quyet.webp)
-
-Đạt thì được chọn một trong ba **bí quyết**, giữ mãi mãi. Sang năm bắn ở nơi mới, trời rộng hơn, tiền gấp đôi.
-
-Chưa đạt thì năm sau bắn lại chỗ cũ. Đồ trong lò còn nguyên.
+Đạt thì chọn một **bí quyết** giữ mãi mãi, sang năm bắn ở nơi mới nhiều tiền hơn. Chưa đạt thì bắn lại chỗ cũ, đồ trong lò còn nguyên.

@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": ["XOMDAO_SHIP"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tools/godot/*.{mjs,cfg,json,html}",

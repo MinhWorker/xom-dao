@@ -85,6 +85,45 @@ export default [
     },
   },
   {
+    name: 'drone',
+    query: 'demo=4',
+    view: PHONE,
+    crop: { x: 97, y: 60, w: 622 },
+    hide: ['#toasts', '.scroll', '#guests', '#goods', '#top', '#dock', '#goal', '#fx'],
+    async play({ page, sleep }) {
+      await page.evaluate(() => {
+        const farm = window.vuaLua.state();
+        const plot = farm.plots[0];
+        const like = (more) => ({ ...plot, crop: 'te', soil: 70, work: 0, pest: false, ...more });
+        const grow = (grown) => like({ stage: 'grow', grown, water: 90 });
+        farm.level = 8;
+        farm.cash = 900;
+        farm.ups = {
+          drone: 4,
+          'drone-sau': 1,
+          'drone-gieo': 1,
+          'drone-gat': 1,
+          'drone-cay': 1,
+        };
+        farm.plots = [
+          grow(0.8),
+          like({ stage: 'ripe', grown: 1, water: 60 }),
+          grow(0.3),
+          grow(0.9),
+          like({ stage: 'bare', grown: 0, water: 40 }),
+          grow(0.55),
+          like({ stage: 'ready', grown: 0 }),
+          grow(0.2),
+          grow(0.7),
+          grow(0.85),
+          grow(0.4),
+          like({ stage: 'grow', grown: 0.6, water: 5 }),
+        ];
+      });
+      await sleep(1700);
+    },
+  },
+  {
     name: 'xuong',
     query: 'demo=4&auto',
     view: PHONE,

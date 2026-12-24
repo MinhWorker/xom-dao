@@ -19,6 +19,14 @@ function gameIds() {
   );
 }
 
+/** Games the Hub would list (they have art) whose client was not built: their pictures and pages would be missing. */
+function gamesWithoutClient() {
+  const shipped = gameIds();
+  return readdirSync(games).filter(
+    (id) => existsSync(join(games, id, 'dist/hub/hub.json')) && !shipped.includes(id),
+  );
+}
+
 const TYPES: Record<string, string> = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -60,6 +68,12 @@ function gameBundles(): Plugin {
         res.setHeader('Content-Type', TYPES[ext] ?? 'application/octet-stream');
         res.end(await readFile(file));
       });
+    },
+    buildStart() {
+      const missing = gamesWithoutClient();
+      if (process.env.XOMDAO_SHIP && missing.length) {
+        this.error(`No client in games/<id>/dist for: ${missing.join(', ')}`);
+      }
     },
     closeBundle() {
       for (const id of gameIds()) {

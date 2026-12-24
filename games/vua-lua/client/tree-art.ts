@@ -36,6 +36,13 @@ export const SPOTS: Record<NodeId, readonly [number, number]> = {
   xe: [415, -135],
   'giao-hang': [570, -175],
   'dai-bao': [294, -12],
+  drone: [455, -485],
+  'drone-canh': [620, -500],
+  'drone-sau': [445, -650],
+  'drone-gieo': [590, -645],
+  'drone-gat': [735, -665],
+  'drone-cay': [690, -805],
+  'drone-cham': [540, -800],
   dat: [-290, 205],
   ruong: [-440, 265],
   nghe: [-105, 245],
@@ -47,13 +54,14 @@ export const SPOTS: Record<NodeId, readonly [number, number]> = {
 };
 export const GROUND = 62;
 /** All of the tree, with room for names; the roots are below `GROUND`. */
-export const TREE_BOX = { left: -770, right: 770, top: -800, bottom: 445 };
+export const TREE_BOX = { left: -770, right: 830, top: -890, bottom: 445 };
 
 /** Where each bough leaves the trunk. */
 const FORKS: Record<Bough, readonly [number, number]> = {
   ruong: [-20, -70],
   xuong: [0, -100],
   ban: [20, -70],
+  drone: [24, -100],
   goc: [0, 50],
 };
 /** How many steps a node is from the trunk. */
@@ -68,6 +76,8 @@ export function branchPath(id: NodeId): string {
   const { needs, bough } = TREE[id];
   const [x1, y1] = needs ? SPOTS[needs[0]] : FORKS[bough];
   const [x2, y2] = SPOTS[id];
+  // The drones' bough climbs between the workshops' and the stall's.
+  if (id === 'drone') return `M${x1} ${y1}C110 -290 330 -290 ${x2} ${y2}`;
   const [dx, dy] = [x2 - x1, y2 - y1];
   if (bough === 'goc')
     return `M${x1} ${y1}C${x1 + dx * 0.2} ${y1 + dy * 0.75} ${x1 + dx * 0.55} ${y1 + dy * 0.6} ${x2} ${y2}`;
@@ -80,7 +90,7 @@ const LEAF =
   'M-26 8Q-38 4 -32 -8Q-34 -22 -18 -22Q-10 -34 4 -28Q20 -34 26 -18Q40 -12 32 2Q28 14 14 9Q0 18 -10 10Q-20 15 -26 8Z';
 const VEINS = 'M-16 -8Q-8 -14 0 -8M4 -16Q12 -20 18 -12M-2 4Q6 0 14 3';
 const blob = (x: number, y: number, s: number, fill: string) =>
-  `<g transform="translate(${x} ${y}) scale(${s})"><path d="${LEAF}" fill="${fill}" stroke-width="${2.4 / s}"/><path d="${VEINS}" fill="none" stroke-width="${1.4 / s}" opacity=".55"/></g>`;
+  `<g transform="translate(${x} ${y}) scale(${s})"><path class="leaf" d="${LEAF}" fill="${fill}" stroke-width="${2.4 / s}"/><path d="${VEINS}" fill="none" stroke-width="${1.4 / s}" opacity=".55"/></g>`;
 
 /** The leaves around one node; roots have grains of gold there. */
 function crown(id: NodeId, seed: number): string {
@@ -156,7 +166,7 @@ export function treeSvg(): string {
     return `<g transform="translate(${x} ${y})"><g class="crown" data-node="${id}">${crown(id, i)}</g></g>`;
   });
   return (
-    `<svg class="tree-art" xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${right - left} ${bottom - top}" width="${right - left}" height="${bottom - top}" aria-hidden="true"><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">` +
+    `<svg class="tree-art" style="left:${left}px;top:${top}px" xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${right - left} ${bottom - top}" width="${right - left}" height="${bottom - top}" aria-hidden="true"><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">` +
     hill(10, 120, 520, '#d3d9ae', 0) +
     hill(34, 74, 380, '#b9c88e', -150) +
     earth() +

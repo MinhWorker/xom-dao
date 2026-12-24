@@ -41,6 +41,15 @@ export const FIELD = {
   ducks: 0.14,
 } as const;
 
+export const DRONE = {
+  /** Taps a second of each drone, and what a rank of its rotors adds; a finger held down does 5. */
+  taps: 1,
+  faster: 0.5,
+  /** Ticks to take off or land, and to fly past each plot. */
+  lift: 3,
+  flies: 2,
+} as const;
+
 export const WORKS = {
   /** A workshop's speed grows by this a level, and its price by `rise`. */
   speed: 1.34,

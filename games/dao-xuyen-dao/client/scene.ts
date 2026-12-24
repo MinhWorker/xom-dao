@@ -2,16 +2,20 @@
  * Draws the island and whoever digs in it. The rules' state is only read: what moves by itself (the
  * camera, the ride down and up, the fragments) lives here.
  */
+
+import { beastHp, isFull, speciesOf } from '../server/game/beasts.js';
 import { K, toolOf } from '../server/game/content.js';
 import { coreHp, HEART, island, layerAt, TOPS } from '../server/game/economy.js';
 import { cellHp, xOf, yOf } from '../server/game/ground.js';
-import type { Digger, Dive, Event, State } from '../server/game/model.js';
+import type { Beast, Digger, Dive, Event, State } from '../server/game/model.js';
 import { MIDDLE, WIDTH } from '../server/game/tuning.js';
+import { beast, link } from './beasts.js';
 import { bomb, core, digger, mole, rig } from './figures.js';
+import { coins } from './format.js';
 import { Fx } from './fx.js';
 import { campLook, diveLook, type Layout, type Look, layoutOf } from './layout.js';
 import { INK, SKIES, strataOf } from './looks.js';
-import { alpha, type Ctx, canvas, hash, oval, placed, poly, stroke } from './paint.js';
+import { alpha, box, type Ctx, canvas, hash, oval, placed, poly, stroke } from './paint.js';
 import { Strips } from './strips.js';
 import { paintSurface, SKY } from './surface.js';
 import { CRYSTAL_COLOURS, chipColour } from './things.js';
@@ -40,6 +44,7 @@ const LIGHTS: Record<number, readonly [number, string]> = {
   [K.relic]: [1.3, '#ffe27a'],
   [K.gas]: [0.9, '#9be05a'],
 };
+const BLOOD = '#e0576a';
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -69,6 +74,8 @@ export class GroundView {
   private white = 0;
   /** Where the rope runs: the cells gone through, without the loops. */
   private trail: [number, number][] = [];
+  /** Whether a beast last looked to the right. */
+  private readonly sides = new WeakMap<Beast, boolean>();
   /** The ride under way: down to the dive, or up from the last one, whose ground stays in view. */
   private ride: { way: 'down' | 'up'; t: number; from: number } | null = null;
   private last: Dive | null = null;
@@ -179,6 +186,34 @@ export class GroundView {
         }
         break;
       }
+      case 'hurt':
+        fx.chips(event.x + 0.5, event.y + 0.5, 3, event.clang ? '#f0c587' : BLOOD, 0.9);
+        if (event.clang) fx.sparks(event.x + 0.5, event.y + 0.5, 6, '#fff3b0', 1.2);
+        break;
+      case 'slain': {
+        const [x, y] = [event.x + 0.5, event.y + 0.5];
+        fx.smoke(x, y, 9, '#f4ead2', 1.8);
+        fx.sparks(x, y, 18, '#ffe27a', 2);
+        fx.ring(x, y, 1.3, '#fff3b0', true);
+        fx.cash(event.cash, x, y, true);
+        this.shake = Math.max(this.shake, 0.14);
+        break;
+      }
+      case 'ate': {
+        const colour = chipColour(event.what, event.beast);
+        fx.chips(event.x + 0.5, event.y + 0.5, 8, colour);
+        fx.word(event.full ? 'No căng!' : 'Ngoạm!', event.x + 0.5, event.y, 0.46, '#ff8a6a', 0.7);
+        break;
+      }
+      case 'bite':
+        fx.word(`−${coins(event.cash)}`, event.x + 0.5, event.y, 0.72, '#ff6a5a', 1.2);
+        fx.sparks(event.x + 0.5, event.y + 0.5, 12, '#ffe27a', 1.4);
+        this.shake = Math.max(this.shake, 0.18);
+        break;
+      case 'gone':
+        fx.word('Chuồn!', event.x + 0.5, event.y, 0.55, '#ff8a6a', 1.1);
+        fx.smoke(event.x + 0.5, event.y + 0.5, 8, strataOf(event.beast).light, 1.4);
+        break;
       case 'boom': {
         const [x, y] = [event.x + 0.5, event.y + 0.5];
         const green = event.what === 'gas';
@@ -310,6 +345,7 @@ export class GroundView {
     this.drawDark(state, kind, ox, oy, first, last);
     ctx.setTransform(cell, 0, 0, cell, ox, oy);
     this.drawGlints(kind, ox, first, last);
+    if (dive && !this.ride) this.drawEyes(dive);
     this.fx.drawOver(ctx);
     if (this.white > 0) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -439,7 +475,7 @@ export class GroundView {
       const y = yOf(dive, cell);
       if (y < first || y > last) continue;
       const x = xOf(cell);
-      const share = hurt / cellHp(state, y, dive.cells[cell] ?? 0);
+      const share = Math.min(1, hurt / cellHp(state, y, dive.cells[cell] ?? 0));
       const n = 2 + Math.floor(share * 4);
       ctx.beginPath();
       for (let i = 0; i < n; i++) {
@@ -460,6 +496,7 @@ export class GroundView {
   private drawPeople(state: State, dive: Dive | null) {
     const { ctx, time } = this;
     const tier = toolOf(state.ups.tool);
+    if (dive && !this.ride) for (const one of dive.beasts) this.drawBeast(state, dive, one);
     if (dive && !this.ride)
       dive.moles.forEach((m, i) => {
         const p = place(m);
@@ -521,6 +558,87 @@ export class GroundView {
     });
   }
 
+  private drawBeast(state: State, dive: Dive, one: Beast) {
+    const { ctx, time } = this;
+    const p = place(one);
+    const middle = (cell: number) => [xOf(cell) + 0.5, yOf(dive, cell) + 0.5] as const;
+    const links = one.body.map((cell, i) => {
+      const [x, y] = middle(cell);
+      const [fx, fy] = middle(one.body[i + 1] ?? cell);
+      return [mixed(fx, x, one.go), mixed(fy, y, one.go)] as const;
+    });
+    if (links.length) {
+      const spine = () => poly(ctx, [[p.x + 0.5, p.y + 0.5], ...links], false);
+      spine();
+      stroke(ctx, INK, 0.24);
+      spine();
+      stroke(ctx, '#7a1d36', 0.16);
+    }
+    for (let i = links.length - 1; i >= 0; i--) {
+      const [x, y] = links[i] ?? [0, 0];
+      const [ax, ay] = i ? (links[i - 1] ?? [x, y]) : [p.x + 0.5, p.y + 0.5];
+      placed(ctx, x, y, Math.atan2(ay - y, ax - x), 1, () =>
+        link(ctx, i, time, i === links.length - 1),
+      );
+    }
+    const eating = one.chew > 0;
+    const [tx, ty] = eating ? [xOf(one.aim), yOf(dive, one.aim)] : [one.x, one.y];
+    const [dx, dy] = eating ? [tx - one.x, ty - one.y] : [one.x - one.fx, one.y - one.fy];
+    // Straight up or down it keeps the side it last looked to.
+    if (dx) this.sides.set(one, dx > 0);
+    const right = this.sides.get(one) ?? true;
+    const held = one.swing > 0 ? Math.sin(time * 90) * 0.05 : 0;
+    placed(ctx, p.x + 0.5 + held, p.y + 0.5, 0, 1, () => {
+      ctx.save();
+      ctx.scale(right ? 1 : -1, 1);
+      beast(ctx, one.kind, {
+        time: time + one.kind,
+        turn: dx ? 0 : (Math.sign(dy) * Math.PI) / 2,
+        fat: Math.min(1, one.ate / speciesOf(one).belly),
+        eating,
+        scared: one.scared > 0,
+        ball: one.ball > 0,
+        loot: one.belly > 0,
+      });
+      ctx.restore();
+      if (isFull(one)) {
+        const bob = Math.sin(time * 8) * 0.03;
+        oval(ctx, 0, -0.62 + bob, 0.15);
+        ctx.fillStyle = '#ffc53d';
+        ctx.fill();
+        stroke(ctx, INK, 0.05);
+        box(ctx, -0.03, -0.7 + bob, 0.06, 0.16, 0.02);
+        ctx.fillStyle = INK;
+        ctx.fill();
+      }
+      if (!one.hurt) return;
+      const left = 1 - one.hurt / beastHp(state, one);
+      box(ctx, -0.36, -0.5, 0.72, 0.13, 0.05);
+      ctx.fillStyle = INK;
+      ctx.fill();
+      box(ctx, -0.32, -0.465, 0.64 * Math.max(0.03, left), 0.06, 0.02);
+      ctx.fillStyle = '#ff6a5a';
+      ctx.fill();
+    });
+  }
+
+  /** Eyes that shine where the lamp does not reach. */
+  private drawEyes(dive: Dive) {
+    const { ctx, time } = this;
+    const me = place(dive.digger);
+    for (const one of dive.beasts) {
+      const p = place(one);
+      const away = Math.hypot(p.x - me.x, p.y - me.y);
+      if (away < 4 || (time + one.x) % 2.6 < 0.14 || one.ball) continue;
+      const strength = Math.min(1, (away - 4) / 2);
+      for (const x of [-0.1, 0.12]) {
+        oval(ctx, p.x + 0.5 + x, p.y + 0.44, 0.05, 0.065);
+        ctx.fillStyle = alpha('#ffe27a', strength);
+        ctx.fill();
+      }
+    }
+  }
+
   /** The dark, with holes where there is light, drawn small and stretched. */
   private drawDark(
     state: State,
@@ -571,6 +689,11 @@ export class GroundView {
       for (const m of dive.moles) {
         const p = place(m);
         light(p.x + 0.5, p.y + 0.5, 1.7, 0.8);
+      }
+      for (const one of dive.beasts) {
+        const p = place(one);
+        const fiery = speciesOf(one).nature === 'fiery';
+        light(p.x + 0.5, p.y + 0.5, fiery ? 2 : 1, fiery ? 0.8 : 0.45);
       }
       for (const fuse of dive.fuses)
         light(xOf(fuse.at) + 0.5, yOf(dive, fuse.at) + 0.5, fuse.what === 'bomb' ? 2.4 : 2, 0.9);

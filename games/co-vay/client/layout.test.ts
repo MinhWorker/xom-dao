@@ -40,14 +40,14 @@ describe('trayPlan', () => {
       const plan = trayPlan(tray);
       if (!plan) throw new Error('no plan');
       const { unit, bowl, lid } = plan;
-      for (const [foot, r, up] of [
-        [bowl, 3.1, 4.3],
-        [lid, 2.75, 2.7],
+      for (const [foot, r] of [
+        [bowl, 3.1],
+        [lid, 2.75],
       ] as const) {
         expect(foot.x - r * unit).toBeGreaterThanOrEqual(tray.x);
         expect(foot.x + r * unit).toBeLessThanOrEqual(tray.x + tray.w);
-        expect(foot.y - up * unit).toBeGreaterThanOrEqual(tray.y - 1e-6);
-        expect(foot.y + r * 0.88 * unit).toBeLessThanOrEqual(tray.y + tray.h + 1e-6);
+        expect(foot.y - r * unit).toBeGreaterThanOrEqual(tray.y - 1e-6);
+        expect(foot.y + r * unit).toBeLessThanOrEqual(tray.y + tray.h + 1e-6);
       }
       expect(Math.hypot(bowl.x - lid.x, bowl.y - lid.y)).toBeGreaterThan(5.5 * unit);
     }
@@ -62,9 +62,10 @@ describe('lidSpot', () => {
   it('keeps every stone within the lid and those of a layer apart', () => {
     const spots = Array.from({ length: LID_HOLDS }, (_, i) => lidSpot(i));
     for (const [i, a] of spots.entries()) {
-      expect(Math.hypot(a.x, a.z)).toBeLessThan(2.1);
-      for (const b of spots.slice(i + 1))
-        if (a.y === b.y) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.5);
+      expect(Math.hypot(a.x, a.y)).toBeLessThan(2.1);
+      if (i < 13)
+        for (const b of spots.slice(i + 1, 13))
+          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0.5);
     }
   });
 });

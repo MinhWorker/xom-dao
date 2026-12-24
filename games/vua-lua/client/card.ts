@@ -1,4 +1,4 @@
-/** The small card over the scene: one workshop or good just tapped, or the weather. */
+/** The small card over the scene: one workshop, good or customer just tapped, or the weather. */
 import {
   IN_SEASON,
   ITEMS,
@@ -15,12 +15,12 @@ import { buildCost, isOpen, lacksOf } from '../server/game/tree.js';
 import { SEASON_DAYS, WORKS } from '../server/game/tuning.js';
 import { haltOf, mainOf, recipesOf, tierOf, timeOf } from '../server/game/works.js';
 import { money, number } from './format.js';
-import type { Desk } from './hud.js';
+import { type Desk, orderCard } from './hud.js';
 import { el, type Live, pic } from './live.js';
 import { buy, lots, statusOf } from './panels.js';
 import { lackText } from './words.js';
 
-export type Card = { station: StationId } | { good: Item } | 'sky';
+export type Card = { station: StationId } | { good: Item } | { order: number } | 'sky';
 
 /** The card is built again when this changes. */
 export const cardKey = (state: State, card: Card) =>
@@ -28,14 +28,21 @@ export const cardKey = (state: State, card: Card) =>
     ? `sky:${state.day}:${state.weather}:${state.ahead}`
     : 'good' in card
       ? `good:${card.good}`
-      : `${card.station}:${state.works[card.station]?.level ?? 0}:${isOpen(state, card.station)}`;
+      : 'order' in card
+        ? `order:${card.order}`
+        : `${card.station}:${state.works[card.station]?.level ?? 0}:${isOpen(state, card.station)}`;
 
 export const buildCard = (live: Live, desk: Desk, card: Card, more: (id: StationId) => void) =>
   card === 'sky'
     ? sky(desk.state())
     : 'good' in card
       ? good(live, desk, card.good)
-      : station(live, desk, card.station, more);
+      : 'order' in card
+        ? desk
+            .state()
+            .orders.filter((o) => o.id === card.order)
+            .map((o) => orderCard(live, desk, o, () => desk.guest(o.id)))
+        : station(live, desk, card.station, more);
 
 function good(live: Live, desk: Desk, item: Item) {
   const s = desk.state;

@@ -57,6 +57,13 @@ describe('the tree of trades', () => {
     expect(lacksOf(state, 'nha-xay').every((lack) => 'level' in lack)).toBe(true);
   });
 
+  it('tells of the drones when the family is near their level', () => {
+    expect(standingOf(rich(1), 'drone')).toBe('far');
+    expect(standingOf(rich(5), 'drone')).toBe('next');
+    expect(buy(rich(6), 'drone')).toBe(false);
+    expect(standingOf(rich(7), 'drone')).toBe('ready');
+  });
+
   it('can be bought to the last rank', () => {
     const state = rich(20);
     for (let round = 0; round < 40; round++) for (const id of NODE_IDS) buy(state, id);
@@ -114,6 +121,19 @@ describe('farms from before the tree', () => {
     expect(state.goal).toBe(8);
     expect(state.counts.nhanh).toBeGreaterThan(0);
     expect((game.upgrade({ ...old(), goal: 3 }, 1) as State).goal).toBe(3);
+  });
+
+  it('get their drones later, whichever version they come from', () => {
+    for (const version of [1, 2]) {
+      const save = old() as Partial<State>;
+      delete save.drones;
+      const state = game.upgrade(save, version) as State;
+      expect(state.drones).toEqual([]);
+      expect(buy(state, 'drone')).toBe(true);
+      expect(state.drones.length).toBe(1);
+    }
+    expect((game.upgrade({ ...old(), goal: 7 }, 2) as State).goal).toBe(7);
+    expect(game.upgrade(old(), 0)).toBeNull();
   });
 
   it('know every upgrade of the tree', () => {

@@ -57,6 +57,11 @@ export const sounds = new Sounds({
   boon: new URL('../assets/boon.wav', import.meta.url).href,
   relic: new URL('../assets/relic.wav', import.meta.url).href,
   layer: new URL('../assets/layer.wav', import.meta.url).href,
+  munch: new URL('../assets/munch.wav', import.meta.url).href,
+  thwack: new URL('../assets/thwack.wav', import.meta.url).href,
+  clang: new URL('../assets/clang.wav', import.meta.url).href,
+  squeal: new URL('../assets/squeal.wav', import.meta.url).href,
+  bite: new URL('../assets/bite.wav', import.meta.url).href,
   low: new URL('../assets/low.wav', import.meta.url).href,
   winch: [
     new URL('../assets/winch.wav', import.meta.url).href,

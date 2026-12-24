@@ -288,7 +288,8 @@ figure {
 .lamp.fed .oil {
   animation: fed 0.5s;
 }
-.lamp.hurt {
+.lamp.hurt,
+.bag.hurt {
   animation: hurt 0.4s;
 }
 .dim .oil i {
@@ -690,6 +691,59 @@ figure {
   filter: brightness(0);
   opacity: 0.16;
 }
+.zoo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px 4px;
+  padding: 4px 14px 14px;
+}
+.zoo figure {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.zoo .pic {
+  width: 60px;
+  height: 60px;
+}
+.zoo .missing .pic {
+  filter: brightness(0);
+  opacity: 0.16;
+}
+.zoo .stars {
+  display: flex;
+  gap: 3px;
+}
+.zoo .stars i {
+  width: 14px;
+  height: 14px;
+  background: #cdb998;
+  clip-path: polygon(
+    50% 0,
+    63% 35%,
+    100% 38%,
+    71% 61%,
+    81% 100%,
+    50% 77%,
+    19% 100%,
+    29% 61%,
+    0 38%,
+    37% 35%
+  );
+}
+.zoo .stars .won {
+  background: #e79a12;
+}
+.zoo small {
+  color: #6d5a45;
+}
+.bag.hurt b {
+  color: #ff6a5a;
+}
 .tale {
   position: fixed;
   left: calc(max(8px, env(safe-area-inset-left)) + var(--strip) + 14px);
@@ -830,6 +884,29 @@ figure {
 .banner img {
   width: 84px;
   height: 84px;
+}
+.banner.beast {
+  top: auto;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  grid-template-columns: auto auto;
+  column-gap: 14px;
+  justify-items: start;
+  text-align: left;
+  padding: 6px 24px 8px 12px;
+  width: max-content;
+}
+.banner.beast img {
+  grid-row: 1 / 3;
+  width: 72px;
+  height: 72px;
+}
+.banner.beast b {
+  align-self: end;
+}
+@media (max-aspect-ratio: 3 / 4) {
+  .banner.beast {
+    bottom: 104px;
+  }
 }
 .banner.good b {
   color: var(--gold);

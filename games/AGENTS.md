@@ -94,8 +94,9 @@ Where to look:
   `paint-studio.js`), with one more layer: with up to 361 stones, those at rest are kept in a picture of
   their own (`base` in `scene.ts`), mended only around the points whose code in `rest` changes, so what a
   point shows at rest must be in its code. Things on their way are `Track`s that stand in for the stone on
-  their `point`. The gravel is computed per window size (`garden.ts`, tested), taken stones lie in the lids
-  (`lidSpot` in `layout.ts`), and the final count goes over the board by `sweepAt` in the tested
+  their `point`. The board is seen from straight above, so that it is square and its stones are round (the owner
+  found a tilted, squashed one ugly); a lifted stone grows and its shadow slides off. The table, with a window's light through
+  bamboo, is painted per window size (`table.ts`), taken stones lie in the lids (`lidSpot` in `layout.ts`), and the final count goes over the board by `sweepAt` in the tested
   `present.ts`, whose `tryPlay` also places the player's stone before the server answers. A finger aims with
   a loupe and confirms with a second tap or "Đặt quân"; a mouse click places at once. `?demo[=seed]&as=<b|w>&low`
   plays two computers with no server; `&skip=<n>` starts `n` moves in, `&end=<n>` ends it there by counting
@@ -173,15 +174,18 @@ Where to look:
   level; run it after changing `content.ts` or `tuning.ts`. A change to `State` needs `saveVersion` and
   `upgrade`: players keep a farm for weeks. What money (or golden grains) buys is a node of the tree of trades:
   `TREE` in `content.ts` gives its bough and what it needs, `tree.ts` its rank, price and standing, for the rules
-  and the client alike; a node a farm already owns needs nothing more. Crops, recipes and customers come with
+  and the client alike; a node a farm already owns needs nothing more. Drones (`droneStep` in `farm.ts`) tap plots as the
+  player does, on the jobs whose nodes are owned and the crew's duties allow. Crops, recipes and customers come with
   the family's level. The events of a tick tell every change of goods, money and fame (tested): the client
   shows them from there.
   The client is a 2D canvas that fills the window. Over it lie the purse, the weather, a face per order, the goal, four
   buttons (`hud.ts`) and every good the farm knows (`goods.ts`: three shelves that only grow, so a good
   never moves). `parts.ts` (tested) works out from the State which of these a farm has come to need; a new thing on
   the scene needs an entry there, a `data-part`, and room kept in `layout()` of `main.ts`, never over the field.
-  A tap on a workshop or a good puts up a small card (`card.ts`), lists are pages of a book (`panels.ts`), and the tree is
-  a page of its own (`tree-page.ts`, drawn by `tree-art.ts`, whose `SPOTS` say where each node hangs). `ledger.ts` turns
+  A tap on a workshop, a good or a customer puts up a small card (`card.ts`), lists are pages of a book (`panels.ts`), and the tree is
+  a page of its own (`tree-page.ts`, drawn by `tree-art.ts`, whose `SPOTS` say where each node hangs; a
+  second tap on a node buys it). `beside.ts` (tested) finds a card's place next to what was tapped. Sounds that come often have
+  no notes: the owner found chimes tiring. A new level sounds alone, without the coins of what brought it. `ledger.ts` turns
   events into flights and numbers on one canvas over the window (`fx.ts`); `tally.ts` holds back what is still in the
   air and pools many small changes into few. In the scene, `scene.ts` keeps
   the land of a season in one picture and every building, crop row and person as a sprite drawn once per
@@ -244,12 +248,15 @@ Where to look:
   workshop. A burst's sparks follow from its numbers alone (`server/game/fire.ts`), so `reachOut` in `rules.ts`
   works out once, as it bursts, which shells it lights and when (`fuse`), and the state holds shells but no sparks;
   the shader in `client/shaders.ts` draws the same curves, so change both. `content.ts` has the kinds of shell, their
-  mixes, upgrades, secrets and places, `tuning.ts` the numbers, `sky.ts` how a night's shells hang. `npm run simulate -w
+  mixes, upgrades (two benches: money, and with `drone` the dragon's parts), secrets and places, `tuning.ts` the
+  numbers, `sky.ts` how a night's shells hang, `drones.ts` the player's drones. `dragon.ts` lays the boss's path
+  `AHEAD` ticks before its head, so a burst knows at once which joints it will hit; the client draws the dragon from
+  that path (`client/dragon.ts` has its pictures). `npm run simulate -w
   @xomdao/game-phao-hoa -- [--runs 2] [--years 8] [--tries 8] [--nights]` prints each year of a computer player: the
   start of a place should leave most shells unlit and its end clear the sky. Run it after changing a
-  number. The client (`show.ts`, plain WebGL 2) keeps fires as instances and draws in about ten calls; `land.ts`
+  number; `!` marks a dragon brought down. The client (`show.ts`, plain WebGL 2) keeps fires as instances and draws in about ten calls; `land.ts`
   paints each place twice, dark and lit, and the shader adds the second by the light in the sky. It lowers its own
-  sharpness when frames are slow. `?demo[=seed]&place=<0-4>&night=<0-7>&rich=<purchases>&cash=<k>&shop&auto&fast&low`
+  sharpness when frames are slow. `?demo[=seed]&place=<0-5>&night=<0-7>&rich=<purchases>&cash=<k>&slain=<dragons>&parts=<n>&shop&auto&fast&low`
   plays with no server; `window.phaoHoa.best()` tells browser tests where to shoot.
 - **Dò San Hô** (`games/do-san-ho`) is the solo Game of finding sea urchins on hexagons, where creatures count
   differently (crab: its row, fish: ahead, jellyfish: two rings) and no level ever needs a guess. The run never
@@ -302,14 +309,16 @@ Where to look:
   a digger down through eight layers until the lamp is out, sell, buy, go down again; past the core the player picks an
   artifact and starts over on the next island. `content.ts` lists layers, tools, upgrades, relics, artifacts and islands
   (saves know them by place or id: add at the end only), `tuning.ts` has the numbers, `economy.ts` what things cost
-  and give (shared with the client), `ground.ts` lays a layer when the digger nears it, `dive.ts` is a tick of a dive and
+  and give (shared with the client), `ground.ts` lays a layer when the digger nears it, `dive.ts` is a tick of a dive,
+  `beasts.ts` what lives in the ground (one kind a layer in `BEASTS`, saved by its place: burrows to ore, eats it, bites
+  the bag, leaves when full, gives all back when slain; `BEAST` in `tuning.ts`), `bag.ts` what the digger carries and
   `rules.ts` the inputs, the camp and `goneFor`. An input is only a way to dig (`go`, 1 to 8), sent when it
   changes. `npm run simulate -w @xomdao/game-dao-xuyen-dao -- [--islands 3] [--slow 12] [--shop 8] [--all]` plays with
   the computer of `player.ts` and prints when each layer comes; run it after changing a number. The client is a
   2D canvas: `strips.ts` keeps each row of ground as a picture that is painted again only when its key (the kinds in and around it)
-  changes, `things.ts` paints what lies in a cell, `figures.ts` who digs, `surface.ts` the island, `fx.ts` what flies, and
+  changes, `things.ts` paints what lies in a cell, `figures.ts` who digs, `beasts.ts` the beasts, `surface.ts` the island, `fx.ts` what flies, and
   `scene.ts` puts them together with the camera and the dark. `camp.ts` has the pages, `column.ts` the depth
-  column where a station is picked, `steer.ts` (tested) turns a drag, the mouse or keys into a way.
+  column where a station is picked, `steer.ts` (tested) turns a drag, the mouse or keys into a way (the preference `control` can turn the mouse off).
   `?demo[=seed]&auto&layer=<0-7>&tools=<n>&islands=<n>&cash=<n>` plays with no server from further on;
   `window.daoXuyenDao.at(x, y)` and `.state()` serve browser tests.
 - **Vớt Rác Biển** (`games/vot-rac`) is the solo incremental of cleaning the sea: steer a basket boat that sucks in the
@@ -458,7 +467,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn and sell its haul, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, and Vớt Rác Biển's must sell trash and buy a larger hold
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, and Vớt Rác Biển's must sell trash and buy a larger hold
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
@@ -498,9 +507,10 @@ Make a Godot Game:
    `godot.*`, so they never overwrite a `dist/index.js` the Game's own build writes. Add
    `--optional` when the Game server must still build where Godot is missing (Render builds every
    Game server and has no Godot): the export is then skipped with a warning and `dist/` has no
-   client. Add `"@xomdao/godot": "*"` and a `turbo.json` whose `build` inputs list
-   `$TURBO_ROOT$/tools/godot/...` (`games/tien-len/turbo.json`), so a change to the addon
-   rebuilds the Game. The preset
+   client. The Hub's build on Vercel sets `XOMDAO_SHIP=1`, which installs Godot instead. Add
+   `"@xomdao/godot": "*"` and a `turbo.json` whose `build` inputs list `$TURBO_ROOT$/tools/godot/...`
+   and whose `env` has `XOMDAO_SHIP` (`games/tien-len/turbo.json`), so a change to the addon rebuilds
+   the Game. The preset
    and the page shell (`web_shell.html`, which also reports loading `progress` to the Hub) come
    from `tools/godot`; the export runs on a copy under `.tools/export/` that follows symlinks.
    `--debug` makes a debug build.

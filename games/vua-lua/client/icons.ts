@@ -423,6 +423,17 @@ const STATION_ART: Record<StationId, () => string> = {
 };
 
 const arrowUp = p('M24 5L36 18H29V30H19V18H12Z', RED);
+/** The farm's drone from the front: four rotors, a red body and a cone hat. */
+const drone = (y = 0) =>
+  `<g transform="translate(0 ${y})">` +
+  thin('M9 18L18 23M39 18L30 23M9 18V14M39 18V14', INK, 3) +
+  oval(9, 13, 8, 2.6, '#cfe0dc') +
+  oval(39, 13, 8, 2.6, '#cfe0dc') +
+  p('M13 22Q24 17 35 22L32 31Q24 35 16 31Z', RED) +
+  dot(24, 27, 3.4, GOLD) +
+  p('M12 20Q20 16 24 7Q28 16 36 20Q24 25 12 20Z', STRAW) +
+  '</g>';
+
 const UPGRADE_ART: Record<UpgradeId, () => string> = {
   liem: () => p('M10 33Q10 6 40 6Q18 12 18 33Z', '#cfd3cc') + p('M9 32H19L18 46H10Z', CLAY),
   giong: () =>
@@ -527,6 +538,43 @@ const UPGRADE_ART: Record<UpgradeId, () => string> = {
     thin('M12 36L20 20H33L37 36M20 20L26 36H12M33 20L31 13H37', INK, 2.6) +
     p('M4 8H20V20H4Z', GOLD) +
     thin('M12 8V20', RED, 2.6),
+  drone: () => drone(2) + thin('M17 37l-2 6M24 38v7M31 37l2 6', '#4f8fa8', 3),
+  'drone-canh': () =>
+    p('M24 24Q14 20 4 23Q2 30 10 30Q18 29 24 24Z', '#cfe0dc') +
+    p('M24 24Q34 28 44 25Q46 18 38 18Q30 19 24 24Z', '#cfe0dc') +
+    p('M24 24Q28 14 25 4Q18 2 18 10Q19 18 24 24Z', '#cfe0dc') +
+    p('M24 24Q20 34 23 44Q30 46 30 38Q29 30 24 24Z', '#cfe0dc') +
+    dot(24, 24, 5, RED) +
+    dot(24, 24, 1.8, GOLD, FLAT),
+  'drone-sau': () =>
+    drone(-3) +
+    p('M12 41Q16 34 24 37Q32 34 36 41Q30 46 24 43Q18 46 12 41Z', LEAF) +
+    thin('M15 32l18 14M33 32l-18 14', RED, 3),
+  'drone-gieo': () =>
+    drone(-3) +
+    [
+      [14, 37],
+      [24, 36],
+      [34, 37],
+      [18, 44],
+      [30, 44],
+    ]
+      .map(([x, y]) => oval(x as number, y as number, 2.4, 3.6, GOLD, 'stroke-width="1.4"'))
+      .join(''),
+  'drone-gat': () =>
+    drone(-3) +
+    p('M10 34Q22 48 40 36Q36 47 24 47Q13 46 10 34Z', '#cfd3cc') +
+    thin('M24 31V39', INK, 3),
+  'drone-cay': () =>
+    drone(-3) +
+    thin('M24 31V37', INK, 3) +
+    p('M18 35H30L27 45L24 47L21 45Z', '#a39a8a') +
+    thin('M3 45Q9 40 15 45M33 45Q39 40 45 45', CLAY, 3.4),
+  'drone-cham': () =>
+    drone(-4) +
+    p('M24 47Q15 44 14 35Q22 36 24 47Z', LEAF) +
+    p('M24 47Q33 44 34 35Q26 36 24 47Z', '#8fb35a') +
+    thin('M7 33l-4-3M41 33l4-3M8 41H3M40 41H45', GOLD, 2.8),
 };
 
 const UI_ART = {

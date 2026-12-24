@@ -33,6 +33,26 @@ export interface Mole extends Digger {
   aim: number;
 }
 
+export interface Beast extends Digger {
+  /** The layer it is of, which is its place in `BEASTS`. `swing` holds it after a strike. */
+  kind: number;
+  hurt: number;
+  /** The cell it is after; -1 for none. */
+  aim: number;
+  /** On the way through ground, not the open. */
+  slow?: boolean;
+  /** Ores and bites eaten, and what striking it down gives for them. */
+  ate: number;
+  belly: number;
+  /** Ticks left of running away, being rolled up, not biting and eating. */
+  scared: number;
+  ball: number;
+  rest: number;
+  chew: number;
+  /** The cells behind its head, for a long one. */
+  body: number[];
+}
+
 /** Something that goes off in `left` ticks. */
 export interface Fuse {
   at: number;
@@ -54,6 +74,7 @@ export interface Dive {
   /** The straight way it last went (dx, dy), what it holds the tool towards. */
   face: [number, number];
   moles: Mole[];
+  beasts: Beast[];
   /** Lamp oil left, and the most it has been. */
   lamp: number;
   full: number;
@@ -110,6 +131,8 @@ export interface State {
   dive: Dive | null;
   tale: Tale | null;
   dives: number;
+  /** Beasts of each kind struck down, over all islands. */
+  slain: number[];
   away: { seconds: number; cash: number } | null;
 }
 
@@ -142,6 +165,11 @@ export type Event =
     }
   | { kind: 'shatter'; x: number; y: number; what: number; n: number }
   | { kind: 'boom'; x: number; y: number; r: number; what: Fuse['what'] }
+  | { kind: 'hurt'; x: number; y: number; beast: number; clang: boolean }
+  | { kind: 'slain'; x: number; y: number; beast: number; cash: number; star: number }
+  | { kind: 'ate'; x: number; y: number; what: number; beast: number; full: boolean }
+  | { kind: 'bite'; x: number; y: number; beast: number; cash: number }
+  | { kind: 'gone'; x: number; y: number; beast: number; cash: number }
   | { kind: 'fuse'; x: number; y: number }
   | { kind: 'wave'; x: number; y: number }
   | { kind: 'bolt'; x: number; y: number; to: [number, number][] }

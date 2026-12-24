@@ -127,6 +127,69 @@ describe('the fields', () => {
   });
 });
 
+describe('the drones', () => {
+  const fly = (ups: State['ups']) => {
+    const state = rich();
+    Object.assign(state.ups, { drone: 1, ...ups });
+    return state;
+  };
+  const jobs = (events: Event[]) =>
+    new Set(events.flatMap((e) => (e.kind === 'done' ? [e.job] : [])));
+
+  it('only water at first', () => {
+    const state = fly({});
+    for (const plot of state.plots) plot.water = 0;
+    Object.assign(state.plots[0] as object, { stage: 'grow', crop: 'te' });
+    expect(jobs(run(state, 10))).toEqual(new Set(['tuoi']));
+    expect(state.drones).toMatchObject([{ plot: -1 }]);
+  });
+
+  it('do every job of the field once they have all the tools', () => {
+    const state = fly({ 'drone-sau': 1, 'drone-gieo': 1, 'drone-gat': 1, 'drone-cay': 1 });
+    state.weather = 'han';
+    state.ahead = ['han', 'han', 'han'];
+    Object.assign(state.plots[0] as object, { stage: 'grow', crop: 'te', pest: true });
+    const events = run(state, 240);
+    expect(jobs(events)).toEqual(new Set(['cay', 'gieo', 'tuoi', 'sau', 'gat']));
+    expect(events.some((e) => e.kind === 'work' && e.by === 'tay')).toBe(false);
+  });
+
+  it('leave alone what the player keeps from the crew', () => {
+    const state = fly({ 'drone-cay': 1 });
+    state.duties.cay = false;
+    expect(jobs(run(state, 20)).size).toBe(0);
+  });
+
+  it('tap crops without rest at the end of the branch', () => {
+    const grow = (care: number) => {
+      const state = fly({ 'drone-canh': 8, 'drone-cham': care });
+      for (const plot of state.plots)
+        Object.assign(plot, { stage: 'grow', crop: 'te', water: 100 });
+      const taps = run(state, 5).filter((e) => e.kind === 'work' && e.job === 'cham').length;
+      return { taps, grown: state.plots.reduce((sum, p) => sum + p.grown, 0) };
+    };
+    expect(grow(0).taps).toBe(0);
+    expect(grow(1).taps).toBeGreaterThan(18);
+    expect(grow(1).grown).toBeGreaterThan(grow(0).grown);
+    expect(grow(3).grown).toBeGreaterThan(grow(1).grown);
+  });
+
+  it('never crowd a plot, nor keep the crew from one', () => {
+    const state = fly({ kho: 6, drone: 4, 'drone-canh': 8, 'drone-cham': 1 });
+    state.crew = 2;
+    state.hands = [
+      { plot: -1, walk: 0 },
+      { plot: -1, walk: 0 },
+    ];
+    for (let i = 0; i < 6000; i++) {
+      step(state, [], quiet);
+      const at = state.drones.map((d) => d.plot).filter((plot) => plot >= 0);
+      expect(new Set(at).size).toBe(at.length);
+    }
+    expect(state.counts.gat).toBeGreaterThan(100);
+  });
+});
+
 describe('the workshops', () => {
   it('need goods, somebody to work, and room in the store', () => {
     const state = grown();

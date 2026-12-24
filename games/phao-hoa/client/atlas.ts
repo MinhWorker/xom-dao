@@ -1,16 +1,25 @@
-/** The pictures of everything small: shells, their cords, light, and the people watching. */
+/** The pictures of everything small: shells, their cords, light, drones, and the people watching. */
+import { claw, dot, drone, head, joint, tail } from './dragon.js';
 
 export const CELL = 128;
 export const COLUMNS = 8;
+export const ROWS = 5;
 /** Rows of the atlas: plain shells, damp ones, golden ones; then the rest by name. */
 export const cellOf = (kind: number, look: 'plain' | 'damp' | 'gold') =>
   kind + { plain: 0, damp: 8, gold: 16 }[look];
 export const CELLS = {
-  glow: 5,
-  ring: 6,
-  cord: 7,
-  halo: 13,
+  glow: 6,
+  ring: 7,
+  halo: 14,
+  cord: 15,
+  drone: 22,
   person: 24,
+  dot: 30,
+  head: 32,
+  mouth: 33,
+  joint: 34,
+  tail: 35,
+  claw: 36,
 } as const;
 export const PEOPLE = 6;
 
@@ -23,6 +32,7 @@ const FIRE: readonly Rgb[] = [
   [0.3, 0.82, 1],
   [0.52, 1, 0.42],
   [0.78, 0.5, 1],
+  [1, 0.52, 0.8],
 ];
 export const OWN: Rgb = [1, 0.86, 0.62];
 export const fireOf = (kind: number): Rgb => FIRE[kind] ?? OWN;
@@ -101,6 +111,17 @@ export function shell(g: CanvasRenderingContext2D, kind: number, hue: Rgb, paper
       g.restore();
     }
     band(26, 7);
+  } else if (kind === 5) {
+    // A big one with small ones tied around it.
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.52;
+      g.save();
+      g.translate(Math.cos(a) * 25, Math.sin(a) * 25);
+      ball(g, 10.5, mix(hue, [1, 0.9, 0.6], 0.55));
+      g.restore();
+    }
+    ball(g, 21, hue);
+    band(20, 9);
   } else {
     const r = kind === 4 ? 33 : 26;
     ball(g, r, hue);
@@ -157,7 +178,7 @@ function person(g: CanvasRenderingContext2D, i: number) {
 export function atlas() {
   const canvas = document.createElement('canvas');
   canvas.width = CELL * COLUMNS;
-  canvas.height = CELL * 4;
+  canvas.height = CELL * ROWS;
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   const cell = (i: number, paint: () => void) => {
     g.save();
@@ -217,6 +238,13 @@ export function atlas() {
       [1, 0],
     ]),
   );
+  cell(CELLS.drone, () => drone(g, 34, '150 255 190'));
+  cell(CELLS.dot, () => dot(g));
+  cell(CELLS.head, () => head(g, false));
+  cell(CELLS.mouth, () => head(g, true));
+  cell(CELLS.joint, () => joint(g));
+  cell(CELLS.tail, () => tail(g));
+  cell(CELLS.claw, () => claw(g));
   cell(CELLS.cord, () => {
     g.fillStyle = '#d8b98a';
     g.fillRect(-CELL / 2, -9, CELL, 18);

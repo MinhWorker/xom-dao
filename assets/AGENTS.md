@@ -85,7 +85,7 @@
   - unsorted ones in `assets/app/audio/unsorted/`.
 - Originals (Veo clips in `assets/**/sfx-selected/`, `xomdao-*` files, downloads in
   `assets/**/sfx/`) are kept as an archive.
-- **Synthesized sounds**: Caro's paper and pens, Hải Chiến's, Cờ Vây's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Mậu Binh's, Mạt Chược's, Đặt Bom's, Bom Nguyên Tố's, Bắn Trứng's, Xe Bánh Mì's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's, Dò San Hô's, Lò Pháo Hoa's, Trâu Về Chuồng's, Đàn Kiến Tha Mồi's, Đào Xuyên Đảo's, Bãi Giữ Xe's, Múa Rối Bóng's, Vớt Rác Biển's and
+- **Synthesized sounds**: Caro's paper and pens, Hải Chiến's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Mậu Binh's, Mạt Chược's, Đặt Bom's, Bom Nguyên Tố's, Bắn Trứng's, Xe Bánh Mì's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's, Dò San Hô's, Lò Pháo Hoa's, Trâu Về Chuồng's, Đàn Kiến Tha Mồi's, Đào Xuyên Đảo's, Bãi Giữ Xe's, Múa Rối Bóng's, Vớt Rác Biển's and
   Câu Cá Trung Thu's are made in code by `scripts/sfx.mjs` (`node scripts/sfx.mjs [game]`); change a recipe there and run it again.
 - **To change a sound**, edit the app-ready file in place with ffmpeg, then measure it with
   ffprobe. A sound may also be made once from an original.
@@ -97,11 +97,12 @@
   - Music is 128 kbps MP3.
 - **Music**: the app's own tracks (`music-hub-*`, `music-sky-*`) are in `assets/app/audio/`. A Game's
   background music is supplied by the owner.
-- **Recorded sounds**: what synthesis does badly in the solo Games (fireworks, blasts, crowds, beasts,
-  water, tools) is generated with ElevenLabs by `scripts/sfx-record.mjs`; keep musical and pitched
-  sounds in `scripts/sfx.mjs`. `scripts/lib/sfx-prompts.mjs` holds the prompts (`RECORDINGS`, shared: any
-  Game cuts from any of them) and each Game's cuts (`SOUNDS`). The owner has few credits (20 a second),
-  so reuse a recording before asking for one. A sound may have several takes (`<name>.wav`,
-  `<name>-2.wav`...), of which `Sounds` in `packages/solo` plays one at random. The whole takes are not in
-  the repo (the license forbids sharing them on their own); the owner has them. The free plan asks
-  for a visible credit (the Hub's settings, Giới thiệu, and `LICENSE-ElevenLabs.txt`) and no commercial use.
+- **Recorded sounds**: what synthesis does badly in the solo Games, Mạt Chược and Cờ Vây (fireworks, blasts,
+  crowds, beasts, water, tools, tiles, stones on wood, a zither) is generated with ElevenLabs by
+  `scripts/sfx-record.mjs`; keep other musical and pitched sounds in `scripts/sfx.mjs`.
+  `scripts/lib/sfx-prompts.mjs` holds the prompts (`RECORDINGS`, shared: any Game cuts from any of
+  them) and each Game's cuts (`SOUNDS`). The owner has few credits (20 a second), so reuse a recording
+  before asking for one. A sound may have several takes (`<name>.wav`, `<name>-2.wav`...), of which the
+  client plays one at random (`Sounds` in `packages/solo`). The whole takes are not in the repo (the
+  license forbids sharing them on their own); the owner has them. The free plan asks for a visible
+  credit (the Hub's settings, Giới thiệu, and `LICENSE-ElevenLabs.txt`) and no commercial use.

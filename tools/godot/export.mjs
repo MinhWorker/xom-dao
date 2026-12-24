@@ -6,7 +6,9 @@
 // the export runs on a copy of the project in .tools/export/ with symlinks followed; the copy keeps
 // Godot's .godot/ import cache between runs. The preset is written there, so a Game commits none.
 // `--optional` skips the export, with a warning, when Godot is not installed: a build that only
-// needs the Game server (Render) has no use for the client.
+// needs the Game server (Render) has no use for the client. With XOMDAO_SHIP=1 (the Hub's build on
+// Vercel, `vercel.json`) it installs Godot instead, as players get what that build makes.
+import { spawnSync } from 'node:child_process';
 import {
   cpSync,
   existsSync,
@@ -45,6 +47,13 @@ if (
     'project.godot needs, under [rendering]: textures/vram_compression/import_etc2_astc=true',
   );
   process.exit(1);
+}
+
+if (process.env.XOMDAO_SHIP && (!godotBin() || !templatesDir())) {
+  const setup = spawnSync(process.execPath, [join(import.meta.dirname, 'setup.mjs')], {
+    stdio: 'inherit',
+  });
+  if (setup.status !== 0) process.exit(1);
 }
 
 if (optional && (!godotBin() || !templatesDir())) {

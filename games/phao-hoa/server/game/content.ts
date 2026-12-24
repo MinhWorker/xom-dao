@@ -22,6 +22,8 @@ export interface Kind {
   name: string;
   value: number;
   parts: readonly Part[];
+  /** Small shells it throws out, which burst by themselves soon after. */
+  brood?: number;
 }
 
 export const KINDS: readonly Kind[] = [
@@ -30,6 +32,7 @@ export const KINDS: readonly Kind[] = [
   { id: 'thang', name: 'Thăng thiên', value: 3, parts: [{ aim: 3, far: 330, life: 0.9 }] },
   { id: 'lach', name: 'Lách tách', value: 4, parts: [{ n: 6, far: 92, life: 0.7, pop: 42 }] },
   { id: 'dai', name: 'Đại pháo', value: 9, parts: [{ far: 165, life: 0.45 }] },
+  { id: 'me', name: 'Pháo mẹ', value: 14, parts: [{ n: 6, far: 88, life: 0.6 }], brood: 3 },
 ];
 
 /** What comes of a shell of one kind lit by the fire of another. */
@@ -37,6 +40,7 @@ export interface Mix {
   of: readonly [number, number];
   name: string;
   parts: readonly Part[];
+  brood?: number;
 }
 
 export const MIXES: readonly Mix[] = [
@@ -93,6 +97,24 @@ export const MIXES: readonly Mix[] = [
       { n: 9, far: 190, life: 0.8, pop: 64 },
     ],
   },
+  { of: [0, 5], name: 'Vườn cúc', parts: [{ n: 12, far: 120, life: 0.9 }], brood: 4 },
+  { of: [1, 5], name: 'Mành trúc', parts: [{ n: 14, far: 150, fall: 340, life: 1.8 }], brood: 1 },
+  { of: [2, 5], name: 'Bầy én', parts: [{ aim: 9, far: 330, life: 0.9 }], brood: 1 },
+  {
+    of: [3, 5],
+    name: 'Trứng rồng',
+    parts: [{ n: 9, far: 125, life: 0.8, pop: 56 }],
+    brood: 2,
+  },
+  {
+    of: [4, 5],
+    name: 'Hội làng',
+    parts: [
+      { far: 150, life: 0.4 },
+      { n: 14, far: 225, life: 1.1 },
+    ],
+    brood: 2,
+  },
 ];
 
 /** The mix of two kinds, as its place in `MIXES`; -1 when there is none. */
@@ -120,6 +142,21 @@ export const UPGRADE_IDS = [
   'vo-tay',
   'vang',
   'say',
+  'me',
+  'ky-luc',
+  'muoi',
+  'doi',
+  'ngoi',
+  'doan',
+  'pin',
+  'rai',
+  'tiep',
+  'quay',
+  'bung',
+  'giap',
+  'san',
+  'luoi',
+  'hinh',
 ] as const;
 export type UpgradeId = (typeof UPGRADE_IDS)[number];
 
@@ -133,11 +170,13 @@ export interface Upgrade {
   grow: number;
   /** What has to be bought first. */
   needs: UpgradeId | null;
-  /** Its place on the workbench, column and row; the mortar all grows from is at `ROOT`. */
+  /** Its place on its workbench, column and row; what all grows from is at `ROOT`. */
   at: readonly [number, number];
+  /** On the drones' bench, where things are paid for in parts, not money. */
+  drone?: true;
 }
 
-/** Where the mortar stands on the workbench, which has 8 columns and 5 rows. */
+/** Where the mortar, or the first drone, stands on a workbench, which has 8 columns and 5 rows. */
 export const ROOT = [3, 2] as const;
 
 const more = (n: number, what: string) => (n ? `+${n} ${what}` : `Chưa có`);
@@ -324,6 +363,151 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
     needs: 'to',
     at: [0, 3],
   },
+  me: {
+    name: 'Pháo mẹ',
+    gives: (l) => (l ? `Nổ ra 3 quả con, tiền +${(l - 1) * 40}%` : 'Chưa có'),
+    max: 5,
+    cost: 90000000,
+    grow: 8,
+    needs: 'dai',
+    at: [7, 4],
+  },
+  'ky-luc': {
+    name: 'Kỷ lục',
+    gives: (l) => `+${l * 5}% tiền mỗi 100 quả của chuỗi dài nhất`,
+    max: 10,
+    cost: 250000,
+    grow: 4.5,
+    needs: 'vo-tay',
+    at: [5, 1],
+  },
+  muoi: {
+    name: 'Vàng mười',
+    gives: (l) => `Pháo vàng cho tiền gấp ${10 + l * 5}`,
+    max: 8,
+    cost: 900000,
+    grow: 5,
+    needs: 'vang',
+    at: [7, 2],
+  },
+  doi: {
+    name: 'Bắn đối xứng',
+    gives: (l) => (l ? `Phát đầu nổ ở ${l + 1} góc trời` : 'Chưa có'),
+    max: 3,
+    cost: 40000,
+    grow: 30,
+    needs: 'dau',
+    at: [2, 1],
+  },
+  ngoi: {
+    name: 'Tàn lâu',
+    gives: (l) => `Chuỗi giữ thêm ${String(l * 0.4).replace('.', ',')} giây`,
+    max: 4,
+    cost: 20000,
+    grow: 9,
+    needs: 'moi',
+    at: [1, 1],
+  },
+  doan: {
+    name: 'Drone mồi',
+    gives: (l) => more(l, 'drone chở lửa đi rải'),
+    max: 8,
+    cost: 4,
+    grow: 1.75,
+    needs: null,
+    at: [2, 2],
+    drone: true,
+  },
+  pin: {
+    name: 'Pin khỏe',
+    gives: (l) => `Drone rải lâu thêm ${String(l * 0.4).replace('.', ',')} giây`,
+    max: 5,
+    cost: 8,
+    grow: 2,
+    needs: 'doan',
+    at: [1, 2],
+    drone: true,
+  },
+  rai: {
+    name: 'Rải mạnh',
+    gives: (l) => percent(l * 15, 'cỡ lửa drone rải'),
+    max: 5,
+    cost: 14,
+    grow: 2,
+    needs: 'pin',
+    at: [0, 2],
+    drone: true,
+  },
+  tiep: {
+    name: 'Tiếp pháo',
+    gives: (l) => (l ? `Cứ 25 quả nổ liền, drone treo thêm ${l} quả` : 'Chưa có'),
+    max: 6,
+    cost: 12,
+    grow: 2.1,
+    needs: 'doan',
+    at: [2, 3],
+    drone: true,
+  },
+  quay: {
+    name: 'Drone quay phim',
+    gives: (l) => percent(l * 25, 'tiền'),
+    max: 24,
+    cost: 3,
+    grow: 1.32,
+    needs: null,
+    at: [4, 2],
+    drone: true,
+  },
+  hinh: {
+    name: 'Xếp hình',
+    gives: (l) => (l ? `Sạch trời thì drone xếp hình, thưởng ${50 + l * 25}%` : 'Chưa có'),
+    max: 6,
+    cost: 10,
+    grow: 1.9,
+    needs: 'quay',
+    at: [5, 2],
+    drone: true,
+  },
+  giap: {
+    name: 'Đầu nổ xuyên',
+    gives: (l) => `Mỗi lần trúng, rồng mất ${l + 1} máu`,
+    max: 5,
+    cost: 5,
+    grow: 2.4,
+    needs: null,
+    at: [3, 1],
+    drone: true,
+  },
+  bung: {
+    name: 'Nổ trong bụng',
+    gives: (l) => `Quả nổ trong bụng rồng cho tiền gấp ${3 + l}`,
+    max: 7,
+    cost: 7,
+    grow: 1.8,
+    needs: 'giap',
+    at: [4, 1],
+    drone: true,
+  },
+  luoi: {
+    name: 'Lưới vớt',
+    gives: (l) => percent(l * 25, 'linh kiện từ rồng'),
+    max: 8,
+    cost: 9,
+    grow: 1.8,
+    needs: 'giap',
+    at: [2, 1],
+    drone: true,
+  },
+  san: {
+    name: 'Dụ rồng',
+    gives: (l) => `Thêm ${l} đêm có rồng mỗi năm`,
+    max: 3,
+    cost: 25,
+    grow: 2.6,
+    needs: 'giap',
+    at: [3, 0],
+    drone: true,
+  },
 };
 
 export const RELIC_IDS = [
@@ -337,6 +521,9 @@ export const RELIC_IDS = [
   'tan-lua',
   'cuc-kep',
   'troi-kho',
+  'ngoc',
+  'song-sinh',
+  'lua-ba',
 ] as const;
 export type RelicId = (typeof RELIC_IDS)[number];
 
@@ -352,6 +539,9 @@ export const RELICS: Record<RelicId, { name: string; text: string }> = {
   'tan-lua': { name: 'Tàn lửa', text: 'Quả nào nổ cũng rơi thêm hai đốm lửa' },
   'cuc-kep': { name: 'Cúc kép', text: 'Pháo cúc nở hai lớp cánh' },
   'troi-kho': { name: 'Trời hanh', text: 'Không còn quả pháo nào bị ẩm' },
+  ngoc: { name: 'Ngọc rồng', text: 'Hạ được rồng thì linh kiện gấp đôi' },
+  'song-sinh': { name: 'Song sinh', text: 'Pháo vàng nào cũng nổ hai lần' },
+  'lua-ba': { name: 'Lửa ba ngọn', text: 'Mỗi mồi lửa châm ba chỗ cạnh nhau' },
 };
 
 export interface Place {
@@ -367,6 +557,7 @@ export const PLACES: readonly Place[] = [
   { name: 'Cầu Rồng', goal: 330 },
   { name: 'Hồ Gươm', goal: 650 },
   { name: 'Bến Bạch Đằng', goal: 950 },
+  { name: 'Vịnh Hạ Long', goal: 1150 },
 ];
 
 /** How the shells hang in the sky, one a night. */

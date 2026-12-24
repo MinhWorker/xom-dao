@@ -1,11 +1,12 @@
 /**
  * The tree of trades over the whole screen: dragged with a finger or the mouse, pinched or wheeled
- * nearer. A tap on a node tells what it gives now and next, and buys it.
+ * nearer. A tap on a node pops up beside it what it gives now and next; another tap buys it.
  */
 import { type Bough, NODE_IDS, type NodeId, TREE } from '../server/game/content.js';
 import type { State } from '../server/game/model.js';
 import {
   hasRoots,
+  isOpen,
   isPerk,
   isStation,
   lacksOf,
@@ -16,6 +17,7 @@ import {
   standingOf,
   topOf,
 } from '../server/game/tree.js';
+import { type Box, beside, boxOf, perch, shared } from './beside.js';
 import { money } from './format.js';
 import type { Desk } from './hud.js';
 import type { Ledger } from './ledger.js';
@@ -25,12 +27,15 @@ import { GROUND, SPOTS, TREE_BOX, treeSvg } from './tree-art.js';
 import { lackText, nodeGives, nodeIcon, nodeName } from './words.js';
 
 const ZOOM = { least: 0.34, most: 1.5 };
+/** How far a node's picture, name and price reach from its spot (px at zoom 1). */
+const AROUND = { side: 50, top: 42, bottom: 74 };
 /** A press that moves further than this drags the tree and taps nothing (px). */
 const SLIP = 7;
 const PLAQUES: Record<Bough, { name: string; at: readonly [number, number] }> = {
   ruong: { name: 'Ruộng', at: [-128, -34] },
   xuong: { name: 'Xưởng', at: [0, -36] },
   ban: { name: 'Bán hàng', at: [134, -34] },
+  drone: { name: 'Drone', at: [114, -216] },
   goc: { name: 'Gia truyền', at: [0, 150] },
 };
 
@@ -47,11 +52,18 @@ export class TreePage {
   private readonly nodes = new Map<NodeId, Parts>();
   private readonly sky = el('div', { class: 'tree-sky' });
   private readonly world = el('div', { class: 'tree-world' });
-  private readonly about = el('aside', { class: 'tree-about' });
+  private readonly about = el('aside', { class: 'tree-about perched' });
+  private readonly whole = el(
+    'button',
+    { class: 'whole', label: 'Xem cả cây', onclick: () => this.showAll(true) },
+    pic('ui:cay'),
+  );
   private readonly till = el('span', { class: 'till' });
   private numbers = new Live();
   private aboutLive = new Live();
   private aboutIs = '';
+  /** The node the card on show was put up for. */
+  private aboutOf: NodeId | null = null;
   private camera = { x: 0, y: 0, scale: 1 };
   private readonly fingers = new Map<number, Spot>();
   private press: { at: Spot; slipped: boolean } | null = null;
@@ -80,7 +92,7 @@ export class TreePage {
       const price = el('span', { class: 'price' });
       const button = el(
         'button',
-        { class: 'node', label: nodeName(id), onclick: () => this.choose(id) },
+        { class: 'node', label: nodeName(id), onclick: () => this.tapped(id) },
         el('span', { class: 'fruit' }, pic(nodeIcon(id))),
         rank,
         el('span', { class: 'name' }, nodeName(id)),
@@ -103,11 +115,7 @@ export class TreePage {
         this.till,
       ),
       this.sky,
-      el(
-        'button',
-        { class: 'whole', label: 'Xem cả cây', onclick: () => this.showAll(true) },
-        pic('ui:cay'),
-      ),
+      this.whole,
       this.about,
     );
   }
@@ -116,6 +124,7 @@ export class TreePage {
   reset() {
     this.chosen = null;
     this.aboutIs = '';
+    this.aboutOf = null;
     for (const parts of this.nodes.values()) parts.was = '';
     this.numbers = new Live();
     this.till.replaceChildren(
@@ -149,6 +158,7 @@ export class TreePage {
 
   hide() {
     this.box.hidden = true;
+    this.chosen = null;
     this.fingers.clear();
     this.press = null;
   }
@@ -180,6 +190,7 @@ export class TreePage {
     const state = this.desk.state();
     const roots = hasRoots(state);
     this.box.classList.toggle('rooted', roots);
+    this.box.classList.toggle('grounded', standingOf(state, 'drone') === 'far');
     for (const [id, parts] of this.nodes) {
       const standing = standingOf(state, id);
       const rank = rankOf(state, id);
@@ -240,6 +251,8 @@ export class TreePage {
     }
     this.aboutIs = now;
     this.aboutLive = new Live();
+    const fresh = id !== this.aboutOf;
+    this.aboutOf = id;
     if (!id) return;
     const rank = rankOf(state, id);
     const top = topOf(state, id);
@@ -301,24 +314,75 @@ export class TreePage {
         ),
     ];
     this.about.replaceChildren(...lines.filter((part) => part instanceof HTMLElement));
+    this.settle();
+    this.play(fresh ? 'pop' : 'grown');
+  }
+
+  private play(move: 'pop' | 'grown' | 'refused') {
+    this.about.classList.remove('pop', 'grown', 'refused');
+    void this.about.offsetWidth;
+    this.about.classList.add(move);
+  }
+
+  /** Shakes the card: there is not enough to buy its node with. */
+  refuse() {
+    if (this.chosen) this.play('refused');
+  }
+
+  /** Puts the card beside its node, wherever the camera has it; it goes with a node out of sight. */
+  settle() {
+    const id = this.chosen;
+    if (!id || this.box.hidden) return;
+    const sky = boxOf(this.sky);
+    const { x, y, scale } = this.camera;
+    const around = (node: NodeId): Box => {
+      const [nx, ny] = SPOTS[node];
+      return {
+        x: sky.x + x + (nx - AROUND.side) * scale,
+        y: sky.y + y + (ny - AROUND.top) * scale,
+        w: 2 * AROUND.side * scale,
+        h: (AROUND.top + AROUND.bottom) * scale,
+      };
+    };
+    const own = around(id);
+    if (!shared(own, sky)) {
+      this.chosen = null;
+      this.refresh();
+      return;
+    }
+    const state = this.desk.state();
+    const others = NODE_IDS.filter((node) => node !== id && standingOf(state, node) !== 'far');
+    perch(
+      this.about,
+      beside(
+        own,
+        { w: this.about.offsetWidth, h: this.about.offsetHeight },
+        { x: sky.x + 6, y: sky.y + 6, w: sky.w - 12, h: sky.h - 12 },
+        [...others.map(around), boxOf(this.whole)],
+      ),
+    );
+  }
+
+  /** A tap on a node tells about it, and a second one buys it. */
+  private tapped(id: NodeId) {
+    if (this.press?.slipped) return;
+    const state = this.desk.state();
+    if (this.chosen !== id) this.choose(id);
+    else if (rankOf(state, id) < topOf(state, id) && isOpen(state, id))
+      this.desk.act(moveOf(state, id));
+    else this.choose(null);
   }
 
   private choose(id: NodeId | null) {
     if (this.press?.slipped) return;
     if (id && standingOf(this.desk.state(), id) === 'far') return;
-    this.chosen = this.chosen === id ? null : id;
+    this.chosen = id;
     this.refresh();
-    if (this.chosen) this.focus(this.chosen, this.camera.scale, true, true);
+    if (id) this.focus(id, this.camera.scale, true, true);
   }
 
-  /** The part of the window the open card leaves free. */
   private free() {
-    const w = this.sky.clientWidth;
-    const h = this.sky.clientHeight;
-    if (!this.chosen) return { w, h };
-    return innerHeight > innerWidth
-      ? { w, h: h - this.about.offsetHeight - 16 }
-      : { w: w - this.about.offsetWidth - 16, h };
+    return { w: this.sky.clientWidth, h: this.sky.clientHeight };
   }
 
   /** Brings a node into the middle, or with `gently` only as far as it is out of sight. */
@@ -365,6 +429,7 @@ export class TreePage {
     window.clearTimeout(this.glide);
     if (smooth) this.glide = window.setTimeout(() => this.world.classList.remove('glide'), 340);
     this.world.style.transform = `translate(${to.x.toFixed(1)}px, ${to.y.toFixed(1)}px) scale(${scale.toFixed(4)})`;
+    this.settle();
   }
 
   private zoom(at: Spot, by: number) {

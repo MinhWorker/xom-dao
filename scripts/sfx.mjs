@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -650,6 +650,57 @@ function digging() {
       return finish(cave(out, 0.26, 1), 0.72);
     },
     low: () => finish(thud(0.24, 130, 62, 0.06, 1645, 500), 0.6),
+    munch: () => {
+      const out = buffer(0.42);
+      for (const [i, at] of [0, 0.11, 0.21].entries()) {
+        const bite = env(
+          biquad(noise(0.1, 1701 + i), 'bandpass', (t) => 1500 - t * 9000 - i * 160, 1.6),
+          0.002,
+          0.026,
+        );
+        mix(out, bite, at, 1 - i * 0.15);
+        mix(out, thud(0.12, 170 - i * 18, 80, 0.025, 1705 + i, 600), at, 0.5);
+      }
+      return finish(out, 0.5);
+    },
+    thwack: () =>
+      finish(
+        mix(
+          thud(0.22, 260, 90, 0.045, 1711, 900),
+          env(biquad(noise(0.08, 1712), 'bandpass', 2300, 1.2), 0.001, 0.014),
+          0,
+          0.6,
+        ),
+        0.6,
+      ),
+    clang: () =>
+      finish(
+        mix(
+          bell(1318.5, 0.5, 0.1),
+          knock(2100, { q: 18, decay: 0.05, click: 0.6, seed: 1715 }),
+          0,
+          0.8,
+        ),
+        0.42,
+      ),
+    squeal: () => {
+      const out = buffer(0.6);
+      const cry = env(
+        osc(0.34, (t) => 1250 + Math.sin(t * 95) * 130 - t * 2300, 'tri'),
+        0.008,
+        0.1,
+      );
+      mix(out, cry, 0, 0.55);
+      mix(out, boom(0.5, { from: 240, to: 60, body: 0.1, seed: 1721, bright: 1500 }), 0.12, 0.8);
+      return finish(cave(out, 0.14, 0.4), 0.55);
+    },
+    bite: () => {
+      const out = buffer(0.55);
+      mix(out, thud(0.2, 330, 110, 0.05, 1731, 1500), 0, 0.9);
+      for (let i = 0; i < 5; i++)
+        mix(out, bell(1568 - i * 190, 0.25, 0.05), 0.05 + i * 0.055, 0.45);
+      return finish(out, 0.56);
+    },
     buy: () =>
       finish(
         mix(
@@ -1635,36 +1686,6 @@ function pond() {
   };
 }
 
-/** A stone set down on a wooden board: a hard click and a short hollow knock under it. */
-function stoneClack(seed, pitch = 1) {
-  const click = env(biquad(noise(0.3, seed), 'highpass', 2500), 0.0003, 0.006);
-  const knockBody = knock(420 * pitch, {
-    q: 6,
-    decay: 0.07,
-    click: 0.1,
-    seed: seed + 5,
-    seconds: 0.3,
-  });
-  const ring = env(osc(0.3, 2350 * pitch), 0.0005, 0.02);
-  return mix(mix(mix(buffer(0.3), click, 0, 1.2), knockBody, 0, 1), ring, 0, 0.12);
-}
-
-/** Stones gathered from the board: a few small clicks close together. */
-function rattle(count, seed) {
-  const r = random(seed);
-  const out = buffer(0.25 + count * 0.04);
-  for (let i = 0; i < count; i++) {
-    const at = 0.02 + Math.abs(r()) * (0.06 + count * 0.025);
-    mix(
-      out,
-      env(biquad(noise(0.06, seed + i), 'bandpass', 3000 + Math.abs(r()) * 3000, 3), 0.0005, 0.01),
-      at,
-      0.7,
-    );
-  }
-  return out;
-}
-
 /** A wooden piece set on a board: a soft felt thud and a short knock; `weight` makes it deeper. */
 function woodPiece(seed, pitch = 1, weight = 1) {
   const thud = env(biquad(noise(0.3, seed), 'lowpass', 500 * pitch), 0.001, 0.025 * weight);
@@ -2632,97 +2653,6 @@ function discs() {
   };
 }
 
-/** Slate and shell on a thick kaya board: the board rings under a stone, and stones click in a lid. */
-function goStones() {
-  /** A stone snapped down: a hard bright click, then the hollow of the board. */
-  const snap = (seed, pitch, weight = 1) => {
-    const out = buffer(0.5);
-    mix(out, stoneClack(seed, pitch), 0, 1);
-    mix(out, env(osc(0.45, 178 * pitch), 0.001, 0.075 * weight), 0.001, 0.5 * weight);
-    mix(out, env(osc(0.45, 391 * pitch), 0.0008, 0.045), 0.001, 0.22);
-    return out;
-  };
-  /** A stone dropped among others in wood. */
-  const drop = (seed, pitch) => {
-    const out = buffer(0.2);
-    mix(out, env(osc(0.2, 3150 * pitch), 0.0004, 0.016), 0, 0.5);
-    mix(out, knock(980 * pitch, { q: 5, decay: 0.03, click: 0.25, seed }), 0, 0.8);
-    return out;
-  };
-  const drops = (count, gap, seed) => {
-    const r = random(seed);
-    const out = buffer(0.4 + count * gap);
-    for (let i = 0; i < count; i++)
-      mix(out, drop(seed + i, 1 + r() * 0.14), i * gap + Math.abs(r()) * gap * 0.4, 0.95 ** i);
-    return out;
-  };
-  const room = { wet: 0.13, size: 0.65 };
-  return {
-    place: () => finish(reverb(snap(1, 1, 1.1), room), 0.82),
-    other: () => finish(reverb(snap(2, 0.9), room), 0.72),
-    capture: () => {
-      const out = buffer(0.5);
-      const air = biquad(noise(0.4, 61), 'bandpass', (t) => 900 + t * 3200, 1);
-      mix(out, env(air, 0.1, 0.08), 0, 0.5);
-      mix(out, rattle(2, 62), 0, 0.5);
-      return finish(out, 0.3);
-    },
-    lid: () => finish(reverb(drops(2, 0.045, 63), room), 0.5),
-    'lid-many': () => finish(reverb(drops(9, 0.062, 64), room), 0.58),
-    setup: () => {
-      const out = buffer(2);
-      mix(
-        out,
-        arpeggio(
-          587.33,
-          [
-            [0, 0],
-            [7, 0.16],
-            [12, 0.34],
-          ],
-          1.5,
-          0.5,
-        ),
-        0,
-        1,
-      );
-      return finish(reverb(out, { wet: 0.34, size: 1 }), 0.34);
-    },
-    // The count goes over 37 diagonals, 62 ms apart (`sweepAt` in the client's `present.ts`).
-    sweep: () => {
-      const out = buffer(2.7);
-      for (let i = 0; i < 37; i++) {
-        const swell = 0.45 + 0.55 * Math.sin((Math.PI * (i + 1)) / 38);
-        mix(out, drop(90 + i, 0.8 + i * 0.011), i * 0.062, swell * (i % 2 ? 0.6 : 1));
-      }
-      return finish(reverb(out, room), 0.42);
-    },
-    komi: () =>
-      finish(
-        reverb(
-          arpeggio(
-            880,
-            [
-              [0, 0],
-              [5, 0.07],
-            ],
-            0.7,
-            0.2,
-          ),
-          { wet: 0.25 },
-        ),
-        0.32,
-      ),
-    clatter: () => {
-      const out = buffer(0.8);
-      mix(out, snap(66, 0.94), 0, 1);
-      mix(out, snap(67, 1.08), 0.11, 0.8);
-      mix(out, drops(3, 0.05, 68), 0.17, 0.4);
-      return finish(reverb(out, room), 0.7);
-    },
-  };
-}
-
 /** Caro's paper and pens; its cues and jingles are recorded. The strokes last as long as those the client
  * draws (`X_MS`, `O_MS` and `strikeOf` in `games/caro/client/strokes.ts`). */
 function notebook() {
@@ -2954,140 +2884,8 @@ function eggs() {
 
 /** Mạt chược tiles: hard resin on felt over wood, and the clatter of many. */
 function mahjong() {
-  const room = { wet: 0.13, size: 0.6 };
-  /** One tile against another or the table: a bright click over a short body. */
-  const clack = (seed, pitch, weight = 1) => {
-    const out = buffer(0.3);
-    mix(out, stoneClack(seed, pitch * 0.92), 0, 0.85);
-    mix(out, knock(1250 * pitch, { q: 5, decay: 0.022, click: 0.3, seed: seed + 9 }), 0, 0.7);
-    mix(out, env(osc(0.25, 205 * pitch), 0.001, 0.035 * weight), 0.001, 0.4 * weight);
-    return out;
-  };
-  const clatter = (count, seconds, seed, swell = () => 1) => {
-    const r = random(seed);
-    const out = buffer(seconds + 0.3);
-    for (let i = 0; i < count; i++) {
-      const at = ((i + Math.abs(r()) * 0.9) / count) * seconds;
-      mix(
-        out,
-        clack(seed + i, 1 + r() * 0.24, 0.6),
-        at,
-        (0.3 + Math.abs(r()) * 0.6) * swell(at / seconds),
-      );
-    }
-    return out;
-  };
-  const chime = (root, notes, seconds, decay, wet = 0.3) =>
-    reverb(arpeggio(root, notes, seconds, decay), { wet });
   return {
-    draw: () => {
-      const out = buffer(0.25);
-      mix(out, env(biquad(noise(0.16, 701), 'bandpass', 2300, 0.8), 0.03, 0.03), 0, 0.35);
-      mix(out, clack(702, 1.25, 0.4), 0.05, 0.5);
-      return finish(out, 0.35);
-    },
-    throw: () => finish(reverb(clack(703, 0.95, 1.5), room), 0.8),
-    take: () => {
-      const out = buffer(0.5);
-      for (const [i, at] of [0, 0.055, 0.1].entries())
-        mix(out, clack(710 + i, 1 + i * 0.07), at, 0.8);
-      return finish(reverb(out, room), 0.65);
-    },
-    shuffle: () =>
-      finish(
-        reverb(
-          clatter(74, 1.35, 720, (k) => 0.35 + 0.65 * Math.sin(Math.PI * k)),
-          room,
-        ),
-        0.6,
-      ),
-    deal: () => finish(reverb(clatter(4, 0.06, 820), room), 0.42),
-    reveal: () => finish(reverb(clatter(13, 0.34, 830), room), 0.6),
-    flower: () =>
-      finish(
-        chime(
-          1046.5,
-          [
-            [0, 0],
-            [4, 0.06],
-            [9, 0.12],
-          ],
-          0.9,
-          0.22,
-        ),
-        0.34,
-      ),
-    select: () => finish(clack(850, 1.45, 0.3), 0.3),
-    call: () => {
-      const out = buffer(0.5);
-      mix(out, boom(0.35, { from: 210, to: 90, body: 0.07, seed: 851, bright: 900 }), 0, 0.8);
-      mix(out, clack(852, 0.8, 1.4), 0, 0.6);
-      return finish(reverb(out, room), 0.6);
-    },
-    ready: () =>
-      finish(
-        chime(
-          880,
-          [
-            [0, 0],
-            [7, 0.08],
-          ],
-          0.7,
-          0.2,
-        ),
-        0.32,
-      ),
-    pay: () => finish(reverb(clatter(9, 0.42, 860), room), 0.42),
-    drawn: () =>
-      finish(
-        chime(
-          440,
-          [
-            [0, 0],
-            [-3, 0.2],
-          ],
-          1.3,
-          0.4,
-        ),
-        0.45,
-      ),
     tick: () => finish(knock(1500, { decay: 0.022, seed: 870 }), 0.32),
-    // A pentatonic run, as on a zither, over a gong.
-    win: () => {
-      const out = buffer(2.6);
-      const run = [0, 2, 4, 7, 9, 12, 14, 16, 19].map((n, i) => [
-        n,
-        0.08 + i * 0.07,
-        i > 7 ? 1 : 0.7,
-      ]);
-      mix(out, arpeggio(523.25, run, 2.2, 0.5), 0, 1);
-      mix(
-        out,
-        env(
-          osc(2.4, (t) => 98 + 5 * Math.exp(-t * 6)),
-          0.004,
-          0.75,
-        ),
-        0,
-        0.5,
-      );
-      mix(out, env(osc(2.4, 163), 0.004, 0.5), 0, 0.2);
-      return finish(reverb(out, { wet: 0.3, size: 1 }), 0.72);
-    },
-    lose: () =>
-      finish(
-        chime(
-          392,
-          [
-            [7, 0],
-            [4, 0.17],
-            [0, 0.36],
-          ],
-          1.7,
-          0.5,
-        ),
-        0.5,
-      ),
   };
 }
 
@@ -3160,7 +2958,7 @@ function powerLines() {
   };
 }
 
-/** Vựa Lúa: earth, water, straw and a pestle, with a zither's five notes for good news. */
+/** Vựa Lúa: leaves, and a zither for a new level alone; earth, water, straw, wood and coins are recorded. */
 function riceFarm() {
   /** One plucked string that settles down onto its note. */
   const pluck = (freq, seconds, seed) => {
@@ -3186,105 +2984,12 @@ function riceFarm() {
       decay,
     );
   return {
-    reap: () => {
-      const out = buffer(0.8);
-      mix(out, rustle(0.4, 1400, 4200, 841, 0.09), 0, 0.7);
-      mix(out, rustle(0.3, 2600, 1200, 843, 0.08), 0.14, 0.45);
-      mix(
-        out,
-        tune(
-          587.33,
-          [
-            [0, 0],
-            [7, 0.07],
-          ],
-          0.65,
-          0.16,
-        ),
-        0.05,
-        0.5,
-      );
-      return finish(out, 0.5);
-    },
-    made: () =>
-      finish(
-        tune(
-          783.99,
-          [
-            [0, 0],
-            [5, 0.06, 0.7],
-          ],
-          0.6,
-          0.14,
-        ),
-        0.32,
-      ),
-    deliver: () =>
-      finish(
-        tune(
-          523.25,
-          [
-            [0, 0],
-            [5, 0.09],
-            [7, 0.18],
-            [12, 0.3],
-          ],
-          1.3,
-        ),
-        0.6,
-      ),
-    order: () => {
-      const out = buffer(0.7);
-      mix(out, knock(620, { q: 8, decay: 0.035, seed: 861 }), 0, 0.8);
-      mix(out, knock(620, { q: 8, decay: 0.035, seed: 863 }), 0.13, 0.7);
-      mix(out, tune(659.26, [[0, 0]], 0.5, 0.2), 0.13, 0.35);
-      return finish(out, 0.42);
-    },
-    /** A new branch: leaves that open, then a run of notes upwards. */
+    /** A new branch: leaves that open, and no notes, for it is heard often. The rest is recorded. */
     bloom: () => {
-      const out = buffer(1.3);
-      mix(out, rustle(0.5, 1200, 5200, 875, 0.14), 0, 0.5);
-      mix(
-        out,
-        tune(
-          587.33,
-          [
-            [0, 0.05, 0.8],
-            [5, 0.13, 0.8],
-            [7, 0.21, 0.9],
-            [12, 0.29],
-          ],
-          1.2,
-        ),
-        0,
-        0.7,
-      );
-      return finish(out, 0.45);
-    },
-    buy: () => {
-      const out = buffer(0.6);
-      mix(out, knock(300, { q: 5, decay: 0.03, seed: 871 }), 0, 0.8);
-      mix(
-        out,
-        tune(
-          587.33,
-          [
-            [0, 0.03],
-            [5, 0.1],
-          ],
-          0.55,
-          0.16,
-        ),
-        0,
-        0.6,
-      );
-      return finish(out, 0.45);
-    },
-    no: () => {
-      const out = buffer(0.25);
-      mix(out, knock(230, { q: 6, decay: 0.03, seed: 881 }), 0, 0.8);
-      mix(out, knock(190, { q: 6, decay: 0.035, seed: 883 }), 0.08, 0.8);
-      return finish(out, 0.3);
+      const out = buffer(0.7);
+      mix(out, rustle(0.55, 900, 2600, 875, 0.15), 0, 0.6);
+      mix(out, rustle(0.4, 1500, 3200, 877, 0.1), 0.16, 0.35);
+      return finish(out, 0.2);
     },
     level: () =>
       finish(
@@ -3304,22 +3009,6 @@ function riceFarm() {
           0.3,
         ),
         0.68,
-      ),
-    season: () =>
-      finish(
-        tune(
-          293.66,
-          [
-            [0, 0],
-            [7, 0.24],
-            [9, 0.48],
-            [12, 0.76],
-            [7, 1.02, 0.6],
-          ],
-          2.2,
-          0.36,
-        ),
-        0.45,
       ),
   };
 }
@@ -3497,6 +3186,72 @@ function fireworks() {
         0.4,
       ),
     tick: () => finish(knock(880, { q: 14, decay: 0.035, click: 0.6, seed: 897 }), 0.4),
+    roar: () => {
+      // A beast's throat over a swarm of rotors.
+      const long = 1.7;
+      const out = buffer(long);
+      const throat = (t) =>
+        74 + 46 * Math.sin(Math.min(1, t / 0.5) * 1.6) - 34 * Math.max(0, t - 0.6);
+      const growl = osc(long, (t) => throat(t) * (1 + 0.07 * Math.sin(t * 160)), 'saw');
+      mix(
+        growl,
+        osc(long, (t) => throat(t) * 1.51, 'saw'),
+        0,
+        0.6,
+      );
+      mix(growl, noise(long, 903), 0, 0.5);
+      for (const [formant, q, gain] of [
+        [420, 2.2, 1],
+        [980, 3, 0.6],
+        [2100, 3, 0.22],
+      ])
+        mix(
+          out,
+          biquad(growl, 'bandpass', (t) => formant * (0.8 + 0.5 * Math.sin(t * 2.1)), q),
+          0,
+          gain,
+        );
+      env(out, 0.12, 0.42, 0.55);
+      const rotors = biquad(
+        osc(long, (t) => 212 + 26 * t, 'saw'),
+        'bandpass',
+        1300,
+        1.4,
+      );
+      mix(out, env(rotors, 0.3, 0.4, 0.7), 0, 0.12);
+      return finish(reverb(out, { wet: 0.32, size: 1.2, tail: 0.9 }), 0.7, 0.4);
+    },
+    gulp: () => {
+      const out = buffer(0.36);
+      mix(
+        out,
+        env(
+          osc(0.3, (t) => 170 + 380 * Math.exp(-((t - 0.1) ** 2) / 0.0022)),
+          0.008,
+          0.07,
+        ),
+        0,
+        1,
+      );
+      mix(out, knock(250, { seed: 905, seconds: 0.2 }), 0.13, 0.7);
+      return finish(biquad(out, 'lowpass', 1500), 0.45);
+    },
+    splash: () => {
+      const long = 1.1;
+      const out = biquad(noise(long, 907), 'bandpass', (t) => 3200 - 2000 * Math.min(1, t), 0.8);
+      return finish(reverb(env(out, 0.06, 0.24, 0.2), { wet: 0.25 }), 0.4, 0.3);
+    },
+    zap: () => {
+      // A drone's motor chokes and dies.
+      const long = 0.55;
+      const out = env(
+        osc(long, (t) => 620 * Math.exp(-t * 3.4) + 60, 'saw'),
+        0.003,
+        0.15,
+      );
+      mix(out, env(biquad(noise(0.2, 909), 'highpass', 2600), 0.001, 0.03), 0, 0.9);
+      return finish(biquad(out, 'lowpass', 3400), 0.42);
+    },
     gong: () => {
       const out = buffer(3.2);
       for (const [ratio, gain, decay] of [
@@ -3989,65 +3744,6 @@ const SOUNDS = {
   'co-tuong': (({ castle, promote, move, other, ...rest }) => ({ ...rest, ...discs() }))(
     boardGame(0.8, 1.5),
   ),
-  'co-vay': {
-    ...goStones(),
-    pass: () => finish(env(biquad(noise(0.35, 41), 'bandpass', 700, 1.2), 0.02, 0.08), 0.35),
-    mark: () => finish(knock(1500, { decay: 0.02, seed: 42 }), 0.35),
-    turn: () => finish(reverb(arpeggio(784, [[0, 0]], 0.9, 0.25), { wet: 0.3 }), 0.3),
-    count: () =>
-      finish(
-        reverb(
-          arpeggio(
-            523.25,
-            [
-              [0, 0],
-              [7, 0.1],
-              [12, 0.2],
-            ],
-            1.4,
-            0.4,
-          ),
-          { wet: 0.3 },
-        ),
-        0.5,
-      ),
-    refused: () => finish(env(biquad(osc(0.2, 140, 'square'), 'lowpass', 600), 0.005, 0.06), 0.35),
-    win: () =>
-      finish(
-        reverb(
-          arpeggio(
-            523.25,
-            [
-              [0, 0],
-              [4, 0.12],
-              [7, 0.24],
-              [12, 0.4, 1.2],
-            ],
-            2.0,
-            0.7,
-          ),
-          { wet: 0.3 },
-        ),
-        0.65,
-      ),
-    lose: () =>
-      finish(
-        reverb(
-          arpeggio(
-            392,
-            [
-              [3, 0],
-              [0, 0.22],
-              [-4, 0.46, 1.1],
-            ],
-            2.0,
-            0.7,
-          ),
-          { wet: 0.35 },
-        ),
-        0.55,
-      ),
-  },
   'hai-chien': {
     fire: () =>
       finish(reverb(boom(0.9, { from: 150, to: 45, body: 0.22 }), { wet: 0.3, size: 1.3 })),

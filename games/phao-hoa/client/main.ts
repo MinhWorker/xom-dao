@@ -6,13 +6,13 @@ import { createSoloApp } from '@xomdao/solo/client';
 import { MIXES } from '../server/game/content.js';
 import { FireworkGame } from '../server/game/FireworkGame.js';
 import { type Event, type State, TICK_RATE } from '../server/game/model.js';
-import { decide } from '../server/game/player.js';
+import { decide, aim as thickest } from '../server/game/player.js';
 import { isEve, mostLights } from '../server/game/rules.js';
-import { goalOf, LINGER, level, skySize } from '../server/game/tuning.js';
+import { breakAfter, goalOf, hasDrones, LINGER, level, skySize } from '../server/game/tuning.js';
 import { el, money } from './dom.js';
 import { icon } from './icons.js';
 import { toScreen, toSky } from './layout.js';
-import { Show, windowTall } from './show.js';
+import { DRAWN, Show, windowTall } from './show.js';
 import { sounds } from './sound.js';
 import { stage } from './splash.js';
 import { nightName, placeName, Workshop } from './workshop.js';
@@ -27,6 +27,9 @@ const eveEl = byId('eve');
 const clockEl = byId('clock');
 const barEl = byId('bar');
 const goalEl = byId('goal');
+const bossEl = byId('boss');
+const bloodEl = byId('blood');
+const knockedEl = byId('knocked');
 const lightsEl = byId('lights');
 const endEl = byId('end');
 const pauseEl = byId('pause');
@@ -57,6 +60,8 @@ let written = '';
 let sinceAuto = 0;
 /** Fire of the last salute, for show only, until this long from now (s). */
 let salute = 0;
+/** The drones are drawing in the sky. */
+let drawn = false;
 
 const app = createSoloApp({
   game: new FireworkGame(),
@@ -85,9 +90,9 @@ const app = createSoloApp({
     app.finish();
   },
   onPause(paused) {
-    // Between nights and before the shot nothing is lost by going on at once.
-    const phase = app.runner.state?.phase;
-    if (paused && phase !== 'fire') {
+    // Between nights and before the shot nothing is lost by going on at once, but the dragon eats.
+    const state = app.runner.state;
+    if (paused && state?.phase !== 'fire' && !state?.dragon) {
       app.runner.paused = false;
       return;
     }
@@ -112,12 +117,14 @@ function night() {
 
 /** `?demo&place=<n>&night=<n>&rich` starts there; `rich` buys much of the workshop. */
 function prepare(state: State) {
-  if (!['place', 'night', 'rich', 'cash'].some((key) => params.has(key))) return;
+  if (!['place', 'night', 'rich', 'cash', 'slain'].some((key) => params.has(key))) return;
   const game = new FireworkGame();
   state.place = Number(params.get('place') ?? 0);
   state.night = Number(params.get('night') ?? 0);
   state.phase = 'shop';
   state.cash = params.has('rich') ? 1e9 : Number(params.get('cash') ?? 0);
+  state.slain = Number(params.get('slain') ?? 0);
+  state.parts = Number(params.get('parts') ?? 0);
   if (params.has('rich')) {
     const all = Number(params.get('rich')) || 70;
     for (let i = 0; i < all; i++)
@@ -153,6 +160,8 @@ function dress(state: State) {
   byId('night').textContent = nightName(state.night);
   byId('where').textContent = placeName(state.place);
   eveEl.hidden = !isEve(state);
+  drawn = false;
+  byId('dragon').textContent = `Rồng đời ${state.slain + 1}`;
   goalEl.textContent = String(goalOf(state.place));
   chainEl.hidden = true;
   written = '';
@@ -169,7 +178,8 @@ function write(state: State, dt: number) {
     chainEl.classList.toggle('broken', state.chain === 0);
   } else if (state.phase === 'ready') chainEl.hidden = true;
   const left = Math.ceil(state.clock / TICK_RATE);
-  const waiting = lit && state.lights > 0 && state.quiet > TICK_RATE && !(eve && state.clock > 0);
+  const waiting =
+    lit && state.lights > 0 && state.quiet > breakAfter(state) && !(eve && state.clock > 0);
   const now = [
     state.chain,
     state.earned,
@@ -179,6 +189,12 @@ function write(state: State, dt: number) {
     waiting,
     state.phase,
   ].join();
+  bossEl.hidden = !state.dragon;
+  if (state.dragon) {
+    const { down, need } = state.dragon;
+    bloodEl.style.width = `${Math.max(0, 1 - down / need) * 100}%`;
+    knockedEl.textContent = `${Math.max(0, need - down)}/${need}`;
+  }
   if (waiting) endEl.style.setProperty('--left', String(1 - state.quiet / LINGER));
   if (now === written) return;
   written = now;
@@ -237,6 +253,10 @@ function happen(event: Event) {
       workshop.close();
       resize();
       dress(state);
+      if (state.dragon) {
+        shout('Rồng tới!', 'fierce');
+        sounds.play('roar', { delay: 200 });
+      }
       break;
     case 'shot':
       sounds.play(event.main ? 'launch' : 'light', { pan, rate: near });
@@ -278,6 +298,32 @@ function happen(event: Event) {
     case 'swept':
       shout('Sạch trời!', 'gold');
       sounds.play('cheer');
+      if (level(state, 'hinh') > 0) {
+        drawn = true;
+        show.draws(state.place);
+        sounds.play('found', { delay: 500, rate: 0.75 });
+      }
+      break;
+    case 'ate':
+      sounds.play('gulp', { pan, rate: near, gain: 0.6 });
+      break;
+    case 'spit':
+      sounds.play('splash', { pan, rate: near, gain: 0.5 });
+      break;
+    case 'carry':
+      sounds.play('light', { pan, rate: near * 1.3, gain: 0.3 });
+      break;
+    case 'down':
+      sounds.play('zap', { pan, rate: near, gain: 0.7 });
+      break;
+    case 'beaten':
+      shout('Hạ rồng!', 'gold long');
+      sounds.play('roar', { rate: 0.72 });
+      sounds.play('cheer', { delay: 300 });
+      break;
+    case 'slain':
+      sounds.play('gong');
+      sounds.play('found', { delay: 200 });
       break;
     case 'midnight':
       shout('Chúc mừng năm mới', 'gold long');
@@ -294,7 +340,7 @@ function happen(event: Event) {
           const now = app.runner.state;
           if (now && (now.phase === 'shop' || now.phase === 'pick')) workshop.show(now, true);
         },
-        params.has('fast') ? 100 : salute > 0 ? 2600 : EMBERS,
+        params.has('fast') ? 100 : drawn ? DRAWN * 1000 : salute > 0 ? 2600 : EMBERS,
       );
       break;
     case 'bought':
@@ -425,8 +471,9 @@ declare global {
 window.phaoHoa = {
   best() {
     const state = app.runner.state;
-    const [shot] = state ? decide({ ...state, phase: 'ready' }, 200) : [];
-    return shot?.act === 'fire' ? toScreen(show.layout, shot.x, shot.y) : null;
+    if (!state) return null;
+    const spot = thickest(state, 200);
+    return toScreen(show.layout, spot.x, spot.y);
   },
   state: () => app.runner.state,
 };

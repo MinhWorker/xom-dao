@@ -64,6 +64,61 @@ export interface Flight {
   main: boolean;
 }
 
+/** One of the player's own drones: fire that touches it goes for a ride. */
+export interface Drone {
+  id: number;
+  /** As a shell's, in sixteenths. */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** Ticks until the fire on its way gets to it, or 0. */
+  fuse: number;
+  /** Ticks it still carries fire, or 0. */
+  left: number;
+  /** The kind of fire it carries. */
+  by: number;
+}
+
+/** One drone of the dragon's body; the first is its head. */
+export interface Joint {
+  hp: number;
+  /** The kind of the shell it has swallowed, or -1. */
+  ate: number;
+  gold: boolean;
+  /** Ticks behind the head on its path. */
+  lag: number;
+  /** Ticks until the next hit gets to it, or 0, and the kind of fire. */
+  fuse: number;
+  by: number;
+  /** Ticks in which nothing hurts it. */
+  safe: number;
+}
+
+/** The dragon of drones (`dragon.ts`). */
+export interface Dragon {
+  /** How big it is, and how fast: it fills the sky of a big place as well as a small one's. */
+  size: number;
+  body: Joint[];
+  /** Its path, x and y by turns, a point a tick: behind the head as long as the body, ahead `AHEAD`. */
+  path: number[];
+  /** Which way the path goes on, in 1/1024. */
+  hx: number;
+  hy: number;
+  /** Where the path is heading, and for how many ticks still. */
+  tx: number;
+  ty: number;
+  hunt: number;
+  /** Ticks until it can swallow again, and until it blows water. */
+  chew: number;
+  spit: number;
+  /** Drones knocked out of it, and how many bring it down. */
+  down: number;
+  need: number;
+  /** Beaten: it comes apart from the tail. */
+  falls: boolean;
+}
+
 /** How the last night went. */
 export interface Report {
   eve: boolean;
@@ -74,6 +129,9 @@ export interface Report {
   swept: boolean;
   /** Giao thừa's goal was reached. */
   met: boolean;
+  /** Parts picked up, and the dragon if one came. */
+  parts: number;
+  dragon: { down: number; need: number; beaten: boolean } | null;
 }
 
 export type Phase = 'shop' | 'ready' | 'fire' | 'pick';
@@ -86,6 +144,10 @@ export interface State extends Seeded {
   place: number;
   /** In thousands of đồng. */
   cash: number;
+  /** Parts of the dragon's drones, to build one's own from. */
+  parts: number;
+  /** Dragons brought down. */
+  slain: number;
   /** Shells set off in all. */
   booms: number;
   /** The longest chain so far. */
@@ -101,6 +163,8 @@ export interface State extends Seeded {
   /** How the sky is laid out tonight: its place in `FORMATIONS`. */
   form: number;
   shells: Shell[];
+  drones: Drone[];
+  dragon: Dragon | null;
   /** Ticks until the last spark in the sky is out. */
   burning: number;
   flights: Flight[];
@@ -112,6 +176,9 @@ export interface State extends Seeded {
   top: number;
   count: number;
   earned: number;
+  /** Parts picked up tonight, and how the night's dragon ended. */
+  scrap: number;
+  fight: Report['dragon'];
   /** Ticks with nothing burning. */
   quiet: number;
   /** Ticks left until midnight on Giao thừa. */
@@ -145,12 +212,24 @@ export type Event =
       gold: boolean;
       chain: number;
       cash: number;
+      /** It went off inside the dragon. */
+      belly: boolean;
     }
   | { kind: 'dried'; x: number; y: number }
   | { kind: 'found'; mix: number }
   | { kind: 'light' }
   | { kind: 'broke'; chain: number }
   | { kind: 'swept' }
+  /** A drone of the player's caught fire, or dropped some, or hung a new shell. */
+  | { kind: 'carry'; x: number; y: number }
+  | { kind: 'hung'; x: number; y: number }
+  /** The dragon swallowed a shell, blew water, was hit, lost a drone, began to fall, was gone. */
+  | { kind: 'ate'; x: number; y: number; k: number }
+  | { kind: 'spit'; x: number; y: number; dx: number; dy: number; size: number }
+  | { kind: 'hit'; x: number; y: number }
+  | { kind: 'down'; x: number; y: number; parts: number }
+  | { kind: 'beaten'; x: number; y: number }
+  | { kind: 'slain'; parts: number; cash: number }
   | { kind: 'midnight'; met: boolean }
   | { kind: 'over' }
   | { kind: 'bought'; id: UpgradeId }

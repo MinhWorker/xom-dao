@@ -19,10 +19,11 @@ import type { Event, Input, State } from '../server/game/model.js';
 import { decide, hands } from '../server/game/player.js';
 import { RiceGame } from '../server/game/RiceGame.js';
 import { isOpen, rankOf } from '../server/game/tree.js';
+import { beside, boxOf, perch, unperch } from './beside.js';
 import { buildCard, type Card, cardKey } from './card.js';
 import { money, span } from './format.js';
 import { Effects } from './fx.js';
-import { buildGoods } from './goods.js';
+import { buildGoods, shelfKey } from './goods.js';
 import {
   buildDock,
   buildGoal,
@@ -101,12 +102,14 @@ const app = createSoloApp({
   },
   onEvent: happen,
   onFrame(state, dt) {
+    if (reward !== null) sounds.play('coin', { gain: 0.7, rate: reward });
+    reward = null;
     if (!state) return;
     if (params.has('auto')) autoplay(state, dt);
     hold(dt);
     if (!covered()) view.draw(state, dt);
     // The place of a new good must be there before the first of it flies in.
-    if (state.known.length !== knew) refresh();
+    if (shelfKey(state) !== knew) refresh();
     if (ledger.step(dt, state)) count();
     fx.step(dt);
     lastFrame = performance.now();
@@ -148,6 +151,10 @@ const desk: Desk = {
     turnTo(null);
     show(card && card !== 'sky' && 'good' in card && card.good === item ? null : { good: item });
   },
+  guest(order) {
+    turnTo(null);
+    show(orderOf(card) === order ? null : { order });
+  },
   tree(node) {
     treeAt = node ?? null;
     turnTo('cay');
@@ -157,6 +164,8 @@ const desk: Desk = {
     turnTo('xuong');
   },
 };
+
+const orderOf = (of: Card | null) => (of && of !== 'sky' && 'order' in of ? of.order : null);
 
 const middle = (node: Element | null | undefined): Spot | null => {
   const box = node?.getBoundingClientRect();
@@ -186,7 +195,7 @@ const ledger: Ledger = new Ledger(fx, {
 const tree: TreePage = new TreePage(treeEl, desk, ledger, () => turnTo(null));
 /** The node the tree opens at. */
 let treeAt: NodeId | null = null;
-let knew = -1;
+let knew = '';
 let lastFrame = 0;
 
 function setGraphics(asked: boolean) {
@@ -298,9 +307,9 @@ function build() {
 function refresh() {
   if (!app.runner.state) return;
   live.run();
-  const { known } = desk.state();
-  if (known.length !== knew) {
-    knew = known.length;
+  const shelves = shelfKey(desk.state());
+  if (shelves !== knew) {
+    knew = shelves;
     layout();
   }
   count();
@@ -358,6 +367,8 @@ function drawPage() {
 }
 
 function drawCard() {
+  const order = orderOf(card);
+  if (order !== null && !desk.state().orders.some((o) => o.id === order)) card = null;
   if (cardEl.hidden !== (card === null)) cardEl.hidden = card === null;
   if (!card) {
     cardIs = '';
@@ -366,6 +377,7 @@ function drawCard() {
   const now = cardKey(desk.state(), card);
   if (now === cardIs) {
     cardLive.run();
+    perchCard();
     return;
   }
   cardIs = now;
@@ -376,6 +388,27 @@ function drawCard() {
       picks.station = id;
       turnTo('xuong');
     }),
+  );
+  unperch(cardEl);
+  perchCard();
+}
+
+/** Keeps an order's card by its customer's face, which moves up when another leaves. */
+function perchCard() {
+  const order = orderOf(card);
+  cardEl.classList.toggle('perched', order !== null);
+  const faces = [...document.querySelectorAll<HTMLElement>('#guests .guest')];
+  const face = faces.find(({ dataset }) => dataset.order === String(order));
+  for (const other of faces) other.classList.toggle('on', other === face);
+  if (!face) return;
+  perch(
+    cardEl,
+    beside(
+      boxOf(face),
+      { w: cardEl.offsetWidth, h: cardEl.offsetHeight },
+      { x: 6, y: 6, w: innerWidth - 12, h: innerHeight - 12 },
+      [...faces.filter((other) => other !== face), byId('top')].map(boxOf),
+    ),
   );
 }
 
@@ -408,6 +441,7 @@ function resize() {
   fx.resize(innerWidth, innerHeight);
   if (app.runner.state) refresh();
   layout(false);
+  tree.settle();
 }
 
 function sheet(...children: HTMLElement[]) {
@@ -456,6 +490,9 @@ function celebrate(level: number) {
   window.setTimeout(() => card.remove(), 5200);
 }
 
+/** Pitch of the coins of a reward, heard with the next frame unless it brought a new level, which sounds alone. */
+let reward: number | null = null;
+
 /** Shows, says and sounds what has just happened. */
 function happen(event: Event) {
   // A hidden tab plays on, but what it did is not all shown at once on coming back.
@@ -466,6 +503,7 @@ function happen(event: Event) {
   const near = (rate = 1) => rate * (0.95 + Math.random() * 0.1);
   switch (event.kind) {
     case 'work': {
+      if (event.by === 'drone' && (event.job === 'cham' || side !== 'ruong')) break;
       const sound = {
         cay: 'hoe',
         gieo: 'sow',
@@ -474,7 +512,7 @@ function happen(event: Event) {
         gat: 'cut',
         cham: 'sow',
       } as const;
-      sounds.play(sound[event.job], { rate: near(), gain: 0.6 });
+      sounds.play(sound[event.job], { rate: near(), gain: event.by === 'drone' ? 0.1 : 0.6 });
       break;
     }
     case 'done':
@@ -482,7 +520,7 @@ function happen(event: Event) {
         sounds.play('water', { rate: near(), gain: side === 'ruong' ? 0.5 : 0.1 });
       break;
     case 'reap':
-      sounds.play('reap', { rate: near(), gain: side === 'ruong' ? 0.7 : 0.15 });
+      sounds.play('cut', { rate: near(0.88), gain: side === 'ruong' ? 1 : 0.15 });
       break;
     case 'feed':
       sounds.play('sow', { rate: 0.8 });
@@ -491,40 +529,35 @@ function happen(event: Event) {
       sounds.play('pound', { rate: near() });
       break;
     case 'made':
-      sounds.play('made', {
-        rate: near(event.lucky ? 1.25 : 1),
-        gain: side === 'lang' ? 0.5 : 0.12,
-      });
+      if (side === 'lang') sounds.play('pound', { rate: near(0.85), gain: 0.25 });
       break;
     case 'built':
-      sounds.play('level', { gain: 0.7 });
+      sounds.play('pound', { rate: 0.8 });
       grew(event.station);
       if (event.level === 1 && page !== 'cay')
         toast(`Dựng xong ${STATIONS[event.station].name.toLowerCase()}`, `xuong:${event.station}`);
       break;
     case 'bought':
-      sounds.play('buy');
+      sounds.play('hoe', { rate: near(0.9), gain: 0.45 });
       grew(event.node);
       break;
     case 'sold':
-      sounds.play('coin', { gain: event.auto ? 0.12 : 0.8, rate: near() });
-      break;
-    case 'order':
-      sounds.play('order', { gain: 0.7 });
+      if (!event.auto) sounds.play('coin', { gain: 0.7, rate: near() });
       break;
     case 'delivered':
-      sounds.play('deliver');
+      reward = near(0.95);
       if (page) toast(`+${money(event.cash)}`, 'ui:tien');
       break;
     case 'lost':
       toast('Khách chờ lâu quá nên đi mất');
       break;
     case 'level':
+      reward = null;
       sounds.play('level');
       celebrate(event.level);
       break;
     case 'goal':
-      sounds.play('deliver', { rate: 1.12 });
+      reward = near();
       toast(`Thưởng ${money(event.cash)}`, 'ui:dich');
       break;
     case 'day': {
@@ -539,13 +572,13 @@ function happen(event: Event) {
           true,
         );
       }
-      if (event.season) sounds.play('season');
       break;
     }
     case 'waste':
       if (event.why !== 'bao' && side === 'ruong') sounds.play('cut', { rate: 0.7, gain: 0.25 });
       break;
     case 'heir':
+      reward = null;
       sounds.play('level');
       picks.plot = null;
       picks.station = null;
@@ -557,8 +590,9 @@ function happen(event: Event) {
       toast(`Đời sau nhận ruộng cùng ${event.gold} hạt vàng`, 'ui:vang', true);
       break;
     case 'no':
-      sounds.play('no');
-      toast(event.why);
+      // Grain that spills over: the store is full, or the purse too light.
+      if (toast(event.why)) sounds.play('sow', { rate: 0.72, gain: 0.8 });
+      if (page === 'cay') tree.refuse();
       break;
   }
 }

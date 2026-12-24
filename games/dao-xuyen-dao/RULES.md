@@ -10,7 +10,7 @@ Chơi một mình, không có hồi kết. Xếp hạng theo **số mét đã đ
 
 ![Thợ đào trong đá vôi, thanh đèn dầu ở trên, nút thuốc nổ ở góc](hub/rules/chuyen-dao.webp)
 
-- Kéo ngón tay, rê chuột hoặc bấm phím mũi tên để lái.
+- Kéo ngón tay, rê chuột hoặc bấm phím để lái. Chỉ thích phím thì chọn ở **Cài đặt**.
 - Đèn cạn thì phải lên. Nhặt **bình dầu** để thêm giờ.
 - Đào liền tay thì **đà** tăng, bán được giá hơn.
 - Bấm nút hoặc phím cách để ném **thuốc nổ**.
@@ -45,6 +45,15 @@ Chơi một mình, không có hồi kết. Xếp hạng theo **số mét đã đ
 - **Rương**: sức gấp ba, thêm thuốc nổ, thêm dầu hoặc vàng.
 - **Thùng đỏ**: đập vào là nổ.
 - **Gói quà sáng**: một món đồ cổ. Mỗi món giúp bán giá cao thêm 4%, giữ mãi mãi.
+
+## Sinh vật
+
+![Rết đá chui qua đá vôi, há hàm ăn quặng cạnh thợ đào](hub/rules/sinh-vat.webp)
+
+- Mỗi tầng có một loài đi trong đất và **ăn quặng**. No rồi thì nó chuồn mất.
+- Chạm vào bạn là nó cắn túi, rơi tiền.
+- Đập chết thì lấy lại thứ nó đã ăn, có thêm **tiền thưởng**.
+- Diệt 1, 10 và 40 con cùng loài thì được sao, mỗi sao bán giá thêm 2%.
 
 ## Ở trại
 

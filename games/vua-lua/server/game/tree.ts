@@ -59,6 +59,10 @@ export function moveOf(state: State, id: NodeId): Input {
   return { act: 'perk', id };
 }
 
+/** The family's level a node waits for. */
+export const levelFor = (id: NodeId): number =>
+  isStation(id) ? STATIONS[id].level : (TREE[id].level ?? 1);
+
 export type Lack = { node: NodeId; rank: number } | { level: number };
 
 /** What must come before a node's first rank. A node that is owned lacks nothing. */
@@ -67,7 +71,8 @@ export function lacksOf(state: State, id: NodeId): Lack[] {
   const lacks: Lack[] = [];
   const { needs } = TREE[id];
   if (needs && rankOf(state, needs[0]) < needs[1]) lacks.push({ node: needs[0], rank: needs[1] });
-  if (isStation(id) && STATIONS[id].level > state.level) lacks.push({ level: STATIONS[id].level });
+  const level = levelFor(id);
+  if (level > state.level) lacks.push({ level });
   return lacks;
 }
 export const isOpen = (state: State, id: NodeId) => lacksOf(state, id).length === 0;
@@ -75,6 +80,9 @@ export const isOpen = (state: State, id: NodeId) => lacksOf(state, id).length ==
 /** Whether the family has, or can soon have, golden grains to feed the tree's roots with. */
 export const hasRoots = (state: State) =>
   state.born > 1 || state.gold > 0 || state.level >= HEIR.level;
+
+/** A node that grows from the trunk is told about this many levels before its own. */
+const SOON = 2;
 
 /**
  * How a node looks to the player: at its last rank, affordable, too dear, next in line behind
@@ -87,5 +95,6 @@ export function standingOf(state: State, id: NodeId): Standing {
   if (isOpen(state, id))
     return (isPerk(id) ? state.gold : state.cash) >= priceOf(state, id) ? 'ready' : 'dear';
   const { needs } = TREE[id];
-  return !needs || isOpen(state, needs[0]) ? 'next' : 'far';
+  if (!needs) return levelFor(id) - state.level <= SOON ? 'next' : 'far';
+  return isOpen(state, needs[0]) ? 'next' : 'far';
 }

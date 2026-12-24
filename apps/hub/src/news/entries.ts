@@ -6,6 +6,38 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'phao-hoa-rong-drone',
+    kind: 'Cập nhật',
+    title: 'Lò Pháo Hoa: rồng drone',
+    date: '2026-12-24',
+    gameId: 'phao-hoa',
+    pictures: [
+      { files: ['phao-hoa-rong'], alt: 'Rồng kết bằng drone bay qua Vịnh Hạ Long, bụng đầy pháo' },
+      { files: ['phao-hoa-ha-rong'], alt: 'Rồng trúng pháo trên Bến Bạch Đằng, drone rụng lả tả' },
+      { files: ['phao-hoa-ban-drone'], alt: 'Bàn nâng cấp Drone trong lò' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Có con rồng kết bằng drone lượn trên trời xóm mình, thấy quả pháo nào chưa nổ là nuốt. Châm lửa vào bụng nó, pháo nổ ngay trong đó, drone rụng đầy sông.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Đội drone của bạn',
+            text: 'nhặt linh kiện rồng rơi về lắp drone chở lửa, treo thêm pháo, xếp hình trên trời.',
+          },
+          {
+            head: 'Lò rộng hơn',
+            text: 'thêm pháo mẹ, năm kiểu phối và nhiều món nâng cấp để càng về sau càng giàu.',
+          },
+          { head: 'Vịnh Hạ Long', text: 'nơi bắn thứ sáu, pháo nổ giữa núi đá và thuyền buồm đỏ.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'vot-rac',
     kind: 'Game mới',
     title: 'Vớt Rác Biển',
