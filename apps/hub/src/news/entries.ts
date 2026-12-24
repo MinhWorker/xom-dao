@@ -6,6 +6,32 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'mua-roi-bong',
+    kind: 'Game mới',
+    title: 'Múa Rối Bóng',
+    date: '2026-12-24',
+    gameId: 'mua-roi-bong',
+    pictures: [
+      { files: ['mua-roi-bong-voi'], alt: 'Ấm trà, quả bưởi và cái ghế đổ bóng thành con voi' },
+      { files: ['mua-roi-bong-xep'], alt: 'Xếp bóng hai cái cờ lê và cái lược thành con cua' },
+      { files: ['mua-roi-bong-cu'], alt: 'Hai ngọn đèn, hai cái bóng, một con cú' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Úp cái bát lên ghế thành cụ rùa, đôi dép thành tai thỏ. Kéo, xoay mấy món trong bếp trước đèn dầu cho bóng khớp nét phấn trên vách, là bóng sống dậy.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Bốn mươi màn', text: 'từ con cá chép tới Thánh Gióng, chim Lạc và rồng.' },
+          { head: 'Hai ngọn đèn', text: 'mỗi món đổ hai bóng, càng gần đèn càng xa nhau.' },
+          { head: 'Câu đố', text: 'đoán ra con gì trước khi xếp xong mới giỏi.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'bai-giu-xe',
     kind: 'Game mới',
     title: 'Bãi Giữ Xe',
