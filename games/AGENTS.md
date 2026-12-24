@@ -312,6 +312,21 @@ Where to look:
   column where a station is picked, `steer.ts` (tested) turns a drag, the mouse or keys into a way.
   `?demo[=seed]&auto&layer=<0-7>&tools=<n>&islands=<n>&cash=<n>` plays with no server from further on;
   `window.daoXuyenDao.at(x, y)` and `.state()` serve browser tests.
+- **Vớt Rác Biển** (`games/vot-rac`) is the solo incremental of cleaning the sea: steer a basket boat that sucks in the
+  trash near it, sell at the raft, buy larger boats, and see creatures come back as a bay gets clean; past six bays the
+  open sea goes on for ever. The score is the kilos taken (`kg`). In `server/game`, `content.ts` lists trash, hulls,
+  upgrades, creatures, finds, letters and bays (saves know them by place: add at the end only), `tuning.ts` has the
+  numbers and `economy.ts` what things cost and give (shared with the client). `bays.ts` lays a bay from its number alone,
+  the same for everyone, so the state keeps one bit for each piece; a change to how it lays them needs a new `saveVersion`.
+  `sea.ts` is a tick on the water, `rules.ts` the inputs and `goneFor`. Pieces never move in the rules; the client only
+  shows them bob and fly. `npm run simulate -w @xomdao/game-vot-rac` plays with the computer of `player.ts` and prints when
+  each bay opens (six in about 50 minutes, a person takes longer); run it after changing a number. The client is WebGL 2 (`gl.ts`): the bed, what is under the water, the
+  water and what floats are drawn in that order, sprites from one atlas painted at the start (`atlas.ts`, with
+  `trash.ts`, `boats.ts`, `life.ts`, `finds.ts`), the sea in `shaders.ts` over `murk.ts`, the picture of how foul each
+  place is. `helm.ts` steers, `pages.ts` has the yard, the chart and the book, `layout.ts` (tested) the camera and the arrows.
+  `?demo[=seed]&bay=<n>&hull=<n>&clean=<share>&levels=<n>&fleet=<n>&cash=<k>&auto&low` plays with no server from further on
+  (`staging.ts`); there `window.votRac.skip(seconds)` plays on at once, `state()` is the run, and `at(x, y)` and `spot('raft')`
+  tell browser tests where things are.
 - **Múa Rối Bóng** (`games/mua-roi-bong`) is the solo puzzle of shadows: things from the house are dragged and
   turned before an oil lamp until their shadows fill a chalk picture. One run is the way through all levels, as in
   Cúp Điện, and lanterns are saved by a level's place in `data.ts`: add levels at the end only. `things.ts` makes
@@ -439,7 +454,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn and sell its haul, Bãi Giữ Xe's must empty its first lot by taps, and Múa Rối Bóng's must make its first picture and open the next
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn and sell its haul, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, and Vớt Rác Biển's must sell trash and buy a larger hold
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

@@ -8,8 +8,8 @@
 // first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
 // reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
-// Xe empty its first lot, and Múa Rối Bóng make its first picture and open the next. The server
-// must have applied every move. Needs a built server, Harness and Games, and Chromium
+// Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, and Vớt Rác Biển
+// sell trash and buy a larger hold. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -42,6 +42,7 @@ const games =
         'dao-xuyen-dao',
         'bai-giu-xe',
         'mua-roi-bong',
+        'vot-rac',
       ];
 const children = [];
 const output = [];
@@ -197,6 +198,7 @@ const READY = {
   'dao-xuyen-dao': '#view',
   'bai-giu-xe': '#view',
   'mua-roi-bong': '#view',
+  'vot-rac': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -213,9 +215,44 @@ const SOLO = new Set([
   'dao-xuyen-dao',
   'bai-giu-xe',
   'mua-roi-bong',
+  'vot-rac',
 ]);
 
 const SCENARIOS = {
+  'vot-rac': async ({ page, state }) => {
+    const sea = async () => (await state()).players[0]?.view?.state;
+    await until('the sea on the server', sea);
+    // The mouse leads the boat out into the trash, and back to the raft with what it holds.
+    const { hold } = await until(
+      'some trash on board',
+      async () => {
+        await page.mouse.move(300, 330);
+        const now = await sea();
+        return now.hold >= 60 && now;
+      },
+      40,
+    );
+    await until(
+      'the raft to pay',
+      async () => {
+        const at = await page.evaluate(() => {
+          const { x, y } = window.votRac.spot('raft');
+          return window.votRac.at(x, y);
+        });
+        await page.mouse.move(
+          Math.max(240, Math.min(600, at.x)),
+          Math.max(110, Math.min(280, at.y)),
+        );
+        return (await sea()).cash >= 28;
+      },
+      40,
+    );
+    await page.click('.door.shop');
+    await page.click('.gear li:nth-child(3) .price');
+    await until('the larger hold', async () => (await sea()).ups.hold === 1);
+    await page.click('#page .close');
+    return `took ${Math.round(hold)} kg out of the sea, sold it and bought a larger hold`;
+  },
   'mua-roi-bong': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the lamp on the server', run);
