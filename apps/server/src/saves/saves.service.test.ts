@@ -48,6 +48,22 @@ function suite(connect: () => Promise<{ db: Db | null; drop?: () => Promise<void
     expect(await stats.playerStats(lan)).toMatchObject({ played: 0 });
   });
 
+  it("keeps a run of a day's challenge apart, for that day only", async () => {
+    const lan = await player();
+    const day = '2026-12-25';
+    saves.keep(lan, 'ban-trung', { data: { n: 1 }, score: 10 });
+    saves.keep(lan, 'ban-trung', { data: { n: 2 }, score: 700 }, day);
+    expect(await saves.open(lan, 'ban-trung', day)).toMatchObject({ data: { n: 2 } });
+    expect(await saves.open(lan, 'ban-trung', '2026-12-26')).toBeNull();
+    expect((await stats.ranking('ban-trung', lan)).me).toMatchObject({ value: 10 });
+    expect((await stats.dailyRanking('ban-trung', day, lan)).me).toMatchObject({ value: 700 });
+    saves.drop(lan, 'ban-trung', day);
+    expect(await saves.info(lan, 'ban-trung', day)).toBeNull();
+    expect(await saves.info(lan, 'ban-trung')).toMatchObject({ score: 10 });
+    expect(await stats.dailyScore(lan, 'ban-trung', day)).toBe(700);
+    expect(await stats.dailyScore(lan, 'ban-trung', '2026-12-26')).toBeNull();
+  });
+
   it('waits for what is still being written', async () => {
     const lan = await player();
     saves.keep(lan, 'ban-trung', { data: { n: 1 }, score: 1 });

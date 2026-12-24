@@ -16,6 +16,7 @@ src/accounts/   Username/password (scrypt) and login tokens
 src/ledger/     Ledger: the only module that changes balances (`ledger_entries`, `balances`)
 src/stats/      Stats and rankings (`player_stats`, `stat_matches`)
 src/saves/      The saved run of each account in each solo Game (`solo_saves`)
+src/daily/      Thử thách hôm nay: the day, its seed, and one run a day per account
 src/matches/    Match history: finished games (`FinishedGame`), `history:recent`
 src/friends/    Bạn bè: requests, friendships and chat (`friendships`, `friend_messages`)
 src/db/         Drizzle schema; migrations in drizzle/
@@ -62,6 +63,11 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
 - A Match for one person whose Game has a `save` hook ends as `saved` where another aborts
   (leaving, 5 idle minutes, the server stopping), and has no 2-hour limit. `match:start` opens the
   save, or drops it with `fresh`; `save:get` tells the Hub of it. A failing `save` never stops play.
+- A solo Game in `DAILY_GAMES` (`packages/shared/src/daily.ts`) has a challenge a day (`DailyService`): `match:start` with
+  `daily` plays the account's one run of today (days change at midnight in Vietnam) with its `rng` seeded
+  by `seedOf(gameId, day)`, the same for everyone. That run is saved under `<gameId>@daily` and scored in `player_stats` as
+  `daily:<day>`, never in `best`; it belongs to the day it began. `match:state` carries its `day`, and
+  `daily:get` returns the save, the final score and the day's board.
 - A Realtime Game (`RealtimeGame`) runs in the same `GameHostService`: once playing, a fixed
   tick every 1 / `tickRate` s (drift-corrected; after a delay it runs at most `catchUpTicks`
   ticks and drops the rest). A person's `match:move` with event `input` and data

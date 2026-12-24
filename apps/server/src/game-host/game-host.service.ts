@@ -205,6 +205,11 @@ export class GameHostService implements OnModuleDestroy {
     return this.servers.map(({ manifest }) => manifest.id).sort();
   }
 
+  /** Whether the Game has a challenge a day. */
+  hasDaily(gameId: string) {
+    return this.server(gameId)?.daily === true;
+  }
+
   /** Refuses a Hub whose Game bundle was built from other Game server code. */
   checkVersion(gameId: string, version: unknown) {
     const server = this.server(gameId);
@@ -508,7 +513,7 @@ export class GameHostService implements OnModuleDestroy {
   private startPlaying(match: ActiveMatch, server: AnyGameServer) {
     clearTimeout(match.timer);
     try {
-      const rng = seededRng(randomInt(0, 0x1_0000_0000));
+      const rng = seededRng(match.start.daily?.seed ?? randomInt(0, 0x1_0000_0000));
       const first = {
         players: match.start.players,
         options: match.start.options,
@@ -523,7 +528,13 @@ export class GameHostService implements OnModuleDestroy {
         match.realtimeStored = stored;
       } else {
         const rules = createRuntime(server, match.start.gameId);
-        const stored = rules.setup({ ...first, save: match.start.save ?? null }, rng);
+        const stored = rules.setup(
+          {
+            ...first,
+            save: match.start.save ?? null,
+          },
+          rng,
+        );
         result = rules.result(stored);
         match.rules = rules;
         match.stored = stored;
@@ -561,7 +572,7 @@ export class GameHostService implements OnModuleDestroy {
     const save = soloSaver(match);
     if (!player || !save || !match.stored) return;
     try {
-      this.saves.keep(player.id, match.start.gameId, save(match.stored));
+      this.saves.keep(player.id, match.start.gameId, save(match.stored), match.start.daily?.day);
     } catch (error) {
       console.error(`Saving Match ${match.start.matchId} failed:`, error);
     }
@@ -587,7 +598,8 @@ export class GameHostService implements OnModuleDestroy {
     match.status = 'over';
     const ranked = result && rankForfeitsLast(result, match.forfeited);
     if (ranked && soloSaver(match)) {
-      for (const { id } of match.start.players) this.saves.drop(id, match.start.gameId);
+      const { players, gameId, daily } = match.start;
+      for (const { id } of players) this.saves.drop(id, gameId, daily?.day);
     }
     this.publish({ ...match, outcome, ...(ranked && { result: ranked }) });
     if (ranked) this.settle(match, ranked);
@@ -595,13 +607,14 @@ export class GameHostService implements OnModuleDestroy {
 
   /** Hands the result to `ResultsService`; the Room hears of it only once it is recorded. */
   private settle(match: ActiveMatch, result: MatchResult) {
-    const { matchId, roomCode, gameId, players } = match.start;
+    const { matchId, roomCode, gameId, players, daily } = match.start;
     this.results
       .settle({
         gameId,
         matchId,
         startedAt: match.startedAt,
         endedAt: Date.now(),
+        ...(daily && { day: daily.day }),
         seats: players.map(({ id, name, avatar, bot }) => ({
           id,
           name,
@@ -866,6 +879,7 @@ export class GameHostService implements OnModuleDestroy {
       readyPlayerIds: [...match.readyPlayerIds],
       timer: this.timerSnapshot(match),
       ...(match.sync && { tick: match.sync.tick }),
+      ...(match.start.daily && { day: match.start.daily.day }),
     };
   }
 

@@ -7,7 +7,7 @@ Vocabulary is in `GLOSSARY.md`.
 ## Layout
 
 ```
-src/router.ts      History routing (`/`, `/sea`, `/rankings`, `/room/<code>`, `/profile`, `/dev/kit` in dev), View Transitions,
+src/router.ts      History routing (`/`, `/sea`, `/rankings`, `/daily/<gameId>`, `/room/<code>`, `/profile`, `/dev/kit` in dev), View Transitions,
                    `block()` holds the screen while a Match runs
 src/net/store.ts   The one socket (`/ws`) and the Session state; every push and reply is parsed with
                    `@xomdao/shared/client` first. `net/hub.ts` makes the page's store + `useHub`
@@ -131,6 +131,9 @@ goes back to the waiting room, so playing again reuses it.
   checks every built Game's pages on many screens; `npm run smoke:hub` runs it on three.
 - `settings` carries the Hub's volume, mute, `music` and `effects` levels, its `graphics` level
   (`high`/`low`) and the player's `preferences` for the Game, and is resent when any changes.
+- A Game in `DAILY_GAMES` (`@xomdao/shared`) has a second tab in its waiting room, the challenge of the day
+  (`screens/room/daily.ts`): one run a day, whose copied result links to `/daily/<gameId>` (`DailyLink`: opens a Room on
+  that tab, `#daily`). The Match on screen is one when `match.day` is set.
 - A Game's `preferences` (manifest) are the player's own: `settings/preferences.ts` keeps them per
   Game in localStorage. The waiting room shows them under "Tuỳ chọn của bạn" (`MyPreferences`, beside
   `RoomOptions`; both draw each option with `OptionField`), and during a Match the corner menu's

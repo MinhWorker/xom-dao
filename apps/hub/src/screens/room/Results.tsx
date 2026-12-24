@@ -31,6 +31,8 @@ export interface ResultsProps {
   result: Places | null;
   /** The score of a solo Match, shown instead of places. */
   solo?: (SoloScore & { board: Ranking | null }) | null;
+  /** The solo Match was a run of this day's challenge, which is played once. */
+  daily?: { title: string; onCopy(): void } | null;
   /** The solo Match is saved to go on with, not over. */
   saved?: boolean;
   me: string;
@@ -47,6 +49,7 @@ export function Results({
   names,
   result,
   solo = null,
+  daily = null,
   saved = false,
   me,
   busy,
@@ -59,7 +62,7 @@ export function Results({
   const host = room.hostId === me;
   const outcome = result ? outcomeFor(seats, me) : null;
   const draw = isDraw(seats);
-  const record = solo && soloVerdict(solo) === 'record';
+  const record = solo && !daily && soloVerdict(solo) === 'record';
   const played = useRef(false);
 
   useEffect(() => {
@@ -79,12 +82,12 @@ export function Results({
             <h2 className={styles.verdict} data-outcome={record ? 'win' : undefined}>
               {solo.score.toLocaleString('vi-VN')} điểm
             </h2>
-            {(record || solo.before > 0) && (
+            {!daily && (record || solo.before > 0) && (
               <p className={styles.empty}>
                 {record ? 'Kỷ lục mới!' : `Kỷ lục ${solo.before.toLocaleString('vi-VN')}`}
               </p>
             )}
-            <Scoreboard board={solo.board} limit={4} />
+            <Scoreboard board={solo.board} limit={3} title={daily?.title} />
           </>
         )}
         {outcome && !solo && (
@@ -117,7 +120,13 @@ export function Results({
         )}
         <div className={styles.actions}>
           <Button onClick={onBack}>Về phòng chờ</Button>
-          {host ? (
+          {daily && !saved ? (
+            solo && (
+              <Button variant="primary" onClick={daily.onCopy}>
+                Chép kết quả
+              </Button>
+            )
+          ) : host ? (
             <Button variant="primary" onClick={onReplay} disabled={busy || !canReplay}>
               {saved ? 'Chơi tiếp' : 'Chơi lại'}
             </Button>

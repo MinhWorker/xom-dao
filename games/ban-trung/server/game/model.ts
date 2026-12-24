@@ -59,7 +59,12 @@ export interface Shot {
 
 /** A run. Rows are numbered from the bottom up, so an egg keeps its row as new ones come in on top. */
 export interface State {
-  rng: number;
+  /** Names the run: row `n` and the `n`th egg drawn are the same in every run of this seed. */
+  seed: number;
+  /** Eggs drawn for the gun so far. */
+  drawn: number;
+  /** The top row as it came in, before any shot. */
+  fresh: Cell[];
   /** The eggs, top row first. */
   rows: Cell[][];
   /** The number of the top row. */

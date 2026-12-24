@@ -71,10 +71,17 @@ const counter = defineManifest({
 
 /** A solo Game: every `add` is a point. */
 class CounterServer extends Game<{ score: number }> {
-  readonly events = { add: z.object({}) };
+  readonly seeds: number[] = [];
+  readonly events = { add: z.object({}), stop: z.object({}) };
 
   onStart(ctx: StartContext) {
+    this.seeds.push(ctx.rng());
     return (ctx.save?.data as { score: number } | undefined) ?? { score: 0 };
+  }
+
+  onStop(ctx: EventContext<{ score: number }>) {
+    ctx.finish([1], { scores: [ctx.state.score] });
+    return ctx.state;
   }
 
   onAdd(ctx: EventContext<{ score: number }>) {
@@ -576,6 +583,81 @@ describe('WebSocket transport', () => {
     expect(await saved()).toMatchObject({ score: 1 });
 
     an.ws.close();
+    manifests.pop();
+    servers.pop();
+  });
+
+  it("gives everyone one run a day of a Game's challenge, on one seed and its own board", async () => {
+    const manifests = app.get<GameManifest[]>(GAME_MANIFESTS);
+    const servers = app.get<HostedGame[]>(GAME_SERVERS);
+    const game = new CounterServer();
+    manifests.push(counter);
+    servers.push({ manifest: counter, game, version: 'counter-1', daily: true });
+    const player = async (name: string) => {
+      const client = await connect();
+      await client.request('auth:guest', { protocol: PROTOCOL_VERSION, name });
+      const start = async (data: object) => {
+        await client.request('room:create', { gameId: 'counter', version: 'counter-1' });
+        const started = await client.request('match:start', { version: 'counter-1', ...data });
+        if (started.ok) await client.request('match:ready', { matchId: started.matchId });
+        return started;
+      };
+      const play = async (data: object, events: string[]) => {
+        const { matchId } = await start(data);
+        for (const event of events) {
+          await client.request('match:move', { matchId, event, payload: {} });
+        }
+        await settle();
+      };
+      const info = () => client.request('daily:get', { gameId: 'counter' });
+      return { ...client, start, play, info };
+    };
+    const an = await player('An');
+    const binh = await player('Bình');
+
+    expect(await an.info()).toMatchObject({ ok: true, save: null, score: null });
+    await an.play({}, ['add', 'add', 'add', 'add', 'add']);
+    await an.request('room:leave');
+    await an.play({ daily: true }, ['add', 'add']);
+    expect(an.pushed.filter((m) => m.event === 'match:state').at(-1)?.data).toMatchObject({
+      day: (await an.info()).day,
+    });
+    await an.request('room:leave');
+    await settle();
+    // The two runs are kept side by side.
+    expect(await an.info()).toMatchObject({ save: { score: 2 }, score: null });
+    expect((await an.request('save:get', { gameId: 'counter' })).save).toMatchObject({ score: 5 });
+    await an.play({ daily: true }, ['add', 'stop']);
+    expect(await an.info()).toMatchObject({ save: null, score: 3 });
+    expect(await an.start({ daily: true })).toEqual({
+      ok: false,
+      error: 'Bạn đã chơi thử thách hôm nay',
+    });
+
+    await binh.play({ daily: true }, ['add', 'add', 'add', 'add', 'stop']);
+    const { ranking } = (await an.info()) as unknown as {
+      ranking: { entries: { name: string; value: number }[]; me: object };
+    };
+    expect(ranking.entries.map((e) => [e.name, e.value])).toEqual([
+      ['Bình', 4],
+      ['An', 3],
+    ]);
+    expect(ranking.me).toMatchObject({ rank: 2 });
+    const [free, ...challenge] = game.seeds;
+    expect(new Set(challenge).size).toBe(1);
+    expect(challenge).not.toContain(free);
+
+    // Nobody played on that day, and Caro has no challenge.
+    const before = { gameId: 'counter', day: '2020-01-01' };
+    expect(await an.request('daily:get', before)).toMatchObject({
+      score: null,
+      ranking: { entries: [], me: null },
+    });
+    expect(await an.request('daily:get', { ...before, day: 'x' })).toMatchObject({ ok: false });
+    expect(await an.request('daily:get', { gameId: 'caro' })).toMatchObject({ ok: false });
+
+    an.ws.close();
+    binh.ws.close();
     manifests.pop();
     servers.pop();
   });

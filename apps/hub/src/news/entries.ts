@@ -6,6 +6,28 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'ban-trung-thu-thach',
+    kind: 'Cập nhật',
+    title: 'Bắn Trứng: thử thách mỗi ngày',
+    date: '2026-12-25',
+    gameId: 'ban-trung',
+    pictures: [{ files: ['ban-trung-thu-thach'], alt: 'Giàn trứng nguyên vẹn, súng đã ngắm sẵn' }],
+    body: [
+      {
+        kind: 'text',
+        text: 'Mỗi ngày cả xóm bắn chung một giàn trứng. Ai cũng chỉ có một lượt, nên hơn nhau ở tay ngắm.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Bảng điểm trong ngày', text: 'xem ai đang dẫn đầu, 0 giờ là có giàn mới.' },
+          { head: 'Chép kết quả', text: 'dán điểm và thứ hạng vào nhóm chat để khoe.' },
+          { head: 'Vào thẳng thử thách', text: 'bạn bè bấm link trong kết quả là chơi được ngay.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'tam-quoc-sat',
     kind: 'Game mới',
     title: 'Tam Quốc Sát',

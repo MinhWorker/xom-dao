@@ -11,6 +11,7 @@ import { Login } from './screens/login/Login.js';
 import { OfflineOverlay } from './screens/offline/OfflineOverlay.js';
 import { Profile } from './screens/profile/Profile.js';
 import { Rankings } from './screens/rankings/Rankings.js';
+import { DailyLink } from './screens/room/DailyLink.js';
 import { Room } from './screens/room/Room.js';
 import screen from './screens/Screen.module.css';
 import { SeaChart } from './screens/sea/SeaChart.js';
@@ -90,6 +91,7 @@ export function App() {
       <Offline down={phase === 'offline'} />
       {route.name === 'room' && <Room key={route.code} code={route.code} />}
       {route.name === 'sea' && <SeaChart />}
+      {route.name === 'daily' && <DailyLink gameId={route.gameId} />}
       {route.name === 'rankings' && <Rankings />}
       {route.name === 'profile' && <Profile key={route.userId ?? 'me'} userId={route.userId} />}
       {(route.name === 'harbour' || route.name === 'kit') && <Harbour />}

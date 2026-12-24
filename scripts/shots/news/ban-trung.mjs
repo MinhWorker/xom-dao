@@ -13,6 +13,18 @@ const far = (page, level) =>
 
 export default [
   {
+    name: 'thu-thach',
+    query: 'demo=26',
+    touch: false,
+    hide: ['#hint'],
+    async play({ page, sleep, until }) {
+      await until('the run', () => page.evaluate(() => window.banTrung?.state()));
+      const at = await page.evaluate(() => window.banTrung.at(3.2, 6.6));
+      await page.mouse.move(at.x, at.y);
+      await sleep(400);
+    },
+  },
+  {
     name: 'vo-chum',
     query: 'demo=5&auto',
     async play({ page, until }) {

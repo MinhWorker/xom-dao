@@ -30,10 +30,10 @@ async function stage({ page, until }, { rows, ...rest }) {
 /** A point of the box, in eggs from its top left corner. */
 const point = (page, x, y) => page.evaluate((at) => window.banTrung.at(...at), [x, y]);
 
-async function aim(page, x, y) {
+async function aim(page, x, y, held = true) {
   const at = await point(page, x, y);
   await page.mouse.move(at.x, at.y);
-  await page.clock.runFor(100);
+  if (held) await page.clock.runFor(100);
 }
 
 /** Shoots at a point and goes on until `ms` after the shot has landed. */
@@ -129,6 +129,15 @@ export default [
     await shoot(tools, 3.4, 6.2, 400);
     await tools.sleep(400);
   }),
+  scene(
+    'thu-thach',
+    async ({ page, sleep, until }) => {
+      await until('the run', () => page.evaluate(() => window.banTrung?.state()));
+      await aim(page, 9.6, 6.4, false);
+      await sleep(400);
+    },
+    { query: 'demo=25' },
+  ),
   scene('het-luot', async (tools) => {
     const rows = [...HANG.slice(0, 3), ...HANG.slice(0, 3), ...HANG.slice(1, 5), '...0.........'];
     await stage(tools, { rows, y: 0.45, loaded: 2, next: 5, level: 6, score: 11840 });

@@ -110,6 +110,23 @@
   list-style: none;
 }
 
+.boards {
+  display: grid;
+  width: min(100%, 560px);
+  min-height: 0;
+}
+
+.boards > * {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.boards [role="tabpanel"]:not([hidden]) {
+  display: grid;
+  align-content: start;
+  min-height: 0;
+}
+
 .side {
   grid-column: 2;
   grid-row: 2 / 4;
