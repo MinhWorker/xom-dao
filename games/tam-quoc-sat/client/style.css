@@ -1,0 +1,1314 @@
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url("./fonts/be-vietnam-pro-vietnamese-800-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url("./fonts/be-vietnam-pro-latin-800-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+  src: url("./fonts/be-vietnam-pro-vietnamese-900-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+  src: url("./fonts/be-vietnam-pro-latin-900-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Dela Gothic One";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("./fonts/dela-gothic-one-vietnamese-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Dela Gothic One";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("./fonts/dela-gothic-one-latin-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Set by layout.ts: 1 on a phone lying down. */
+  --u: 1;
+  --card: 74px;
+  --px: calc(var(--u) * 1px);
+  --paper: #f3e6c8;
+  --ink: #1b0f10;
+  --cream: #fdf0d2;
+  --gold: #f2c14e;
+  --red: #c9281c;
+  --night: rgb(24 9 11 / 0.92);
+  --big: "Dela Gothic One", "Be Vietnam Pro", sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: #1a0b0c;
+  color: var(--cream);
+  font:
+    800 calc(13 * var(--px)) / 1.25 "Be Vietnam Pro",
+    sans-serif;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+#table {
+  position: fixed;
+  inset: 0;
+  background: #2a0d0e url("../assets/table.webp") center / cover;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#over {
+  position: fixed;
+}
+
+/* ------------------------------------------------------------------------------------------ Cards */
+
+.card {
+  --w: var(--card);
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  border-radius: calc(var(--w) * 0.075);
+  background: var(--paper) url("../assets/cards.webp") 0 0 / 500% 500%;
+  box-shadow:
+    0 calc(1 * var(--px)) 0 rgb(0 0 0 / 0.5),
+    0 calc(4 * var(--px)) calc(10 * var(--px)) rgb(0 0 0 / 0.45);
+  color: var(--ink);
+  font-size: calc(var(--w) * 0.142);
+  line-height: 1;
+}
+
+.card b {
+  position: absolute;
+  top: 6.5%;
+  left: 9%;
+  display: flex;
+  gap: 0.12em;
+  font:
+    900 1.45em / 1 "Be Vietnam Pro",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.card b i {
+  font-style: normal;
+}
+
+.card.red b {
+  color: var(--red);
+}
+
+.card > span {
+  position: absolute;
+  inset: auto 3% 6.5%;
+  font-family: var(--big);
+  font-weight: 400;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.card em {
+  position: absolute;
+  inset: 32% -4% auto;
+  padding: 0.35em 0;
+  background: var(--red);
+  color: var(--cream);
+  font: 400 1.1em / 1 var(--big);
+  text-align: center;
+  rotate: -5deg;
+}
+
+.card .cover {
+  position: absolute;
+  inset: 0;
+  width: auto;
+}
+
+.picture {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: url("../assets/pictures.webp") 0 0 / 600% 400%;
+}
+
+#hand {
+  position: absolute;
+}
+
+#hand .card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    filter 0.2s;
+  cursor: pointer;
+}
+
+#hand .card.off {
+  filter: brightness(0.55) saturate(0.6);
+}
+
+#hand .card.can {
+  box-shadow:
+    0 0 0 calc(1.5 * var(--px)) var(--gold),
+    0 calc(3 * var(--px)) calc(10 * var(--px)) rgb(0 0 0 / 0.5);
+}
+
+#hand .card.up {
+  box-shadow:
+    0 0 0 calc(2.5 * var(--px)) #fff3c4,
+    0 0 calc(18 * var(--px)) var(--gold);
+}
+
+@media (hover: hover) {
+  #hand .card.can:hover:not(.up) {
+    margin-top: calc(-6 * var(--px));
+  }
+}
+
+#played,
+#open {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(5 * var(--px));
+  pointer-events: none;
+}
+
+#played .card {
+  --w: calc(var(--card) * 0.7);
+  rotate: var(--tilt, 0deg);
+  margin-left: calc(var(--card) * -0.16);
+}
+
+#played .card:not(:last-child) {
+  filter: brightness(0.7);
+}
+
+#open .card {
+  --w: calc(var(--card) * 0.84);
+  animation: rise 0.35s backwards;
+}
+
+#open.mine .card {
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 calc(2 * var(--px)) var(--gold),
+    0 0 calc(14 * var(--px)) var(--gold);
+}
+
+#air {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 900px;
+}
+
+#air > .card {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+#air .judged strong {
+  position: absolute;
+  inset: 40% -30% auto;
+  padding: 0.35em 0.2em;
+  background: #2e7d4f;
+  color: #fff;
+  font: 400 1.35em / 1 var(--big);
+  text-align: center;
+  rotate: -7deg;
+  animation: slam 0.22s;
+}
+
+#air .judged.bad strong {
+  background: var(--red);
+}
+
+/* ------------------------------------------------------------------------------------------ Seats */
+
+.seat {
+  position: absolute;
+  border-radius: calc(8 * var(--px));
+  text-align: left;
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--px)) var(--realm),
+    inset 0 0 0 calc(2.5 * var(--px)) rgb(0 0 0 / 0.55),
+    0 calc(4 * var(--px)) calc(14 * var(--px)) rgb(0 0 0 / 0.5);
+}
+
+.seat::before {
+  content: "";
+  position: absolute;
+  inset: 45% calc(2 * var(--px)) calc(2 * var(--px));
+  border-radius: 0 0 calc(7 * var(--px)) calc(7 * var(--px));
+  background: linear-gradient(transparent, rgb(16 6 8 / 0.9) 62%);
+}
+
+.seat.turn {
+  box-shadow:
+    inset 0 0 0 calc(2.5 * var(--px)) var(--gold),
+    0 0 calc(16 * var(--px)) rgb(242 193 78 / 0.75);
+}
+
+.seat.target {
+  box-shadow:
+    inset 0 0 0 calc(3 * var(--px)) #ff4a34,
+    0 0 calc(18 * var(--px)) #ff4a34;
+  animation: beckon 0.9s infinite alternate;
+}
+
+.seat.picked {
+  box-shadow:
+    inset 0 0 0 calc(4 * var(--px)) #fff3c4,
+    0 0 calc(24 * var(--px)) #ff4a34;
+}
+
+.seat .plate {
+  position: absolute;
+  inset: auto calc(6 * var(--px)) calc(6 * var(--px));
+  display: block;
+  text-shadow: 0 1px 3px #000;
+}
+
+.seat .general {
+  display: block;
+  font: 400 calc(12.5 * var(--px)) / 1.1 var(--big);
+  white-space: nowrap;
+}
+
+.seat .name {
+  display: block;
+  overflow: hidden;
+  color: rgb(253 240 210 / 0.78);
+  font-size: calc(10.5 * var(--px));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat.wide::before {
+  top: 58%;
+}
+
+.seat.wide .plate {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: calc(7 * var(--px));
+}
+
+.seat.wide .lives {
+  grid-column: 1 / -1;
+}
+
+.seat.friend .name {
+  color: #8ff0b8;
+}
+
+.lives {
+  display: flex;
+  gap: calc(2.5 * var(--px));
+  margin-top: calc(3 * var(--px));
+}
+
+/* A comma of jade for each life. */
+.lives i {
+  width: calc(11 * var(--px));
+  height: calc(11 * var(--px));
+  border-radius: 50% 50% 50% 12%;
+  background: rgb(0 0 0 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+
+.lives i.on {
+  background: radial-gradient(circle at 35% 30%, #d9ffd6, #48c774 45%, #12713c);
+  box-shadow: 0 0 calc(5 * var(--px)) rgb(72 199 116 / 0.7);
+}
+
+.seat.weak .lives i.on {
+  background: radial-gradient(circle at 35% 30%, #ffe0d0, #ff5136 45%, #8c150b);
+  box-shadow: 0 0 calc(7 * var(--px)) #ff5136;
+}
+
+.seat .count {
+  position: absolute;
+  right: calc(5 * var(--px));
+  bottom: calc(6 * var(--px));
+  display: grid;
+  place-items: center;
+  width: calc(20 * var(--px));
+  height: calc(27 * var(--px));
+  border: calc(1.5 * var(--px)) solid var(--gold);
+  border-radius: calc(3 * var(--px));
+  background: #7c1a1d;
+  font-size: calc(13 * var(--px));
+  font-weight: 900;
+  z-index: 1;
+}
+
+.role {
+  position: absolute;
+  top: calc(5 * var(--px));
+  left: calc(5 * var(--px));
+  padding: calc(3 * var(--px)) calc(5 * var(--px));
+  border-radius: calc(3 * var(--px));
+  background: rgb(20 10 12 / 0.75);
+  font: 400 calc(11 * var(--px)) / 1 var(--big);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
+}
+
+.role[data-role="chua"] {
+  background: var(--gold);
+  color: #3a1503;
+}
+
+.role[data-role="phan"] {
+  background: #2f8a57;
+}
+
+.role[data-role="noi"] {
+  background: #5a49c0;
+}
+
+.role[data-role="do"] {
+  background: #c9281c;
+}
+
+.role[data-role="xanh"] {
+  background: #2767b8;
+}
+
+.seat .fates {
+  position: absolute;
+  top: calc(3 * var(--px));
+  right: calc(3 * var(--px));
+  display: flex;
+  font-size: calc(30 * var(--px));
+  filter: drop-shadow(0 0 calc(5 * var(--px)) #b06bff);
+}
+
+.clock {
+  position: absolute;
+  inset: auto calc(5 * var(--px)) calc(-3 * var(--px));
+  height: calc(5 * var(--px));
+  border-radius: 9px;
+  background: rgb(0 0 0 / 0.7);
+  opacity: 0;
+}
+
+.clock.on {
+  opacity: 1;
+}
+
+.clock i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff6a3a, var(--gold));
+  transform-origin: left;
+}
+
+.seat.dead .plate,
+.seat.dead .role {
+  opacity: 0.75;
+}
+
+.gear {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--px));
+}
+
+.gear.row {
+  flex-direction: row;
+}
+
+.worn {
+  width: calc(26 * var(--px));
+  height: calc(26 * var(--px));
+  border-radius: calc(5 * var(--px));
+  background-color: #e9ecd9;
+  box-shadow:
+    0 0 0 calc(1.5 * var(--px)) #1f6a5c,
+    0 2px 6px rgb(0 0 0 / 0.5);
+  animation: rise 0.3s;
+}
+
+.worn small {
+  position: absolute;
+  right: calc(-3 * var(--px));
+  bottom: calc(-4 * var(--px));
+  padding: 0 calc(3 * var(--px));
+  border-radius: calc(4 * var(--px));
+  background: #0f3a33;
+  font:
+    900 calc(10 * var(--px)) / calc(13 * var(--px)) "Be Vietnam Pro",
+    sans-serif;
+}
+
+/* ---------------------------------------------------------------------------- Words and buttons */
+
+#info {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--px));
+}
+
+#info .card {
+  --w: calc(24 * var(--px));
+  background-position: 100% 100%;
+}
+
+#deck {
+  font-size: calc(15 * var(--px));
+  font-weight: 900;
+}
+
+#mission {
+  padding: calc(4 * var(--px)) calc(8 * var(--px));
+  border-radius: calc(4 * var(--px));
+  background: rgb(20 8 10 / 0.7);
+  font-size: calc(11.5 * var(--px));
+  white-space: nowrap;
+}
+
+#mission:empty {
+  display: none;
+}
+
+#prompt {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  color: rgb(253 240 210 / 0.8);
+  font-size: calc(13 * var(--px));
+  text-align: center;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 8px #000;
+  text-wrap: balance;
+}
+
+#prompt.mine {
+  color: #ffe9a8;
+}
+
+#actions {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--px));
+}
+
+.tall #actions {
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  height: auto;
+}
+
+#actions button,
+.sheet footer button,
+.close {
+  min-width: calc(76 * var(--px));
+  height: calc(42 * var(--px));
+  padding: 0 calc(14 * var(--px));
+  border-radius: calc(6 * var(--px));
+  background: linear-gradient(#5a4a48, #2f2423);
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--px)) rgb(253 240 210 / 0.35),
+    0 calc(3 * var(--px)) 0 rgb(0 0 0 / 0.55);
+  font: 400 calc(14 * var(--px)) / 1 var(--big);
+  white-space: nowrap;
+}
+
+#actions button:active,
+.sheet button:active {
+  translate: 0 calc(2 * var(--px));
+}
+
+#actions .main,
+.sheet .main {
+  background: linear-gradient(#e8432c, #a3180f);
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--px)) var(--gold),
+    0 calc(3 * var(--px)) 0 #4c0905,
+    0 0 calc(16 * var(--px)) rgb(232 67 44 / 0.55);
+}
+
+#actions .skill {
+  background: linear-gradient(#7d54c9, #44247f);
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--px)) #d9c0ff,
+    0 calc(3 * var(--px)) 0 #1f0d42;
+}
+
+#actions .form {
+  min-width: calc(60 * var(--px));
+  background: linear-gradient(#2f7f8f, #17434e);
+}
+
+#actions .on {
+  box-shadow:
+    inset 0 0 0 calc(2.5 * var(--px)) #fff3c4,
+    0 0 calc(14 * var(--px)) var(--gold);
+}
+
+#actions button:disabled,
+.sheet button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------------------ Words of effects */
+
+#words {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#words b {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+  color: #fff;
+  font: 400 calc(24 * var(--px)) / 1.05 var(--big);
+  text-align: center;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: calc(5 * var(--px)) var(--ink);
+  animation: word var(--ms) both;
+}
+
+#words .loss {
+  color: #ff4a34;
+  font-size: calc(40 * var(--px));
+}
+
+#words .loss.big {
+  font-size: calc(68 * var(--px));
+}
+
+#words .gain {
+  color: #7dffab;
+  font-size: calc(34 * var(--px));
+}
+
+#words .dodge {
+  color: #a9e2ff;
+  font-size: calc(28 * var(--px));
+}
+
+#words .ward {
+  color: #ffe08a;
+}
+
+#words .spell,
+#words .skill {
+  color: #e2c8ff;
+}
+
+#words .yours {
+  color: #ffe08a;
+  font-size: calc(30 * var(--px));
+}
+
+#words .title {
+  color: #ffe9a8;
+  font-size: min(calc(50 * var(--px)), 8.4vw);
+  -webkit-text-stroke-width: calc(8 * var(--px));
+  animation-name: title;
+}
+
+#words .cast {
+  font-size: calc(25 * var(--px));
+  animation-name: cast;
+}
+
+#words .cast span + span,
+#words .scene span:first-child,
+#words .fallen span + span {
+  font:
+    800 calc(13 * var(--px)) / 1.4 "Be Vietnam Pro",
+    sans-serif;
+  -webkit-text-stroke-width: calc(3.5 * var(--px));
+}
+
+#words .scene {
+  font-size: min(calc(66 * var(--px)), 15vw);
+  color: #fff6dc;
+  -webkit-text-stroke-width: calc(10 * var(--px));
+  rotate: -4deg;
+  animation-name: scene;
+}
+
+#words .scene span:first-child {
+  color: #ffe08a;
+  font-size: calc(20 * var(--px));
+  -webkit-text-stroke-width: calc(5 * var(--px));
+}
+
+#words .fallen {
+  font-size: calc(38 * var(--px));
+  animation-name: cast;
+}
+
+#words .stamp {
+  padding: calc(12 * var(--px)) calc(20 * var(--px));
+  border: calc(5 * var(--px)) solid var(--red);
+  border-radius: calc(8 * var(--px));
+  background: rgb(20 4 4 / 0.55);
+  color: #ff5a44;
+  font-size: calc(44 * var(--px));
+  -webkit-text-stroke-width: 0;
+  rotate: -8deg;
+  animation-name: stamp;
+}
+
+#danger {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(190 12 8 / 0.75) 115%);
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+#danger.on {
+  opacity: 1;
+  animation: heart 0.95s infinite;
+}
+
+/* ----------------------------------------------------------------------------------------- Sheets */
+
+#pick {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--px));
+  padding: calc(8 * var(--px)) calc(12 * var(--px)) calc(12 * var(--px));
+  background: rgb(14 5 7 / 0.45);
+}
+
+#stage {
+  z-index: 0;
+}
+
+/* The stage paints the generals into the windows of the cards. */
+.picking #pick {
+  z-index: 0;
+}
+
+.picking #stage {
+  z-index: 1;
+}
+
+#pick header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--px));
+  width: calc(100% - var(--hub-w, 156px));
+  height: calc(var(--hub-h, 52px) - 8px);
+  flex: none;
+  font: 400 calc(20 * var(--px)) / 1 var(--big);
+}
+
+#pick header span {
+  padding: calc(5 * var(--px)) calc(9 * var(--px));
+  border-radius: calc(4 * var(--px));
+  background: var(--gold);
+  color: #3a1503;
+  font-size: calc(13 * var(--px));
+}
+
+#pick .time {
+  position: absolute;
+  inset: auto calc(14 * var(--px)) 0 0;
+  height: calc(4 * var(--px));
+  border-radius: 9px;
+  background: linear-gradient(90deg, #ff6a3a, var(--gold));
+  transform-origin: left;
+}
+
+.offers {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: calc(12 * var(--px));
+  min-height: 0;
+}
+
+.offer {
+  display: flex;
+  flex: 1;
+  max-width: calc(330 * var(--px));
+  overflow: hidden;
+  border-radius: calc(10 * var(--px));
+  background: linear-gradient(170deg, #38171a, #1a0a0d);
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--px)) var(--realm),
+    0 calc(6 * var(--px)) calc(18 * var(--px)) rgb(0 0 0 / 0.55);
+  text-align: left;
+  transition: translate 0.2s;
+}
+
+.offer .window {
+  flex: 0 0 48%;
+  margin: calc(6 * var(--px));
+}
+
+.offer .text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(5 * var(--px));
+  padding: calc(14 * var(--px)) calc(10 * var(--px)) calc(8 * var(--px)) calc(2 * var(--px));
+}
+
+.text .general {
+  font: 400 calc(17 * var(--px)) / 1.1 var(--big);
+}
+
+.text small {
+  color: rgb(253 240 210 / 0.72);
+  font-size: calc(11 * var(--px));
+}
+
+.text p {
+  font-size: calc(11.5 * var(--px));
+  line-height: 1.35;
+}
+
+.text p b {
+  display: block;
+  color: var(--gold);
+  font-weight: 900;
+}
+
+.offer .lives {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .offer:hover {
+    box-shadow:
+      inset 0 0 0 calc(2 * var(--px)) var(--gold),
+      0 0 calc(20 * var(--px)) rgb(242 193 78 / 0.5);
+  }
+}
+
+.tall .offers {
+  flex-direction: column;
+}
+
+.tall .offer {
+  max-width: none;
+}
+
+.tall .offer .window {
+  flex-basis: 38%;
+}
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(10 * var(--px));
+  background: rgb(10 3 4 / 0.6);
+  animation: appear 0.2s;
+}
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12 * var(--px));
+  max-width: min(100%, calc(620 * var(--px)));
+  max-height: 100%;
+  padding: calc(14 * var(--px)) calc(20 * var(--px)) calc(18 * var(--px));
+  overflow: auto;
+  border-radius: calc(12 * var(--px));
+  background: linear-gradient(170deg, #43191b, #1d0b0e);
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--px)) var(--gold),
+    0 calc(10 * var(--px)) calc(40 * var(--px)) rgb(0 0 0 / 0.7);
+}
+
+.page header {
+  font: 400 calc(17 * var(--px)) / 1.2 var(--big);
+}
+
+.page footer,
+.suits,
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(9 * var(--px));
+}
+
+.cards.tight {
+  gap: calc(4 * var(--px));
+}
+
+.cards .card {
+  --w: calc(66 * var(--px));
+}
+
+.cards button {
+  border-radius: calc(5 * var(--px));
+  transition: translate 0.15s;
+}
+
+.cards button.up {
+  translate: 0 calc(-8 * var(--px));
+}
+
+.cards button.up .card {
+  box-shadow:
+    0 0 0 calc(2.5 * var(--px)) #fff3c4,
+    0 0 calc(16 * var(--px)) var(--gold);
+}
+
+@media (hover: hover) {
+  .cards button:hover .card {
+    box-shadow: 0 0 0 calc(2 * var(--px)) var(--gold);
+  }
+}
+
+.shelf {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--px));
+  width: 100%;
+  min-height: calc(98 * var(--px));
+  padding: calc(6 * var(--px)) calc(10 * var(--px));
+  border-radius: calc(8 * var(--px));
+  background: rgb(0 0 0 / 0.3);
+}
+
+.shelf small {
+  width: calc(64 * var(--px));
+  flex: none;
+  color: var(--gold);
+}
+
+.suits button {
+  display: grid;
+  place-items: center;
+  width: calc(76 * var(--px));
+  height: calc(88 * var(--px));
+  border-radius: calc(8 * var(--px));
+  background: var(--paper);
+  color: var(--ink);
+  font-size: calc(42 * var(--px));
+  line-height: 1;
+}
+
+.suits .red {
+  color: var(--red);
+}
+
+.suits small {
+  font-size: calc(13 * var(--px));
+}
+
+.about {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.about img {
+  width: calc(180 * var(--px));
+  flex: none;
+  border-radius: calc(8 * var(--px));
+  box-shadow: 0 0 0 calc(2 * var(--px)) var(--realm);
+}
+
+.about .text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(7 * var(--px));
+  min-height: calc(200 * var(--px));
+  padding-bottom: calc(46 * var(--px));
+}
+
+.about .general {
+  font-size: calc(22 * var(--px));
+}
+
+.about .text p {
+  font-size: calc(12.5 * var(--px));
+}
+
+.about .thing {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--px));
+}
+
+.about .thing .picture {
+  font-size: calc(28 * var(--px));
+  border-radius: calc(5 * var(--px));
+  background-color: #e9ecd9;
+}
+
+.about .close {
+  position: absolute;
+  right: calc(16 * var(--px));
+  bottom: calc(14 * var(--px));
+  height: calc(36 * var(--px));
+}
+
+.tall .about img {
+  width: calc(130 * var(--px));
+}
+
+#result {
+  position: fixed;
+  inset: 0 4% 0 60%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--px));
+  pointer-events: none;
+  animation: appear 0.5s 0.4s backwards;
+}
+
+.tall #result {
+  inset: 54% 5% 2%;
+}
+
+#result .title {
+  color: #ffe08a;
+  font: 400 calc(40 * var(--px)) / 1.1 var(--big);
+  paint-order: stroke fill;
+  -webkit-text-stroke: calc(8 * var(--px)) var(--ink);
+  white-space: nowrap;
+}
+
+#result.lost .title {
+  color: #c8d4f0;
+}
+
+#result .side {
+  font-size: calc(14 * var(--px));
+  text-align: center;
+  text-shadow: 0 0 8px #000;
+}
+
+.rows {
+  display: grid;
+  gap: calc(6 * var(--px));
+  width: 100%;
+  max-width: calc(320 * var(--px));
+}
+
+.rows p {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--px));
+  padding-right: calc(10 * var(--px));
+  overflow: hidden;
+  border-radius: calc(6 * var(--px));
+  background: rgb(20 8 10 / 0.82);
+  box-shadow: inset 0 0 0 1px rgb(253 240 210 / 0.18);
+}
+
+.rows .won {
+  background: linear-gradient(90deg, #8a5a12, #45210b);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--px)) var(--gold);
+}
+
+.rows img {
+  width: calc(46 * var(--px));
+  height: calc(46 * var(--px));
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+
+.rows .dead img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.rows span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.rows b {
+  overflow: hidden;
+  font-size: calc(14 * var(--px));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows small {
+  color: rgb(253 240 210 / 0.75);
+  font-size: calc(11.5 * var(--px));
+}
+
+.rows em {
+  font: 400 calc(13 * var(--px)) / 1 var(--big);
+}
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 38%;
+  padding: calc(9 * var(--px)) calc(16 * var(--px));
+  border-radius: calc(6 * var(--px));
+  background: var(--night);
+  opacity: 0;
+  translate: -50% calc(10 * var(--px));
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
+}
+
+#toast.shown {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* ----------------------------------------------------------------------------------------- Motion */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 40%;
+    scale: 0.6;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes beckon {
+  to {
+    filter: brightness(1.35);
+  }
+}
+
+@keyframes heart {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  12%,
+  38% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+@keyframes word {
+  0% {
+    opacity: 0;
+    scale: 2;
+  }
+  14% {
+    opacity: 1;
+    scale: 0.92;
+  }
+  22%,
+  60% {
+    opacity: 1;
+    scale: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes title {
+  0% {
+    opacity: 0;
+    scale: 2.6;
+    letter-spacing: 0.4em;
+  }
+  16% {
+    opacity: 1;
+    scale: 0.95;
+    letter-spacing: 0;
+  }
+  80% {
+    opacity: 1;
+    scale: 1.04;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.2;
+  }
+}
+
+@keyframes cast {
+  0% {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  18%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes scene {
+  0% {
+    opacity: 0;
+    scale: 3;
+  }
+  14% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  22% {
+    scale: 1;
+  }
+  84% {
+    opacity: 1;
+    transform: translateX(-2%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    scale: 3.4;
+  }
+  14% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  20%,
+  88% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat.target,
+  #danger.on {
+    animation: none;
+  }
+}

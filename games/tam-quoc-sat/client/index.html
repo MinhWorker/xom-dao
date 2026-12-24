@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1a0b0c" />
+    <title>Tam Quốc Sát</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="table">
+      <canvas id="stage" aria-hidden="true"></canvas>
+      <section id="pick" hidden></section>
+      <div id="seats"></div>
+      <p id="info" hidden><i class="card back"></i><b id="deck"></b><span id="mission"></span></p>
+      <div id="played" aria-hidden="true"></div>
+      <div id="open" hidden></div>
+      <p id="prompt" role="status"></p>
+      <div id="actions"></div>
+      <div id="hand"></div>
+    </main>
+    <div id="air" aria-hidden="true"></div>
+    <div id="danger" aria-hidden="true"></div>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <div id="words" aria-hidden="true"></div>
+    <section id="ask" class="sheet" hidden></section>
+    <section id="about" class="sheet" hidden></section>
+    <section id="result" hidden aria-live="polite"></section>
+    <p id="toast" role="alert"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

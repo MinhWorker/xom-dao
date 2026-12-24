@@ -684,6 +684,37 @@ export const SOUNDS = {
     },
     knock: { long: 0.45, loud: -16, takes: [['mallet-1', { from: 0.34 }]] },
   },
+  'tam-quoc-sat': {
+    turn: { long: 0.9, loud: -21, fade: 0.4, takes: [['guzheng-note-1']] },
+    heal: { long: 1.1, loud: -19, fade: 0.4, takes: [['guzheng-flower-2'], ['guzheng-flower-3']] },
+    open: { long: 2, loud: -16, fade: 0.9, takes: [['soft-gong-2']] },
+    scene: {
+      long: 1.5,
+      loud: -13,
+      fade: 0.8,
+      above: 45,
+      takes: [
+        ['bronze-drum-1', { over: 'looming-2' }],
+        ['bronze-drum-3', { over: 'looming-1' }],
+      ],
+    },
+    duel: { long: 1.4, loud: -14, fade: 0.8, above: 45, takes: [['bronze-drum-2']] },
+    fall: {
+      long: 2.2,
+      loud: -13,
+      fade: 1.2,
+      above: 45,
+      takes: [['bronze-drum-2', { over: 'blast-2' }]],
+    },
+    stamp: { long: 0.7, loud: -13, above: 45, takes: [['stomp-2']] },
+    stomp: { long: 0.8, loud: -13, above: 45, takes: [['stomp-1']] },
+    thunder: { long: 2.4, loud: -11, fade: 1.2, above: 45, takes: [['thunder-1']] },
+    fire: { long: 0.9, loud: -16, takes: [['sear-1'], ['sear-3']] },
+    grain: { long: 1, loud: -18, takes: [['grain-1', { over: 'grain-2' }]] },
+    garden: { long: 1.9, loud: -17, fade: 0.8, takes: [['guzheng-flower-1']] },
+    win: { long: 2.9, loud: -13, fade: 1, takes: [['guzheng-win-2'], ['guzheng-win-3']] },
+    lose: { long: 2.4, loud: -15, fade: 1, takes: [['guzheng-lose-1'], ['guzheng-lose-2']] },
+  },
   'mat-chuoc': {
     draw: {
       long: 0.12,
