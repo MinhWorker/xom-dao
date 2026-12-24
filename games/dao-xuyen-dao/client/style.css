@@ -487,9 +487,11 @@ figure {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 58px 5px 16px;
+  min-height: var(--hub-h, 52px);
+  padding: 9px calc(var(--hub-w, 156px) + 8px) 5px 16px;
 }
 .tall .purse {
+  min-height: 0;
   padding-right: 16px;
 }
 .purse .coin {

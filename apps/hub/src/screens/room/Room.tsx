@@ -64,6 +64,9 @@ export function Room({ code }: { code: string }) {
   }, [frameOpen]);
   useEffect(() => () => void exitFullscreen(), []);
 
+  /** The corner's buttons, whose place the Game is told. */
+  const tools = useRef<HTMLDivElement>(null);
+
   const triedJoin = useRef(false);
   useEffect(() => {
     if (here) triedJoin.current = true;
@@ -384,11 +387,12 @@ export function Room({ code }: { code: string }) {
             gameName={name}
             emblem={game.emblem}
             {...(solo && { best: scores.best })}
+            buttons={tools}
             onDone={setDoneFor}
           />
           <div className={styles.corner}>
             {showResults && <Peek onPeek={setPeeking} />}
-            <div className={styles.tools} data-hud>
+            <div ref={tools} className={styles.tools} data-hud>
               <FullscreenToggle />
               <SoundToggle />
               <Menu

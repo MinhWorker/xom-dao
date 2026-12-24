@@ -315,12 +315,14 @@ export function paintBox(
 
   if (wide) {
     const gap = left;
+    const right = left + w;
+    const beyond = width - right;
     const s = Math.min(gap * 0.26, unit * 2.4);
     hen(c, gap * 0.5, height * 0.8, s, false, '#39424f');
-    hen(c, width - gap * 0.54, height * 0.86, s * 0.72, true, '#39424f');
-    print(c, width - gap * 0.32, height * 0.62, Math.min(gap * 0.24, unit * 1.5));
+    hen(c, width - beyond * 0.54, height * 0.86, s * 0.72, true, '#39424f');
+    print(c, width - beyond * 0.32, height * 0.62, Math.min(beyond * 0.24, unit * 1.5));
     tape(c, left - unit * 0.1, height * 0.42, unit * 1.9, unit * 0.62, 0.08);
-    tape(c, width - left + unit * 0.1, height * 0.3, unit * 1.7, unit * 0.62, -0.1);
+    tape(c, right + unit * 0.1, height * 0.3, unit * 1.7, unit * 0.62, -0.1);
   }
 
   c.save();

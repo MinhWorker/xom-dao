@@ -1,3 +1,4 @@
+import { setHubCorner } from './corner.js';
 import { type BridgePort, defaultGamePort } from './port.js';
 import {
   BRIDGE_RESET,
@@ -61,6 +62,7 @@ export function createGameBridge(
       case 'init':
         for (const request of pending.values()) request.reject(new BridgeError(BRIDGE_RESET));
         pending.clear();
+        if (message.init.settings.corner) setHubCorner(message.init.settings.corner);
         handlers.onInit(message.init);
         break;
       case 'ack': {
@@ -75,6 +77,7 @@ export function createGameBridge(
         handlers.onMessage?.(message.event, message.data);
         break;
       case 'settings':
+        if (message.settings.corner) setHubCorner(message.settings.corner);
         handlers.onSettings?.(message.settings);
         break;
       case 'visibility':

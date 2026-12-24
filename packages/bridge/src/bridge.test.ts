@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HUB_CORNER, hubCorner } from './corner.js';
 import { BridgeError, createGameBridge, type GameBridgeHandlers } from './game.js';
 import { createGameHost, type GameHostOptions } from './hub.js';
 import { bridgeInit } from './init.js';
@@ -189,6 +190,24 @@ describe('Bridge round-trip', () => {
       effects: 0.5,
     });
     expect(gameSide.onSettings).toHaveBeenNthCalledWith(2, { volume: 1, muted: false });
+  });
+
+  it("keeps what the Hub's buttons cover, for the Game's CSS and its layout", async () => {
+    const { host, bridge } = connect();
+    const resized = vi.fn();
+    window.addEventListener('resize', resized);
+    cleanups.push(() => window.removeEventListener('resize', resized));
+    expect(hubCorner()).toEqual(HUB_CORNER);
+    const corner = { width: 203, height: 68 };
+    host.init(makeInit(null, { settings: { volume: 1, muted: false, corner } }));
+    bridge.ready();
+    host.settings({ volume: 1, muted: false, corner });
+    await flush();
+
+    expect(hubCorner()).toEqual(corner);
+    expect(document.documentElement.style.getPropertyValue('--hub-w')).toBe('203px');
+    expect(document.documentElement.style.getPropertyValue('--hub-h')).toBe('68px');
+    expect(resized).toHaveBeenCalledOnce();
   });
 
   it('passes on the graphics level', async () => {

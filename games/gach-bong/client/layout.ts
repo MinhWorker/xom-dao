@@ -1,4 +1,5 @@
 /** Where all goes on the screen, in CSS px. */
+import { hubCorner } from '@xomdao/bridge';
 import type { Level } from '../server/game/level.js';
 import { boxOf } from '../server/game/shapes.js';
 
@@ -29,9 +30,6 @@ export interface Slot extends Box {
   cell: number;
 }
 
-/** The Hub's buttons take this much of the top right corner. */
-export const CORNER = { w: 112, h: 58 };
-
 const EDGE = 10;
 const MOST_CELL = 104;
 /** The numbers of one colour, in cells, and the room between them and the floor. */
@@ -40,7 +38,7 @@ const APART = 0.12;
 
 const between = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
 
-export function layoutOf(w: number, h: number, level: Level): Layout {
+export function layoutOf(w: number, h: number, level: Level, hub = hubCorner()): Layout {
   const tall = h > w;
   const extra = level.colours * STRIP + APART;
   if (tall) {
@@ -87,7 +85,7 @@ export function layoutOf(w: number, h: number, level: Level): Layout {
     w: level.width * cell,
     h: level.height * cell,
   };
-  const y = CORNER.h + 4;
+  const y = hub.height + 10;
   const high = Math.min(h - y - EDGE, 640);
   const crate = {
     x: w - right,

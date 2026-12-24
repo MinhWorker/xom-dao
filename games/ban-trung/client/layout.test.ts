@@ -1,6 +1,7 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { describe, expect, it } from 'vitest';
 import { WIDTH } from '../server/game/model.js';
-import { HEIGHT, layoutOf, toBox, toScreen } from './layout.js';
+import { HEIGHT, LIP, layoutOf, toBox, toScreen } from './layout.js';
 import { alongPath, spring } from './motion.js';
 
 describe('layoutOf', () => {
@@ -8,6 +9,7 @@ describe('layoutOf', () => {
     [1280, 720],
     [844, 390],
     [667, 331],
+    [640, 360],
     [500, 900],
   ])('fits the whole box in a %i×%i window', (width, height) => {
     const layout = layoutOf(width, height);
@@ -15,6 +17,10 @@ describe('layoutOf', () => {
     expect(layout.top).toBeGreaterThanOrEqual(0);
     expect(layout.left + WIDTH * layout.unit).toBeLessThanOrEqual(width);
     expect(layout.top + HEIGHT * layout.unit).toBeLessThanOrEqual(height + 0.001);
+    const clear =
+      layout.left + WIDTH * layout.unit <= width - HUB_CORNER.width ||
+      layout.top - LIP * layout.unit >= HUB_CORNER.height;
+    expect(clear).toBe(true);
   });
 
   it('turns points of the window into eggs and back', () => {

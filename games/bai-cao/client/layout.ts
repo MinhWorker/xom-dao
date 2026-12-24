@@ -1,4 +1,5 @@
 /** Where everything lies on the table, in card widths, for a window's shape. */
+import { type BridgeCorner, hubCorner } from '@xomdao/bridge';
 
 /** A card, and how thick it is drawn. */
 export const CARD_W = 1;
@@ -131,6 +132,7 @@ export function platePlace(
   hand: { left: number; top: number; right: number; bottom: number },
   plate: { w: number; h: number },
   window: { w: number; h: number },
+  hub: BridgeCorner = hubCorner(),
 ) {
   const gap = 10;
   const midX = (hand.left + hand.right) / 2;
@@ -143,6 +145,7 @@ export function platePlace(
   else x = side === 'left' ? hand.left - plate.w - gap : hand.right + gap;
   x = clamp(x, 8, window.w - plate.w - 8);
   y = clamp(y, side === 'far' && !tall ? 8 : 44, window.h - plate.h - 8);
-  if (x + plate.w > window.w - 56 && y < 56) y = 56;
+  const under = hub.height + 4;
+  if (x + plate.w > window.w - hub.width - 4 && y < under) y = under;
   return { x, y };
 }

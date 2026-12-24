@@ -208,6 +208,7 @@ function refresh() {
   }
   const top = pageKey.split('/')[0] === tab ? body.scrollTop : 0;
   pageKey = key;
+  byId('open').textContent = page.title;
   pageLive = new Live();
   body.className = tab;
   body.replaceChildren(...page.build(pageLive, desk).filter((c): c is Node | string => c !== null));

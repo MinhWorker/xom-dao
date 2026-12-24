@@ -22,10 +22,10 @@
     .bad { color: var(--bad); }
     .players { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
     .player { display: grid; gap: 6px; }
-    /* The phone in landscape: the Hub's 48x48 corner sits over the Game. */
+    /* The phone in landscape: the Hub's buttons (156x52) sit over the Game's corner. */
     .phone { position: relative; width: 844px; height: 390px; max-width: 100%; border: 1px solid var(--line); background: #000; }
     .phone iframe { width: 100%; height: 100%; border: 0; display: block; }
-    .corner { position: absolute; top: 0; right: 0; width: 48px; height: 48px; border: 1px dashed var(--accent); background: rgb(90 169 255 / .12); pointer-events: none; font-size: 10px; color: var(--accent); display: grid; place-items: center; }
+    .corner { position: absolute; top: 0; right: 0; width: 156px; height: 52px; border: 1px dashed var(--accent); background: rgb(90 169 255 / .12); pointer-events: none; font-size: 10px; color: var(--accent); display: grid; place-items: center; }
     .log { max-height: 320px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; }
     .log div { white-space: pre-wrap; word-break: break-all; border-bottom: 1px solid #202833; padding: 1px 0; }
     .log .dropped { color: var(--bad); }

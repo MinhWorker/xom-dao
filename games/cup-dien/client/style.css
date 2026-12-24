@@ -328,7 +328,7 @@ button {
   gap: 12px;
   max-width: 860px;
   margin: 0 auto;
-  padding: 12px 56px 10px 0;
+  padding: 12px max(0px, var(--hub-w, 156px) + 8px - max(18px, 50vw - 430px)) 10px 0;
   background: var(--night);
 }
 .streets header button {

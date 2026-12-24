@@ -528,9 +528,23 @@ small {
   box-shadow: inset 5px 0 0 var(--sun);
   padding-left: 5px;
 }
+/* Beside the Hub's buttons: what is open. */
+#open {
+  display: flex;
+  align-items: center;
+  height: var(--hub-h, 52px);
+  padding: 4px calc(var(--hub-w, 156px) + 4px) 0 14px;
+  background: var(--deep);
+  font:
+    400 18px / 1.05 Bungee,
+    sans-serif;
+  color: var(--sun);
+}
+.tall #open {
+  display: none;
+}
 #tabs {
   display: flex;
-  padding-right: 50px;
   background: var(--deep);
 }
 #tabs button {
@@ -1071,9 +1085,6 @@ small {
   box-shadow: inset 0 5px 0 var(--sun);
   padding: 5px 0 0;
 }
-.tall #tabs {
-  padding-right: 0;
-}
 .tall #goal {
   top: 74px;
   right: auto;
@@ -1087,7 +1098,7 @@ small {
   top: 30%;
 }
 .tall .order {
-  margin-right: 56px;
+  margin-top: calc(var(--hub-h, 52px) + 8px);
 }
 @media (max-height: 430px) {
   #tabs button {

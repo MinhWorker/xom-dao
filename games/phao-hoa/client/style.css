@@ -312,7 +312,7 @@ button:focus-visible {
   inset: 0;
   display: grid;
   padding: 0 max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
-  grid-template: 54px 1fr / 1fr clamp(206px, 25vw, 330px);
+  grid-template: max(54px, var(--hub-h, 52px)) 1fr / 1fr clamp(206px, 25vw, 330px);
   grid-template-areas: "head head" "bench side";
   gap: 0 12px;
   background:
@@ -346,7 +346,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding-right: 48px;
+  padding-right: var(--hub-w, 156px);
 }
 .cash {
   font:
@@ -756,7 +756,7 @@ button:focus-visible {
 .tall .head {
   flex-wrap: wrap;
   gap: 2px 14px;
-  padding: 10px 48px 4px 0;
+  padding: 10px var(--hub-w, 156px) 4px 0;
 }
 .tall .last {
   order: 3;

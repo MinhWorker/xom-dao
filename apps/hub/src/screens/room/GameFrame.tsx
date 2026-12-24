@@ -1,11 +1,12 @@
 import {
+  type BridgeCorner,
   type BridgeInit,
   bridgeInit,
   createGameHost,
   type GameHost,
   windowPort,
 } from '@xomdao/bridge';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { gameById } from '../../games.js';
 import { Button } from '../../kit/index.js';
 import { hub, useHub } from '../../net/hub.js';
@@ -32,6 +33,22 @@ const settings = () => {
   };
 };
 
+/**
+ * What the buttons cover of the Game from its top right corner, in the Game's own px: the HUD
+ * scale zooms the Hub around the iframe, not inside it.
+ */
+function cornerOf(buttons: HTMLElement, frame: HTMLIFrameElement): BridgeCorner | undefined {
+  const from = buttons.getBoundingClientRect();
+  const over = frame.getBoundingClientRect();
+  const inside = frame.contentWindow?.innerWidth;
+  if (!inside || !over.width || !from.width) return undefined;
+  const scale = inside / over.width;
+  return {
+    width: Math.max(0, Math.ceil((over.right - from.left) * scale)),
+    height: Math.max(0, Math.ceil((from.bottom - over.top) * scale)),
+  };
+}
+
 /** The last `view` of each Match the Game was shown, as the Match ended without one. */
 const lastViews = new Map<string, unknown>();
 
@@ -39,7 +56,7 @@ const lastViews = new Map<string, unknown>();
  * What `init` tells the Game, from the store as it is now. A Match that is over keeps its last
  * view, so the Game redraws how it ended.
  */
-function currentInit(best: number | undefined): BridgeInit | null {
+function currentInit(best: number | undefined, corner?: BridgeCorner): BridgeInit | null {
   const { user, room, match } = hub.getState();
   if (!user || !room) return null;
   const view = match && (match.view ?? lastViews.get(match.matchId));
@@ -47,7 +64,7 @@ function currentInit(best: number | undefined): BridgeInit | null {
     user,
     room,
     match: match && (view === undefined ? match : { ...match, view }),
-    settings: settings(),
+    settings: { ...settings(), ...(corner && { corner }) },
     ...(best !== undefined && { best }),
   });
 }
@@ -82,6 +99,8 @@ export interface GameFrameProps {
   emblem: string;
   /** The player's best score so far, in a solo Game. */
   best?: number;
+  /** The Hub's buttons over the Game's top right, which the Game keeps clear of. */
+  buttons: RefObject<HTMLElement | null>;
   /** The Game's end-of-match animation is over for this Match. */
   onDone(matchId: string): void;
 }
@@ -91,7 +110,7 @@ export interface GameFrameProps {
  * reports `match:ready` once per Match, passes every `match:state` on as a `message`, and sends
  * a fresh `init` after a reconnect or when the next Match starts in the same iframe.
  */
-export function GameFrame({ gameId, gameName, emblem, best, onDone }: GameFrameProps) {
+export function GameFrame({ gameId, gameName, emblem, best, buttons, onDone }: GameFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const host = useRef<GameHost | null>(null);
   const reported = useRef<string | null>(null);
@@ -104,7 +123,7 @@ export function GameFrame({ gameId, gameName, emblem, best, onDone }: GameFrameP
   const room = useHub((s) => s.room);
   const meId = useHub((s) => s.user?.id ?? '');
   const soundState = useSoundState();
-  const graphicsLevel = useGraphics().level;
+  const { level: graphicsLevel, hudScale, margin, frame: shape } = useGraphics();
   const saved = useSyncExternalStore(preferences.subscribe, preferences.getState);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -115,8 +134,10 @@ export function GameFrame({ gameId, gameName, emblem, best, onDone }: GameFrameP
     const { match: m, connection: c } = hub.getState();
     return `${m?.matchId ?? ''}:${c}`;
   };
+  const corner = () =>
+    buttons.current && frame.current ? cornerOf(buttons.current, frame.current) : undefined;
   const sendInit = (game: GameHost) => {
-    const init = currentInit(bestRef.current);
+    const init = currentInit(bestRef.current, corner());
     if (!init) return;
     initedFor.current = initKey();
     game.init(init);
@@ -159,10 +180,24 @@ export function GameFrame({ gameId, gameName, emblem, best, onDone }: GameFrameP
     reportReady(reported);
   }, [ready, matchId, connection]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `soundState`, `graphicsLevel` and `saved` only say when to resend
+  const sendSettings = () => {
+    const covered = corner();
+    host.current?.settings({ ...settings(), ...(covered && { corner: covered }) });
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rest only say when to resend
   useEffect(() => {
-    if (ready) host.current?.settings(settings());
-  }, [ready, soundState, graphicsLevel, saved]);
+    if (ready) sendSettings();
+  }, [ready, soundState, graphicsLevel, hudScale, margin, shape, saved]);
+
+  // The buttons come and go (fullscreen) and the screen turns.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sendSettings` reads what it sends anew
+  useEffect(() => {
+    if (!ready || !buttons.current || !frame.current) return;
+    const watch = new ResizeObserver(sendSettings);
+    watch.observe(buttons.current);
+    watch.observe(frame.current);
+    return () => watch.disconnect();
+  }, [ready]);
 
   useEffect(() => {
     if (match?.view !== undefined) {

@@ -1,3 +1,4 @@
+export * from './corner.js';
 export * from './game.js';
 export * from './hub.js';
 export * from './init.js';

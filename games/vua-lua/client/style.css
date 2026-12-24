@@ -172,8 +172,8 @@ small {
   position: fixed;
   top: max(6px, env(safe-area-inset-top));
   left: max(6px, env(safe-area-inset-left));
-  /* The Hub's button has the corner. */
-  right: calc(max(4px, env(safe-area-inset-right)) + 50px);
+  /* The Hub's buttons have the corner. */
+  right: calc(var(--hub-w, 156px) + 6px);
   display: flex;
   align-items: center;
   gap: var(--gap);
@@ -328,7 +328,7 @@ small {
   --chip: min(27px, (100vh - 126px) / 11);
   position: fixed;
   z-index: 1;
-  top: calc(max(6px, env(safe-area-inset-top)) + 48px);
+  top: calc(var(--hub-h, 52px) + 4px);
   right: max(6px, env(safe-area-inset-right));
   display: flex;
   flex-direction: row-reverse;
@@ -711,7 +711,7 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
   z-index: 2;
   inset: 0;
   display: grid;
-  grid-template: 54px minmax(0, 1fr) / 88px minmax(0, 1fr);
+  grid-template: max(54px, var(--hub-h, 52px) + 2px) minmax(0, 1fr) / 88px minmax(0, 1fr);
   padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background: var(--paper);
   animation: turn 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
@@ -726,8 +726,8 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
   display: flex;
   align-items: center;
   gap: 12px;
-  /* The Hub's button has the corner. */
-  padding: 0 58px 0 0;
+  /* The Hub's buttons have the corner. */
+  padding: 0 calc(var(--hub-w, 156px) + 10px) 0 0;
   background: var(--red);
   color: var(--paper);
   border-bottom: var(--line);
@@ -1286,7 +1286,7 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
   z-index: 2;
   inset: 0;
   display: grid;
-  grid-template: 50px minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: max(50px, var(--hub-h, 52px)) minmax(0, 1fr) / minmax(0, 1fr);
   background: #f3e6c6;
   animation: turn 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
@@ -1295,8 +1295,8 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
   display: flex;
   align-items: center;
   gap: 14px;
-  /* The Hub's button has the corner. */
-  padding-right: calc(58px + env(safe-area-inset-right));
+  /* The Hub's buttons have the corner. */
+  padding-right: calc(var(--hub-w, 156px) + 10px);
   background: var(--red);
   color: var(--paper);
   border-bottom: var(--line);
@@ -1586,13 +1586,13 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
 }
 .tree-about {
   position: absolute;
-  top: 58px;
+  top: calc(var(--hub-h, 52px) + 6px);
   right: calc(8px + env(safe-area-inset-right));
   display: none;
   flex-direction: column;
   gap: 8px;
   width: 248px;
-  max-height: calc(100% - 66px);
+  max-height: calc(100% - var(--hub-h, 52px) - 14px);
   overflow-y: auto;
   padding: 10px;
   background: var(--paper);
@@ -1744,7 +1744,7 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
   .top {
     top: 10px;
     left: 12px;
-    right: 62px;
+    right: calc(var(--hub-w, 156px) + 10px);
   }
   .seal,
   .top .disk {
@@ -1905,7 +1905,7 @@ body:has(.card:not([hidden], .beside)) :is(.goal, .dock, .seeds-pick) {
     left: 12px;
   }
   .page {
-    grid-template: 54px minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: max(54px, var(--hub-h, 52px) + 2px) minmax(0, 1fr) auto / minmax(0, 1fr);
   }
   .shut {
     width: 54px;

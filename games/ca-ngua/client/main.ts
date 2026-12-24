@@ -511,6 +511,7 @@ function layout() {
 const query = new URLSearchParams(location.search);
 board.splash = query.has('splash');
 new ResizeObserver(layout).observe(document.body);
+window.addEventListener('resize', layout);
 layout();
 if (board.splash) {
   document.body.classList.add('splash');

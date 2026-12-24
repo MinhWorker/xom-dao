@@ -1,3 +1,4 @@
+import { HUB_CORNER } from '@xomdao/bridge';
 import { describe, expect, it } from 'vitest';
 import {
   cardSpot,
@@ -77,7 +78,7 @@ describe('the table', () => {
         bottom: p.y + plate.h,
       });
       const round = { left: 0, top: 0, right: edge, bottom: edge + bar };
-      const hub = { left: w - 48, top: 0, right: w, bottom: 48 };
+      const hub = { left: w - HUB_CORNER.width, top: 0, right: w, bottom: HUB_CORNER.height };
       const open = [
         ...t.seats.map((s) => rowBox(t.eye, s.block)),
         ...t.seats.map((s) => plateBox(s.plate)),

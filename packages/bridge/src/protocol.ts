@@ -14,7 +14,7 @@ import { z } from 'zod';
  *               `ack`       the server's answer to a `send`
  *               `message`   what the server pushed (`{ event, data }`)
  *               `settings`  volume, mute, music, effects, graphics or the Game's preferences
- *                           changed in the Hub's menu
+ *                           changed in the Hub's menu, or its buttons take another `corner`
  *               `visibility` the tab was hidden or shown
  *
  * In-match payloads (`data`, `match`) are opaque: the Hub passes them on as they are.
@@ -60,11 +60,19 @@ export type BridgeRoom = z.infer<typeof BridgeRoom>;
 export const BridgeGraphics = z.enum(['high', 'low']);
 export type BridgeGraphics = z.infer<typeof BridgeGraphics>;
 
+/** What the Hub's buttons cover of the Game's window, from its top right corner (CSS px). */
+export const BridgeCorner = z.object({
+  width: z.number().nonnegative(),
+  height: z.number().nonnegative(),
+});
+export type BridgeCorner = z.infer<typeof BridgeCorner>;
+
 /**
  * `volume` and `muted` are the master level. `music` and `effects` (0–1) are the player's split of
  * it for a Game with a channel of each; a Hub or Harness may leave them out, meaning 1.
  * A missing `graphics` means `high`. `preferences` are the player's choices for this Game, the
- * ones its manifest declares (defaults filled in); a Game may get none.
+ * ones its manifest declares (defaults filled in); a Game may get none. `corner` is kept for the
+ * Game by `createGameBridge` (`corner.ts`).
  */
 export const BridgeSettings = z.object({
   volume: z.number().min(0).max(1),
@@ -73,6 +81,7 @@ export const BridgeSettings = z.object({
   effects: z.number().min(0).max(1).optional(),
   graphics: BridgeGraphics.optional(),
   preferences: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  corner: BridgeCorner.optional(),
 });
 export type BridgeSettings = z.infer<typeof BridgeSettings>;
 
