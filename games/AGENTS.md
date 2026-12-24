@@ -412,7 +412,7 @@ and in a tab of its settings during the Match.
 
 ### The Hub's corner
 
-The Hub's buttons (fullscreen, sound, menu) lie over the Game's top right: 156×52 px at the usual size, more with
+The Hub's buttons (fullscreen or emotes, sound, menu) lie over the Game's top right: 156×52 px at the usual size, more with
 the player's HUD scale and margin. Nothing that is read or tapped goes there, on any page of the Game: not
 a header's sum, a tab, a close button or a player's plate. `settings.corner` says what they cover now and
 `createGameBridge` keeps it: CSS reads `var(--hub-w, 156px)` and `var(--hub-h, 52px)`, a layout in code calls

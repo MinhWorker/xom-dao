@@ -593,6 +593,51 @@ describe('WebSocket transport', () => {
   });
 });
 
+describe('emotes', () => {
+  it("shows a seated player's emote to the whole Room, one at a time", async () => {
+    const [lan, minh, hoa, out] = [
+      await connect(),
+      await connect(),
+      await connect(),
+      await connect(),
+    ];
+    const a = await lan.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Lan' });
+    const lanId = (a.user as { id: string }).id;
+    for (const c of [minh, hoa, out])
+      await c.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Khách' });
+    expect(await out.request('room:emote', { emote: 'clap' })).toMatchObject({ ok: false });
+    const { roomCode } = await lan.request('room:create', {
+      gameId: 'caro',
+      version: CARO_VERSION,
+    });
+    await minh.request('room:join', { roomCode });
+    await hoa.request('room:join', { roomCode });
+
+    expect(await lan.request('room:emote', { emote: 'nope' })).toMatchObject({ ok: false });
+    expect(await lan.request('room:emote', { emote: 'clap' })).toEqual({ ok: true });
+    expect(await lan.request('room:emote', { emote: 'cry' })).toEqual({
+      ok: false,
+      error: 'Gửi chậm lại một chút',
+    });
+    expect(await hoa.request('room:emote', { emote: 'clap' })).toEqual({
+      ok: false,
+      error: 'Ngồi vào ghế trước đã',
+    });
+    expect(await minh.request('room:emote', { emote: 'laugh' })).toEqual({ ok: true });
+    await settle();
+
+    const emotes = (c: typeof lan) =>
+      c.pushed.filter((m) => m.event === 'room:emote').map((m) => m.data);
+    const expected = [
+      { roomCode, playerId: lanId, emote: 'clap' },
+      { roomCode, playerId: expect.any(String), emote: 'laugh' },
+    ];
+    for (const c of [lan, minh, hoa]) expect(emotes(c)).toEqual(expected);
+    expect(emotes(out)).toEqual([]);
+    for (const c of [lan, minh, hoa, out]) c.ws.close();
+  });
+});
+
 describe('Bạn bè over the socket', () => {
   it('asks, accepts, chats and invites, pushing each change to the other side', async () => {
     const lan = await connect();

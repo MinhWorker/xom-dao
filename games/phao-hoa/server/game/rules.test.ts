@@ -71,6 +71,12 @@ describe('fire', () => {
     ];
     for (const fire of fires) {
       const paths = rays(fire);
+      // Where every spark is at every moment, worked out once for all the marks: x, y, time.
+      const moments: number[] = [];
+      for (const ray of paths)
+        for (let t = 0; t <= fire.life; t += 0.05)
+          moments.push(...sparkAt(fire, ray, t / fire.life), t);
+      const sparks = Float64Array.from(moments);
       for (let i = 0; i < 400; i++) {
         const mark = {
           x: sin(i * 1.7) * 160,
@@ -78,12 +84,14 @@ describe('fire', () => {
           vx: sin(i) * 0.3,
           vy: 0,
         };
-        let nearest = Number.POSITIVE_INFINITY;
+        let closest = Number.POSITIVE_INFINITY;
+        for (let at = 0; at < sparks.length; at += 3) {
+          const dx = mark.x + mark.vx * (sparks[at + 2] as number) - (sparks[at] as number);
+          const dy = mark.y - (sparks[at + 1] as number);
+          closest = Math.min(closest, dx * dx + dy * dy);
+        }
+        let nearest = Math.sqrt(closest) - 15;
         for (const ray of paths) {
-          for (let t = 0; t <= fire.life; t += 0.05) {
-            const [x, y] = sparkAt(fire, ray, t / fire.life);
-            nearest = Math.min(nearest, Math.hypot(mark.x + mark.vx * t - x, mark.y - y) - 15);
-          }
           const [x, y] = sparkAt(fire, ray, 1);
           if (fire.pop)
             nearest = Math.min(

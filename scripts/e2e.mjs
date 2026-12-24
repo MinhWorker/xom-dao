@@ -4,7 +4,7 @@
 // Bob's Game (held back for the screenshot), and they play the Game inside its
 // iframe until the Match ends. Both pages must receive `match:result` and show the Results, and
 // holding the eye button must hide the HUD.
-// In Caro, Cam opens the Room's link mid-Match with only a name and watches to the Results.
+// In Caro, Alice first sends Bob an emote, and Cam opens the Room's link mid-Match with only a name and watches to the Results.
 // Caro then goes on in the same Room: Alice plays again, Bob reloads mid-Match and carries on from
 // where it was, Cam goes to the waiting room and back to the Match, Alice's back button asks before leaving, and Bob leaves mid-Match, so Alice is
 // told and wins, and Bob is back at the Bến.
@@ -215,6 +215,8 @@ async function watchCaro({ open, code }) {
   const game = c.frameLocator('iframe');
   await game.locator('.seat.active').waitFor();
   if (await game.locator('.seat.me').count()) throw new Error('Cam has a seat in the Match');
+  if (await c.getByRole('button', { name: 'Biểu cảm' }).count())
+    throw new Error('Cam may send emotes, which are for people seated');
   const seen = marksIn(cam);
   const spot = await game.locator('#board').evaluate(() => window.caro.at(7, 7));
   await game.locator('#board').click({ position: spot });
@@ -223,9 +225,26 @@ async function watchCaro({ open, code }) {
   return { cam, c };
 }
 
+/** Alice sends an emote from the corner; Bob sees who said what, and hides the others' after. */
+async function emote(a, b) {
+  const panel = (page) => page.getByRole('dialog', { name: 'Biểu cảm' });
+  const bubbles = (page) => page.getByRole('list', { name: 'Biểu cảm vừa gửi' });
+  await a.getByRole('button', { name: 'Biểu cảm' }).click();
+  await panel(a).getByRole('button', { name: 'Hay quá!' }).click();
+  await panel(a).waitFor({ state: 'hidden' });
+  const seen = bubbles(b).getByRole('listitem').filter({ hasText: 'Alice' });
+  await seen.getByText('Hay quá!').waitFor();
+  await b.screenshot({ path: resolve(shots, 'caro-3-emote.png') });
+  await b.getByRole('button', { name: 'Biểu cảm' }).click();
+  await panel(b).getByRole('switch', { name: 'Ẩn biểu cảm người khác' }).click();
+  await seen.waitFor({ state: 'detached', timeout: 1000 });
+  await b.keyboard.press('Escape');
+}
+
 /** Clicks marks in the Game's iframe; each player waits for their own turn. */
 async function playCaro(room) {
   const { alice, a, b } = room;
+  await emote(a, b);
   for (const [turn, cell] of X_CELLS.entries()) {
     await markCaro(a, cell, turn === X_CELLS.length - 1);
     if (turn === 2) await b.screenshot({ path: resolve(shots, 'caro-3-playing.png') });
