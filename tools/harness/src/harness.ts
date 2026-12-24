@@ -110,6 +110,10 @@ export class Harness {
     this.player(player).setHidden(hidden);
   }
 
+  menu(player: number, open: boolean) {
+    this.player(player).setMenu(open);
+  }
+
   settings(player: number, settings: Partial<BridgeSettings>) {
     const target = this.player(player);
     target.setSettings({ ...target.settings, ...settings });
@@ -184,6 +188,7 @@ export class Harness {
         client: p.hasClient,
         loaded: p.loaded,
         hidden: p.hidden,
+        menuOpen: p.menuOpen,
         inits: p.inits,
         doneFor: p.doneFor,
         view: p.match?.view ?? null,

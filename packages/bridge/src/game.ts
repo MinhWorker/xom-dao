@@ -28,6 +28,8 @@ export interface GameBridgeHandlers {
   onMessage?(event: string, data: unknown): void;
   onSettings?(settings: BridgeSettings): void;
   onVisibility?(hidden: boolean): void;
+  /** Something of the Hub opened over the Game, or closed. */
+  onMenu?(open: boolean): void;
 }
 
 export interface GameBridge {
@@ -82,6 +84,9 @@ export function createGameBridge(
         break;
       case 'visibility':
         handlers.onVisibility?.(message.hidden);
+        break;
+      case 'menu':
+        handlers.onMenu?.(message.open);
         break;
     }
   });

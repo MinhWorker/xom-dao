@@ -20,7 +20,7 @@ import { SettingsOverlay } from '../settings/SettingsOverlay.js';
 import { GameFrame } from './GameFrame.js';
 import { type Table, tableNotices } from './notices.js';
 import { Peek } from './Peek.js';
-import { type Befriend, BefriendButton, PlayerSlot } from './PlayerSlot.js';
+import { type Befriend, BefriendButton, PlayerSlot, Portrait } from './PlayerSlot.js';
 import { Results } from './Results.js';
 import styles from './Room.module.css';
 import { MyPreferences, RoomOptions } from './RoomOptions.js';
@@ -49,6 +49,7 @@ export function Room({ code }: { code: string }) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [peeking, setPeeking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const here = room?.code === code ? room : null;
   const game = here ? gameById(here.gameId) : undefined;
@@ -292,12 +293,13 @@ export function Room({ code }: { code: string }) {
           <section className={styles.watchers} aria-label="Khách xem">
             <h2 className={styles.watchersTitle}>
               <IconEye stroke={2} aria-hidden />
-              Khách xem · {watchers.length}
+              <span className={styles.watchersWord}>Khách xem ·</span> {watchers.length}
             </h2>
             {watchers.length > 0 && (
               <ul className={styles.watcherList}>
                 {watchers.map((w) => (
                   <li key={w.id} className={w.id === user.id ? styles.watcherMe : undefined}>
+                    <Portrait member={w} className={styles.watcherPicture} />
                     <span className={styles.watcherName}>{w.name}</span>
                     {w.id !== user.id && (
                       <BefriendButton
@@ -411,6 +413,7 @@ export function Room({ code }: { code: string }) {
             emblem={game.emblem}
             {...(solo && { best: scores.best })}
             buttons={tools}
+            covered={menuOpen || settingsOpen || rulesOpen || leaving}
             onDone={setDoneFor}
           />
           <div className={styles.corner}>
@@ -420,6 +423,7 @@ export function Room({ code }: { code: string }) {
               <SoundToggle />
               <Menu
                 label="Menu ván"
+                onOpenChange={setMenuOpen}
                 trigger={<IconMenu2 stroke={2} aria-hidden />}
                 items={[
                   ...(game.rules.length > 0
