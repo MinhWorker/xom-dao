@@ -1,5 +1,7 @@
 Animal avatars (avatar-<animal>.webp) use Microsoft Fluent Emoji (3D),
 https://github.com/microsoft/fluentui-emoji
+Emotes (emotes/*.webp) use Microsoft Fluent Emoji (animated),
+https://github.com/microsoft/fluentui-emoji-animated
 
 MIT License
 

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { avatarSchema, claimSchema, frameSchema, profileSchema } from './account.js';
+import {
+  avatarSchema,
+  claimSchema,
+  frameSchema,
+  passwordChangeSchema,
+  profileSchema,
+} from './account.js';
 
 /**
  * The contract between clients and the server, written once as zod schemas. The server
@@ -320,6 +326,15 @@ export const RoomInvite = z.object({
 });
 export type RoomInvite = z.infer<typeof RoomInvite>;
 
+// ── Emotes ──────────────────────────────────────────────────────────────────────────────────
+
+/** What someone in a seat may say during a Match (`room:emote`), in the order the Hub shows them. */
+export const EmoteId = z.enum(['hello', 'laugh', 'clap', 'shock', 'cry', 'angry', 'hurry', 'cool']);
+export type EmoteId = z.infer<typeof EmoteId>;
+
+/** An account may send one emote per this many milliseconds. */
+export const EMOTE_COOLDOWN_MS = 2000;
+
 // ── Requests and events ─────────────────────────────────────────────────────────────────────
 
 const Empty = z.object({});
@@ -363,6 +378,8 @@ export const requests = {
   'profile:update': { req: profileSchema, res: z.object({ user: User }) },
   /** A guest picks a username and password, and keeps the account with all it has. */
   'account:claim': { req: claimSchema, res: z.object({ user: User }) },
+  /** Change the password; every other device is logged out. */
+  'account:password': { req: passwordChangeSchema, res: Empty },
   /** Someone's level and ranks (yours without `userId`). */
   'stats:get': { req: z.object({ userId: z.string().optional() }), res: PlayerStats },
   /** The top `RANKING_LIMIT` of a board: `core` (by experience) or a game's id (by wins). */
@@ -390,6 +407,8 @@ export const requests = {
    * disbanded ('room:closed').
    */
   'room:leave': { req: Empty, res: Empty },
+  /** Someone seated shows everyone in the Room an emote, at most one per `EMOTE_COOLDOWN_MS`. */
+  'room:emote': { req: z.object({ emote: EmoteId }), res: Empty },
   /** Host only, between Matches: replace the Room's options (checked like `room:create`'s). */
   'room:options': { req: z.object({ options: RoomOptions }), res: Empty },
   /**
@@ -482,6 +501,8 @@ export const events = {
   }),
   /** A settled Match's places and scores, once recorded; a failed settle sends none. */
   'match:result': MatchResultNotice,
+  /** Someone seated (you too) sent an emote. */
+  'room:emote': z.object({ roomCode: z.string(), playerId: z.string(), emote: EmoteId }),
   /** The Room was disbanded, or you left it from another device. */
   'room:closed': RoomClosed,
   /** Your Bạn bè list changed: a request, an answer, a friend coming online or into a room. */

@@ -70,14 +70,12 @@ describe('fire', () => {
     ];
     for (const fire of fires) {
       const paths = rays(fire);
-      const steps = Array.from({ length: Math.floor(fire.life / 0.05) + 1 }, (_, i) => i * 0.05);
-      const sparks = paths.flatMap((ray) =>
-        steps.map((t) => {
-          const [x, y] = sparkAt(fire, ray, t / fire.life);
-          return { t, x, y };
-        }),
-      );
-      const ends = paths.map((ray) => sparkAt(fire, ray, 1));
+      // Where every spark is at every moment, worked out once for all the marks: x, y, time.
+      const moments: number[] = [];
+      for (const ray of paths)
+        for (let t = 0; t <= fire.life; t += 0.05)
+          moments.push(...sparkAt(fire, ray, t / fire.life), t);
+      const sparks = Float64Array.from(moments);
       for (let i = 0; i < 400; i++) {
         const mark = {
           x: sin(i * 1.7) * 160,
@@ -85,21 +83,21 @@ describe('fire', () => {
           vx: sin(i) * 0.3,
           vy: 0,
         };
-        // Squares, as Math.hypot over every spark takes seconds on a busy CI machine.
-        let square = Number.POSITIVE_INFINITY;
-        for (const { t, x, y } of sparks) {
-          const dx = mark.x + mark.vx * t - x;
-          const dy = mark.y - y;
-          const now = dx * dx + dy * dy;
-          if (now < square) square = now;
+        let closest = Number.POSITIVE_INFINITY;
+        for (let at = 0; at < sparks.length; at += 3) {
+          const dx = mark.x + mark.vx * (sparks[at + 2] as number) - (sparks[at] as number);
+          const dy = mark.y - (sparks[at + 1] as number);
+          closest = Math.min(closest, dx * dx + dy * dy);
         }
-        let nearest = Math.sqrt(square) - 15;
-        if (fire.pop)
-          for (const [x, y] of ends)
+        let nearest = Math.sqrt(closest) - 15;
+        for (const ray of paths) {
+          const [x, y] = sparkAt(fire, ray, 1);
+          if (fire.pop)
             nearest = Math.min(
               nearest,
               Math.hypot(mark.x + mark.vx * fire.life - x, mark.y - y) - fire.pop,
             );
+        }
         const t = touches(fire, paths, mark, 15);
         if (nearest < -0.8) expect(t).toBeGreaterThan(0);
         if (nearest > 0.8) expect(t).toBe(0);

@@ -510,6 +510,51 @@ describe('WebSocket transport', () => {
   });
 });
 
+describe('emotes', () => {
+  it("shows a seated player's emote to the whole Room, one at a time", async () => {
+    const [lan, minh, hoa, out] = [
+      await connect(),
+      await connect(),
+      await connect(),
+      await connect(),
+    ];
+    const a = await lan.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Lan' });
+    const lanId = (a.user as { id: string }).id;
+    for (const c of [minh, hoa, out])
+      await c.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Khách' });
+    expect(await out.request('room:emote', { emote: 'clap' })).toMatchObject({ ok: false });
+    const { roomCode } = await lan.request('room:create', {
+      gameId: 'caro',
+      version: CARO_VERSION,
+    });
+    await minh.request('room:join', { roomCode });
+    await hoa.request('room:join', { roomCode });
+
+    expect(await lan.request('room:emote', { emote: 'nope' })).toMatchObject({ ok: false });
+    expect(await lan.request('room:emote', { emote: 'clap' })).toEqual({ ok: true });
+    expect(await lan.request('room:emote', { emote: 'cry' })).toEqual({
+      ok: false,
+      error: 'Gửi chậm lại một chút',
+    });
+    expect(await hoa.request('room:emote', { emote: 'clap' })).toEqual({
+      ok: false,
+      error: 'Ngồi vào ghế trước đã',
+    });
+    expect(await minh.request('room:emote', { emote: 'laugh' })).toEqual({ ok: true });
+    await settle();
+
+    const emotes = (c: typeof lan) =>
+      c.pushed.filter((m) => m.event === 'room:emote').map((m) => m.data);
+    const expected = [
+      { roomCode, playerId: lanId, emote: 'clap' },
+      { roomCode, playerId: expect.any(String), emote: 'laugh' },
+    ];
+    for (const c of [lan, minh, hoa]) expect(emotes(c)).toEqual(expected);
+    expect(emotes(out)).toEqual([]);
+    for (const c of [lan, minh, hoa, out]) c.ws.close();
+  });
+});
+
 describe('Bạn bè over the socket', () => {
   it('asks, accepts, chats and invites, pushing each change to the other side', async () => {
     const lan = await connect();
@@ -598,5 +643,52 @@ describe('an invite link', () => {
     expect(await mai.request('session:resume')).toMatchObject({ room: { roomCode } });
     lan.ws.close();
     mai.ws.close();
+  });
+});
+
+describe('passwords over the socket', () => {
+  const post = (path: string, body: object, ip: string) =>
+    fetch(`${httpUrl}/api/auth/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+      body: JSON.stringify(body),
+    });
+
+  it('changes the password, keeping this device and closing the others', async () => {
+    const username = `doi${Date.now().toString(36)}`;
+    const account = { username, password: 'secret1', name: 'Đổi', avatar: 'boy' };
+    const { token } = (await (await post('register', account, '1.1.1.1')).json()) as {
+      token: string;
+    };
+    const login = { protocol: PROTOCOL_VERSION };
+    const here = await connect();
+    const tab = await connect();
+    const phone = await connect();
+    await here.request('auth:token', { ...login, token });
+    await tab.request('auth:token', { ...login, token });
+    const { token: phoneToken } = await phone.request('auth:login', { ...login, ...account });
+    const gone = new Promise((resolve) => phone.ws.once('close', resolve));
+    const change = { current: 'secret1', next: 'secret2' };
+    expect(await here.request('account:password', change)).toEqual({ ok: true });
+    await gone;
+    expect(await here.request('history:recent')).toMatchObject({ ok: true });
+    expect(await tab.request('history:recent')).toMatchObject({ ok: true });
+    const back = await connect();
+    expect(await back.request('auth:token', { ...login, token: phoneToken })).toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+    for (const { ws } of [here, tab, back]) ws.close();
+  });
+
+  it('answers 429 after too many wrong passwords from one address', async () => {
+    const wrong = { username: 'nobody', password: 'wrong1' };
+    for (let i = 0; i < 5; i++) expect((await post('login', wrong, '2.2.2.2')).status).toBe(400);
+    const refused = await post('login', wrong, '2.2.2.2');
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      message: 'Sai mật khẩu quá nhiều lần, thử lại sau 1 phút',
+    });
+    expect((await post('login', wrong, '3.3.3.3')).status).toBe(400);
   });
 });
