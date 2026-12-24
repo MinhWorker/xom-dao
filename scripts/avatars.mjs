@@ -4,10 +4,12 @@
 //   node scripts/avatars.mjs frames              frame-<id> recolored from frame-gold
 //   node scripts/avatars.mjs emoji <assets dir>  avatar-<id> from Microsoft Fluent Emoji 3D (MIT):
 //     npm pack @lobehub/fluent-emoji-3d && tar xzf lobehub-fluent-emoji-3d-*.tgz → package/assets
+//   node scripts/avatars.mjs anime               avatar-<id> drawn by lib/anime-avatars.mjs
 // The ids match AVATARS and FRAMES in packages/shared/src/account.ts.
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { ANIME, animeAvatar } from './lib/anime-avatars.mjs';
 
 sharp.cache(false);
 
@@ -132,9 +134,17 @@ if (mode === 'gold') {
       .toFile(join(images, `avatar-${id}.webp`));
     console.log(`avatar-${id}.webp`);
   }
+} else if (mode === 'anime') {
+  for (const id of Object.keys(ANIME)) {
+    await sharp(Buffer.from(animeAvatar(id)))
+      .resize(SIZE, SIZE)
+      .webp(webp)
+      .toFile(join(images, `avatar-${id}.webp`));
+    console.log(`avatar-${id}.webp`);
+  }
 } else {
   console.error(
-    'usage: node scripts/avatars.mjs gold | frames | emoji <fluent-emoji-3d package/assets>',
+    'usage: node scripts/avatars.mjs gold | frames | anime | emoji <fluent-emoji-3d package/assets>',
   );
   process.exit(1);
 }

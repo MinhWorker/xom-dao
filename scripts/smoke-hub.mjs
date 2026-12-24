@@ -91,7 +91,7 @@ async function main() {
         username: `${name.toLowerCase()}${tag}`,
         password: 'smoke123',
         name,
-        avatar: 'boy',
+        avatar: 'scout',
         frame: 'gold',
       }),
     });

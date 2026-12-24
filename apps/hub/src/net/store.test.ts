@@ -6,7 +6,7 @@ const user = {
   id: 'u1',
   username: 'minh',
   name: 'Minh',
-  avatar: 'boy',
+  avatar: 'scout',
   frame: 'gold',
 };
 
@@ -14,7 +14,7 @@ const lan = {
   id: 'u2',
   username: 'lan',
   name: 'Lan',
-  avatar: 'girl',
+  avatar: 'odango',
   frame: 'gold',
   state: 'friend',
   online: true,
@@ -286,10 +286,10 @@ describe('store', () => {
 
   it('keeps the account the server returns after a profile change', async () => {
     const store = await online();
-    const changed = store.request('profile:update', { name: 'Minh', avatar: 'dang' });
-    lastSocket().reply('profile:update', { ok: true, user: { ...user, avatar: 'dang' } });
+    const changed = store.request('profile:update', { name: 'Minh', avatar: 'scholar' });
+    lastSocket().reply('profile:update', { ok: true, user: { ...user, avatar: 'scholar' } });
     await changed;
-    expect(store.getState().user?.avatar).toBe('dang');
+    expect(store.getState().user?.avatar).toBe('scholar');
   });
 
   it('forgets the Room once the server lets us leave it', async () => {
@@ -377,7 +377,7 @@ describe('store', () => {
     const invite = {
       fromId: 'u2',
       fromName: 'Lan',
-      avatar: 'girl',
+      avatar: 'odango',
       frame: 'gold',
       roomCode: 'WXYZ',
       gameId: 'caro',

@@ -3,13 +3,13 @@ import { AccountsService } from './accounts.service.js';
 import { MemoryAccountsStore } from './accounts.store.js';
 
 const newService = () => new AccountsService(new MemoryAccountsStore());
-const minh = { username: 'Minh99', password: 'secret1', name: 'Gà Bông', avatar: 'boy' };
+const minh = { username: 'Minh99', password: 'secret1', name: 'Gà Bông', avatar: 'scout' };
 
 describe('AccountsService', () => {
   it('registers, then logs in with any letter case of the username', async () => {
     const accounts = newService();
     const { token, user } = await accounts.register(minh);
-    expect(user).toMatchObject({ username: 'minh99', name: 'Gà Bông', avatar: 'boy' });
+    expect(user).toMatchObject({ username: 'minh99', name: 'Gà Bông', avatar: 'scout' });
     expect(await accounts.authenticate(token)).toEqual(user);
     const again = await accounts.login({ username: 'MINH99', password: 'secret1' });
     expect(again.user.id).toBe(user.id);
@@ -45,7 +45,7 @@ describe('AccountsService', () => {
       'Khung này chưa có',
     );
     await expect(accounts.register(minh)).resolves.toMatchObject({
-      user: { avatar: 'boy', frame: 'gold' },
+      user: { avatar: 'scout', frame: 'gold' },
     });
   });
 
@@ -71,9 +71,12 @@ describe('AccountsService', () => {
   it('changes the display name and avatar', async () => {
     const accounts = newService();
     const { user } = await accounts.register(minh);
-    const updated = await accounts.updateProfile(user.id, { name: '  Mèo Lười ', avatar: 'girl' });
-    expect(updated).toMatchObject({ username: 'minh99', name: 'Mèo Lười', avatar: 'girl' });
-    await expect(accounts.updateProfile(user.id, { name: ' ', avatar: 'girl' })).rejects.toThrow(
+    const updated = await accounts.updateProfile(user.id, {
+      name: '  Mèo Lười ',
+      avatar: 'odango',
+    });
+    expect(updated).toMatchObject({ username: 'minh99', name: 'Mèo Lười', avatar: 'odango' });
+    await expect(accounts.updateProfile(user.id, { name: ' ', avatar: 'odango' })).rejects.toThrow(
       'Bạn cần nhập tên',
     );
   });

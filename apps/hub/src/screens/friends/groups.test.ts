@@ -6,7 +6,7 @@ const friend = (patch: Partial<Friend>): Friend => ({
   id: 'u1',
   username: 'lan',
   name: 'Lan',
-  avatar: 'girl',
+  avatar: 'odango',
   frame: 'gold',
   state: 'friend',
   online: true,
