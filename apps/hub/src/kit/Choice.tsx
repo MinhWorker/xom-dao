@@ -10,6 +10,8 @@ export interface ChoiceOption {
 
 export interface ChoiceProps {
   label: string;
+  /** Keeps the label for screen readers only. */
+  hideLabel?: boolean;
   options: ChoiceOption[];
   value: string;
   onChange(value: string): void;
@@ -17,11 +19,11 @@ export interface ChoiceProps {
 }
 
 /** One of a few options, as a `radiogroup`: arrow keys move and select. */
-export function Choice({ label, options, value, onChange, disabled }: ChoiceProps) {
+export function Choice({ label, hideLabel, options, value, onChange, disabled }: ChoiceProps) {
   const labelId = useId();
   return (
     <div className={styles.choice}>
-      <span id={labelId} className={styles.label}>
+      <span id={labelId} className={styles.label} hidden={hideLabel}>
         {label}
       </span>
       <div

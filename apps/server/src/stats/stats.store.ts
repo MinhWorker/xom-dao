@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { Db, DbTx } from '../db/db.module.js';
 import { playerStats, statMatches } from '../db/schema.js';
 
@@ -25,10 +25,18 @@ export interface StatsStore {
   /** Adds one count outside any game. */
   add(userId: string, count: StatCount): Promise<void>;
   counts(userId: string): Promise<StatRow[]>;
-  /** The highest counts of a stat of a game, most first (ties by account id); above 0 only. */
-  top(gameId: string, name: string, limit: number): Promise<{ userId: string; value: number }[]>;
-  /** How many accounts have more of a stat of a game than `value`. */
-  above(gameId: string, name: string, value: number): Promise<number>;
+  /**
+   * The highest counts of a stat of a game, most first (ties by account id); above 0 only. With
+   * `among`, only those accounts'.
+   */
+  top(
+    gameId: string,
+    name: string,
+    limit: number,
+    among?: string[],
+  ): Promise<{ userId: string; value: number }[]>;
+  /** How many accounts (of `among`, when given) have more of a stat of a game than `value`. */
+  above(gameId: string, name: string, value: number, among?: string[]): Promise<number>;
 }
 
 export class PgStatsStore implements StatsStore {
@@ -76,18 +84,23 @@ export class PgStatsStore implements StatsStore {
       .where(eq(playerStats.userId, userId));
   }
 
-  top(gameId: string, name: string, limit: number) {
+  top(gameId: string, name: string, limit: number, among?: string[]) {
     return this.db
       .select({ userId: playerStats.userId, value: playerStats.value })
       .from(playerStats)
       .where(
-        and(eq(playerStats.gameId, gameId), eq(playerStats.name, name), gt(playerStats.value, 0)),
+        and(
+          eq(playerStats.gameId, gameId),
+          eq(playerStats.name, name),
+          gt(playerStats.value, 0),
+          among && inArray(playerStats.userId, among),
+        ),
       )
       .orderBy(desc(playerStats.value), playerStats.userId)
       .limit(limit);
   }
 
-  async above(gameId: string, name: string, value: number) {
+  async above(gameId: string, name: string, value: number, among?: string[]) {
     const [row] = await this.db
       .select({ n: count() })
       .from(playerStats)
@@ -96,6 +109,7 @@ export class PgStatsStore implements StatsStore {
           eq(playerStats.gameId, gameId),
           eq(playerStats.name, name),
           gt(playerStats.value, value),
+          among && inArray(playerStats.userId, among),
         ),
       );
     return Number(row?.n ?? 0);
@@ -121,20 +135,24 @@ export class MemoryStatsStore implements StatsStore {
       .map(({ gameId, name, value }) => ({ gameId, name, value }));
   }
 
-  async top(gameId: string, name: string, limit: number) {
-    return this.board(gameId, name)
+  async top(gameId: string, name: string, limit: number, among?: string[]) {
+    return this.board(gameId, name, among)
       .sort((a, b) => b.value - a.value || (a.userId < b.userId ? -1 : 1))
       .slice(0, limit)
       .map(({ userId, value }) => ({ userId, value }));
   }
 
-  async above(gameId: string, name: string, value: number) {
-    return this.board(gameId, name).filter((row) => row.value > value).length;
+  async above(gameId: string, name: string, value: number, among?: string[]) {
+    return this.board(gameId, name, among).filter((row) => row.value > value).length;
   }
 
-  private board(gameId: string, name: string) {
+  private board(gameId: string, name: string, among?: string[]) {
     return [...this.values.values()].filter(
-      (row) => row.gameId === gameId && row.name === name && row.value > 0,
+      (row) =>
+        row.gameId === gameId &&
+        row.name === name &&
+        row.value > 0 &&
+        (!among || among.includes(row.userId)),
     );
   }
 

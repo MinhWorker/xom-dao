@@ -120,8 +120,9 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
   (`stat_matches`): `played`, `won` (first place, not a draw), the game's `result.stats` (`ctx.stat`) into `player_stats`
   by game, and `XP_PER_GAME` into game `core`, stat `xp`.
 - `stats:get { userId? }` returns `PlayerStats` (level from `levelOf(xp)`, totals, ranks).
-  `ranking:get { board }` returns the top `RANKING_LIMIT`: `core` by `xp`, a game's id by `won`;
-  ties share a rank; `me` is your row when you are on it.
+  `ranking:get { board, friends? }` returns the top `RANKING_LIMIT`: `core` by `xp`, a game's id by
+  `won` (a solo Game's by `best`); ties share a rank; `me` is your row when you are on it. With
+  `friends: true` only you and your friends are ranked.
 
 ## Match history
 

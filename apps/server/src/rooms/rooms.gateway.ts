@@ -199,8 +199,12 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
   }
 
   @On('ranking:get')
-  rankingGet(socket: Client, req: { board?: unknown }) {
-    return this.handle(() => this.stats.ranking(String(req?.board ?? ''), socket.data.user.id));
+  rankingGet(socket: Client, req: { board?: unknown; friends?: unknown }) {
+    return this.handle(async () => {
+      const me = socket.data.user.id;
+      const friends = req?.friends === true ? await this.friends.friendIds(me) : undefined;
+      return this.stats.ranking(String(req?.board ?? ''), me, friends);
+    });
   }
 
   @On('save:get')
