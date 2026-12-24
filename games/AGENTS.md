@@ -502,9 +502,10 @@ Make a Godot Game:
    `godot.*`, so they never overwrite a `dist/index.js` the Game's own build writes. Add
    `--optional` when the Game server must still build where Godot is missing (Render builds every
    Game server and has no Godot): the export is then skipped with a warning and `dist/` has no
-   client. Add `"@xomdao/godot": "*"` and a `turbo.json` whose `build` inputs list
-   `$TURBO_ROOT$/tools/godot/...` (`games/tien-len/turbo.json`), so a change to the addon
-   rebuilds the Game. The preset
+   client. The Hub's build on Vercel sets `XOMDAO_SHIP=1`, which installs Godot instead. Add
+   `"@xomdao/godot": "*"` and a `turbo.json` whose `build` inputs list `$TURBO_ROOT$/tools/godot/...`
+   and whose `env` has `XOMDAO_SHIP` (`games/tien-len/turbo.json`), so a change to the addon rebuilds
+   the Game. The preset
    and the page shell (`web_shell.html`, which also reports loading `progress` to the Hub) come
    from `tools/godot`; the export runs on a copy under `.tools/export/` that follows symlinks.
    `--debug` makes a debug build.
