@@ -16,6 +16,7 @@ import {
 } from '@xomdao/shared';
 import { type WebSocket, WebSocketServer } from 'ws';
 import { AccountError, AccountsService } from '../accounts/accounts.service.js';
+import { clientIp } from '../accounts/client-ip.js';
 import { type Client, type Result, RoomsGateway, type SocketData } from './rooms.gateway.js';
 
 /** The path clients connect to. */
@@ -51,7 +52,7 @@ export class WsGateway implements OnApplicationBootstrap, BeforeApplicationShutd
     // Only /ws upgrades; anything else is left alone (and times out).
     http.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
       if (new URL(req.url ?? '/', 'http://x').pathname !== WS_PATH) return;
-      this.wss?.handleUpgrade(req, socket, head, (ws) => this.accept(ws));
+      this.wss?.handleUpgrade(req, socket, head, (ws) => this.accept(ws, clientIp(req)));
     });
     const alive = new WeakSet<WebSocket>();
     this.wss.on('connection', (ws) => {
@@ -76,15 +77,16 @@ export class WsGateway implements OnApplicationBootstrap, BeforeApplicationShutd
     this.wss?.close();
   }
 
-  /** Serves one connection. */
-  accept(ws: WebSocket) {
+  /** Serves one connection, from the address `ip`. */
+  accept(ws: WebSocket, ip: string) {
     this.wss?.emit('connection', ws);
     const client = {
-      data: {} as SocketData,
+      data: { ip } as SocketData,
       emit: (event: string, data: unknown) => {
         this.send(ws, { event, data });
         return true;
       },
+      close: () => ws.close(),
     } as unknown as Client;
     ws.on('message', (raw, isBinary) => {
       void this.onMessage(client, ws, isBinary ? '' : raw.toString());
@@ -130,11 +132,12 @@ export class WsGateway implements OnApplicationBootstrap, BeforeApplicationShutd
       if (event === 'auth:token') {
         const user = await this.accounts.authenticate(req.token);
         if (user) auth = { token: String(req.token), user };
-      } else if (event === 'auth:login') auth = await this.accounts.login(req);
+      } else if (event === 'auth:login') auth = await this.accounts.login(req, client.data.ip);
       else if (event === 'auth:guest') auth = await this.accounts.guest(req.name);
       else return { ok: false, error: `Không có lệnh ${event}` };
       if (!auth) return { ok: false, error: 'unauthorized' };
       client.data.user = auth.user;
+      client.data.token = auth.token;
       this.gateway.attach(client);
       return { ok: true, ...auth };
     } catch (err) {

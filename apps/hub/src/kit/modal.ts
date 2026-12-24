@@ -25,6 +25,9 @@ export async function closeAnimated(
   if (!keepOpen()) dialog.close();
 }
 
+/** React also hands a dialog the `close` and `cancel` of a dialog opened from inside it. */
+const fromInside = (e: SyntheticEvent) => e.target !== e.currentTarget;
+
 /**
  * Drives a modal `<dialog>` from `open`: `showModal()` when it turns true, the animated exit when it
  * turns false. Spread the returned props on the `<dialog>`; Escape and a close from elsewhere call `onClose`.
@@ -48,10 +51,12 @@ export function useModal(open: boolean, onClose?: () => void) {
 
   return {
     ref,
-    onClose() {
+    onClose(e: SyntheticEvent<HTMLDialogElement>) {
+      if (fromInside(e)) return;
       if (wanted.current) onClose?.();
     },
     onCancel(e: SyntheticEvent<HTMLDialogElement>) {
+      if (fromInside(e)) return;
       e.preventDefault();
       if (!onClose) return;
       playSound('close');

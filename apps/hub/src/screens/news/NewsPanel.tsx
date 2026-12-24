@@ -254,8 +254,8 @@ export function NewsPanel({ open, onClose, from }: NewsPanelProps) {
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}
-      onClose={() => {
-        modal.onClose();
+      onClose={(e) => {
+        modal.onClose(e);
         setLeaving(false);
         from.current?.focus({ preventScroll: true });
       }}
