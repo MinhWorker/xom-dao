@@ -424,202 +424,158 @@ export interface Upgrade {
   name: string;
   /** What one level does, for the player. */
   text: string;
-  branch: 'ruong' | 'xuong' | 'ban';
   max: number;
   cost: number;
   /** How many times dearer each next level is. */
   rise: number;
-  level: number;
 }
 export const UPGRADES = {
   liem: {
     name: 'Liềm sắc, cuốc tốt',
     text: 'Mỗi lần chạm làm được thêm 50% việc',
-    branch: 'ruong',
     max: 6,
     cost: 18,
     rise: 3.2,
-    level: 1,
   },
   giong: {
     name: 'Chọn giống',
     text: 'Thu hoạch thêm 10%',
-    branch: 'ruong',
     max: 10,
     cost: 45,
     rise: 2.4,
-    level: 1,
   },
   trau: {
     name: 'Trâu và máy cày',
     text: 'Cày nhanh gấp đôi',
-    branch: 'ruong',
     max: 3,
     cost: 90,
     rise: 9,
-    level: 2,
   },
   bom: {
     name: 'Mương và máy bơm',
     text: 'Ruộng giữ nước lâu thêm 40%, tưới nhanh gấp đôi',
-    branch: 'ruong',
     max: 4,
     cost: 130,
     rise: 6,
-    level: 2,
   },
   phan: {
     name: 'Ủ phân rơm',
     text: 'Mỗi lần bón thêm 12% màu mỡ',
-    branch: 'ruong',
     max: 3,
     cost: 260,
     rise: 5,
-    level: 3,
   },
   cay: {
     name: 'Máy cấy',
     text: 'Gieo cấy nhanh gấp đôi',
-    branch: 'ruong',
     max: 3,
     cost: 900,
     rise: 8,
-    level: 4,
   },
   gat: {
     name: 'Máy gặt',
     text: 'Gặt nhanh gấp đôi',
-    branch: 'ruong',
     max: 3,
     cost: 1300,
     rise: 8,
-    level: 5,
   },
   de: {
     name: 'Đê bao',
     text: 'Bão làm hại ít đi một nửa',
-    branch: 'ruong',
     max: 2,
     cost: 1800,
     rise: 7,
-    level: 5,
   },
   ret: {
     name: 'Giống chịu rét',
     text: 'Mùa đông lúa lớn nhanh thêm 40%',
-    branch: 'ruong',
     max: 2,
     cost: 2600,
     rise: 7,
-    level: 6,
   },
   kho: {
     name: 'Kho thóc',
     text: 'Chứa thêm 50% mỗi loại',
-    branch: 'xuong',
     max: 12,
     cost: 35,
     rise: 2.7,
-    level: 1,
   },
   tay: {
     name: 'Tay nghề',
     text: 'Thợ làm nhanh thêm 15%',
-    branch: 'xuong',
     max: 8,
     cost: 240,
     rise: 3,
-    level: 3,
   },
   say: {
     name: 'Lò sấy trấu',
     text: 'Trời mưa vẫn làm khô được thóc, mỗi mẻ đốt 1 trấu',
-    branch: 'xuong',
     max: 1,
     cost: 600,
     rise: 1,
-    level: 4,
   },
   kheo: {
     name: 'Khéo tay',
     text: 'Thêm 6% khả năng một mẻ ra gấp đôi',
-    branch: 'xuong',
     max: 5,
     cost: 1600,
     rise: 4,
-    level: 5,
   },
   'bep-trau': {
     name: 'Bếp trấu',
     text: 'Bếp, lò bánh và lò rượu nhanh thêm 35% khi có trấu, mỗi mẻ đốt 1 trấu',
-    branch: 'xuong',
     max: 1,
     cost: 5200,
     rise: 1,
-    level: 7,
   },
   so: {
     name: 'Sổ đơn hàng',
     text: 'Nhận thêm một đơn cùng lúc',
-    branch: 'ban',
     max: 3,
     cost: 80,
     rise: 14,
-    level: 2,
   },
   'dai-bao': {
     name: 'Đài dự báo',
     text: 'Biết trước thời tiết thêm một ngày',
-    branch: 'ban',
     max: 2,
     cost: 70,
     rise: 5,
-    level: 2,
   },
   bien: {
     name: 'Biển hiệu',
     text: 'Bán được giá hơn 6%',
-    branch: 'ban',
     max: 10,
     cost: 150,
     rise: 2.8,
-    level: 3,
   },
   sap: {
     name: 'Sạp chợ',
     text: 'Bán được nhiều hơn 40% trước khi rớt giá',
-    branch: 'ban',
     max: 6,
     cost: 320,
     rise: 3.4,
-    level: 4,
   },
   'co-hang': {
     name: 'Cô bán hàng',
     text: 'Tự bán phần dư ở chợ',
-    branch: 'ban',
     max: 1,
     cost: 850,
     rise: 1,
-    level: 4,
   },
   xe: {
     name: 'Ghe chở hàng',
     text: 'Khách chờ lâu thêm 25%',
-    branch: 'ban',
     max: 3,
     cost: 1400,
     rise: 5,
-    level: 5,
   },
   'giao-hang': {
     name: 'Người giao hàng',
     text: 'Đủ hàng là tự giao',
-    branch: 'ban',
     max: 1,
     cost: 26000,
     rise: 1,
-    level: 9,
   },
 } as const satisfies Record<string, Upgrade>;
 export type UpgradeId = keyof typeof UPGRADES;
@@ -644,6 +600,59 @@ export const PERKS = {
 } as const satisfies Record<string, Perk>;
 export type PerkId = keyof typeof PERKS;
 export const PERK_IDS = Object.keys(PERKS) as [PerkId, ...PerkId[]];
+
+/** The boughs of the tree of trades; `goc` are its roots, which are bought with golden grains. */
+export type Bough = 'ruong' | 'xuong' | 'ban' | 'goc';
+/** All that can be bought for good: upgrades, workshops, land (`thua`), crew (`nguoi`) and perks. */
+export type NodeId = UpgradeId | StationId | PerkId | 'thua' | 'nguoi';
+export interface TreeNode {
+  bough: Bough;
+  /** The node it grows from, and the rank that one must have; none grows from the trunk. */
+  needs: readonly [NodeId, number] | null;
+}
+/** A node once bought stays open whatever it needs: farms older than the tree keep what they own. */
+export const TREE: Record<NodeId, TreeNode> = {
+  liem: { bough: 'ruong', needs: null },
+  thua: { bough: 'ruong', needs: null },
+  nguoi: { bough: 'ruong', needs: ['thua', 1] },
+  tay: { bough: 'ruong', needs: ['nguoi', 2] },
+  giong: { bough: 'ruong', needs: ['liem', 1] },
+  phan: { bough: 'ruong', needs: ['giong', 2] },
+  ret: { bough: 'ruong', needs: ['phan', 1] },
+  trau: { bough: 'ruong', needs: ['liem', 1] },
+  cay: { bough: 'ruong', needs: ['trau', 1] },
+  gat: { bough: 'ruong', needs: ['cay', 1] },
+  bom: { bough: 'ruong', needs: ['liem', 1] },
+  de: { bough: 'ruong', needs: ['bom', 1] },
+  'san-phoi': { bough: 'xuong', needs: null },
+  kho: { bough: 'xuong', needs: ['san-phoi', 1] },
+  'nha-xay': { bough: 'xuong', needs: ['san-phoi', 1] },
+  say: { bough: 'xuong', needs: ['nha-xay', 1] },
+  bep: { bough: 'xuong', needs: ['nha-xay', 1] },
+  kheo: { bough: 'xuong', needs: ['bep', 1] },
+  'bep-trau': { bough: 'xuong', needs: ['bep', 2] },
+  'lo-ruou': { bough: 'xuong', needs: ['bep', 2] },
+  'chuong-vit': { bough: 'xuong', needs: ['nha-xay', 1] },
+  'nha-nam': { bough: 'xuong', needs: ['chuong-vit', 1] },
+  'coi-bot': { bough: 'xuong', needs: ['nha-xay', 2] },
+  'lo-banh': { bough: 'xuong', needs: ['coi-bot', 1] },
+  so: { bough: 'ban', needs: null },
+  'dai-bao': { bough: 'ban', needs: ['so', 1] },
+  bien: { bough: 'ban', needs: ['so', 1] },
+  sap: { bough: 'ban', needs: ['bien', 1] },
+  'co-hang': { bough: 'ban', needs: ['sap', 1] },
+  xe: { bough: 'ban', needs: ['so', 1] },
+  'giao-hang': { bough: 'ban', needs: ['xe', 1] },
+  dat: { bough: 'goc', needs: null },
+  ruong: { bough: 'goc', needs: ['dat', 1] },
+  nghe: { bough: 'goc', needs: null },
+  con: { bough: 'goc', needs: ['nghe', 1] },
+  thom: { bough: 'goc', needs: null },
+  khach: { bough: 'goc', needs: ['thom', 1] },
+  von: { bough: 'goc', needs: null },
+  nha: { bough: 'goc', needs: ['von', 1] },
+};
+export const NODE_IDS = Object.keys(TREE) as [NodeId, ...NodeId[]];
 
 export interface Customer {
   name: string;
@@ -788,6 +797,7 @@ export const GOALS: readonly Goal[] = [
   { text: 'Tưới một thửa bị khô', count: 'tuoi', need: 1, cash: 5 },
   { text: 'Gặt được 20 lúa', count: 'gat', need: 20, cash: 8 },
   { text: 'Bán 10 món ở chợ', count: 'ban', need: 10, cash: 10 },
+  { text: 'Mở một nhánh trên cây nghề', count: 'nhanh', need: 1, cash: 10 },
   { text: 'Dựng sân phơi', count: 'xay:san-phoi', need: 1, cash: 12 },
   { text: 'Giao đơn hàng đầu tiên', count: 'giao', need: 1, cash: 15 },
   { text: 'Phơi được 30 thóc khô', count: 'ra:thoc-te', need: 30, cash: 20 },

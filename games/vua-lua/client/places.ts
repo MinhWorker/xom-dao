@@ -1,24 +1,41 @@
 /** Where everything stands in the world, in px at zoom 1, and what a tap there means. Pure. */
 import { FIELD } from '../server/game/tuning.js';
 import type { BuildingId } from './buildings.js';
-import { isoX, isoY, UNIT } from './iso.js';
+import { isoX, isoY } from './iso.js';
 
-/** A plot is `SIDE` units across, with a dyke between it and the next. */
-export const SIDE = 2;
-export const STEP = 2.28;
-export const PLOT_W = SIDE * UNIT;
+/** The field is seen straight on: a plot's sides run level and upright, with a dyke before the next. */
+export const PLOT_W = 136;
+export const PLOT_D = 60;
+export const DYKE_X = 14;
+export const DYKE_Y = 14;
+const COLUMNS = 4;
+const HALF = (COLUMNS * (PLOT_W + DYKE_X) - DYKE_X) / 2;
+/** The dykes around all the plots; under the near one the field shows a face `front` tall. */
+export const FIELD_BOX = {
+  left: -HALF - DYKE_X,
+  right: HALF + DYKE_X,
+  top: -DYKE_Y,
+  bottom: (FIELD.plots / COLUMNS) * (PLOT_D + DYKE_Y),
+  front: 15,
+} as const;
 
 export interface Spot {
   x: number;
   y: number;
 }
 
-/** The middle of a plot; four to a row, the first at the back. */
+/** The middle of a plot; four to a row, the first at the back left. */
 export function plotAt(index: number): Spot {
-  const u = (index % 4) * STEP + SIDE / 2;
-  const v = Math.floor(index / 4) * STEP + SIDE / 2;
-  return { x: isoX(u, v), y: isoY(u, v) };
+  return {
+    x: (index % COLUMNS) * (PLOT_W + DYKE_X) + PLOT_W / 2 - HALF,
+    y: Math.floor(index / COLUMNS) * (PLOT_D + DYKE_Y) + PLOT_D / 2,
+  };
 }
+/** Where a resting hand waits: at the end of the path, beside the field. */
+export const restAt = (index: number): Spot => ({
+  x: 338 + (index % 4) * 24 + (Math.floor(index / 4) % 2) * 12,
+  y: 212 + Math.floor(index / 4) * 17,
+});
 
 const LOT = 3.72;
 const VILLAGE: Spot = { x: 800, y: 24 };
@@ -55,14 +72,10 @@ export const WORLD = { left: -620, top: -330, right: 1780, bottom: 560 };
 
 /** What each view must show, tops of roofs and crops included. */
 export const VIEWS = {
-  ruong: { left: -300, right: 300, top: -46, bottom: 308 },
+  ruong: { left: -314, right: 314, top: -42, bottom: 313 },
   lang: { left: 484, right: 1236, top: -84, bottom: 352 },
 } as const;
 export type View = keyof typeof VIEWS;
-
-/** Whether a point is on the diamond `half` wide each way around a spot. */
-const onDiamond = (dx: number, dy: number, half: number) =>
-  Math.abs(dx) / half + Math.abs(dy) / (half / 2) <= 1;
 
 export type Target = { plot: number } | { building: BuildingId } | null;
 
@@ -70,7 +83,8 @@ export type Target = { plot: number } | { building: BuildingId } | null;
 export function hit(x: number, y: number, plots: number): Target {
   for (let i = Math.min(plots, FIELD.plots - 1); i >= 0; i--) {
     const at = plotAt(i);
-    if (onDiamond(x - at.x, y - at.y, PLOT_W * 1.1)) return { plot: i };
+    if (Math.abs(x - at.x) <= (PLOT_W + DYKE_X) / 2 && Math.abs(y - at.y) <= (PLOT_D + DYKE_Y) / 2)
+      return { plot: i };
   }
   let best: BuildingId | null = null;
   let near = 1;

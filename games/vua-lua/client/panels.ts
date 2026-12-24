@@ -1,4 +1,4 @@
-/** The pages of the book: orders, fields, workshops, market, purchases and the family. */
+/** The pages of the book: orders, fields, workshops, market and the family. */
 import {
   CROP_IDS,
   CROPS,
@@ -8,27 +8,30 @@ import {
   IN_SEASON,
   ITEMS,
   type Item,
-  PERK_IDS,
-  PERKS,
   RECIPES,
   type Recipe,
   STATION_IDS,
   STATIONS,
   type StationId,
-  UPGRADE_IDS,
-  UPGRADES,
 } from '../server/game/content.js';
 import { canFeed, jobOf, seasonPace, yieldOf } from '../server/game/farm.js';
 import { cap, seasonOf, up, worth } from '../server/game/house.js';
 import { DUTIES, type Duty, type Input, type State } from '../server/game/model.js';
-import { goldFor, landCost, perkCost, upgradeCost } from '../server/game/rules.js';
+import { goldFor } from '../server/game/rules.js';
 import { loyalty, quote } from '../server/game/trade.js';
-import { CREW, FIELD, HEIR, ORDERS, WORKS } from '../server/game/tuning.js';
 import {
   buildCost,
+  hasRoots,
+  hireCost,
+  isOpen,
+  lacksOf,
+  landCost,
+  standingOf,
+} from '../server/game/tree.js';
+import { FIELD, HEIR, ORDERS, WORKS } from '../server/game/tuning.js';
+import {
   HALTS,
   haltOf,
-  hireCost,
   mainOf,
   paceOf,
   recipesOf,
@@ -40,7 +43,7 @@ import { money, number } from './format.js';
 import { type Desk, orderCards } from './hud.js';
 import { CROP_ICON, type IconId } from './icons.js';
 import { el, type Live, pic } from './live.js';
-import { opensAt } from './words.js';
+import { lackText, opensAt } from './words.js';
 
 /** What the player has picked: it outlives a panel being closed. */
 export interface Picks {
@@ -48,7 +51,6 @@ export interface Picks {
   plot: number | null;
   station: StationId | null;
   item: Item | null;
-  branch: 'ruong' | 'xuong' | 'ban';
   heir: boolean;
 }
 
@@ -214,9 +216,9 @@ const fields: Build = (live, desk, picks) => {
   );
   const crew = live.part(
     el('div', { class: 'crew' }),
-    () => `${s().level > 1}:${s().crew > 0}`,
+    () => `${isOpen(s(), 'nguoi')}:${s().crew > 0}`,
     (inner) => {
-      if (s().level < 2) return [];
+      if (!isOpen(s(), 'nguoi')) return [];
       return [
         inner.text(el('h3'), () =>
           s().crew
@@ -243,7 +245,7 @@ const fields: Build = (live, desk, picks) => {
               ),
             ),
           ),
-        s().crew < CREW.top &&
+        standingOf(s(), 'nguoi') !== 'full' &&
           buy(inner, desk, 'Thuê thêm người', () => hireCost(s()), { act: 'hire' }, 'ui:nguoi'),
       ];
     },
@@ -289,17 +291,18 @@ const workshops: Build = (live, desk, picks) => {
   if (id) return workshop(live, desk, picks, id);
   const list = el('div', { class: 'list' });
   for (const station of STATION_IDS) {
-    const { name, level } = STATIONS[station];
+    const { name } = STATIONS[station];
     if (!s().works[station]) {
-      if (level > s().level + 2) continue;
+      if (standingOf(s(), station) === 'far') continue;
+      const lacks = lacksOf(s(), station);
       list.append(
-        level > s().level
+        lacks.length
           ? el(
-              'div',
-              { class: 'line locked' },
+              'button',
+              { class: 'line locked', onclick: () => desk.tree(station) },
               pic(`xuong:${station}`),
               el('b', {}, name),
-              el('small', {}, `Cấp ${level}`),
+              el('small', {}, lacks.map(lackText).join(' · ')),
             )
           : el(
               'div',
@@ -345,7 +348,7 @@ const workshops: Build = (live, desk, picks) => {
 
 function workshop(live: Live, desk: Desk, picks: Picks, id: StationId): HTMLElement[] {
   const s = desk.state;
-  const { name, tiers, alone, level: opens } = STATIONS[id];
+  const { name, tiers, alone } = STATIONS[id];
   const back = el(
     'button',
     {
@@ -379,9 +382,14 @@ function workshop(live: Live, desk: Desk, picks: Picks, id: StationId): HTMLElem
           ),
         ),
       ),
-      s().level >= opens
+      isOpen(s(), id)
         ? buy(live, desk, 'Dựng', () => buildCost(s(), id), { act: 'build', station: id })
-        : el('p', { class: 'cap' }, `Mở ở cấp ${opens}`),
+        : el(
+            'button',
+            { class: 'plain', onclick: () => desk.tree(id) },
+            pic('ui:cay'),
+            el('span', {}, `Cần ${lacksOf(s(), id).map(lackText).join(', ')}`),
+          ),
     ];
   }
   const now = () => s().works[id] ?? works;
@@ -529,6 +537,32 @@ function workshop(live: Live, desk: Desk, picks: Picks, id: StationId): HTMLElem
   return [column(back, head, crew, speed, stops, poke, raise), column(recipes)];
 }
 
+/** Sells ten, half or all of a good, each with what it brings now. */
+export function lots(live: Live, desk: Desk, item: Item) {
+  const s = desk.state;
+  const have = () => s().store[item];
+  const lot = (text: string, n: () => number) =>
+    live.able(
+      el(
+        'button',
+        {
+          class: 'sell',
+          onclick: () => n() > 0 && desk.act({ act: 'sell', item, count: n() }),
+        },
+        el('span', {}, text),
+        live.text(el('b'), () => money(quote(s(), item, Math.max(0, n())).cash)),
+      ),
+      () => n() > 0,
+    );
+  return el(
+    'div',
+    { class: 'lots' },
+    lot('10', () => Math.min(10, have())),
+    lot('Một nửa', () => Math.floor(have() / 2)),
+    lot('Hết', have),
+  );
+}
+
 const market: Build = (live, desk, picks) => {
   const s = desk.state;
   const known = [...s().known].sort((a, b) => ITEMS[b].price - ITEMS[a].price);
@@ -570,20 +604,6 @@ const market: Build = (live, desk, picks) => {
     (inner) => {
       const item = picks.item;
       if (!item) return [];
-      const have = () => s().store[item];
-      const lot = (text: string, n: () => number) =>
-        inner.able(
-          el(
-            'button',
-            {
-              class: 'sell',
-              onclick: () => n() > 0 && desk.act({ act: 'sell', item, count: n() }),
-            },
-            el('span', {}, text),
-            inner.text(el('b'), () => money(quote(s(), item, Math.max(0, n())).cash)),
-          ),
-          () => n() > 0,
-        );
       const price = el('i');
       inner.fill(price, () => s().market[item]);
       const season = IN_SEASON[seasonOf(s())]?.includes(item);
@@ -604,13 +624,7 @@ const market: Build = (live, desk, picks) => {
           el('span', { class: 'track' }, price),
           inner.text(el('b'), () => `${Math.round(s().market[item] * 100)}%`),
         ),
-        el(
-          'div',
-          { class: 'lots' },
-          lot('10', () => Math.min(10, have())),
-          lot('Một nửa', () => Math.floor(have() / 2)),
-          lot('Hết', () => have()),
-        ),
+        lots(inner, desk, item),
         up(s(), 'co-hang') > 0 &&
           row(
             'Tự bán, giữ lại',
@@ -640,64 +654,6 @@ const market: Build = (live, desk, picks) => {
     ),
     column(shelf),
   ];
-};
-
-const BRANCHES = [
-  ['ruong', 'Ruộng'],
-  ['xuong', 'Xưởng'],
-  ['ban', 'Buôn bán'],
-] as const;
-
-const purchases: Build = (live, desk, picks) => {
-  const s = desk.state;
-  const pages = el(
-    'div',
-    { class: 'pages' },
-    ...BRANCHES.map(([id, name]) =>
-      live.flag(
-        el(
-          'button',
-          {
-            onclick: () => {
-              picks.branch = id;
-            },
-          },
-          name,
-        ),
-        'on',
-        () => picks.branch === id,
-      ),
-    ),
-  );
-  const list = el('div', { class: 'list' });
-  const of = UPGRADE_IDS.filter(
-    (id) => UPGRADES[id].branch === picks.branch && UPGRADES[id].level <= s().level + 2,
-  );
-  const done = (id: (typeof of)[number]) => up(s(), id) >= UPGRADES[id].max;
-  for (const id of [...of].sort((a, b) => Number(done(a)) - Number(done(b)))) {
-    const { name, text, max, level } = UPGRADES[id];
-    const have = up(s(), id);
-    const locked = level > s().level;
-    list.append(
-      el(
-        'div',
-        { class: `upgrade${locked ? ' locked' : ''}${done(id) ? ' done' : ''}` },
-        pic(`do:${id}`),
-        el(
-          'div',
-          { class: 'names' },
-          el('b', {}, name, max > 1 && el('span', { class: 'pips' }, `${have}/${max}`)),
-          el('small', {}, text),
-        ),
-        locked
-          ? el('small', { class: 'when' }, `Cấp ${level}`)
-          : done(id)
-            ? el('small', { class: 'when' }, 'Đủ rồi')
-            : buy(live, desk, '', () => upgradeCost(s(), id), { act: 'upgrade', id }),
-      ),
-    );
-  }
-  return [pages, list];
 };
 
 const family: Build = (live, desk, picks) => {
@@ -791,38 +747,15 @@ const family: Build = (live, desk, picks) => {
       );
     parts.push(heirs);
   }
-  if (born > 1 || s().gold > 0) {
-    parts.push(live.text(el('h3'), () => `Bí quyết gia truyền · ${s().gold} hạt vàng`));
-    const list = el('div', { class: 'list' });
-    for (const id of PERK_IDS) {
-      const { name, text, max } = PERKS[id];
-      const have = s().perks[id] ?? 0;
-      list.append(
-        el(
-          'div',
-          { class: `upgrade${have >= max ? ' done' : ''}` },
-          pic('ui:vang'),
-          el(
-            'div',
-            { class: 'names' },
-            el('b', {}, name, el('span', { class: 'pips' }, `${have}/${max}`)),
-            el('small', {}, text),
-          ),
-          have >= max
-            ? el('small', { class: 'when' }, 'Đủ rồi')
-            : live.able(
-                el(
-                  'button',
-                  { class: 'buy', onclick: () => desk.act({ act: 'perk', id }) },
-                  el('b', {}, `${perkCost(s(), id)} hạt`),
-                ),
-                () => s().gold >= perkCost(s(), id),
-              ),
-        ),
-      );
-    }
-    parts.push(list);
-  }
+  if (hasRoots(s()))
+    parts.push(
+      el(
+        'button',
+        { class: 'plain', onclick: () => desk.tree('dat') },
+        pic('ui:vang'),
+        live.text(el('span'), () => `Bí quyết gia truyền · ${s().gold} hạt vàng`),
+      ),
+    );
   const met = CUSTOMER_IDS.filter((id) => CUSTOMERS[id].level <= level);
   const guests = column(
     el('h3', {}, 'Khách quen'),
@@ -865,18 +798,13 @@ export const PANELS = {
   xuong: {
     title: 'Xưởng',
     build: workshops,
-    key: (s: State, p: Picks) => `${p.station}:${Object.keys(s.works)}:${s.level}`,
+    key: (s: State, p: Picks) =>
+      `${p.station}:${Object.keys(s.works)}:${s.level}:${STATION_IDS.map((id) => (standingOf(s, id) === 'far' ? 0 : 1)).join('')}:${STATION_IDS.map((id) => lacksOf(s, id).length).join('')}`,
   },
   cho: { title: 'Chợ', build: market, key: (s: State) => String(s.known.length) },
-  sam: {
-    title: 'Sắm sửa',
-    build: purchases,
-    key: (s: State, p: Picks) => `${p.branch}:${s.level}:${JSON.stringify(s.ups)}`,
-  },
   nha: {
     title: 'Nhà',
     build: family,
-    key: (s: State) =>
-      `${s.level}:${s.born}:${JSON.stringify(s.perks)}:${JSON.stringify(s.loyal)}:${s.gold > 0}`,
+    key: (s: State) => `${s.level}:${s.born}:${JSON.stringify(s.loyal)}:${s.gold > 0}`,
   },
 } as const;

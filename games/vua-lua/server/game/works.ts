@@ -1,6 +1,7 @@
 /** The workshops: batches made from the store by the crew, by hand or by themselves. */
 import { random } from '@xomdao/solo';
 import {
+  type Bag,
   type Item,
   RECIPE_IDS,
   RECIPES,
@@ -11,9 +12,10 @@ import {
   type StationId,
   WEATHER,
 } from './content.js';
-import { cap, count, give, grow, levelOf, no, perk, tidy, up } from './house.js';
+import { cap, count, give, grow, levelOf, no, perk, up } from './house.js';
 import { type Emit, type State, TICK_RATE, type Works } from './model.js';
-import { CREW, WORKS } from './tuning.js';
+import { buildCost, hireCost, isOpen, rankOf, topOf } from './tree.js';
+import { WORKS } from './tuning.js';
 
 const DT = 1 / TICK_RATE;
 
@@ -24,9 +26,6 @@ export const tierOf = (level: number) =>
   level >= WORKS.tiers[1] ? 2 : level >= WORKS.tiers[0] ? 1 : 0;
 /** How many recipes one batch holds. */
 export const sizeOf = (level: number) => [1, 2, 4][tierOf(level)] ?? 1;
-
-export const buildCost = (state: State, id: StationId) =>
-  tidy(grow(STATIONS[id].cost, WORKS.rise, levelOf(state, id)));
 
 /** The first good a recipe makes: what its workshop is told to stop at. */
 export const mainOf = (id: RecipeId) => Object.keys(RECIPES[id].makes)[0] as Item;
@@ -79,36 +78,40 @@ function cannot(state: State, works: Works, size: number): Halt | null {
 }
 
 /** Takes a batch's goods from the store: a full one, or a single recipe when there is no more. */
-function begin(state: State, id: StationId, works: Works): boolean {
+function begin(state: State, id: StationId, works: Works, emit: Emit): boolean {
   if (!works.on) return false;
   const full = sizeOf(works.level);
   const size = !cannot(state, works, full) ? full : !cannot(state, works, 1) ? 1 : 0;
   if (!size) return false;
   const recipe: Recipe = RECIPES[works.recipe];
-  for (const [item, n] of entries(recipe.takes)) state.store[item] -= n * size;
+  const takes: Bag = {};
+  for (const [item, n] of entries(recipe.takes)) takes[item] = n * size;
+  const fire =
+    burns(state, id) ||
+    (id === 'san-phoi' && up(state, 'say') > 0 && WEATHER[state.weather].dry < 0.8);
+  if (fire && state.store.trau >= 1) takes.trau = 1;
+  for (const [item, n] of entries(takes)) state.store[item] -= n;
   state.cash -= recipe.cost * size;
-  if (burns(state, id) && state.store.trau >= 1) state.store.trau--;
-  if (id === 'san-phoi' && up(state, 'say') && WEATHER[state.weather].dry < 0.8)
-    state.store.trau = Math.max(0, state.store.trau - 1);
   works.done = 0;
   works.size = size;
   works.batch = works.recipe;
+  emit({ kind: 'begin', station: id, takes, cash: recipe.cost * size });
   return true;
 }
 
 function work(state: State, id: StationId, works: Works, seconds: number, emit: Emit) {
-  if (works.done < 0 && !begin(state, id, works)) return;
+  if (works.done < 0 && !begin(state, id, works, emit)) return;
   works.done += seconds;
   if (works.done < timeOf(works.batch, works.size)) return;
   const lucky = random(state) < 0.06 * up(state, 'kheo');
-  let shown = false;
+  const makes: Bag = {};
   for (const [item, n] of entries(RECIPES[works.batch].makes)) {
     const made = n * works.size * (lucky ? 2 : 1);
     give(state, item, made);
     count(state, `ra:${item}`, made);
-    if (!shown) emit({ kind: 'made', station: id, item, count: made, lucky });
-    shown = true;
+    makes[item] = made;
   }
+  emit({ kind: 'made', station: id, makes, lucky });
   works.done = -1;
 }
 
@@ -144,7 +147,7 @@ export const HALTS: Record<Halt, string> = {
 export function build(state: State, id: StationId, emit: Emit) {
   const works = state.works[id];
   const cost = buildCost(state, id);
-  if (state.level < STATIONS[id].level || (works && works.level >= WORKS.top)) return;
+  if (!isOpen(state, id) || (works && works.level >= WORKS.top)) return;
   if (state.cash < cost) return no(emit, 'Không đủ tiền');
   state.cash -= cost;
   if (works) works.level++;
@@ -162,22 +165,21 @@ export function build(state: State, id: StationId, emit: Emit) {
       batch: recipe,
     };
     count(state, `xay:${id}`);
+    count(state, 'nhanh');
   }
-  emit({ kind: 'built', station: id, level: levelOf(state, id) });
+  emit({ kind: 'built', station: id, level: levelOf(state, id), cash: cost });
 }
-
-export const hireCost = (state: State) =>
-  tidy(grow(CREW.cost, CREW.rise, state.crew - perk(state, 'con')));
 
 export function hire(state: State, emit: Emit) {
   const cost = hireCost(state);
-  if (state.level < 2 || state.crew >= CREW.top + perk(state, 'con')) return;
+  if (!isOpen(state, 'nguoi') || rankOf(state, 'nguoi') >= topOf(state, 'nguoi')) return;
   if (state.cash < cost) return no(emit, 'Không đủ tiền');
   state.cash -= cost;
   state.crew++;
   state.hands.push({ plot: -1, walk: 0 });
   count(state, 'thue');
-  emit({ kind: 'bought' });
+  count(state, 'nhanh');
+  emit({ kind: 'bought', node: 'nguoi', cash: cost });
 }
 
 /** Moves one of the crew between the fields and a workshop. */
