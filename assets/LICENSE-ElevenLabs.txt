@@ -1,0 +1,6 @@
+Some sound effects of Xóm Đảo's solo games (listed in scripts/lib/sfx-prompts.mjs, SOUNDS) were
+generated with ElevenLabs: elevenlabs.io
+
+They were made on the ElevenLabs free plan: non-commercial use only, with this attribution. They are
+part of the games and may not be sold or shared as sound files on their own.
+Terms: https://elevenlabs.io/sound-effects-terms

@@ -14,17 +14,21 @@ export interface Voice {
   delay?: number;
 }
 
-/** `new Sounds({ pop: new URL('../assets/pop.wav', import.meta.url).href })`. */
+/**
+ * `new Sounds({ pop: new URL('../assets/pop.wav', import.meta.url).href })`. A sound with several
+ * files plays one of them at random, never the same twice in a row.
+ */
 export class Sounds<Sound extends string> {
   private readonly last = new Map<Sound, number>();
   private ctx: AudioContext | null = null;
   private gain: GainNode | null = null;
-  private readonly buffers = new Map<Sound, AudioBuffer>();
+  private readonly buffers = new Map<Sound, AudioBuffer[]>();
+  private readonly heard = new Map<Sound, AudioBuffer>();
   private readonly playing = new Set<AudioBufferSourceNode>();
   private level = 1;
   private hidden = false;
 
-  constructor(private readonly files: Record<Sound, string>) {
+  constructor(private readonly files: Record<Sound, string | readonly string[]>) {
     this.start();
     const unlock = () => {
       this.start();
@@ -56,11 +60,12 @@ export class Sounds<Sound extends string> {
   play(sound: Sound, { pan = 0, rate = 1, gain: loud = 1, delay = 0 }: Voice = {}) {
     this.start();
     const { ctx, gain } = this;
-    const buffer = this.buffers.get(sound);
+    const buffer = this.pick(sound);
     if (!ctx || !gain || !buffer || this.hidden || this.level === 0) return;
     const now = performance.now();
     if (now - (this.last.get(sound) ?? -APART_MS) < APART_MS) return;
     this.last.set(sound, now);
+    this.heard.set(sound, buffer);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
@@ -74,6 +79,12 @@ export class Sounds<Sound extends string> {
     source.start(ctx.currentTime + delay / 1000);
   }
 
+  private pick(sound: Sound) {
+    const takes = this.buffers.get(sound) ?? [];
+    const fresh = takes.length > 1 ? takes.filter((it) => it !== this.heard.get(sound)) : takes;
+    return fresh[Math.floor(Math.random() * fresh.length)];
+  }
+
   private start() {
     if (this.ctx || typeof AudioContext === 'undefined') return;
     const ctx = new AudioContext();
@@ -82,12 +93,15 @@ export class Sounds<Sound extends string> {
     gain.connect(ctx.destination);
     this.ctx = ctx;
     this.gain = gain;
-    for (const [name, url] of Object.entries(this.files) as [Sound, string][]) {
-      fetch(url)
-        .then((response) => response.arrayBuffer())
-        .then((data) => ctx.decodeAudioData(data))
-        .then((buffer) => this.buffers.set(name, buffer))
-        .catch(() => {});
+    for (const [name, urls] of Object.entries(this.files) as [Sound, string | string[]][]) {
+      const takes: AudioBuffer[] = [];
+      this.buffers.set(name, takes);
+      for (const url of [urls].flat())
+        fetch(url)
+          .then((response) => response.arrayBuffer())
+          .then((data) => ctx.decodeAudioData(data))
+          .then((buffer) => takes.push(buffer))
+          .catch(() => {});
     }
   }
 }

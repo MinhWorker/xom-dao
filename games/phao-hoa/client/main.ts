@@ -218,6 +218,10 @@ const climb = (chain: number) => {
 };
 let ticked = 0;
 
+/** Whistles closer than this (ms) would be one long screech. */
+const WHISTLE_MS = 700;
+let whistled = -WHISTLE_MS;
+
 function happen(event: Event) {
   const state = app.runner.state;
   if (!state) return;
@@ -241,10 +245,15 @@ function happen(event: Event) {
       bump = Math.min(1, bump + 0.5);
       // One loud bang among many: the rest would only be noise.
       const crowd = Math.max(0.35, 1 - event.chain / 160);
-      if (event.k === 4) sounds.play('boom', { pan, rate: near, gain: 0.9 });
-      else sounds.play('burst', { pan, rate: near * (event.k === 2 ? 1.3 : 1), gain: 0.6 * crowd });
-      if (event.k === 3 || event.k === 1)
-        sounds.play('crackle', { pan, rate: near, gain: 0.35, delay: 380 });
+      if (event.k === 4 || event.mix >= 0) sounds.play('boom', { pan, rate: near, gain: 0.9 });
+      else if (event.k === 1) sounds.play('willow', { pan, rate: near, gain: 0.7 * crowd });
+      else if (event.k === 3) sounds.play('crackler', { pan, rate: near, gain: crowd });
+      else sounds.play('burst', { pan, rate: near, gain: 0.6 * crowd });
+      if (event.k === 1) sounds.play('crackle', { pan, rate: near, gain: 0.35, delay: 380 });
+      if (event.k === 2 && performance.now() - whistled > WHISTLE_MS) {
+        whistled = performance.now();
+        sounds.play('whistle', { pan, rate: near, gain: 0.4 * crowd });
+      }
       sounds.play('note', { pan: pan * 0.5, rate: climb(event.chain - 1), gain: 0.5 });
       const praise = PRAISE.find(([n]) => n === event.chain);
       if (praise) {
@@ -273,6 +282,7 @@ function happen(event: Event) {
     case 'midnight':
       shout('Chúc mừng năm mới', 'gold long');
       sounds.play('gong');
+      sounds.play('finale', { gain: 0.8, delay: 250 });
       sounds.play('cheer', { delay: 300 });
       salute = 4;
       break;

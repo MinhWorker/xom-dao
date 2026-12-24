@@ -1,11 +1,24 @@
-/** Xe Bánh Mì's sounds (made by `node scripts/sfx.mjs banh-mi`). */
+/** Xe Bánh Mì's sounds (made by `node scripts/sfx.mjs banh-mi`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({
-  coals: new URL('../assets/coals.wav', import.meta.url).href,
-  knife: new URL('../assets/knife.wav', import.meta.url).href,
-  wrap: new URL('../assets/wrap.wav', import.meta.url).href,
-  coin: new URL('../assets/coin.wav', import.meta.url).href,
+  coals: [
+    new URL('../assets/coals.wav', import.meta.url).href,
+    new URL('../assets/coals-2.wav', import.meta.url).href,
+  ],
+  knife: [
+    new URL('../assets/knife.wav', import.meta.url).href,
+    new URL('../assets/knife-2.wav', import.meta.url).href,
+  ],
+  wrap: [
+    new URL('../assets/wrap.wav', import.meta.url).href,
+    new URL('../assets/wrap-2.wav', import.meta.url).href,
+    new URL('../assets/wrap-3.wav', import.meta.url).href,
+  ],
+  coin: [
+    new URL('../assets/coin.wav', import.meta.url).href,
+    new URL('../assets/coin-2.wav', import.meta.url).href,
+  ],
   buy: new URL('../assets/buy.wav', import.meta.url).href,
   drop: new URL('../assets/drop.wav', import.meta.url).href,
   lift: new URL('../assets/lift.wav', import.meta.url).href,
