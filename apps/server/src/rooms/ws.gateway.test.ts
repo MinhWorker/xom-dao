@@ -6,8 +6,11 @@ import {
   defineManifest,
   type EventContext,
   Game,
+  type GameContext,
   type GameManifest,
+  type LeaveContext,
   type MatchResult,
+  type Seat,
   type StartContext,
 } from '@xomdao/sdk';
 import {
@@ -87,6 +90,34 @@ class CounterServer extends Game<{ score: number }> {
 
   save(ctx: { state: { score: number } }) {
     return { data: ctx.state, score: ctx.state.score };
+  }
+}
+
+const open = defineManifest({ ...caro, id: 'open', name: 'Bàn mở' });
+
+/** A Game to watch: a view says whose it is, and `play` gives the turn to the other seat. */
+class OpenServer extends Game<
+  { turn: number },
+  undefined,
+  { turn: number; viewer: string | null }
+> {
+  readonly events = { play: z.object({}) };
+
+  onStart() {
+    return { turn: 0 };
+  }
+
+  onPlay(ctx: EventContext<{ turn: number }>) {
+    return { turn: 1 - ctx.state.turn };
+  }
+
+  onLeave(ctx: LeaveContext<{ turn: number }>) {
+    ctx.finish([1, 2]);
+    return ctx.state;
+  }
+
+  view(ctx: GameContext<{ turn: number }>, viewer: Seat | null) {
+    return { ...ctx.state, viewer: viewer?.name ?? null };
   }
 }
 
@@ -629,6 +660,58 @@ describe('WebSocket transport', () => {
 
     an.ws.close();
     binh.ws.close();
+    manifests.pop();
+    servers.pop();
+  });
+
+  it('shows a Match to watchers only as its Game lets them, and takes no move from them', async () => {
+    const manifests = app.get<GameManifest[]>(GAME_MANIFESTS);
+    const servers = app.get<HostedGame[]>(GAME_SERVERS);
+    manifests.push(open);
+    servers.push({ manifest: open, game: new OpenServer(), version: 'open-1', spectators: true });
+    const viewsOf = (client: Awaited<ReturnType<typeof connect>>) =>
+      client.pushed
+        .filter((message) => message.event === 'match:state')
+        .map((message) => message.data as { status: string; view?: unknown });
+
+    for (const [gameId, version, shown] of [
+      ['open', 'open-1', true],
+      ['caro', CARO_VERSION, false],
+    ] as const) {
+      const [lan, minh, hoa] = [await connect(), await connect(), await connect()];
+      await lan.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Lan' });
+      await minh.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Minh' });
+      await hoa.request('auth:guest', { protocol: PROTOCOL_VERSION, name: 'Hoa' });
+      const { roomCode } = await lan.request('room:create', { gameId, version });
+      await minh.request('room:join', { roomCode });
+      await minh.request('room:ready', { ready: true });
+      const { matchId } = await lan.request('match:start', { version });
+      await lan.request('match:ready', { matchId });
+      await minh.request('match:ready', { matchId });
+
+      expect(await hoa.request('room:join', { roomCode })).toMatchObject({ ok: true });
+      await settle();
+      expect(viewsOf(hoa).at(-1)).toMatchObject({ status: 'playing' });
+      expect(viewsOf(hoa).at(-1)?.view).toEqual(shown ? { turn: 0, viewer: null } : undefined);
+      if (shown) {
+        expect(await hoa.request('match:move', { matchId, event: 'play' })).toEqual({
+          ok: false,
+          error: 'Bạn không ngồi ở bàn này',
+        });
+        await lan.request('match:move', { matchId, event: 'play' });
+        await settle();
+        expect(viewsOf(hoa).at(-1)?.view).toEqual({ turn: 1, viewer: null });
+        expect(viewsOf(minh).at(-1)?.view).toEqual({ turn: 1, viewer: 'Minh' });
+        // Watching or not, the Match goes on.
+        await hoa.request('room:leave');
+        await settle();
+        expect(viewsOf(lan).at(-1)?.status).toBe('playing');
+      }
+      for (const client of [hoa, minh, lan]) {
+        await client.request('room:leave');
+        client.ws.close();
+      }
+    }
     manifests.pop();
     servers.pop();
   });

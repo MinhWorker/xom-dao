@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -3715,7 +3715,260 @@ function parking() {
   };
 }
 
+/** Tam Quốc Sát: steel that rings, air that is cut, wood, ropes and a heart. */
+function warTable() {
+  const room = (out, wet = 0.16, tail = 0.7) => reverb(out, { wet, size: 1.1, tail });
+  /** Air cut by a blade: noise whose colour rises and falls. */
+  const whoosh = (seconds, low, high, seed, q = 1.1) => {
+    const out = biquad(
+      noise(seconds, seed),
+      'bandpass',
+      (t) => low + (high - low) * Math.sin(Math.min(1, t / seconds) * Math.PI) ** 1.5,
+      q,
+    );
+    return out.map((x, i) => x * Math.sin((i / out.length) * Math.PI) ** 1.3);
+  };
+  /** Steel: partials that beat against each other, over a hard click. */
+  const steel = (seconds, pitch, decay, seed) => {
+    const out = env(biquad(noise(seconds, seed), 'highpass', 3200), 0.0004, 0.012);
+    for (const [ratio, gain] of [
+      [1, 0.5],
+      [1.013, 0.4],
+      [1.71, 0.5],
+      [2.36, 0.4],
+      [3.19, 0.28],
+      [4.27, 0.18],
+      [5.41, 0.1],
+    ])
+      mix(out, env(osc(seconds, pitch * ratio), 0.0006, decay / ratio ** 0.6), 0, gain);
+    return out;
+  };
+  const flick = (seed, freq, seconds = 0.14) =>
+    env(biquad(noise(seconds, seed), 'bandpass', freq, 0.9), 0.002, 0.024);
+  const thump = (seconds, from, to, decay) =>
+    env(
+      osc(seconds, (t) => to + (from - to) * Math.exp(-t * 26)),
+      0.002,
+      decay,
+    );
+  const slashed = (seed, pitch) => () => {
+    const out = mix(buffer(0.6), whoosh(0.16, 900, 5200, seed), 0, 1.2);
+    mix(out, env(biquad(noise(0.3, seed + 1), 'lowpass', 1700), 0.001, 0.05), 0.09, 1.5);
+    mix(out, thump(0.3, 190 * pitch, 62, 0.08), 0.09, 1.3);
+    mix(out, steel(0.4, 1900 * pitch, 0.09, seed + 2), 0.085, 0.22);
+    return finish(room(drive(out, 1.6), 0.1), 0.85);
+  };
+  const clash = (seed, pitch) => () => {
+    const out = mix(buffer(1), steel(0.95, 1250 * pitch, 0.24, seed), 0, 0.8);
+    mix(out, steel(0.9, 1690 * pitch, 0.17, seed + 1), 0.018, 0.6);
+    mix(out, thump(0.2, 240, 90, 0.04), 0, 0.7);
+    return finish(room(out, 0.2), 0.7);
+  };
+  return {
+    select: () => finish(flick(301, 2300, 0.08), 0.3),
+    tick: () => finish(knock(1500, { decay: 0.02, seed: 302 }), 0.32),
+    deal: () => finish(room(flick(303, 2500), 0.06, 0.3), 0.5),
+    'deal-2': () => finish(room(flick(304, 2900), 0.06, 0.3), 0.5),
+    play: () => {
+      const out = mix(buffer(0.3), flick(305, 1700, 0.1), 0, 0.8);
+      mix(out, thump(0.2, 210, 95, 0.03), 0.02, 0.9);
+      return finish(room(out, 0.08, 0.4), 0.6);
+    },
+    judge: () => {
+      const out = mix(buffer(0.5), flick(306, 1500, 0.12), 0, 0.7);
+      mix(out, flick(307, 3300, 0.09), 0.06, 0.6);
+      mix(out, knock(820, { decay: 0.05, seed: 308, seconds: 0.3 }), 0.16, 0.8);
+      return finish(room(out, 0.2), 0.6);
+    },
+    good: () =>
+      finish(
+        room(
+          arpeggio(
+            659.25,
+            [
+              [0, 0],
+              [7, 0.09],
+            ],
+            0.9,
+            0.3,
+          ),
+          0.25,
+        ),
+        0.4,
+      ),
+    bad: () => {
+      const out = mix(buffer(0.7), knock(230, { q: 6, decay: 0.1, seed: 309, seconds: 0.5 }), 0, 1);
+      mix(out, knock(172, { q: 6, decay: 0.14, seed: 310, seconds: 0.5 }), 0.14, 1);
+      return finish(room(out, 0.2), 0.6);
+    },
+    swing: () => finish(room(whoosh(0.34, 350, 2600, 311), 0.1), 0.55),
+    'swing-2': () => finish(room(whoosh(0.3, 420, 3300, 312), 0.1), 0.55),
+    dodge: () => {
+      const out = mix(buffer(0.6), whoosh(0.22, 900, 6200, 313, 1.6), 0, 1);
+      mix(out, whoosh(0.3, 500, 3100, 314, 1.4), 0.13, 0.7);
+      return finish(room(out, 0.12), 0.55);
+    },
+    hit: slashed(320, 1),
+    'hit-2': slashed(325, 0.88),
+    'hit-3': slashed(330, 1.1),
+    clash: clash(340, 1),
+    'clash-2': clash(344, 1.12),
+    ward: () => {
+      const out = mix(buffer(1.3), steel(1.2, 620, 0.36, 350), 0, 0.9);
+      mix(out, boom(0.5, { from: 170, to: 70, body: 0.1, seed: 351, bright: 500 }), 0, 0.7);
+      return finish(room(out, 0.24, 1), 0.7);
+    },
+    seal: () => {
+      const out = mix(buffer(1.1), flick(352, 2100, 0.12), 0, 0.6);
+      mix(out, whoosh(0.26, 500, 2300, 353), 0.02, 0.7);
+      mix(out, bell(392, 0.85, 0.36), 0.22, 0.5);
+      mix(out, thump(0.2, 170, 70, 0.06), 0.22, 0.9);
+      return finish(room(out, 0.25), 0.65);
+    },
+    break: () => {
+      const out = buffer(0.6);
+      const r = random(354);
+      for (let i = 0; i < 16; i++)
+        mix(out, flick(355 + i, 2000 + Math.abs(r()) * 3800, 0.05), Math.abs(r()) * 0.26, 0.6);
+      mix(out, flick(372, 900, 0.16), 0, 0.9);
+      return finish(room(out, 0.12), 0.5);
+    },
+    gourd: () => {
+      const out = mix(
+        buffer(0.7),
+        env(
+          osc(0.1, (t) => 420 + t * 5200),
+          0.002,
+          0.026,
+        ),
+        0,
+        1,
+      );
+      for (let i = 0; i < 6; i++)
+        mix(
+          out,
+          env(
+            osc(0.07, (t) => 520 + i * 60 + t * 3400),
+            0.003,
+            0.018,
+          ),
+          0.12 + i * 0.055,
+          0.35,
+        );
+      return finish(room(out, 0.2), 0.5);
+    },
+    chop: () => {
+      const out = mix(buffer(0.6), whoosh(0.15, 400, 2100, 373), 0, 0.7);
+      mix(out, knock(260, { q: 5, decay: 0.07, seed: 374, seconds: 0.4 }), 0.12, 1.4);
+      mix(out, env(biquad(noise(0.25, 375), 'bandpass', 1300, 0.7), 0.001, 0.05), 0.12, 0.9);
+      return finish(room(out, 0.12), 0.75);
+    },
+    rope: () => {
+      const out = mix(buffer(0.6), whoosh(0.3, 260, 1700, 376), 0, 0.8);
+      mix(out, env(biquad(noise(0.1, 377), 'highpass', 2200), 0.0006, 0.014), 0.28, 1.1);
+      return finish(room(out, 0.1), 0.55);
+    },
+    equip: () => {
+      const out = biquad(noise(0.36, 378), 'bandpass', (t) => 1900 + t * 9000, 5);
+      const drawn = out.map((x, i) => x * (i / out.length) ** 0.7);
+      const all = mix(buffer(1.2), drawn, 0, 1.4);
+      mix(all, steel(0.85, 2350, 0.3, 379), 0.33, 0.42);
+      return finish(room(all, 0.22), 0.5);
+    },
+    skill: () => {
+      const out = mix(buffer(1), whoosh(0.42, 240, 1500, 380), 0, 0.9);
+      mix(
+        out,
+        arpeggio(
+          440,
+          [
+            [0, 0],
+            [7, 0.05],
+            [12, 0.1],
+          ],
+          0.7,
+          0.26,
+        ),
+        0.16,
+        0.35,
+      );
+      return finish(room(out, 0.25), 0.5);
+    },
+    omen: () => {
+      const out = env(
+        osc(1.1, (t) => 146 + Math.sin(t * 34) * 5),
+        0.12,
+        0.34,
+      );
+      mix(
+        out,
+        env(
+          osc(1.1, (t) => 207 + Math.sin(t * 29) * 6),
+          0.12,
+          0.28,
+        ),
+        0,
+        0.6,
+      );
+      mix(out, whoosh(0.9, 180, 700, 381), 0, 0.7);
+      return finish(room(out, 0.35, 1), 0.5);
+    },
+    heart: () => {
+      const out = buffer(1.3);
+      for (const [at, gain] of [
+        [0, 1],
+        [0.17, 0.7],
+        [0.64, 1],
+        [0.81, 0.7],
+      ])
+        mix(out, thump(0.3, 120, 52, 0.07), at, gain);
+      return finish(drive(out, 2), 0.9);
+    },
+    arrows: () => {
+      const out = buffer(1.5);
+      const r = random(382);
+      for (let i = 0; i < 26; i++) {
+        const at = Math.abs(r()) * 0.75;
+        mix(out, whoosh(0.2, 1300, 4200 + Math.abs(r()) * 2600, 383 + i, 2.4), at, 0.5);
+        mix(
+          out,
+          knock(520 + Math.abs(r()) * 420, { decay: 0.025, seed: 420 + i }),
+          at + 0.19,
+          0.42,
+        );
+      }
+      return finish(room(out, 0.14), 0.65, 0.2);
+    },
+    stampede: () => {
+      const out = buffer(1.7);
+      const r = random(460);
+      for (let i = 0; i < 15; i++)
+        mix(
+          out,
+          boom(0.4, {
+            from: 105 + Math.abs(r()) * 40,
+            to: 44,
+            body: 0.08,
+            seed: 461 + i,
+            bright: 420,
+          }),
+          i * 0.088 + Math.abs(r()) * 0.03,
+          0.5 + 0.5 * Math.sin((i / 15) * Math.PI),
+        );
+      // An elephant's trumpet: a reed that climbs, shakes and breaks.
+      const cry = osc(
+        0.75,
+        (t) => (430 + 520 * Math.min(1, t * 5) - t * 210) * (1 + Math.sin(t * 160) * 0.035),
+        'saw',
+      );
+      mix(out, env(biquad(cry, 'bandpass', 1150, 1.1), 0.05, 0.2, 0.32), 0.18, 0.75);
+      return finish(room(out, 0.2), 0.85, 0.3);
+    },
+  };
+}
+
 const SOUNDS = {
+  'tam-quoc-sat': warTable(),
   caro: notebook(),
   'ban-trung': eggs(),
   'banh-mi': sandwiches(),

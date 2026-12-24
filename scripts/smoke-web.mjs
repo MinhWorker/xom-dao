@@ -8,8 +8,9 @@
 // first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
 // reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
-// Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, and Vớt Rác Biển
-// sell trash and buy a larger hold. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
+// Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
+// sell trash and buy a larger hold, and Tam Quốc Sát pick a general and play a card. The server must
+// have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -43,6 +44,7 @@ const games =
         'bai-giu-xe',
         'mua-roi-bong',
         'vot-rac',
+        'tam-quoc-sat',
       ];
 const children = [];
 const output = [];
@@ -161,7 +163,8 @@ async function run(gameId, scenario, server, browser) {
     const bridge = encodeURIComponent(`ws://127.0.0.1:${harnessPort}/bridge?player=0`);
     await page.goto(`${harness}/game/?harness=${bridge}`);
     await page.waitForSelector(READY[gameId] ?? '#roster li');
-    if (!SOLO.has(gameId)) await command('bot');
+    const bots = SOLO.has(gameId) ? 0 : (BOTS[gameId] ?? 1);
+    for (let i = 0; i < bots; i++) await command('bot');
     await command('start');
     await until('the Match to play', async () => (await state()).match?.status === 'playing');
 
@@ -263,6 +266,7 @@ const READY = {
   'bai-giu-xe': '#view',
   'mua-roi-bong': '#view',
   'vot-rac': '#view',
+  'tam-quoc-sat': '#stage',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -281,8 +285,41 @@ const SOLO = new Set([
   'mua-roi-bong',
   'vot-rac',
 ]);
+/** How many computers a Match needs, when not one. */
+const BOTS = { 'tam-quoc-sat': 3 };
 
 const SCENARIOS = {
+  'tam-quoc-sat': async ({ page, state }) => {
+    const view = async () => (await state()).players[0]?.view;
+    await page.locator('.offer').first().click({ timeout: 15000 });
+    await until('the first deal', async () => (await view())?.phase === 'play', 40);
+    const tap = async (selector) => {
+      const found = page.locator(selector).first();
+      if (!(await found.isVisible())) return false;
+      await found.click({ timeout: 2000, force: true });
+      await sleep(250);
+      return true;
+    };
+    // Questions of the others' turns come first: answer what can be answered until a card of ours is out.
+    const played = await until(
+      'a card of ours',
+      async () => {
+        const { log } = await view();
+        const mine = log.find((h) => h.seat === 0 && (h.e === 'use' || h.e === 'answer'));
+        if (mine) return mine;
+        if (await tap('#ask button')) return false;
+        if (!(await tap('#actions .main:not(:disabled)'))) {
+          if ((await tap('#hand .card.can')) && (await tap('.seat.target'))) return false;
+          (await tap('#actions .main:not(:disabled)')) || (await tap('#actions .end'));
+        }
+        return false;
+      },
+      120,
+    );
+    await sleep(500);
+    const { fighters } = await view();
+    return `picked ${fighters[0].general} and played ${played.as}`;
+  },
   'vot-rac': async ({ page, state }) => {
     const sea = async () => (await state()).players[0]?.view?.state;
     await until('the sea on the server', sea);

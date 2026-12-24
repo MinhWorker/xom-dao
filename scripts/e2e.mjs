@@ -4,8 +4,9 @@
 // Bob's Game (held back for the screenshot), and they play the Game inside its
 // iframe until the Match ends. Both pages must receive `match:result` and show the Results, and
 // holding the eye button must hide the HUD.
-// In Caro, Alice first sends Bob an emote. Caro then goes on in the same Room: Alice plays again, Bob reloads mid-Match and carries on from
-// where it was, Alice's back button asks before leaving, and Bob leaves mid-Match, so Alice is
+// In Caro, Alice first sends Bob an emote, and Cam opens the Room's link mid-Match with only a name and watches to the Results.
+// Caro then goes on in the same Room: Alice plays again, Bob reloads mid-Match and carries on from
+// where it was, Cam goes to the waiting room and back to the Match, Alice's back button asks before leaving, and Bob leaves mid-Match, so Alice is
 // told and wins, and Bob is back at the Bến.
 //   caro       Caro (TypeScript canvas): they click marks until Alice's five in a row wins.
 //   tien-len   Tiến Lên (Godot, a one-round Match): the player who leads taps the lowest card and
@@ -98,7 +99,7 @@ async function seat(browser, { server, hub }, game) {
   if (!registered.ok) throw new Error((await registered.json()).message);
 
   /** A fresh page on the Hub, as a phone held sideways, that records what the server pushes. */
-  async function open(who) {
+  async function open(who, path = '') {
     const context = await browser.newContext({
       viewport: { width: 844, height: 390 },
       hasTouch: true,
@@ -121,7 +122,7 @@ async function seat(browser, { server, hub }, game) {
         } catch {}
       }),
     );
-    await page.goto(hub);
+    await page.goto(hub + path);
     return page;
   }
   const a = await open(alice);
@@ -182,7 +183,7 @@ async function seat(browser, { server, hub }, game) {
   await a.screenshot({ path: resolve(shots, `${game.id}-2-loading.png`) });
   release();
   await loading.waitFor({ state: 'detached' });
-  return { alice, bob, a, b, code };
+  return { alice, bob, a, b, code, open };
 }
 
 /**
@@ -196,6 +197,32 @@ async function markCaro(page, { x, y }, last = false) {
   const spot = await canvas.evaluate((_, cell) => window.caro.at(cell.x, cell.y), { x, y });
   await canvas.click({ position: { x: spot.x, y: spot.y } });
   if (!last) await game.locator('.seat.me:not(.active)').waitFor();
+}
+
+/** How many marks a page's Caro shows as its server view, read off the last `match:state`. */
+const marksIn = (who) => who.view?.board.cells.filter(Boolean).length ?? 0;
+
+/**
+ * Cam opens the Room's link mid-Match, goes in with only a name and sees the Match, with no seat
+ * and no move of their own.
+ */
+async function watchCaro({ open, code }) {
+  const cam = { name: 'Cam', results: [], view: null, problems: [] };
+  const c = await open(cam, `/room/${code}`);
+  await c.getByLabel('Tên của bạn').fill(cam.name);
+  await c.locator('form button[type="submit"]').click();
+  await c.getByText('Bạn đang xem ván này').waitFor();
+  const game = c.frameLocator('iframe');
+  await game.locator('.seat.active').waitFor();
+  if (await game.locator('.seat.me').count()) throw new Error('Cam has a seat in the Match');
+  if (await c.getByRole('button', { name: 'Biểu cảm' }).count())
+    throw new Error('Cam may send emotes, which are for people seated');
+  const seen = marksIn(cam);
+  const spot = await game.locator('#board').evaluate(() => window.caro.at(7, 7));
+  await game.locator('#board').click({ position: spot });
+  await sleep(500);
+  if (marksIn(cam) !== seen) throw new Error('Cam made a mark in a Match they watch');
+  return { cam, c };
 }
 
 /** Alice sends an emote from the corner; Bob sees who said what, and hides the others' after. */
@@ -215,13 +242,20 @@ async function emote(a, b) {
 }
 
 /** Clicks marks in the Game's iframe; each player waits for their own turn. */
-async function playCaro({ alice, a, b }) {
+async function playCaro(room) {
+  const { alice, a, b } = room;
   await emote(a, b);
   for (const [turn, cell] of X_CELLS.entries()) {
     await markCaro(a, cell, turn === X_CELLS.length - 1);
     if (turn === 2) await b.screenshot({ path: resolve(shots, 'caro-3-playing.png') });
     if (turn < O_CELLS.length) await markCaro(b, O_CELLS[turn]);
+    if (turn === 2) Object.assign(room, await watchCaro(room));
   }
+  const { cam, c } = room;
+  await c.screenshot({ path: resolve(shots, 'caro-4-watching.png') });
+  await c.getByText('Kết quả', { exact: true }).waitFor({ timeout: 30000 });
+  await until('Cam to see the last mark', () => marksIn(cam) === 9, 5);
+  await c.screenshot({ path: resolve(shots, 'caro-5-results-cam.png') });
   return alice;
 }
 
@@ -229,7 +263,7 @@ async function playCaro({ alice, a, b }) {
  * After the first Match: play again in the same Room, come back mid-Match after a reload, ask
  * before leaving on the back button, and leave mid-Match.
  */
-async function caroAfterMatch({ a, b, code }) {
+async function caroAfterMatch({ a, b, c, cam, code, alice }) {
   const results = (page) => page.getByText('Kết quả', { exact: true });
 
   // Playing again keeps the Room: both leave Results for a new Match where Bob, who lost, is X.
@@ -250,6 +284,18 @@ async function caroAfterMatch({ a, b, code }) {
     .waitFor();
   await markCaro(b, { x: 4, y: 4 });
   await markCaro(a, { x: 4, y: 3 });
+
+  // Cam's screen followed into the new Match; they step out to the waiting room and come back.
+  await results(c).waitFor({ state: 'hidden' });
+  await until('Cam to see the new Match', () => marksIn(cam) === 2, 5);
+  await c.getByRole('button', { name: 'Menu ván' }).click();
+  await c.getByRole('menuitem', { name: 'Về phòng chờ' }).click();
+  await c.screenshot({ path: resolve(shots, 'caro-6-watcher-room.png') });
+  await c.getByRole('button', { name: 'Xem ván', exact: true }).click();
+  await c.frameLocator('iframe').locator('.seat.active').waitFor();
+  await c.screenshot({ path: resolve(shots, 'caro-6-watching-again.png') });
+  alice.problems.push(...cam.problems);
+  await c.context().close();
 
   // Bob reloads mid-Match: he is back in his seat, his Game redraws the board and his turn.
   b.once('dialog', (dialog) => void dialog.accept());
