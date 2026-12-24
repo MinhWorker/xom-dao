@@ -49,23 +49,23 @@ describe('content', () => {
   it('holds nothing in a bay that no boat can ever take', () => {
     for (let bay = 0; bay < 8; bay++) {
       const layout = layoutOf(bay);
-      for (let i = 0; i < layout.n; i++) expect(sizeOf(layout, i)).toBeLessThan(HULLS.length);
-      const light = Array.from({ length: layout.n }, (_, i) => i).filter(
-        (i) => sizeOf(layout, i) <= Math.min(HULLS.length - 1, bay),
-      );
+      const sizes = Array.from({ length: layout.n }, (_, i) => sizeOf(layout, i));
+      expect(sizes.filter((size) => size >= HULLS.length)).toEqual([]);
+      const light = sizes.filter((size) => size <= Math.min(HULLS.length - 1, bay));
       expect(light.length / layout.n).toBeGreaterThan(0.4);
     }
   });
 
-  it('lays a bay the same way every time, on the water', () => {
+  it('lays every piece of a bay on the water', () => {
     const { x, y, n, rocks, r } = layoutOf(1);
+    const astray: number[] = [];
     for (let i = 0; i < n; i++) {
-      expect(Math.hypot(x[i] ?? 0, y[i] ?? 0)).toBeLessThanOrEqual(r);
-      for (const rock of rocks)
-        expect(Math.hypot((x[i] ?? 0) - rock.x, (y[i] ?? 0) - rock.y)).toBeGreaterThan(
-          rock.r * 0.9,
-        );
+      const [px, py] = [x[i] ?? 0, y[i] ?? 0];
+      const ashore = rocks.some((rock) => Math.hypot(px - rock.x, py - rock.y) <= rock.r * 0.9);
+      if (ashore || Math.hypot(px, py) > r) astray.push(i);
     }
+    expect(n).toBeGreaterThan(0);
+    expect(astray).toEqual([]);
   });
 });
 
