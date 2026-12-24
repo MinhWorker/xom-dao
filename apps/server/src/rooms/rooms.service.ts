@@ -158,6 +158,11 @@ export class RoomsService {
     return undefined;
   }
 
+  /** Whether this account is in the Room without a seat. */
+  isWatching(code: string, userId: string) {
+    return this.rooms.get(code)?.watchers.some((w) => w.id === userId) ?? false;
+  }
+
   /** The account changed its name or picture: its seat follows. Returns its Room, if any. */
   rename(userId: string, { name, avatar, frame }: Omit<Account, 'id'>) {
     const room = this.roomOf(userId);

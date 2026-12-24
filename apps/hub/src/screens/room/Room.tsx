@@ -67,8 +67,11 @@ export function Room({ code }: { code: string }) {
   const scores = useSoloScores(solo ? game.manifest.id : null);
   const save = useSave(solo ? game.manifest.id : null);
   const playing = here?.status === 'playing';
-  /** The viewer has a seat; otherwise they watch from the waiting room. */
+  /** The viewer has a seat; otherwise they watch. */
   const seatedHere = !!here?.seats.some((s) => s?.id === user?.id);
+  /** The viewer has no seat and may see the Match: only Games with `spectators` send them a view. */
+  const watching =
+    playing && !seatedHere && match?.matchId === here.matchId && match.view !== undefined;
 
   useEffect(() => {
     if (!frameOpen) void exitFullscreen();
@@ -102,6 +105,13 @@ export function Room({ code }: { code: string }) {
   useEffect(() => {
     if (playing && seatedHere) setFrameOpen(true);
   }, [playing, seatedHere]);
+  const toldWatching = useRef(false);
+  useEffect(() => {
+    if (!watching) return;
+    setFrameOpen(true);
+    if (!toldWatching.current) toast('Bạn đang xem ván này');
+    toldWatching.current = true;
+  }, [watching]);
 
   useEffect(() => {
     if (!playing || !seatedHere) {
@@ -209,8 +219,8 @@ export function Room({ code }: { code: string }) {
   const canBot = isHost && game?.manifest.bots === true;
   const minPlayers = game?.manifest.minPlayers ?? 1;
   const watchers = here.watchers ?? [];
-  /** Someone else is seated to talk to: the emotes take fullscreen's place in the corner, which goes to the menu. */
-  const company = here.seats.some((s) => s && !s.bot && s.id !== user.id);
+  /** The viewer is seated with someone else to talk to: the emotes take fullscreen's place in the corner, which goes to the menu. */
+  const company = seatedHere && here.seats.some((s) => s && !s.bot && s.id !== user.id);
   const befriendOf = (id: string): Befriend => {
     const friend = friends.find((f) => f.id === id);
     if (!friend || friend.state === 'incoming') return 'add';
@@ -344,7 +354,20 @@ export function Room({ code }: { code: string }) {
           />
         )}
         {game && <MyPreferences manifest={game.manifest} />}
-        {!me && !isHost ? (
+        {watching ? (
+          <Button
+            variant="primary"
+            forward
+            sound="enter"
+            className={styles.start}
+            onClick={() => {
+              void enterFullscreen();
+              setFrameOpen(true);
+            }}
+          >
+            Xem ván
+          </Button>
+        ) : !me && !isHost ? (
           <p className={styles.watching}>
             {playing
               ? 'Ván đang chơi. Hết ván, chọn một ghế trống để vào chơi.'
@@ -429,9 +452,10 @@ export function Room({ code }: { code: string }) {
                       ]
                     : []),
                   {
-                    label: playing ? 'Rời ván' : 'Về phòng chờ',
-                    danger: playing,
-                    onSelect: () => (playing ? setLeaving(true) : setFrameOpen(false)),
+                    label: playing && seatedHere ? 'Rời ván' : 'Về phòng chờ',
+                    danger: playing && seatedHere,
+                    onSelect: () =>
+                      playing && seatedHere ? setLeaving(true) : setFrameOpen(false),
                   },
                 ]}
               />

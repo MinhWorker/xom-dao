@@ -268,9 +268,10 @@ function end(state: State, sound: boolean) {
     const left = [...state.board].some((c) => c.toLowerCase() === loser);
     detail = left ? 'Hết nước đi' : 'Hết quân';
   }
-  if (state.ending === 'resign' && winner)
-    detail = `${name(state.players[0] === winner ? state.players[1] : state.players[0])} xin thua`;
   const mine = seated(state);
+  const loser = name(state.players[0] === winner ? state.players[1] : state.players[0]);
+  if (state.ending === 'resign' && winner) detail = `${loser} xin thua`;
+  if (state.ending === 'leave' && !mine) detail = `${loser} đã rời bàn`;
   const title = !winner
     ? 'Hoà'
     : mine

@@ -239,7 +239,8 @@ function end(state: State, animate: boolean) {
     const { black, white } = state.count;
     detail = `Đen ${points(black)} · Trắng ${points(white)}`;
   } else if (state.ending === 'resign' && by) detail = `${colourName((3 - by) as Stone)} xin thua`;
-  else if (state.ending === 'leave') detail = 'Đối thủ đã rời bàn';
+  else if (state.ending === 'leave')
+    detail = mine || !by ? 'Đối thủ đã rời bàn' : `${colourName((3 - by) as Stone)} đã rời bàn`;
   const title = mine ? (won ? 'Thắng!' : 'Thua') : by ? `${colourName(by)} thắng` : 'Hết ván';
   const words = () => {
     told = true;

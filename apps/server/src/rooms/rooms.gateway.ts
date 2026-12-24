@@ -539,10 +539,15 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     socket.emit('match:state', this.matchPush(match, socket.data.user.id));
   }
 
-  /** A Match's state for one player: with their view while playing, and their `ack` if Realtime. */
+  /**
+   * A Match's state for one member of its Room: while playing, with their view (a watcher's comes
+   * only from a Game with `spectators`) and their `ack` if Realtime.
+   */
   private matchPush(match: MatchState, userId: string) {
     if (match.status !== 'playing') return match;
-    const view = this.gameHost.view(match.matchId, userId);
+    const view = this.rooms.isWatching(match.roomCode, userId)
+      ? this.gameHost.watcherView(match.matchId)
+      : this.gameHost.view(match.matchId, userId);
     const ack = this.gameHost.ack(match.matchId, userId);
     return { ...match, ...(view !== undefined && { view }), ...(ack !== undefined && { ack }) };
   }

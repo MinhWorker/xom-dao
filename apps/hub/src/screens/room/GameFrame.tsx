@@ -85,9 +85,10 @@ async function forward(event: string, data: unknown) {
   }
 }
 
-/** Tells the server the Game is loaded for the current Match, once per Match. */
+/** Tells the server a player's Game is loaded for the current Match, once per Match; it waits for no watcher. */
 function reportReady(reported: { current: string | null }) {
-  const current = hub.getState().match;
+  const { match: current, room, user } = hub.getState();
+  if (!room?.seats.some((seat) => seat?.id === user?.id)) return;
   if (!current || current.status === 'over' || reported.current === current.matchId) return;
   reported.current = current.matchId;
   hub.request('match:ready', { matchId: current.matchId }).catch(() => {

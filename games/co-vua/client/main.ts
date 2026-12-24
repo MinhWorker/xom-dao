@@ -193,7 +193,8 @@ function show(state: State | null, animate: boolean) {
     animate &&
     state.offer &&
     state.offer !== before.offer &&
-    state.offer !== me
+    state.offer !== me &&
+    colourOf(state, me)
   ) {
     sounds.play('offer');
     say('Đối thủ cầu hoà');
@@ -293,7 +294,9 @@ function end(state: State, animate: boolean) {
   const by = winner ? colourOf(state, winner) : null;
   const name = (c: string | null) => (c === 'white' ? 'Trắng' : 'Đen');
   let detail = state.ending ? ENDINGS[state.ending] : '';
-  if (state.ending === 'resign') detail = `${name(by === 'white' ? 'black' : 'white')} xin thua`;
+  const loser = name(by === 'white' ? 'black' : 'white');
+  if (state.ending === 'resign') detail = `${loser} xin thua`;
+  if (state.ending === 'leave' && !mine) detail = `${loser} đã rời bàn`;
   const title = !winner ? 'Hoà' : mine ? (winner === me ? 'Thắng!' : 'Thua') : `${name(by)} thắng`;
   const words = () => {
     told = true;
