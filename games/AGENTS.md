@@ -300,6 +300,17 @@ Where to look:
   column where a station is picked, `steer.ts` (tested) turns a drag, the mouse or keys into a way.
   `?demo[=seed]&auto&layer=<0-7>&tools=<n>&islands=<n>&cash=<n>` plays with no server from further on;
   `window.daoXuyenDao.at(x, y)` and `.state()` serve browser tests.
+- **Múa Rối Bóng** (`games/mua-roi-bong`) is the solo puzzle of shadows: things from the house are dragged and
+  turned before an oil lamp until their shadows fill a chalk picture. One run is the way through all levels, as in
+  Cúp Điện, and lanterns are saved by a level's place in `data.ts`: add levels at the end only. `things.ts` makes
+  each thing of solids (`mesh.ts`), and `shadow.ts` casts them on a grid of the screen, shared by the rules, the tests
+  and the client. A thing slips into its goal when it is near and its shadow there is alike (`slotFor` in `rules.ts`), so any
+  pose that casts the same shadow is right. The tests check of every level that no thing is hidden, that the start is not
+  the answer and that hints solve it. The Three.js client draws each shadow with the thing's own mesh into a
+  texture, one colour channel a lamp, and `SCREEN_FRAGMENT` (`shaders.ts`) makes cloth, blur, chalk and gold of it;
+  `acts.ts` has the scene of each finished picture (things move as puppets, `Show` draws ink and light), `words.ts`
+  its riddle and lines, and `layout.ts` (tested) where screen, room and wheels go. `?demo&level=<1-40>&solved=<n>&low`
+  plays a level with no server; `window.muaRoiBong` (`spot(item)`, `wall(x, y)`, `hint()`) serves browser tests.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -416,7 +427,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, and Đào Xuyên Đảo's must dig, turn and sell its haul
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn and sell its haul, and Múa Rối Bóng's must make its first picture and open the next
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

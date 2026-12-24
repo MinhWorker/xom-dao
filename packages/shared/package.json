@@ -44,6 +44,7 @@
     "@xomdao/game-hai-chien": "*",
     "@xomdao/game-mat-chuoc": "*",
     "@xomdao/game-mau-binh": "*",
+    "@xomdao/game-mua-roi-bong": "*",
     "@xomdao/game-noi-thu": "*",
     "@xomdao/game-phao-hoa": "*",
     "@xomdao/game-tien-len": "*",

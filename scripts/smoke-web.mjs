@@ -7,7 +7,8 @@
 // and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
 // first floor and go on to the next, Nối Thú Chợ Nổi pair its first river empty, Dò San Hô open its first
 // reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
-// Trâu Về Chuồng herd its first buffaloes home, and Đàn Kiến Tha Mồi fetch rice and dig a room. The server
+// Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, and Múa Rối
+// Bóng make its first picture and open the next. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -39,6 +40,7 @@ const games =
         'trau-ve-chuong',
         'dan-kien',
         'dao-xuyen-dao',
+        'mua-roi-bong',
       ];
 const children = [];
 const output = [];
@@ -192,6 +194,7 @@ const READY = {
   'trau-ve-chuong': '#view',
   'dan-kien': '#view',
   'dao-xuyen-dao': '#view',
+  'mua-roi-bong': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -206,9 +209,62 @@ const SOLO = new Set([
   'trau-ve-chuong',
   'dan-kien',
   'dao-xuyen-dao',
+  'mua-roi-bong',
 ]);
 
 const SCENARIOS = {
+  'mua-roi-bong': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the lamp on the server', run);
+    await until('the things on the page', () => page.evaluate(() => !!window.muaRoiBong.state()));
+    // Turns each thing on the wheel the way the picture has it, then drags its shadow there.
+    const solved = await until(
+      'the first picture to be whole',
+      async () => {
+        const next = await page.evaluate(() => {
+          const it = window.muaRoiBong;
+          const hint = it.hint();
+          if (!hint) return null;
+          const { pose } = it.level().goals[hint.goal];
+          const by = pose.roll - it.poses()[hint.item].roll;
+          const wheel = document.querySelector('.dial.roll .rim').getBoundingClientRect();
+          return {
+            steps: ((by + 36) % 24) - 12,
+            wheel: { x: wheel.x + wheel.width / 2, y: wheel.y + wheel.height / 2 },
+            from: it.spot(hint.item).shadow,
+            to: it.wall(pose.x, pose.y),
+          };
+        });
+        if (next) {
+          const { from, to, wheel, steps } = next;
+          await page.mouse.click(from.x, from.y);
+          if (steps) {
+            await page.mouse.move(wheel.x, wheel.y);
+            await page.mouse.down();
+            await page.mouse.move(wheel.x - steps * 15, wheel.y, { steps: 6 });
+            await page.mouse.up();
+            await sleep(400);
+          }
+          await page.mouse.move(from.x, from.y);
+          await page.mouse.down();
+          await page.mouse.move(to.x + 4, to.y + 3, { steps: 6 });
+          await page.mouse.up();
+          await sleep(300);
+        }
+        const now = await run();
+        return now.solved && now;
+      },
+      40,
+    );
+    if (solved.lit[0] !== 7) throw new Error(`Earned the lanterns ${solved.lit[0]}, not all`);
+    await page.locator('#end:not([hidden]) .main').click({ timeout: 15000 });
+    await until('the next level', async () => (await run()).level === 1);
+    await page.locator('#list').click();
+    await page.waitForSelector('#book:not([hidden]) .puppet.made');
+    await page.keyboard.press('Escape');
+    await sleep(800);
+    return `made the first picture in ${solved.takes} takes, for three lanterns, and opened the next`;
+  },
   'dao-xuyen-dao': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the island on the server', run);

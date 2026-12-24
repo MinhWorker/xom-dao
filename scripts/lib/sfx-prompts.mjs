@@ -465,6 +465,19 @@ export const SOUNDS = {
     stuck: { long: 0.45, loud: -17, takes: [['snort-1', { from: 0.5 }]] },
     bell: { long: 0.45, loud: -17, takes: [['cowbell-2']] },
   },
+  'mua-roi-bong': {
+    quack: {
+      ...{ long: 0.25, loud: -19 },
+      takes: [
+        ['quack-1', { from: 0.28 }],
+        ['quack-1', { from: 0.8 }],
+      ],
+    },
+    moo: { long: 1, loud: -13, takes: [['moo-1', { from: 0.45 }]] },
+    splash: { long: 1, loud: -15, takes: [['big-splash-1']] },
+    horn: { long: 0.45, loud: -18, takes: [['van-horn-1']] },
+    gong: { long: 2, loud: -11, fade: 0.8, above: 90, takes: [['bronze-drum-1']] },
+  },
   'dan-kien': {
     dig: { long: 0.35, loud: -17, takes: [['crumble-1'], ['crumble-3'], ['dig-1', { from: 0.2 }]] },
     stomp: { long: 1.1, loud: -8, fade: 0.4, above: 100, takes: [['stomp-1'], ['stomp-2']] },
