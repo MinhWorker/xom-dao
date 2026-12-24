@@ -849,7 +849,7 @@ export class GameHostService implements OnModuleDestroy {
       throw new Error('Match has no Game state');
     }
     match.views = new Map(match.start.players.map(({ id }) => [id, viewOf(id)]));
-    if (this.server(match.start.gameId)?.manifest.spectators) match.watcherView = viewOf(null);
+    if (this.server(match.start.gameId)?.spectators) match.watcherView = viewOf(null);
   }
 
   private server(gameId: string) {

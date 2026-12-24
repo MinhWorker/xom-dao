@@ -31,5 +31,10 @@ export interface MatchState {
   result?: MatchResult;
 }
 
-/** A Game server with the hash of the code it was built from (`scripts/game-version.mjs`). */
-export type HostedGame = AnyGameServer & { version: string };
+/** A Game server as the host runs it. */
+export type HostedGame = AnyGameServer & {
+  /** The hash of the code it was built from (`scripts/game-version.mjs`). */
+  version: string;
+  /** People in the Room without a seat get the `null` viewer's view (`SPECTATOR_GAMES`). */
+  spectators?: boolean;
+};

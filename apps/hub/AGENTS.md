@@ -97,7 +97,7 @@ goes back to the waiting room, so playing again reuses it.
 
 - `ready` → `init` (player, Room seats, `vi`, settings, `match` = the latest `view` or `null`),
   then `match:ready` once per Match (a watcher sends none).
-- A watcher's Match (a Game with `spectators`) opens by itself in the same GameFrame; "Về phòng chờ" in the corner
+- A watcher's Match (a Game in the server's `SPECTATOR_GAMES`) opens by itself in the same GameFrame; "Về phòng chờ" in the corner
   menu closes it without asking, and "Xem ván" in the waiting room opens it again.
 - `MatchLoading` covers the iframe until the Game is `ready` and the Match leaves `loading`: the Game's
   Emblem (`HubGame.emblem`, on the diamond plate), a bar and each seat's load (yours from

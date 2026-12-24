@@ -9,7 +9,6 @@ export default defineManifest({
   duration: { min: 10, max: 40 },
   status: 'ready',
   bots: true,
-  spectators: true,
   island: 'co',
   focus: { x: 68, y: 50 },
   options: {

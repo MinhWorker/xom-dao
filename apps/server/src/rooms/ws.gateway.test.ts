@@ -86,7 +86,7 @@ class CounterServer extends Game<{ score: number }> {
   }
 }
 
-const open = defineManifest({ ...caro, id: 'open', name: 'Bàn mở', spectators: true });
+const open = defineManifest({ ...caro, id: 'open', name: 'Bàn mở' });
 
 /** A Game to watch: a view says whose it is, and `play` gives the turn to the other seat. */
 class OpenServer extends Game<
@@ -584,7 +584,7 @@ describe('WebSocket transport', () => {
     const manifests = app.get<GameManifest[]>(GAME_MANIFESTS);
     const servers = app.get<HostedGame[]>(GAME_SERVERS);
     manifests.push(open);
-    servers.push({ manifest: open, game: new OpenServer(), version: 'open-1' });
+    servers.push({ manifest: open, game: new OpenServer(), version: 'open-1', spectators: true });
     const viewsOf = (client: Awaited<ReturnType<typeof connect>>) =>
       client.pushed
         .filter((message) => message.event === 'match:state')
