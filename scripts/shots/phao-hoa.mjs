@@ -36,6 +36,9 @@ const shell = (id, k, x, y, more) => ({
   ...{ safe: 0, next: 0, twice: false },
   ...more,
 });
+/** What the workshop has, with some of the drones' bench bought. */
+const drones = (page) =>
+  page.evaluate(() => ({ ...window.phaoHoa.state().ups, doan: 2, quay: 1, giap: 1 }));
 const scene = (name, query, play, more) => ({ name, query, touch: false, play, ...more });
 
 export default [
@@ -56,24 +59,15 @@ export default [
     await open(tools);
     await shoot(tools.page, 632, 164, 2200);
   }),
-  scene('moi-lua', 'demo=7&place=1&night=2&rich=26', async (tools) => {
-    await open(tools);
-    await shoot(tools.page, 164, 257, 200);
-    await tools.until('the calm', async () => {
-      await tools.page.clock.runFor(200);
-      return tools.page.locator('#end').isVisible();
-    });
-    await aim(tools.page, 677, 153);
-  }),
   scene(
     'loai-phao',
     'demo=7&night=1',
     async (tools) => {
       await open(tools);
-      const row = [0, 1, 2, 3, 4];
-      const at = [100, 270, 430, 610, 890];
-      // Lit one after another, so that all five are at their best together.
-      const fuses = [15, 5, 17, 2, 18];
+      const row = [0, 1, 2, 3, 4, 5];
+      const at = [80, 230, 380, 550, 790, 1010];
+      // Lit one after another, so that all six are at their best together.
+      const fuses = [19, 5, 17, 2, 18, 1];
       const shells = [
         ...row.map((k) => shell(k + 1, k, at[k], 130)),
         ...row.map((k) => shell(k + 11, k, at[k], 330, { fuse: fuses[k] })),
@@ -87,7 +81,7 @@ export default [
         await tools.page.clock.runFor(70);
       }
     },
-    { crop: { x: 0, y: 20, w: 780 }, hide: ['#aim', '#hud'] },
+    { crop: { x: 0, y: 0, w: 854 }, hide: ['#aim', '#hud'] },
   ),
   scene(
     'vang-am-day',
@@ -130,19 +124,16 @@ export default [
     await open(tools);
     await shoot(tools.page, 490, 195, 1500);
   }),
-  scene(
-    'bi-quyet',
-    'demo=7&place=0&night=7&rich=40',
-    async (tools) => {
-      await open(tools);
-      await shoot(tools.page, 490, 195, 3000);
-      await set(tools.page, { clock: 30, count: 128 });
-      await tools.until('the secrets', async () => {
-        await tools.page.clock.runFor(400);
-        return tools.page.locator('.secret').first().isVisible();
-      });
-      await tools.sleep(500);
-    },
-    { crop: { x: 17, y: 45, w: 820 } },
-  ),
+  scene('rong', 'demo=7&place=2&night=3&rich=70&slain=4', async (tools) => {
+    await open(tools);
+    await aim(tools.page, 330, 200);
+    await tools.page.clock.runFor(9000);
+  }),
+  scene('drone', 'demo=7&place=2&night=4&rich=60&parts=46&slain=2&shop', async (tools) => {
+    await open(tools);
+    await set(tools.page, { cash: 48_000, found: [0, 1, 2, 4, 5], ups: await drones(tools.page) });
+    await tools.page.locator('.tabs button').nth(1).click();
+    await tools.page.locator('[data-id="doan"].label').click();
+    await tools.sleep(400);
+  }),
 ];

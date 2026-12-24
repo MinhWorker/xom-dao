@@ -11,7 +11,16 @@ import {
   type UpgradeId,
 } from '../server/game/content.js';
 import { NIGHTS, type State } from '../server/game/model.js';
-import { canBuy, costOf, goalOf, isOpen, level } from '../server/game/tuning.js';
+import {
+  canBuy,
+  costOf,
+  dragonComes,
+  goalOf,
+  hasDrones,
+  isOpen,
+  level,
+  TROPHY,
+} from '../server/game/tuning.js';
 import { css, fireOf } from './atlas.js';
 import { el, money } from './dom.js';
 import { icon } from './icons.js';
@@ -45,6 +54,21 @@ const INK: Record<UpgradeId, string> = {
   dai: '#5a3277',
   phoi: '#5a3277',
   kheo: '#5a3277',
+  me: '#5a3277',
+  'ky-luc': '#a86a08',
+  muoi: '#a86a08',
+  doi: '#7a3f12',
+  ngoi: '#7a3f12',
+  doan: '#1c4f9c',
+  pin: '#1c4f9c',
+  rai: '#1c4f9c',
+  tiep: '#1c4f9c',
+  quay: '#a86a08',
+  hinh: '#a86a08',
+  giap: '#a3271f',
+  bung: '#a3271f',
+  luoi: '#a3271f',
+  san: '#a3271f',
 };
 
 export const nightName = (night: number) =>
@@ -64,6 +88,9 @@ function around(nodes: Iterable<Element>): Box {
   };
 }
 
+const price = (state: State, id: UpgradeId) =>
+  UPGRADES[id].drone ? String(costOf(state, id)) : money(costOf(state, id));
+
 export class Workshop {
   /** The label whose card is up. */
   private chosen: UpgradeId | null = null;
@@ -71,6 +98,8 @@ export class Workshop {
   private shown: UpgradeId | null = null;
   private state: State | null = null;
   private book = false;
+  /** The drones' bench is out, not the mortar's. */
+  private drones = false;
 
   constructor(
     private readonly root: HTMLElement,
@@ -117,8 +146,7 @@ export class Workshop {
     const cards = this.root.querySelectorAll<HTMLElement>('.card');
     if (!cards.length) return;
     const inside = this.root.querySelectorAll('.bench, .side');
-    const bench = around(this.root.querySelectorAll('.bench'));
-    const { x, w } = around(inside);
+    const room = around(inside);
     const labels = [...this.root.querySelectorAll<HTMLElement>('.label')];
     for (const card of cards) {
       const own = labels.find(({ dataset }) => dataset.id === card.dataset.id);
@@ -127,9 +155,9 @@ export class Workshop {
       const spot = beside(
         around(own.children),
         { w: card.offsetWidth, h: card.offsetHeight },
-        { ...bench, x, w },
+        room,
         others,
-        [around(this.root.querySelectorAll('.go'))],
+        [around(this.root.querySelectorAll('.go, .tabs'))],
       );
       card.dataset.side = spot.side;
       card.style.left = `${spot.x}px`;
@@ -157,6 +185,8 @@ export class Workshop {
       'header',
       { class: 'head' },
       el('b', { class: 'cash' }, money(state.cash)),
+      hasDrones(state) &&
+        el('b', { class: 'parts', label: 'Linh kiện' }, icon('drone'), String(state.parts)),
       last &&
         el(
           'p',
@@ -164,7 +194,9 @@ export class Workshop {
           el('span', {}, el('b', {}, String(last.booms)), ' quả nổ'),
           last.chain > 1 && el('span', {}, 'chuỗi ', el('b', {}, String(last.chain))),
           last.swept && !last.eve && el('span', {}, 'sạch trời'),
+          last.dragon?.beaten === true && el('span', {}, 'hạ rồng'),
           el('span', { class: 'plus' }, `+${money(last.cash)}`),
+          last.parts > 0 && el('span', { class: 'plus' }, `+${last.parts} linh kiện`),
         ),
       el(
         'button',
@@ -207,9 +239,10 @@ export class Workshop {
         cords.append(line);
       }
     };
-    put(el('div', { class: 'mortar' }, icon('dau')), ROOT);
+    put(el('div', { class: 'mortar' }, icon(this.drones ? 'drone' : 'dau')), ROOT);
     for (const id of UPGRADE_IDS) {
-      const { needs, at: spot, max, name } = UPGRADES[id];
+      const { needs, at: spot, max, name, drone } = UPGRADES[id];
+      if (!!drone !== this.drones) continue;
       const open = isOpen(state, id);
       // Only what hangs from something open is seen at all.
       if (!open && !(needs && isOpen(state, needs))) continue;
@@ -228,7 +261,7 @@ export class Workshop {
           },
         },
         el('span', { class: 'disc' }, icon(open ? id : 'lock')),
-        open && el('small', {}, l >= max ? 'Tối đa' : money(costOf(state, id))),
+        open && el('small', {}, l >= max ? 'Tối đa' : price(state, id)),
       );
       node.style.setProperty('--print', INK[id]);
       node.style.setProperty('--full', String(l / max));
@@ -266,13 +299,19 @@ export class Workshop {
 
   private side(state: State) {
     const eve = state.night === NIGHTS;
+    const dragon = dragonComes(state);
     return el(
       'aside',
       { class: 'side' },
+      hasDrones(state) && this.tabs(state),
       el(
         'button',
-        { class: `go${eve ? ' final' : ''}`, onclick: () => this.hands.night() },
-        el('b', {}, eve ? 'Giao thừa' : 'Đêm nay'),
+        {
+          class: `go${eve ? ' final' : ''}${dragon ? ' hunted' : ''}`,
+          onclick: () => this.hands.night(),
+        },
+        dragon && icon('san'),
+        el('b', {}, eve ? 'Giao thừa' : dragon ? 'Đêm có rồng' : 'Đêm nay'),
         el(
           'small',
           {},
@@ -285,13 +324,37 @@ export class Workshop {
     );
   }
 
+  /** One tab for each bench; a dot where something can be bought. */
+  private tabs(state: State) {
+    const tab = (drones: boolean, name: string, picture: 'dau' | 'drone') => {
+      const can = UPGRADE_IDS.some((id) => !!UPGRADES[id].drone === drones && canBuy(state, id));
+      const button = el(
+        'button',
+        {
+          class: `${this.drones === drones ? 'on' : ''}${can ? ' can' : ''}`,
+          onclick: () => {
+            if (this.drones === drones) return;
+            this.drones = drones;
+            this.chosen = this.shown = null;
+            this.show(state);
+          },
+        },
+        icon(picture),
+        name,
+      );
+      button.setAttribute('aria-pressed', String(this.drones === drones));
+      return button;
+    };
+    return el('div', { class: 'tabs' }, tab(false, 'Lò pháo', 'dau'), tab(true, 'Drone', 'drone'));
+  }
+
   private buyButton(state: State, id: UpgradeId) {
     if (level(state, id) >= UPGRADES[id].max) return el('p', { class: 'done' }, 'Tối đa');
     const button = el(
       'button',
       { class: 'buy', onclick: () => this.hands.buy(id) },
       el('span', {}, level(state, id) ? 'Nâng' : 'Mua'),
-      el('b', {}, money(costOf(state, id))),
+      el('b', {}, UPGRADES[id].drone ? icon('drone') : null, price(state, id)),
     );
     button.disabled = !canBuy(state, id);
     return button;
@@ -301,7 +364,11 @@ export class Workshop {
   private calendar(state: State) {
     const row = el('span', { class: 'nights' });
     for (let i = 0; i <= NIGHTS; i++)
-      row.append(el('i', { class: i < state.night ? 'past' : i === state.night ? 'tonight' : '' }));
+      row.append(
+        el('i', {
+          class: `${i < state.night ? 'past' : i === state.night ? 'tonight' : ''}${dragonComes(state, i) ? ' hunt' : ''}`,
+        }),
+      );
     return row;
   }
 
@@ -387,7 +454,11 @@ export class Workshop {
       el(
         'p',
         { class: 'sums' },
-        `Chuỗi dài nhất ${state.best}. Tất cả ${state.booms.toLocaleString('vi-VN')} quả đã nổ.`,
+        `Chuỗi dài nhất ${state.best}. Tất cả ${state.booms.toLocaleString('vi-VN')} quả đã nổ.${
+          state.slain
+            ? ` Hạ ${state.slain} rồng drone, tiền +${Math.round(state.slain * TROPHY * 100)}% mãi mãi.`
+            : ''
+        }`,
       ),
     );
   }

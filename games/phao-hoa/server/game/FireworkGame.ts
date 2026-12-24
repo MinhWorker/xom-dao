@@ -1,6 +1,6 @@
 import { SoloGame } from '@xomdao/solo';
 import { type Event, Input, type State, TICK_RATE } from './model.js';
-import { newRun, step } from './rules.js';
+import { modernize, newRun, step } from './rules.js';
 
 /** The most points the ranking can keep. */
 const MAX_SCORE = 2 ** 31 - 1;
@@ -9,6 +9,12 @@ const MAX_SCORE = 2 ** 31 - 1;
 export class FireworkGame extends SoloGame<State, Input, unknown, Event> {
   override readonly tickRate = TICK_RATE;
   readonly inputSchema = Input;
+  /** 2: drones and their dragon. */
+  override readonly saveVersion = 2;
+
+  override upgrade(state: unknown, version: number) {
+    return version === 1 ? modernize(state as State) : null;
+  }
 
   start(seed: number) {
     return newRun(seed);

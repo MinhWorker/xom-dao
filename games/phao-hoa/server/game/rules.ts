@@ -1,22 +1,28 @@
 import { cos, random, randomInt, sin } from '@xomdao/solo';
-import { KINDS, MIXES, mixOf, type Part, RELIC_IDS, type UpgradeId } from './content.js';
+import { KINDS, MIXES, mixOf, type Part, RELIC_IDS, UPGRADES, type UpgradeId } from './content.js';
+import { bite, glide, jointAt, STUNNED, spit, strike, summon } from './dragon.js';
+import { flyDrones, kindle, launchDrone } from './drones.js';
 import { rays, touches } from './fire.js';
 import {
   type Event,
   FINE,
   type Fire,
   type Input,
+  type Joint,
   NIGHTS,
   type Shell,
   type State,
   TICK_RATE,
 } from './model.js';
-import { fillSky, hang, MARGIN } from './sky.js';
+import { fillSky, hang, MARGIN, sprout } from './sky.js';
 import {
-  BREAK,
+  BEATEN,
+  breakAfter,
   canBuy,
   clap,
   costOf,
+  DRONE_BACK,
+  dragonComes,
   EVE_PAY,
   EVE_SECONDS,
   FUSE,
@@ -27,7 +33,10 @@ import {
   LINGER,
   level,
   MIX_PAY,
+  MOST,
+  partsEach,
   payRate,
+  ROUND,
   SWEPT,
   shellCount,
   skySize,
@@ -45,6 +54,8 @@ export function newRun(seed: number): State {
     night: 0,
     place: 0,
     cash: 0,
+    parts: 0,
+    slain: 0,
     booms: 0,
     best: 0,
     ups: {},
@@ -55,6 +66,8 @@ export function newRun(seed: number): State {
     tall: false,
     form: 0,
     shells: [],
+    drones: [],
+    dragon: null,
     burning: 0,
     flights: [],
     nextId: 1,
@@ -63,11 +76,21 @@ export function newRun(seed: number): State {
     top: 0,
     count: 0,
     earned: 0,
+    scrap: 0,
+    fight: null,
     quiet: 0,
     clock: 0,
   };
   openNight(state, false);
   return state;
+}
+
+/** A run saved before there were drones, as one of today. */
+export function modernize(
+  old: Omit<State, 'parts' | 'slain' | 'drones' | 'dragon' | 'scrap' | 'fight'>,
+) {
+  const last = old.last && { ...old.last, parts: 0, dragon: null };
+  return { ...old, last, parts: 0, slain: 0, drones: [], dragon: null, scrap: 0, fight: null };
 }
 
 export const isEve = (state: State) => state.night === NIGHTS;
@@ -84,6 +107,8 @@ function openNight(state: State, tall: boolean) {
     top: 0,
     count: 0,
     earned: 0,
+    scrap: 0,
+    fight: null,
     quiet: 0,
     lights: mostLights(state),
     clock: isEve(state)
@@ -91,16 +116,27 @@ function openNight(state: State, tall: boolean) {
       : 0,
   } satisfies Partial<State>);
   fillSky(state);
+  state.drones = [];
+  for (let i = 0; i < level(state, 'doan'); i++) state.drones.push(launchDrone(state));
+  state.dragon = dragonComes(state) ? summon(state) : null;
 }
 
 export function step(state: State, inputs: readonly Input[], emit: Emit) {
   for (const input of inputs) take(state, input, emit);
   if (state.phase !== 'ready' && state.phase !== 'fire') return;
   drift(state);
+  prowl(state, emit);
+  const drops = flyDrones(state);
   if (state.phase === 'ready') return;
   fly(state, emit);
   if (state.burning > 0) state.burning--;
+  for (const { x, y, by } of drops) {
+    const size = 1 + level(state, 'rai') * 0.15;
+    emit({ kind: 'carry', x: x / FINE, y: y / FINE });
+    spread(state, { n: 6, far: 84, life: 0.7 }, x / FINE, y / FINE, by, size, emit);
+  }
   fuses(state, emit);
+  maul(state, emit);
   if (isEve(state) && state.clock > 0) eve(state, emit);
   hush(state, emit);
 }
@@ -122,7 +158,8 @@ function take(state: State, input: Input, emit: Emit) {
         emit({ kind: 'no' });
         return;
       }
-      state.cash -= costOf(state, input.id);
+      if (UPGRADES[input.id].drone) state.parts -= costOf(state, input.id);
+      else state.cash -= costOf(state, input.id);
       state.ups[input.id] = level(state, input.id) + 1;
       emit({ kind: 'bought', id: input.id });
       return;
@@ -152,8 +189,23 @@ function shoot(state: State, px: number, py: number, emit: Emit) {
   const ticks = main ? 12 + Math.round(((h - y) / h) * 10) : 5;
   state.phase = 'fire';
   state.quiet = 0;
-  state.flights.push({ x, y, t: ticks, of: ticks, main });
-  emit({ kind: 'shot', x, y, main, ticks });
+  const send = (tx: number, ty: number) => {
+    state.flights.push({ x: tx, y: ty, t: ticks, of: ticks, main });
+    emit({ kind: 'shot', x: tx, y: ty, main, ticks });
+  };
+  send(x, y);
+  if (main) {
+    // The other corners of the sky, as in a mirror.
+    const corners = [
+      [w - x, y],
+      [x, h - y],
+      [w - x, h - y],
+    ] as const;
+    for (const [cx, cy] of corners.slice(0, level(state, 'doi'))) send(cx, cy);
+  } else if (state.relics.includes('lua-ba')) {
+    send(Math.max(0, x - 130), y);
+    send(Math.min(w, x + 130), y);
+  }
 }
 
 /** Shells float slowly and turn back at the edges. */
@@ -251,12 +303,105 @@ function reachOut(state: State, fire: Fire) {
   const paths = rays(fire);
   for (const s of state.shells) {
     if (s.safe || (s.wet === 1 && s.fuse)) continue;
+    // Nothing to gain from a spark that comes later than the one on its way.
+    const until = s.fuse ? s.fuse - FUSE - 1 : fire.life;
+    if (until < 1) continue;
     const mark = { x: s.x / FINE, y: s.y / FINE, vx: s.vx / FINE, vy: s.vy / FINE };
-    const t = touches(fire, paths, mark, near);
-    if (!t || (s.fuse && s.fuse <= t + FUSE)) continue;
+    const t = touches(fire, paths, mark, near, until);
+    if (!t) continue;
     s.fuse = t + (s.wet === 1 ? 0 : FUSE + randomInt(state, FUSE + 1));
     s.by = fire.k;
   }
+  if (state.dragon) strike(state.dragon, fire, paths);
+  kindle(state, fire, paths);
+}
+
+/** The dragon flies on, feeds and blows water. */
+function prowl(state: State, emit: Emit) {
+  const { dragon } = state;
+  if (!dragon) return;
+  glide(state, dragon);
+  const [x, y] = jointAt(dragon, 0);
+  const prey = bite(state, dragon);
+  if (prey) emit({ kind: 'ate', x, y, k: prey.k });
+  if (spit(state, dragon))
+    emit({ kind: 'spit', x, y, dx: dragon.hx, dy: dragon.hy, size: dragon.size });
+}
+
+/** Hits reach the dragon: they set off what it has swallowed and knock drones out of it. */
+function maul(state: State, emit: Emit) {
+  const { dragon } = state;
+  if (!dragon) return;
+  if (dragon.falls) {
+    fall(state, emit);
+    return;
+  }
+  const lost = new Set<Joint>();
+  const blasts: [Joint, number, number][] = [];
+  dragon.body.forEach((joint, i) => {
+    if (!joint.fuse || --joint.fuse > 0) return;
+    const [x, y] = jointAt(dragon, i);
+    joint.safe = STUNNED;
+    emit({ kind: 'hit', x, y });
+    if (i === 0) {
+      // Its head only gets dizzy.
+      dragon.chew += 12;
+      return;
+    }
+    joint.hp -= 1 + level(state, 'giap');
+    if (joint.ate >= 0) {
+      joint.hp -= 2;
+      blasts.push([{ ...joint }, x, y]);
+      joint.ate = -1;
+    }
+    if (joint.hp > 0) return;
+    lost.add(joint);
+    dragon.down++;
+    state.scrap += partsEach(state);
+    emit({ kind: 'down', x, y, parts: state.scrap });
+  });
+  if (lost.size) dragon.body = dragon.body.filter((joint) => !lost.has(joint));
+  for (const [joint, x, y] of blasts) belly(state, joint, x, y, emit);
+  if (dragon.down < dragon.need) return;
+  dragon.falls = true;
+  dragon.chew = 0;
+  const [x, y] = jointAt(dragon, 0);
+  emit({ kind: 'beaten', x, y });
+}
+
+/** A swallowed shell goes off where the joint that has it is. */
+function belly(state: State, { ate, gold, by }: Joint, x: number, y: number, emit: Emit) {
+  const shell: Shell = {
+    ...{ id: 0, k: ate, x: x * FINE, y: y * FINE, vx: 0, vy: 0, fuse: 0, by },
+    ...{ wet: 0, gold, safe: 0, next: 0, twice: false },
+  };
+  burst(state, shell, emit, 3 + level(state, 'bung'));
+}
+
+/** What is left of a beaten dragon goes off from the tail to the head, and then pays. */
+function fall(state: State, emit: Emit) {
+  const { dragon } = state;
+  if (!dragon || --dragon.chew > 0) return;
+  dragon.chew = 4;
+  const i = dragon.body.length - 1;
+  const [x, y] = jointAt(dragon, i);
+  const joint = dragon.body.pop() as Joint;
+  state.scrap += partsEach(state);
+  belly(state, { ...joint, ate: joint.ate < 0 ? 0 : joint.ate, by: -1 }, x, y, emit);
+  emit({ kind: 'down', x, y, parts: state.scrap });
+  if (dragon.body.length) return;
+  for (const part of [
+    { far: 260, life: 0.6 },
+    { n: 24, far: 420, fall: 120, life: 1.7 },
+  ])
+    spread(state, part, x, y, -1, 1, emit);
+  const cash = Math.round(state.earned * BEATEN);
+  state.earned += cash;
+  if (state.relics.includes('ngoc')) state.scrap *= 2;
+  state.slain++;
+  state.fight = { down: dragon.need, need: dragon.need, beaten: true };
+  state.dragon = null;
+  emit({ kind: 'slain', parts: Math.round(state.scrap), cash });
 }
 
 /** Lit shells burst when their fuse is up. */
@@ -283,7 +428,7 @@ function fuses(state: State, emit: Emit) {
   state.shells = state.shells.filter((s) => !gone.has(s.id));
 }
 
-function burst(state: State, shell: Shell, emit: Emit) {
+function burst(state: State, shell: Shell, emit: Emit, belly = 0) {
   const kind = KINDS[shell.k] as (typeof KINDS)[number];
   const x = shell.x / FINE;
   const y = shell.y / FINE;
@@ -301,17 +446,24 @@ function burst(state: State, shell: Shell, emit: Emit) {
   let cash = kind.value * payRate(state) * clap(state);
   cash *= 1 + Math.max(0, level(state, kind.id as UpgradeId) - 1) * 0.4;
   if (mix >= 0) cash *= MIX_PAY + level(state, 'kheo') * 0.25;
-  if (shell.gold) cash *= GOLD;
+  if (shell.gold) cash *= GOLD + level(state, 'muoi') * 5;
+  if (belly) cash *= belly;
   if (shell.wet) cash *= WET_PAY;
   if (has('mo-hang') && state.count <= 5) cash *= 20;
   if (isEve(state)) cash *= EVE_PAY;
   cash = Math.max(1, Math.round(cash));
   state.earned += cash;
-  emit({ kind: 'burst', x, y, k: shell.k, mix, gold: shell.gold, chain: state.chain, cash });
+  emit({
+    kind: 'burst',
+    ...{ x, y, k: shell.k, mix, gold: shell.gold },
+    ...{ chain: state.chain, cash, belly: belly > 0 },
+  });
 
   const size = 1 + level(state, 'xa') * 0.05;
   for (const part of MIXES[mix]?.parts ?? kind.parts)
     spread(state, part, x, y, shell.k, size, emit);
+  const brood = mix >= 0 ? MIXES[mix]?.brood : kind.brood;
+  if (brood) sprout(state, x, y, brood);
   if (shell.k === 0 && has('cuc-kep'))
     spread(state, { n: 8, far: 135, life: 1.1 }, x, y, 0, size, emit);
   if (has('tan-lua'))
@@ -324,6 +476,12 @@ function burst(state: State, shell: Shell, emit: Emit) {
       next.by = shell.k;
     }
   }
+  if (state.chain % ROUND === 0)
+    for (let i = 0; i < level(state, 'tiep') && state.shells.length < MOST; i++) {
+      const hung = hang(state, 'rai', []);
+      hung.safe = 14;
+      emit({ kind: 'hung', x: hung.x / FINE, y: hung.y / FINE });
+    }
   if (has('hoi') && state.chain % 40 === 0) {
     state.lights++;
     emit({ kind: 'light' });
@@ -343,6 +501,8 @@ function eve(state: State, emit: Emit) {
     state.lights++;
     emit({ kind: 'light' });
   }
+  if (state.clock % DRONE_BACK === 0 && state.drones.length < level(state, 'doan'))
+    state.drones.push(launchDrone(state));
   // The sky fills again in about six seconds.
   let rise = most / (6 * TICK_RATE);
   while (rise > 0 && state.shells.length < most) {
@@ -365,24 +525,37 @@ const report = (state: State, met: boolean): State['last'] => ({
   booms: state.count,
   cash: state.earned,
   chain: state.top,
-  swept: state.shells.length === 0,
+  swept: state.shells.length === 0 && !state.dragon,
   met,
+  parts: Math.round(state.scrap),
+  dragon: state.dragon
+    ? { down: state.dragon.down, need: state.dragon.need, beaten: false }
+    : state.fight,
 });
 
 /** Watches for the fire to go out: first the chain breaks, then the night ends. */
 function hush(state: State, emit: Emit) {
-  if (state.burning > 0 || state.flights.length || state.shells.some((s) => s.fuse > 0)) {
+  const { dragon, drones, flights, shells } = state;
+  if (
+    state.burning > 0 ||
+    flights.length ||
+    shells.some((s) => s.fuse > 0) ||
+    drones.some((d) => d.fuse > 0 || d.left > 0) ||
+    dragon?.falls ||
+    dragon?.body.some((joint) => joint.fuse > 0)
+  ) {
     state.quiet = 0;
     return;
   }
   state.quiet++;
+  const pause = breakAfter(state);
   if (isEve(state) && state.clock > 0) {
-    if (state.quiet === BREAK) snap(state, emit);
+    if (state.quiet === pause) snap(state, emit);
     return;
   }
-  const left = state.lights > 0 && state.shells.length > 0 && !isEve(state);
-  if (state.quiet >= BREAK && !left) close(state, emit);
-  else if (state.quiet === BREAK) snap(state, emit);
+  const left = state.lights > 0 && (shells.length > 0 || dragon !== null) && !isEve(state);
+  if (state.quiet >= pause && !left) close(state, emit);
+  else if (state.quiet === pause) snap(state, emit);
   else if (state.quiet >= LINGER) close(state, emit);
 }
 
@@ -398,14 +571,18 @@ function close(state: State, emit: Emit) {
   const last = report(state, met);
   if (last && eveNight) last.booms = state.last?.booms ?? 0;
   if (last?.swept && !eveNight) {
-    state.earned += Math.round(state.earned * SWEPT);
+    state.earned += Math.round(state.earned * (SWEPT + level(state, 'hinh') * 0.25));
     last.cash = state.earned;
     emit({ kind: 'swept' });
   }
   state.last = last;
   state.cash += state.earned;
+  state.parts += last?.parts ?? 0;
   state.best = Math.max(state.best, state.top);
-  Object.assign(state, { shells: [], burning: 0, flights: [], phase: 'shop', chain: 0, clock: 0 });
+  Object.assign(state, {
+    ...{ shells: [], drones: [], dragon: null, burning: 0, flights: [] },
+    ...{ phase: 'shop', chain: 0, clock: 0 },
+  });
   if (eveNight) {
     state.night = 0;
     state.year++;

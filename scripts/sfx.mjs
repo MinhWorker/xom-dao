@@ -3548,6 +3548,72 @@ function fireworks() {
         0.4,
       ),
     tick: () => finish(knock(880, { q: 14, decay: 0.035, click: 0.6, seed: 897 }), 0.4),
+    roar: () => {
+      // A beast's throat over a swarm of rotors.
+      const long = 1.7;
+      const out = buffer(long);
+      const throat = (t) =>
+        74 + 46 * Math.sin(Math.min(1, t / 0.5) * 1.6) - 34 * Math.max(0, t - 0.6);
+      const growl = osc(long, (t) => throat(t) * (1 + 0.07 * Math.sin(t * 160)), 'saw');
+      mix(
+        growl,
+        osc(long, (t) => throat(t) * 1.51, 'saw'),
+        0,
+        0.6,
+      );
+      mix(growl, noise(long, 903), 0, 0.5);
+      for (const [formant, q, gain] of [
+        [420, 2.2, 1],
+        [980, 3, 0.6],
+        [2100, 3, 0.22],
+      ])
+        mix(
+          out,
+          biquad(growl, 'bandpass', (t) => formant * (0.8 + 0.5 * Math.sin(t * 2.1)), q),
+          0,
+          gain,
+        );
+      env(out, 0.12, 0.42, 0.55);
+      const rotors = biquad(
+        osc(long, (t) => 212 + 26 * t, 'saw'),
+        'bandpass',
+        1300,
+        1.4,
+      );
+      mix(out, env(rotors, 0.3, 0.4, 0.7), 0, 0.12);
+      return finish(reverb(out, { wet: 0.32, size: 1.2, tail: 0.9 }), 0.7, 0.4);
+    },
+    gulp: () => {
+      const out = buffer(0.36);
+      mix(
+        out,
+        env(
+          osc(0.3, (t) => 170 + 380 * Math.exp(-((t - 0.1) ** 2) / 0.0022)),
+          0.008,
+          0.07,
+        ),
+        0,
+        1,
+      );
+      mix(out, knock(250, { seed: 905, seconds: 0.2 }), 0.13, 0.7);
+      return finish(biquad(out, 'lowpass', 1500), 0.45);
+    },
+    splash: () => {
+      const long = 1.1;
+      const out = biquad(noise(long, 907), 'bandpass', (t) => 3200 - 2000 * Math.min(1, t), 0.8);
+      return finish(reverb(env(out, 0.06, 0.24, 0.2), { wet: 0.25 }), 0.4, 0.3);
+    },
+    zap: () => {
+      // A drone's motor chokes and dies.
+      const long = 0.55;
+      const out = env(
+        osc(long, (t) => 620 * Math.exp(-t * 3.4) + 60, 'saw'),
+        0.003,
+        0.15,
+      );
+      mix(out, env(biquad(noise(0.2, 909), 'highpass', 2600), 0.001, 0.03), 0, 0.9);
+      return finish(biquad(out, 'lowpass', 3400), 0.42);
+    },
     gong: () => {
       const out = buffer(3.2);
       for (const [ratio, gain, decay] of [

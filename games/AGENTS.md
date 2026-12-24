@@ -244,12 +244,15 @@ Where to look:
   workshop. A burst's sparks follow from its numbers alone (`server/game/fire.ts`), so `reachOut` in `rules.ts`
   works out once, as it bursts, which shells it lights and when (`fuse`), and the state holds shells but no sparks;
   the shader in `client/shaders.ts` draws the same curves, so change both. `content.ts` has the kinds of shell, their
-  mixes, upgrades, secrets and places, `tuning.ts` the numbers, `sky.ts` how a night's shells hang. `npm run simulate -w
+  mixes, upgrades (two benches: money, and with `drone` the dragon's parts), secrets and places, `tuning.ts` the
+  numbers, `sky.ts` how a night's shells hang, `drones.ts` the player's drones. `dragon.ts` lays the boss's path
+  `AHEAD` ticks before its head, so a burst knows at once which joints it will hit; the client draws the dragon from
+  that path (`client/dragon.ts` has its pictures). `npm run simulate -w
   @xomdao/game-phao-hoa -- [--runs 2] [--years 8] [--tries 8] [--nights]` prints each year of a computer player: the
   start of a place should leave most shells unlit and its end clear the sky. Run it after changing a
-  number. The client (`show.ts`, plain WebGL 2) keeps fires as instances and draws in about ten calls; `land.ts`
+  number; `!` marks a dragon brought down. The client (`show.ts`, plain WebGL 2) keeps fires as instances and draws in about ten calls; `land.ts`
   paints each place twice, dark and lit, and the shader adds the second by the light in the sky. It lowers its own
-  sharpness when frames are slow. `?demo[=seed]&place=<0-4>&night=<0-7>&rich=<purchases>&cash=<k>&shop&auto&fast&low`
+  sharpness when frames are slow. `?demo[=seed]&place=<0-5>&night=<0-7>&rich=<purchases>&cash=<k>&slain=<dragons>&parts=<n>&shop&auto&fast&low`
   plays with no server; `window.phaoHoa.best()` tells browser tests where to shoot.
 - **Dò San Hô** (`games/do-san-ho`) is the solo Game of finding sea urchins on hexagons, where creatures count
   differently (crab: its row, fish: ahead, jellyfish: two rings) and no level ever needs a guess. The run never
