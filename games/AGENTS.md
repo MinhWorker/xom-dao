@@ -378,6 +378,9 @@ in its manifest is a solo Game to the whole platform (`isSolo` in `@xomdao/sdk`)
   state's shape raises `saveVersion` and turns old states into new ones in `upgrade` (without it
   they are dropped). `resume(state, awaySeconds)` gives what grew while the player was away.
 - **Games that never pause**: `background: true` for `createSoloApp` plays on in a hidden tab.
+- **The Hub's menu**: while the corner menu, settings, rules or "Rời ván?" is open, `createSoloApp` stops the ticks, `onFrame`
+  and CSS animations (`runner.held`), `background` or not, and goes on when it closes. A Game does nothing for it, but time its
+  play by ticks and `dt`, and let go of held keys on the window's `blur`.
 - **Platform**: quitting settles the run; leaving saves it. The backend keeps each account's best,
   saved runs included (`best` in `player_stats`) and `ranking:get` ranks a solo Game by it. The Hub shows that board in
   the waiting room and Results, and passes the best to the Game as `init.best`.
@@ -444,14 +447,15 @@ a refusal exits with 1:
 - `move <player> <event> [json]` sends a Game input as that player; `state` shows the Room, the
   Match and each player's `view`; `wait --match playing|over`; `log [--since n --player n
   --source bridge|server|harness]`.
-- `init`, `reconnect`, `disconnect`, `leave`, `visibility <player> hidden|visible`, `settings`,
+- `init`, `reconnect`, `disconnect`, `leave`, `visibility <player> hidden|visible`,
+  `menu <player> open|closed`, `settings`,
   `net --latency <ms> --drop <0-1>` replay what the Hub does around the Game.
 
 `npm run smoke:web` runs the web smoke test: a real server, the Harness and headless Chromium
 (`npx playwright-core install chromium` once, or an installed Chrome), where Đặt Bom's client must draw the arena, walk
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
-Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
+Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
 Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn and sell its haul, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, and Vớt Rác Biển's must sell trash and buy a larger hold

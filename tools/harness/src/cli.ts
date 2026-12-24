@@ -21,6 +21,7 @@ Commands for a running Harness (--harness <url>, default http://localhost:8040):
   init <player>                            send the Game client a fresh init (replay)
   reconnect <player> | disconnect <player> | leave <player>
   visibility <player> hidden|visible       tell the Game client its tab was hidden or shown
+  menu <player> open|closed                tell the Game client the Hub's menu opened or closed
   settings <player> [--volume 0-1] [--muted true|false] [--graphics high|low] [--preferences <json>]
   net [--latency <ms>] [--drop <0-1>]      slow network between the Harness and Game clients
   state                                    Room, Match and every player's view
@@ -100,6 +101,11 @@ function body(command: string, positional: string[], flags: Record<string, strin
         throw new UsageError('visibility takes hidden or visible');
       }
       return { ...player(), hidden: positional[1] === 'hidden' };
+    case 'menu':
+      if (positional[1] !== 'open' && positional[1] !== 'closed') {
+        throw new UsageError('menu takes open or closed');
+      }
+      return { ...player(), open: positional[1] === 'open' };
     case 'settings':
       return {
         ...player(),

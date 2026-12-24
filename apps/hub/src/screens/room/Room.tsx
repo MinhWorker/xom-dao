@@ -49,6 +49,7 @@ export function Room({ code }: { code: string }) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [peeking, setPeeking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const here = room?.code === code ? room : null;
   const game = here ? gameById(here.gameId) : undefined;
@@ -388,6 +389,7 @@ export function Room({ code }: { code: string }) {
             emblem={game.emblem}
             {...(solo && { best: scores.best })}
             buttons={tools}
+            covered={menuOpen || settingsOpen || rulesOpen || leaving}
             onDone={setDoneFor}
           />
           <div className={styles.corner}>
@@ -397,6 +399,7 @@ export function Room({ code }: { code: string }) {
               <SoundToggle />
               <Menu
                 label="Menu ván"
+                onOpenChange={setMenuOpen}
                 trigger={<IconMenu2 stroke={2} aria-hidden />}
                 items={[
                   ...(game.rules.length > 0

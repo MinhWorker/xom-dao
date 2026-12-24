@@ -29,6 +29,8 @@ signal message_received(event: String, data: Variant)
 signal settings_changed(settings: Dictionary)
 ## The tab was hidden or shown.
 signal visibility_changed(hidden: bool)
+## Something of the Hub (its menu, settings, rules) opened over the Game, or closed.
+signal menu_changed(open: bool)
 ## The WebSocket to the Harness closed (never emitted inside the Hub).
 signal connection_lost
 
@@ -163,6 +165,8 @@ func _on_text(text: String) -> void:
 				settings_changed.emit(settings)
 		"visibility":
 			visibility_changed.emit(bool(message.get("hidden", false)))
+		"menu":
+			menu_changed.emit(bool(message.get("open", false)))
 
 
 func _on_lost() -> void:

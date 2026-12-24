@@ -37,6 +37,8 @@ export interface SoloRunnerDeps<Event> {
  */
 export class SoloRunner<State, Input, Options, Event> {
   paused = false;
+  /** The Hub's menu is open: nothing passes, and an input waits for the first tick after it. */
+  held = false;
   private run: Run<State> | null = null;
   private log: TimedInput<Input>[] = [];
   private queued: Input[] = [];
@@ -143,7 +145,7 @@ export class SoloRunner<State, Input, Options, Event> {
   advance(ms: number) {
     const run = this.run;
     if (!run) return;
-    if (!this.paused && !this.game.over(run.state)) {
+    if (!this.paused && !this.held && !this.game.over(run.state)) {
       this.owed += Math.min(ms, this.deps.maxFrameMs ?? MAX_FRAME_MS);
       const tickMs = 1000 / this.game.tickRate;
       while (this.owed >= tickMs && !this.game.over(run.state)) {
@@ -169,6 +171,7 @@ export class SoloRunner<State, Input, Options, Event> {
         ? !this.over && this.sinceFlush >= PAUSED_FLUSH_MS
         : this.over ||
           this.paused ||
+          this.held ||
           behind > MAX_BATCH_TICKS ||
           this.sinceFlush >= (this.log.length ? FLUSH_MS : QUIET_FLUSH_MS);
     if (!due) return;
