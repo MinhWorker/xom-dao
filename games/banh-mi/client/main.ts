@@ -275,7 +275,9 @@ function welcome({ away }: State) {
 }
 
 /** A secret recipe has turned up. */
-function reveal(found: readonly number[]) {
+function reveal(finds: readonly number[]) {
+  const worth = (i: number) => COMBOS[i]?.times ?? 1;
+  const found = [...finds].sort((a, b) => worth(b) - worth(a));
   const combo = COMBOS[found[0] ?? 0];
   if (!combo) return;
   put(

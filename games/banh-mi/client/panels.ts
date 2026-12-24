@@ -475,7 +475,9 @@ const khach: Page = {
         const told = STORY_AT.filter((n) => hearts >= n).length;
         const gift = GIFTS[who.gift];
         const share = hearts * gift.each * 100;
-        const about = `${gift.text.startsWith('giảm') ? '' : '+'}${number(Math.round(share))}% ${gift.text}`;
+        const about = gift.text.startsWith('giảm ')
+          ? `Giảm ${number(Math.round(share))}% ${gift.text.slice(5)}`
+          : `+${number(Math.round(share))}% ${gift.text}`;
         return el(
           'div',
           { class: 'friend' },

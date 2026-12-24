@@ -266,14 +266,14 @@ export function stallFront(ctx: Ctx, place: number, level: number, line2: number
     });
   else if (level >= 50 && s.roof !== 'dome')
     at(ctx, 0, -352, () => {
-      line(ctx, '#6b6472', 5, -70, 26, -70, 4, 70, 4, 70, 26);
-      box(ctx, '#2a1420', -96, -26, 192, 40, 8);
+      line(ctx, '#6b6472', 5, -52, 26, -52, 4, 52, 4, 52, 26);
+      box(ctx, '#2a1420', -74, -24, 148, 36, 8);
       ctx.strokeStyle = '#ff7ac8';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(-91, -21, 182, 30, 5);
+      ctx.roundRect(-69, -19, 138, 26, 5);
       ctx.stroke();
-      sign(ctx, 'NÓNG GIÒN', '#ffe08a', 0, -5, 22);
+      sign(ctx, 'NÓNG GIÒN', '#ffe08a', 0, -5.5, 17);
     });
 }
 
