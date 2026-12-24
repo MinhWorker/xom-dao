@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|vua-lua|cup-dien|gach-bong|banh-mi]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -369,6 +369,205 @@ function tiling() {
           { wet: 0.3 },
         ),
         0.6,
+      ),
+  };
+}
+
+/** Nối Thú Chợ Nổi: bamboo keys that climb with every pair in a row, a buffalo horn, and the river. */
+function floatingMarket() {
+  /** A key of a bamboo xylophone (đàn t'rưng). */
+  const key = (freq, seconds = 0.5, seed = 801) => {
+    const out = buffer(seconds);
+    mix(out, env(osc(seconds, freq), 0.0012, 0.15), 0, 1);
+    mix(out, env(osc(seconds, freq * 2.76), 0.0008, 0.035), 0, 0.32);
+    mix(out, env(osc(seconds, freq * 5.4), 0.0005, 0.012), 0, 0.16);
+    mix(out, knock(freq * 1.5, { q: 4, decay: 0.012, click: 0.35, seed, seconds: 0.08 }), 0, 0.4);
+    return out;
+  };
+  const tune = (root, notes, seconds) => {
+    const out = buffer(seconds);
+    notes.forEach(([semi, at, gain = 1], i) => {
+      mix(out, key(root * 2 ** (semi / 12), 0.7, 810 + i), at, gain);
+    });
+    return out;
+  };
+  const wash = (seconds, seed, freq, q = 0.8) =>
+    env(biquad(noise(seconds, seed), 'bandpass', freq, q), seconds * 0.3, seconds * 0.24);
+  const blow = (seconds, freq, at, length, out) => {
+    const tone = osc(
+      length,
+      (t) => freq * (0.86 + 0.14 * Math.min(1, t * 9)) + Math.sin(t * 34) * 1.6,
+      'saw',
+    );
+    const breath = biquad(noise(length, 860), 'bandpass', freq * 4, 2);
+    const shaped = env(mix(tone, breath, 0, 0.25), 0.05, 0.16, length * 0.5);
+    return mix(
+      out,
+      drive(
+        biquad(shaped, 'lowpass', (t) => 420 + 900 * Math.min(1, t * 7), 1.2),
+        1.8,
+      ),
+      at,
+      1,
+    );
+  };
+  return {
+    pick: () =>
+      finish(knock(1150, { q: 7, decay: 0.02, click: 0.25, seed: 821, seconds: 0.14 }), 0.3),
+    no: () => {
+      const out = buffer(0.3);
+      mix(out, knock(250, { q: 5, decay: 0.04, seed: 823 }), 0, 1);
+      mix(out, knock(215, { q: 5, decay: 0.04, seed: 824 }), 0.09, 1);
+      return finish(biquad(out, 'lowpass', 1300), 0.42);
+    },
+    link: () => finish(reverb(key(523.25), { wet: 0.12, size: 0.6, tail: 0.3 }), 0.5),
+    splash: () => finish(splash(0.42, 826), 0.34),
+    horn: () => {
+      const out = buffer(1.1);
+      blow(1, 174.6, 0, 0.3, out);
+      blow(1, 233.1, 0.24, 0.72, out);
+      return finish(reverb(out, { wet: 0.24, tail: 0.6 }), 0.55);
+    },
+    gift: () =>
+      finish(
+        reverb(
+          arpeggio(
+            880,
+            [
+              [0, 0],
+              [5, 0.08],
+              [9, 0.16],
+            ],
+            0.9,
+            0.2,
+          ),
+          { wet: 0.25, tail: 0.5 },
+        ),
+        0.36,
+      ),
+    sun: () =>
+      finish(
+        reverb(
+          arpeggio(
+            659.25,
+            [
+              [0, 0],
+              [4, 0.07],
+              [7, 0.14],
+              [12, 0.21],
+            ],
+            1.1,
+            0.26,
+          ),
+          { wet: 0.28, tail: 0.6 },
+        ),
+        0.42,
+      ),
+    leaves: () => {
+      const out = buffer(0.34);
+      for (const [at, seed] of [
+        [0, 831],
+        [0.07, 832],
+        [0.13, 833],
+      ])
+        mix(out, env(biquad(noise(0.16, seed), 'bandpass', 3600 + seed, 1.1), 0.012, 0.035), at, 1);
+      return finish(out, 0.26);
+    },
+    hint: () =>
+      finish(
+        reverb(
+          tune(
+            587.33,
+            [
+              [0, 0],
+              [7, 0.11],
+            ],
+            0.8,
+          ),
+          { wet: 0.2, tail: 0.4 },
+        ),
+        0.42,
+      ),
+    mix: () => {
+      const out = buffer(0.95);
+      mix(
+        out,
+        wash(0.9, 836, (t) => 500 + 1900 * Math.sin(Math.min(1, t / 0.8) * Math.PI), 1.2),
+        0,
+        1.3,
+      );
+      for (let i = 0; i < 7; i++)
+        mix(
+          out,
+          knock(620 + ((i * 3) % 7) * 70, { decay: 0.02, seed: 838 + i, seconds: 0.12 }),
+          0.12 + i * 0.085,
+          0.16,
+        );
+      return finish(out, 0.42);
+    },
+    turn: () =>
+      finish(
+        wash(0.75, 846, (t) => 340 + 1500 * Math.exp(-((t - 0.25) ** 2) * 22), 1),
+        0.36,
+      ),
+    tick: () =>
+      finish(knock(840, { q: 12, decay: 0.03, click: 0.3, seed: 848, seconds: 0.16 }), 0.34),
+    win: () =>
+      finish(
+        reverb(
+          mix(
+            tune(
+              523.25,
+              [
+                [0, 0],
+                [2, 0.09],
+                [4, 0.18],
+                [7, 0.27],
+                [9, 0.36],
+                [12, 0.45],
+                [16, 0.63, 0.9],
+                [19, 0.63, 0.7],
+                [12, 0.63, 0.8],
+              ],
+              1.7,
+            ),
+            arpeggio(
+              1046.5,
+              [
+                [0, 0.63],
+                [7, 0.63],
+              ],
+              1.7,
+              0.5,
+            ),
+            0,
+            0.3,
+          ),
+          { wet: 0.25, tail: 0.8 },
+        ),
+        0.6,
+      ),
+    star: () =>
+      finish(
+        reverb(mix(key(783.99, 0.6), bell(1567.98, 0.7, 0.25), 0, 0.35), { wet: 0.25, tail: 0.5 }),
+        0.46,
+      ),
+    lost: () =>
+      finish(
+        reverb(
+          tune(
+            392,
+            [
+              [0, 0],
+              [-3, 0.17],
+              [-5, 0.34],
+              [-12, 0.56, 1.1],
+            ],
+            1.5,
+          ),
+          { wet: 0.25, tail: 0.7 },
+        ),
+        0.5,
       ),
   };
 }
@@ -2832,10 +3031,11 @@ function sandwiches() {
 const SOUNDS = {
   caro: notebook(),
   'ban-trung': eggs(),
+  'banh-mi': sandwiches(),
   'vua-lua': riceFarm(),
   'cup-dien': powerLines(),
   'gach-bong': tiling(),
-  'banh-mi': sandwiches(),
+  'noi-thu': floatingMarket(),
   'mat-chuoc': mahjong(),
   'ca-ngua': horses(),
   'tien-len': lacquerTable(),

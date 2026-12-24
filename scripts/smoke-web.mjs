@@ -4,8 +4,8 @@
 // draw the board, roll on its dice and answer the next decision, and show a Tile's details on
 // a tap. Cá Ngựa must roll and move a horse, and Hải Chiến place its fleet and fire. Bắn Trứng, a
 // solo Game, must fire, pause and end the run with the server's score, and Vựa Lúa plant, water
-// and turn the pages of its book. Cúp Điện must solve its first level and open the next, and Gạch Bông lay its
-// first floor and go on to the next. The server
+// and turn the pages of its book. Cúp Điện must solve its first level and open the next, Gạch Bông lay its
+// first floor and go on to the next, and Nối Thú Chợ Nổi pair its first river empty. The server
 // must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
@@ -27,10 +27,11 @@ const games =
         'ca-ngua',
         'hai-chien',
         'ban-trung',
+        'banh-mi',
         'vua-lua',
         'cup-dien',
         'gach-bong',
-        'banh-mi',
+        'noi-thu',
       ];
 const children = [];
 const output = [];
@@ -168,36 +169,51 @@ const READY = {
   'ca-ngua': 'body[data-ready]',
   'hai-chien': '#view',
   'ban-trung': '#view',
+  'banh-mi': '#view',
   'vua-lua': '#view',
   'cup-dien': '#view',
   'gach-bong': '#view',
-  'banh-mi': '#view',
+  'noi-thu': '#view',
 };
 /** Games for one: no computer takes a seat. */
-const SOLO = new Set(['ban-trung', 'vua-lua', 'cup-dien', 'gach-bong', 'banh-mi']);
+const SOLO = new Set(['ban-trung', 'banh-mi', 'vua-lua', 'cup-dien', 'gach-bong', 'noi-thu']);
 
 const SCENARIOS = {
-  'banh-mi': async ({ page, state }) => {
-    const chain = async () => (await state()).players[0]?.view?.state;
-    await until('the cart on the server', chain);
+  'noi-thu': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the river on the server', run);
+    const tap = async (cell) => {
+      const { x, y } = await page.evaluate((c) => window.noiThu.at(c), cell);
+      await page.mouse.click(x, y);
+    };
+    await sleep(1500);
+    // The hints show the first pairs; after them any two that the page's own rules join will do.
+    await page.click('#hint');
+    const [a, b] = await until('a hint', () => page.evaluate(() => window.noiThu.state().tip));
+    await tap(a);
+    await tap(b);
+    const { purse } = await until('the first pair to leave', async () => {
+      const now = await run();
+      return now.purse > 0 && now;
+    });
+    if (purse !== 10) throw new Error(`the first pair gave ${purse} coins`);
     await until(
-      'a sandwich to be sold',
+      'an empty river',
       async () => {
-        const at = await page.evaluate(() => window.banhMi.at('stall'));
-        await page.mouse.click(at.x, at.y);
-        return (await chain()).cash > 0;
+        const pair = await page.evaluate(() => window.noiThu.pair());
+        if (pair) {
+          await sleep(350);
+          for (const cell of pair) await tap(cell);
+        }
+        return (await run()).phase === 'won';
       },
-      30,
+      60,
     );
-    // Bơ alone goes in the bread, and is tasted.
-    await page.keyboard.press('2');
-    await page.waitForSelector('#bench:not([hidden])');
-    await page.locator('.fill.on').last().click();
-    await page.locator('#bench .taste').click();
-    await until('the tasting', async () => (await chain()).tried.length > 0);
-    await page.keyboard.press('1');
-    await sleep(600);
-    return 'sold a sandwich by hand and tasted another at the board';
+    await page.click('#card .main');
+    await until('the next level', async () => (await run()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#markets:not([hidden]) .boat.done');
+    return 'paired its first river empty, went on to the second and looked at the markets';
   },
   'gach-bong': async ({ page, state }) => {
     const floor = async () => (await state()).players[0]?.view?.state;
@@ -248,6 +264,28 @@ const SCENARIOS = {
     await page.locator('#back').click();
     await sleep(800);
     return `lit the first level in ${solved.moves} turns, for three bulbs, and opened the next`;
+  },
+  'banh-mi': async ({ page, state }) => {
+    const chain = async () => (await state()).players[0]?.view?.state;
+    await until('the cart on the server', chain);
+    await until(
+      'a sandwich to be sold',
+      async () => {
+        const at = await page.evaluate(() => window.banhMi.at('stall'));
+        await page.mouse.click(at.x, at.y);
+        return (await chain()).cash > 0;
+      },
+      30,
+    );
+    // Bơ alone goes in the bread, and is tasted.
+    await page.keyboard.press('2');
+    await page.waitForSelector('#bench:not([hidden])');
+    await page.locator('.fill.on').last().click();
+    await page.locator('#bench .taste').click();
+    await until('the tasting', async () => (await chain()).tried.length > 0);
+    await page.keyboard.press('1');
+    await sleep(600);
+    return 'sold a sandwich by hand and tasted another at the board';
   },
   'vua-lua': async ({ page, state }) => {
     const farm = async () => (await state()).players[0]?.view?.state;

@@ -1,0 +1,689 @@
+@font-face {
+  font-family: "Bungee";
+  font-weight: 400;
+  src: url("./fonts/bungee-vietnamese-400-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Bungee";
+  font-weight: 400;
+  src: url("./fonts/bungee-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 600;
+  src: url("./fonts/baloo-2-vietnamese-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 600;
+  src: url("./fonts/baloo-2-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 800;
+  src: url("./fonts/baloo-2-vietnamese-800-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Baloo 2";
+  font-weight: 800;
+  src: url("./fonts/baloo-2-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+
+:root {
+  --hull: #cf3b2a;
+  --shade: #8f2018;
+  --stripe: #ffd257;
+  --deep: #0f4753;
+  --mat: #fbebc4;
+  --ink: #2b1712;
+  --gold: #ffd23c;
+  font:
+    600 16px / 1.15 "Baloo 2",
+    sans-serif;
+  color: var(--mat);
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #1f7480;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+[hidden] {
+  display: none !important;
+}
+canvas#view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+body.splash .hud {
+  display: none;
+}
+h1,
+h2 {
+  font-family: Bungee, sans-serif;
+  font-weight: 400;
+  line-height: 1.15;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.icon,
+.star,
+.arrows {
+  display: inline-grid;
+}
+.icon svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.icon.gold {
+  color: var(--gold);
+}
+.icon.gold svg {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.star svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.star circle {
+  fill: rgb(0 0 0 / 0.22);
+}
+.star path {
+  fill: rgb(255 255 255 / 0.25);
+}
+.star.on circle {
+  fill: #e2342b;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.star.on path {
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.stars {
+  display: inline-flex;
+}
+
+/* A painted board of a boat's side. */
+.board {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 6px 12px 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 12px 16px 16px;
+  background: linear-gradient(
+    var(--hull) 0 calc(100% - 9px),
+    var(--stripe) 0 calc(100% - 6px),
+    var(--shade) 0
+  );
+  color: #fff4d6;
+  font-weight: 800;
+}
+.board:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.board:disabled {
+  filter: saturate(0.25) brightness(0.8);
+}
+
+.hud {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  text-shadow:
+    0 2px 0 var(--deep),
+    0 0 6px var(--deep);
+}
+.hud button {
+  pointer-events: auto;
+  text-shadow: none;
+}
+body:not(.tall) .hud {
+  top: 10px;
+  bottom: 10px;
+  left: 10px;
+  width: clamp(124px, calc(18vw - 14px), 248px);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto auto auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+body:not(.tall) :is(.clock, .purse, .combo, .flow, .tools) {
+  grid-column: 1 / -1;
+}
+body:not(.tall) .combo {
+  order: 4;
+}
+body:not(.tall) .flow {
+  order: 5;
+}
+body:not(.tall) .tools {
+  order: 6;
+}
+.tall .hud {
+  inset: 0;
+}
+.tall .hud > * {
+  position: absolute;
+}
+.tall .list {
+  left: 10px;
+  top: 8px;
+}
+.tall .where {
+  left: 68px;
+  top: 10px;
+}
+.tall .clock {
+  left: 12px;
+  right: 12px;
+  top: 66px;
+}
+.tall .purse {
+  right: 122px;
+  top: 14px;
+}
+.tall .tools {
+  left: 10px;
+  right: 10px;
+  bottom: 12px;
+  justify-content: space-between;
+}
+.tall .combo,
+.tall .flow {
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+}
+.tall .flow {
+  bottom: 12px;
+}
+.tall .combo {
+  bottom: 40px;
+}
+
+.list {
+  width: 48px;
+  padding: 6px 0 10px;
+}
+.where p {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.where h1 {
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+/* The time left: the sun runs down its bar, past the marks of three and two stars. */
+.clock {
+  height: 30px;
+  padding: 7px 0;
+  --share: 1;
+}
+.track {
+  position: relative;
+  height: 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  background: rgb(0 0 0 / 0.42);
+  overflow: hidden;
+}
+.clock {
+  position: relative;
+}
+.left {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--share));
+  background: #ef4b32;
+}
+.two .left {
+  background: #ff9a26;
+}
+.three .left {
+  background: var(--gold);
+}
+.mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  margin-left: -1.25px;
+  left: 25%;
+  background: var(--ink);
+}
+.mark + .mark {
+  left: 50%;
+}
+.sun {
+  position: absolute;
+  top: 1px;
+  left: calc(12px + (100% - 24px) * var(--share) - 14px);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: radial-gradient(circle, #ffe65c 45%, #ff8a1c 48%);
+}
+.hurry .sun {
+  animation: beat 0.5s infinite alternate;
+}
+.clock.flash .sun {
+  animation: pop 0.5s;
+}
+
+.purse {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font:
+    400 19px / 1 Bungee,
+    sans-serif;
+}
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.combo.on {
+  opacity: 1;
+}
+.combo b {
+  font:
+    400 26px / 1 Bungee,
+    sans-serif;
+  color: var(--gold);
+  min-width: 2.1em;
+}
+.combo.flash b {
+  animation: pop 0.3s;
+}
+.combo > i {
+  flex: 1;
+  min-width: 46px;
+  max-width: 120px;
+  height: 9px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.4);
+  overflow: hidden;
+}
+#fuse {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: 0 50%;
+}
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.arrows svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #fff4d6;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1.5px 0 var(--deep));
+}
+.then {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--mat);
+  color: var(--ink);
+  text-shadow: none;
+  font-weight: 800;
+  line-height: 25px;
+  text-align: center;
+}
+.then + .arrows {
+  opacity: 0.6;
+}
+.flow.flash {
+  animation: glow 0.7s;
+}
+.tools {
+  display: flex;
+  gap: 8px;
+}
+body:not(.tall) .tools {
+  align-self: end;
+  flex-direction: column;
+}
+.tools .board {
+  white-space: nowrap;
+  justify-content: flex-start;
+}
+.dots {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.35);
+}
+.dots .on {
+  background: var(--gold);
+}
+.tall .dots {
+  flex-direction: column;
+}
+
+/* What is said over the river: a mat in a boat. */
+.card {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.mat {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: min(300px, 86vw);
+  max-width: 88vw;
+  margin-bottom: 26px;
+  padding: 20px 26px 16px;
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(90deg, rgb(190 140 70 / 0.16) 0 2px, transparent 2px 14px), var(--mat);
+  border: 7px solid var(--hull);
+  border-radius: 30px 30px 10px 10px;
+  outline: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
+  animation: arrive 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.still .mat {
+  animation: none;
+}
+/* The hull under it, with the boat's eyes. */
+.mat::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 7px);
+  left: -10px;
+  right: -10px;
+  height: 34px;
+  border: 3px solid var(--ink);
+  border-radius: 4px 4px 34px 34px;
+  background:
+    radial-gradient(circle at 24.5% 48%, var(--ink) 4.5px, #fff 5px 9.5px, transparent 10px),
+    radial-gradient(circle at 75.5% 48%, var(--ink) 4.5px, #fff 5px 9.5px, transparent 10px),
+    linear-gradient(var(--hull) 0 66%, var(--stripe) 0 80%, var(--shade) 0);
+}
+.mat h2 {
+  font-size: 25px;
+  text-align: center;
+}
+.mat p {
+  font-size: 17px;
+}
+.mat .main {
+  min-width: 190px;
+  min-height: 52px;
+  font-size: 19px;
+}
+.other {
+  min-height: 40px;
+  padding: 4px 16px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.got {
+  display: flex;
+  gap: 8px;
+}
+.got .star svg {
+  width: 58px;
+  height: 58px;
+}
+.got .star:nth-child(2) {
+  transform: translateY(-6px) scale(1.14);
+}
+.won:not(.still) .got .star.on svg {
+  animation: pop 0.45s backwards;
+}
+.won .star:nth-child(1) svg {
+  animation-delay: 0.2s !important;
+}
+.won .star:nth-child(2) svg {
+  animation-delay: 0.42s !important;
+}
+.won .star:nth-child(3) svg {
+  animation-delay: 0.64s !important;
+}
+.coins {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    400 22px / 1 Bungee,
+    sans-serif;
+}
+.coins b {
+  padding: 4px 9px 3px;
+  border-radius: 12px;
+  background: var(--hull);
+  color: #fff4d6;
+  font:
+    800 14px / 1 "Baloo 2",
+    sans-serif;
+}
+
+/* The page of markets. */
+.markets {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  overflow-y: auto;
+  background: #16323f;
+}
+.markets header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 124px 8px 10px;
+  background: #16323f;
+}
+.markets header h1 {
+  font-size: 21px;
+  margin-right: auto;
+}
+.markets .back {
+  width: 48px;
+  flex: none;
+  padding: 6px 0 10px;
+}
+.sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+.market {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) 1fr;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 16px max(14px, calc(50vw - 560px)) 18px;
+  background: linear-gradient(160deg, var(--far), var(--near));
+}
+.sign h2 {
+  font-size: 22px;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
+}
+.sign p {
+  font-weight: 800;
+}
+.guests {
+  display: flex;
+  margin-top: 6px;
+}
+.guests svg {
+  width: 40px;
+  height: 40px;
+}
+.boats {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+}
+.boat {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 2px;
+  aspect-ratio: 1 / 1.12;
+  max-width: 96px;
+  width: 100%;
+  padding: 4px 0 13%;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 14px 20px 20px;
+  background: linear-gradient(var(--hull) 0 88%, var(--stripe) 0 93%, var(--shade) 0);
+  color: var(--ink);
+}
+.boat b {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 8px);
+  height: 100%;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  background: var(--mat);
+  font:
+    400 22px / 1 Bungee,
+    sans-serif;
+}
+.boat .stars {
+  font-size: clamp(12px, 1.6vw, 17px);
+}
+.boat.done b {
+  background: #ffe48a;
+}
+.boat.now {
+  outline: 4px solid #fff;
+  outline-offset: 1px;
+}
+.boat:disabled {
+  filter: saturate(0.3) brightness(0.72);
+}
+.shut .guests {
+  filter: brightness(0) opacity(0.35);
+}
+.tall .market {
+  grid-template-columns: 1fr;
+}
+.tall .sign {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+}
+.tall .guests {
+  margin: 0;
+  align-self: center;
+}
+.tall .boats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-items: center;
+}
+.tall .markets header {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.tall .markets .back {
+  grid-row: span 2;
+}
+.tall .markets header h1 {
+  font-size: 17px;
+  white-space: nowrap;
+  /* The sums go below it, clear of the Hub's corner. */
+  width: calc(100% - 60px);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.3);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+}
+@keyframes beat {
+  to {
+    transform: scale(1.22);
+  }
+}
+@keyframes glow {
+  30% {
+    filter: brightness(1.9);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(40px) scale(0.8);
+    opacity: 0;
+  }
+}
