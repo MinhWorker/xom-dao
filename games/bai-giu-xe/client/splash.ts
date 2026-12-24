@@ -4,16 +4,16 @@ import { levelAt } from '../server/game/rules.js';
 import type { LotView } from './scene.js';
 
 /** The level on show, and how much of its way is done. */
-const LEVEL = 63;
-const DONE = 4;
+const LEVEL = 59;
+const DONE = 1;
 
 export function stage(view: LotView) {
   document.body.classList.add('splash');
   view.room = {
-    left: innerWidth * 0.36,
-    right: innerWidth * 1.0,
-    top: 10,
-    bottom: innerHeight + 10,
+    left: innerWidth * 0.31,
+    right: innerWidth * 1.12,
+    top: innerHeight * -0.04,
+    bottom: innerHeight * 1.17,
   };
   const level = levelAt(LEVEL);
   let parked = parkedAt(level);

@@ -273,6 +273,18 @@ Where to look:
   are the animals and their faces, `land.ts` the field. On a tall window the field is turned over its diagonal
   (tested `layout.ts`). `?demo&level=<1-72>&low` plays with no server; `window.trauVeChuong.way()` tells browser
   tests the swipes left.
+- **Bãi Giữ Xe** (`games/bai-giu-xe`) is the solo Game of a jammed parking lot: vehicles run until something is in
+  their way, and leave for the customers, who want theirs in the order they stand in; others wait at the kerb. The
+  run never ends; the score is the helmets of every level (emptied, within the par, a chain), kept as bits
+  (`GOALS`) that several tries gather. `server/game/lot.ts` has what each kind does (`drive`), `solve.ts` the search
+  (hints, level making), `levels.ts` reads a level's line of text, whose last word is a way with the fewest moves
+  that has the chain. `data.ts` was made by `npm run levels -w @xomdao/game-bai-giu-xe` (`sim/levels.ts` has a `Plan`
+  for each); helmets go by a level's place in `ALL`, so never make released levels again: new places go at the end.
+  The client (Three.js) draws only while something moves. The rules' state is always ahead of the picture:
+  `scene.ts` plays each `Drive` as tracks in time (`motion.ts`). `layout.ts` (tested) lays the site out for a wide
+  window; a tall one shows it turned a quarter. `vehicles.ts`, `people.ts`, `town.ts` and `ground.ts` build the
+  models, `looks.ts` the colours of each place. `?demo&level=<1-72>&low` plays with no server;
+  `window.baiGiuXe.way()` and `.at(vehicle)` tell browser tests what to move next and where to tap.
 - **Đàn Kiến Tha Mồi** (`games/dan-kien`) is the solo incremental of an ant colony: the player draws scent trails
   on the floor of six places of a house, ants fetch what lies near them, and moving house starts over stronger. The
   score is what whole foods brought (`points`). In `server/game`, `content.ts` has the foods, enemies, places, rooms
@@ -416,7 +428,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, and Đào Xuyên Đảo's must dig, turn and sell its haul
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn and sell its haul, and Bãi Giữ Xe's must empty its first lot by taps
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
