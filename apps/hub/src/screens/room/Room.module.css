@@ -278,8 +278,10 @@
   border: 0;
 }
 
-/* A tap beside the menu closes it, instead of going to a Game that stands still. */
-.frame[data-held] {
+/* A tap beside the menu closes it, instead of going to a Game that stands still; so does one beside the emote
+   panel, over any Game. */
+.frame[data-held],
+.play:has([data-picker]:popover-open) .frame {
   pointer-events: none;
 }
 

@@ -31,6 +31,7 @@ src/display/       Phone screen: fullscreen + landscape lock (`fullscreen.ts`, `
 src/sound/         Interface sounds on Web Audio (`sounds.ts`, faked in tests; `index.ts` wires the files from
                    `assets/app/audio/`), `SoundToggle` = the mute button
 src/settings/      Each Game's preferences (`preferences`, `usePreferences`), graphics choices (`graphics`, `useGraphics`, `transitionsAllowed`, level, HUD scale, margin, frame: `frame.ts` has the screen shapes and `fitFrame`) and the Bến's character and backdrop (`harbour`, `useHarbourLook`) and what they have seen of the news (`news`, `newsMemory`), kept in localStorage
+                   `recent.ts` keeps the Games played last on this browser: `GameFrame` adds to it, the Sea chart's "Chơi gần đây" shows it
 src/styles/        tokens.css (colours, type, spacing, `.cut-br`, `.glass`, `data-loop`), base.css (hand cursor), fonts.ts (@fontsource)
 public/            `manifest.webmanifest`, `icons/` (PWA) and `link-preview.jpg` (drawn by `scripts/link-preview.mjs`), copied to the build root
 vite.config.ts     Dev proxy, /games/<id>/ in dev, copies each Game's dist/ (minus server/) into the build; /avatars/<id>.webp (the account pictures, from assets/app/images/avatar-<id>.webp) for Games to show a seat's `avatar`
@@ -135,7 +136,11 @@ goes back to the waiting room, so playing again reuses it.
   Game in localStorage. The waiting room shows them under "Tuỳ chọn của bạn" (`MyPreferences`, beside
   `RoomOptions`; both draw each option with `OptionField`), and during a Match the corner menu's
   "Cài đặt" opens the SettingsOverlay with a first tab named after the Game.
-- Not built yet: emotes in the corner.
+- Emotes: with another person seated, the corner has the emote button in fullscreen's place (which moves into the
+  menu, so the corner stays three buttons wide). The Hub alone draws them (`EmotePicker`, `EmoteBubbles`), over any Game of several players: a
+  bubble under the corner says who, for `EMOTE_SHOW_MS`; the panel's switch hides the others' on this device
+  (`settings/emotes.ts`). To add one: its id in `EmoteId` (protocol), its words in `emotes.ts`, its emoji in
+  `scripts/emotes.mjs`. A client drops an id it does not know.
 
 ## News
 
@@ -156,7 +161,7 @@ goes back to the waiting room, so playing again reuses it.
 - Landscape only. `RotateNotice` (`main.tsx`) covers everything in portrait on a coarse pointer up
   to 600 px wide; iPhone has no fullscreen or lock, so this is its only help.
 - Android Chrome: `enterFullscreen()` (needs a tap) takes the screen and locks landscape. It runs
-  on the Room's "Bắt đầu" and "Sẵn sàng" taps; `FullscreenToggle` in the Match corner covers guests
+  on the Room's "Bắt đầu" and "Sẵn sàng" taps; `FullscreenToggle` in the Match corner (or "Toàn màn hình" in its menu) covers guests
   and a swipe out. The Room leaves fullscreen when the Match view closes. Nothing is offered
   once the app is installed, or where `document.fullscreenEnabled` is false.
 - PWA: `public/manifest.webmanifest` (`standalone`, landscape) plus the Apple meta tags in

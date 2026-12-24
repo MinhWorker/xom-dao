@@ -13,7 +13,8 @@
   `--chrome=<path>` to a Chromium binary). Caro, Hải Chiến, Cá Ngựa, Mậu Binh, Mạt Chược, Đặt Bom, Bom Nguyên Tố, Xe Bánh Mì, Vựa Lúa, Cúp Điện, Gạch Bông, Nối Thú Chợ Nổi, Dò San Hô, Lò Pháo Hoa, Trâu Về Chuồng, Đàn Kiến Tha Mồi, Đào Xuyên Đảo, Bãi Giữ Xe, Múa Rối Bóng, Vớt Rác Biển and Câu Cá Trung
   Thu are rendered the same way from their clients' own `?splash` mode (a staged Match). An
   Island's splash is a wallpaper of objects of its genre (`MOTIFS` in the script: marks, stones and
-  discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt) on
+  discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt;
+  paper boats, palm islets and bottles for Một Mình) on
   a tinted backdrop, fading out to the left. A Game whose look is not settled gets the same kind of
   placeholder. Keep the subject in the right 60% and the left 40% dark and empty. Do not use AI image
   generation for splash art. `tools/hub-assets` checks the Games' art in its build and the
@@ -82,6 +83,9 @@
     `node scripts/avatars.mjs emoji <dir>` makes the animal avatars from Microsoft's Fluent Emoji 3D
     (MIT, notice in `assets/app/images/LICENSE-FluentEmoji.txt`). Add avatar ids to `AVATARS`, `FIRST` in the Hub's `AvatarPicker` if it is a person, and the generation script;
     add frame ids to `FRAMES` in `account.ts` and the script's `FRAMES` map.
+
+- **Emotes** (`assets/app/images/emotes/`): `<id>.webp` is animated, `<id>-still.webp` its first frame, both from
+  Microsoft's animated Fluent Emoji (MIT, same notice) by `node scripts/emotes.mjs <dir>`.
 
 - **The link preview** (`apps/hub/public/link-preview.jpg`, 1200×630), which chat apps show under a link to the Hub, is
   `harbour-night.webp` with the Hub's Emblem and name: `node scripts/link-preview.mjs` (`--chrome=<path>` as above).

@@ -2,7 +2,13 @@ import { IconArrowLeft, IconBook2, IconEye, IconMenu2 } from '@tabler/icons-reac
 import { isSolo } from '@xomdao/sdk';
 import { useEffect, useRef, useState } from 'react';
 import { FullscreenToggle } from '../../display/FullscreenToggle.js';
-import { enterFullscreen, exitFullscreen } from '../../display/fullscreen.js';
+import {
+  canFullscreen,
+  displayEnv,
+  enterFullscreen,
+  exitFullscreen,
+  useFullscreen,
+} from '../../display/fullscreen.js';
 import { gameById } from '../../games.js';
 import { Button, Dialog, Menu, Tabs, toast } from '../../kit/index.js';
 import { toasts } from '../../kit/toasts.js';
@@ -18,6 +24,8 @@ import screen from '../Screen.module.css';
 import { focusPosition } from '../sea/summary.js';
 import { SettingsOverlay } from '../settings/SettingsOverlay.js';
 import { copyResult, DAILY_HASH, dayLabel, useDaily } from './daily.js';
+import { EmoteBubbles } from './EmoteBubbles.js';
+import { EmotePicker } from './EmotePicker.js';
 import { GameFrame } from './GameFrame.js';
 import { type Table, tableNotices } from './notices.js';
 import { Peek } from './Peek.js';
@@ -50,7 +58,9 @@ export function Room({ code }: { code: string }) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [peeking, setPeeking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const fullscreen = useFullscreen();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [emotesOpen, setEmotesOpen] = useState(false);
 
   const here = room?.code === code ? room : null;
   const game = here ? gameById(here.gameId) : undefined;
@@ -213,6 +223,8 @@ export function Room({ code }: { code: string }) {
   const canBot = isHost && game?.manifest.bots === true;
   const minPlayers = game?.manifest.minPlayers ?? 1;
   const watchers = here.watchers ?? [];
+  /** Someone else is seated to talk to: the emotes take fullscreen's place in the corner, which goes to the menu. */
+  const company = here.seats.some((s) => s && !s.bot && s.id !== user.id);
   const befriendOf = (id: string): Befriend => {
     const friend = friends.find((f) => f.id === id);
     if (!friend || friend.state === 'incoming') return 'add';
@@ -458,13 +470,14 @@ export function Room({ code }: { code: string }) {
             emblem={game.emblem}
             {...(solo && match?.day === undefined && { best: scores.best })}
             buttons={tools}
-            covered={menuOpen || settingsOpen || rulesOpen || leaving}
+            covered={menuOpen || emotesOpen || settingsOpen || rulesOpen || leaving}
             onDone={setDoneFor}
           />
+          {!solo && <EmoteBubbles me={user.id} />}
           <div className={styles.corner}>
             {showResults && <Peek onPeek={setPeeking} />}
             <div ref={tools} className={styles.tools} data-hud>
-              <FullscreenToggle />
+              {company ? <EmotePicker onOpenChange={setEmotesOpen} /> : <FullscreenToggle />}
               <SoundToggle />
               <Menu
                 label="Menu ván"
@@ -475,6 +488,14 @@ export function Room({ code }: { code: string }) {
                     ? [{ label: 'Luật chơi', onSelect: () => setRulesOpen(true) }]
                     : []),
                   { label: 'Cài đặt', onSelect: () => setSettingsOpen(true) },
+                  ...(company && (fullscreen || canFullscreen(displayEnv()))
+                    ? [
+                        {
+                          label: fullscreen ? 'Thu nhỏ màn hình' : 'Toàn màn hình',
+                          onSelect: () => void (fullscreen ? exitFullscreen() : enterFullscreen()),
+                        },
+                      ]
+                    : []),
                   {
                     label: playing ? 'Rời ván' : 'Về phòng chờ',
                     danger: playing,

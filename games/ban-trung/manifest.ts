@@ -9,7 +9,7 @@ export default defineManifest({
   duration: { min: 3, max: 8 },
   status: 'ready',
   bots: false,
-  island: 'nao-nhiet',
+  island: 'mot-minh',
   focus: { x: 68, y: 50 },
   daily: true,
   preferences: {

@@ -57,7 +57,7 @@ export interface ToggleOption {
 export type RoomOption = ChoiceOption | ToggleOption;
 
 /** The Islands' ids; their names, order and Emblems are in `apps/hub`. */
-export const ISLANDS = ['co', 'bai', 'xuc-xac', 'nao-nhiet'] as const;
+export const ISLANDS = ['co', 'bai', 'xuc-xac', 'nao-nhiet', 'mot-minh'] as const;
 
 /** The group of Games of one kind a Game belongs to. */
 export type Island = (typeof ISLANDS)[number];

@@ -58,6 +58,12 @@ describe("the Games' manifests and Emblems", () => {
     expect(new Set(manifests.map((m) => m.island))).toEqual(new Set(ISLANDS));
   });
 
+  it('put every Game for one player, and no other, on Một Mình', async () => {
+    const made = (await Promise.all(ids.map(load))).filter((m) => m.status !== 'soon');
+    const solo = made.filter((m) => m.maxPlayers === 1).map((m) => m.id);
+    expect(made.filter((m) => m.island === 'mot-minh').map((m) => m.id)).toEqual(solo);
+  });
+
   it.each(ids)('%s has a valid manifest named after its folder and an Emblem', async (id) => {
     const manifest = await load(id);
     expect(parseManifest(manifest).success).toBe(true);

@@ -13,7 +13,7 @@ An independently developed sub-project, built to a web bundle in any engine, emb
 _Avoid_: Plugin, module, mini-game
 
 **Island**:
-A group of Games of one kind (Cờ, Bài, Xúc Xắc, Náo Nhiệt), under which the Hub lists them. Every Game belongs to exactly one Island. Vietnamese: Đảo.
+A group of Games of one kind (Cờ, Bài, Xúc Xắc, Náo Nhiệt) or for one player (Một Mình), under which the Hub lists them. Every Game belongs to exactly one Island. Vietnamese: Đảo.
 _Avoid_: Category, genre (for the group); calling a Game an island
 
 **Harbour**:
