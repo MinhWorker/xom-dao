@@ -88,11 +88,14 @@ packages/shared/src/registry.ts   games/getGame, from the generated (gitignored)
 
 ## Accounts and connection
 
-- Everyone plays logged in, with a username and password and no email.
+- Everyone plays logged in, with a username and password and no email, or as a guest with only a
+  name (`POST /api/auth/guest`, `users.guest`), whose login token is the only way back in until
+  `account:claim` gives the same account a username and password.
+- `GET /api/rooms/<code>` is public: a Room's host, Game and seats for whoever opens its link.
 - The client speaks plain WebSocket + JSON on `/ws` (same port as `/api`): `{ id, event, data }`
   requests, `{ id, ack }` replies, `{ event, data }` pushes. It logs in first with `auth:token`,
   `auth:login` or `auth:guest` (a new account with only a name), each carrying `protocol`.
-  Only `npm run smoke` and tests still use `auth:guest`.
+  The Hub logs in and makes guests over HTTP; only `npm run smoke` and tests use `auth:guest`.
   `WsGateway` then runs the matching `RoomsGateway` handler (`handlerFor`);
   `RoomsGateway.clients()` lists every connected client for broadcasts.
 - Room codes are 4 characters without 0/O/1/I; `room:join` takes them in any case.

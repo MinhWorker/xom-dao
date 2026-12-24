@@ -44,7 +44,7 @@ the wayfinder map, issue #200, and the decisions linked from it.
   Bắn Trứng's, Bánh Mì's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's, Dò San Hô's,
   Lò Pháo Hoa's, Trâu Về Chuồng's, Đàn Kiến Tha Mồi's, Đào Xuyên Đảo's, Bãi Giữ Xe's,
   Múa Rối Bóng's, Vớt Rác Biển's and Tam Quốc Sát's clients through the Harness (`games/AGENTS.md`). CI runs it.
-- `npm run smoke:hub`: two headless browsers become friends, invite each other into a Room and open
+- `npm run smoke:hub`: two headless browsers become friends, invite each other into a Room, let a guest in by its link and open
   a profile on the Hub, and every built Game's rules pages are checked for cut titles and pictures
   (`apps/hub/AGENTS.md`). CI runs it.
 - `npm run e2e [caro|tien-len]`: two headless browsers sign in, make a Room and play a Match to its

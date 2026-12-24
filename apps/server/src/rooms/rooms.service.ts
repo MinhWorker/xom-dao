@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { type GameManifest, type MatchResult, optionsSchema, type PlayerId } from '@xomdao/sdk';
-import type { RoomMember, RoomOptions, RoomState } from '@xomdao/shared';
+import type { RoomMember, RoomOptions, RoomPreview, RoomState } from '@xomdao/shared';
 import type { MatchStart } from '../game-host/game-host.types.js';
 import { GAME_MANIFESTS } from './manifests.js';
 
@@ -267,6 +267,22 @@ export class RoomsService {
       options: room.options,
       status: room.matchId ? 'playing' : 'waiting',
       matchId: room.matchId,
+    };
+  }
+
+  /** What someone with the Room's link sees before they log in; `null` when there is no such Room. */
+  preview(code: string): RoomPreview | null {
+    const room = this.rooms.get(normalizeCode(code));
+    const host = room && memberOf(room, room.hostId);
+    if (!room || !host) return null;
+    const { name, avatar, frame } = host;
+    return {
+      code: room.code,
+      gameId: room.manifest.id,
+      host: { name, avatar, frame },
+      seated: room.seats.filter(Boolean).length,
+      seats: room.seats.length,
+      status: room.matchId ? 'playing' : 'waiting',
     };
   }
 

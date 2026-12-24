@@ -137,6 +137,11 @@
   gap: var(--space-1);
 }
 
+.claim {
+  justify-self: start;
+  margin-top: var(--space-1);
+}
+
 .copy {
   display: grid;
   place-items: center;

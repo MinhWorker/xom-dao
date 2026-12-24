@@ -7,6 +7,8 @@ import {
   PROTOCOL_VERSION,
   type RegisterRequest,
   type RoomInvite,
+  type RoomPreview,
+  RoomPreviewReply,
   type RoomState,
   requests,
   SessionInfo,
@@ -59,7 +61,7 @@ type Res<E extends RequestName> = z.output<Requests[E]['res']>;
 
 /** A refused request or login; `message` is Vietnamese, ready to show. */
 export class HubError extends Error {
-  /** `offline`: it never reached the server. */
+  /** `offline`: it never reached the server, or the host answered for a server still waking. */
   constructor(
     message: string,
     readonly offline = false,
@@ -237,7 +239,7 @@ export function createStore(deps: StoreDeps) {
     }
   }
 
-  async function auth(path: 'login' | 'register', body: object) {
+  async function auth(path: 'login' | 'register' | 'guest', body: object) {
     let res: Response;
     try {
       res = await deps.fetch(`${deps.serverUrl}/api/auth/${path}`, {
@@ -265,7 +267,8 @@ export function createStore(deps: StoreDeps) {
     const { ok: _ok, ...rest } = ack;
     const reply = requests[event].res.parse(rest) as Res<E>;
     if (event.startsWith('friends:') && 'friends' in reply) set({ friends: reply.friends });
-    if (event === 'profile:update' && 'user' in reply) set({ user: reply.user });
+    if ((event === 'profile:update' || event === 'account:claim') && 'user' in reply)
+      set({ user: reply.user });
     return reply;
   }
 
@@ -283,6 +286,22 @@ export function createStore(deps: StoreDeps) {
         return null;
       }
     },
+    /**
+     * Who hosts Room `code` and what it plays, without logging in; `null` when there is no such
+     * Room. An `offline` HubError is worth another try.
+     */
+    async roomPreview(code: string): Promise<RoomPreview | null> {
+      let res: Response;
+      try {
+        res = await deps.fetch(`${deps.serverUrl}/api/rooms/${encodeURIComponent(code)}`);
+      } catch {
+        throw new HubError(OFFLINE, true);
+      }
+      if (!res.ok) throw new HubError('Máy chủ gặp lỗi', res.status >= 500);
+      return RoomPreviewReply.parse(await res.json()).room;
+    },
+    /** Calls a sleeping server up before the player needs it. */
+    wake: () => void deps.fetch(`${deps.serverUrl}/api/health`).catch(() => {}),
     /** The server sends no `room:state` to whoever leaves, so the store forgets the Room. */
     async leaveRoom() {
       await request('room:leave', {});
@@ -299,6 +318,8 @@ export function createStore(deps: StoreDeps) {
     /** Connects with the saved token, if any. */
     start: connect,
     login: (username: string, password: string) => auth('login', { username, password }),
+    /** A new account from a name alone; `account:claim` gives it a password later. */
+    guest: (name: string) => auth('guest', { name }),
     register: (body: RegisterRequest) => auth('register', body),
     logout() {
       const t = token();

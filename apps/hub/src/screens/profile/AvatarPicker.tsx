@@ -7,8 +7,24 @@ import { avatarSrc, frameSrc } from '../harbour/portrait.js';
 import styles from './AvatarPicker.module.css';
 
 /** The friends drawn for the Bến and the other people come before the animals. */
-const PEOPLE: readonly Avatar[] = ['harbour', 'dang', 'nam', 'long', 'boy', 'girl'];
-const ORDER = [...PEOPLE, ...AVATARS.filter((id) => !PEOPLE.includes(id))];
+const FIRST: readonly Avatar[] = [
+  'harbour',
+  'nam',
+  'long',
+  'scout',
+  'odango',
+  'scholar',
+  'ronin',
+  'neko',
+  'mage',
+  'idol',
+  'ninja',
+  'oni',
+  'prince',
+  'lotus',
+  'android',
+];
+const ORDER = [...FIRST, ...AVATARS.filter((id) => !FIRST.includes(id))];
 
 export interface AvatarPickerProps {
   open: boolean;

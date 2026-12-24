@@ -9,7 +9,7 @@ async function setup() {
   const accounts = new AccountsService(new MemoryAccountsStore());
   const friends = new FriendsService(new MemoryFriendsStore(), accounts);
   const make = async (username: string, name: string) =>
-    (await accounts.register({ username, password: 'secret1', name, avatar: 'boy' })).user;
+    (await accounts.register({ username, password: 'secret1', name, avatar: 'scout' })).user;
   const minh = await make('minh', 'Minh');
   const lan = await make('lan', 'Lan');
   const hoa = await make('hoa', 'Hoa');
@@ -94,7 +94,7 @@ describe('Bạn bè', () => {
         id: hoa.id,
         username: 'hoa',
         name: 'Hoa',
-        avatar: 'boy',
+        avatar: 'scout',
         frame: expect.any(String),
         online: true,
         recent: true,

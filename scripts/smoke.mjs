@@ -31,7 +31,7 @@ async function auth(path, body) {
 
 /** Registers a throwaway account (username = name + run tag) and returns its login token. */
 const signUp = (name) =>
-  auth('register', { username: `${name}${tag}`, password: 'smoke123', name, avatar: 'boy' });
+  auth('register', { username: `${name}${tag}`, password: 'smoke123', name, avatar: 'scout' });
 
 /** A logged-in connection: `send` resolves with the reply, or rejects with its error. */
 async function client(token) {
