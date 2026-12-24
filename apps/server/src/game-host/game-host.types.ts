@@ -10,6 +10,8 @@ export interface MatchStart {
   options: RoomOptions;
   /** The run a solo Match goes on with. */
   save?: OpenedSave | null;
+  /** The day's challenge a solo Match is a run of. */
+  daily?: { day: string; seed: number };
 }
 
 export type MatchStatus = 'loading' | 'playing' | 'over';
@@ -29,6 +31,8 @@ export interface MatchState {
   /** A Realtime Match's last snapshot: the tick it is from. */
   tick?: number;
   result?: MatchResult;
+  /** The day of the challenge it is a run of. */
+  day?: string;
 }
 
 /** A Game server with the hash of the code it was built from (`scripts/game-version.mjs`). */

@@ -29,6 +29,10 @@
  * on for ever (`over` always false). When the state's shape changes, raise `saveVersion` and bring
  * old saves along in `upgrade`.
  *
+ * With `daily: true` in its manifest the Game also has a challenge a day: everyone gets one run on
+ * the same seed, saved and ranked apart. Draw what should be the same for everyone from
+ * `part(seed, n)`, not from one sequence that each player's moves shift.
+ *
  * A Game with `maxPlayers: 1` is a solo Game to the whole platform: its Match result is the
  * score, higher is better, and the backend keeps each account's best and ranks by it.
  */

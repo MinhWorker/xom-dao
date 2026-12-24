@@ -11,6 +11,7 @@ export default defineManifest({
   bots: false,
   island: 'nao-nhiet',
   focus: { x: 68, y: 50 },
+  daily: true,
   preferences: {
     guide: { type: 'toggle', label: 'Hiện đường ngắm', default: true },
   },

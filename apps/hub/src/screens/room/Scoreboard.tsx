@@ -9,12 +9,20 @@ export function boardRows({ entries, me }: Ranking, limit: number): RankingEntry
   return [...top.slice(0, limit - 1), me];
 }
 
-/** The best scores of a solo Game. */
-export function Scoreboard({ board, limit }: { board: Ranking | null; limit: number }) {
+/** The best scores of a solo Game, or of one day's challenge. */
+export function Scoreboard({
+  board,
+  limit,
+  title = 'Bảng điểm',
+}: {
+  board: Ranking | null;
+  limit: number;
+  title?: string;
+}) {
   const rows = board ? boardRows(board, limit) : [];
   return (
-    <section className={styles.board} aria-label="Bảng điểm">
-      <h2 className={styles.title}>Bảng điểm</h2>
+    <section className={styles.board} aria-label={title}>
+      <h2 className={styles.title}>{title}</h2>
       {board && rows.length === 0 && <p className={styles.empty}>Chưa ai có điểm.</p>}
       <ol className={styles.rows}>
         {rows.map((entry) => (

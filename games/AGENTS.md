@@ -386,6 +386,9 @@ in its manifest is a solo Game to the whole platform (`isSolo` in `@xomdao/sdk`)
   Match goes on from it unless the player picks "Chơi mới"; the run's end drops it. A change to the
   state's shape raises `saveVersion` and turns old states into new ones in `upgrade` (without it
   they are dropped). `resume(state, awaySeconds)` gives what grew while the player was away.
+- **Challenge of the day**: `daily: true` in the manifest gives everyone one run a day on the same seed, with its
+  own save and board (Bắn Trứng). Its rules must draw from `part(seed, n)` what should not depend on how the
+  player plays (the nth row, the nth egg); one shared sequence drifts apart after the first move.
 - **Games that never pause**: `background: true` for `createSoloApp` plays on in a hidden tab.
 - **The Hub's menu**: while the corner menu, settings, rules or "Rời ván?" is open, `createSoloApp` stops the ticks, `onFrame`
   and CSS animations (`runner.held`), `background` or not, and goes on when it closes. A Game does nothing for it, but time its

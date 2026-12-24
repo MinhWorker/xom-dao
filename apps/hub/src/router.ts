@@ -7,6 +7,8 @@ export type Route =
   /** `/profile` is yours; `/profile/<id>` is someone else's. */
   | { name: 'profile'; userId?: string }
   | { name: 'sea' }
+  /** Today's challenge of a Game, from a shared result. */
+  | { name: 'daily'; gameId: string }
   | { name: 'kit' };
 
 /** The screen a path shows; unknown paths show the Harbour (Bến). */
@@ -14,6 +16,9 @@ export function parseRoute(path: string): Route {
   const parts = path.split('/').filter(Boolean);
   if (parts[0] === 'room' && parts[1] && parts.length === 2) {
     return { name: 'room', code: parts[1].toUpperCase() };
+  }
+  if (parts[0] === 'daily' && parts[1] && parts.length === 2) {
+    return { name: 'daily', gameId: parts[1] };
   }
   if (parts[0] === 'sea' && parts.length === 1) return { name: 'sea' };
   if (parts[0] === 'profile' && parts.length === 1) return { name: 'profile' };

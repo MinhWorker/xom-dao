@@ -68,6 +68,14 @@ Hạ đủ quả cho đầy thanh **Cấp** thì lên cấp: cấp 1 cần 35 qu
 
 Cấp càng cao giàn hạ càng nhanh. Cứ hai cấp lại thêm một loại quả, từ bốn loại lên nhiều nhất tám loại.
 
+## Thử thách hôm nay
+
+![Giàn trứng nguyên vẹn lúc mới vào lượt](hub/rules/thu-thach.webp)
+
+Mỗi ngày có **một giàn trứng chung** cho cả xóm, đổi lúc 0 giờ. Mỗi người chỉ được chơi **một lượt**, rời ra thì lượt được lưu để chơi tiếp trong ngày.
+
+Điểm vào bảng riêng của ngày đó, không tính vào kỷ lục.
+
 ## Hết lượt
 
 ![Cả giàn trứng rơi xuống, bảng chữ Trứng chạm vạch!](hub/rules/het-luot.webp)

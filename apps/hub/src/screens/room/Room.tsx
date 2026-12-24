@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FullscreenToggle } from '../../display/FullscreenToggle.js';
 import { enterFullscreen, exitFullscreen } from '../../display/fullscreen.js';
 import { gameById } from '../../games.js';
-import { Button, Dialog, Menu, toast } from '../../kit/index.js';
+import { Button, Dialog, Menu, Tabs, toast } from '../../kit/index.js';
 import { toasts } from '../../kit/toasts.js';
 import { hub, useHub } from '../../net/hub.js';
 import { ROOM_LOST } from '../../net/store.js';
@@ -17,6 +17,7 @@ import { RulesPager } from '../rules/RulesPager.js';
 import screen from '../Screen.module.css';
 import { focusPosition } from '../sea/summary.js';
 import { SettingsOverlay } from '../settings/SettingsOverlay.js';
+import { copyResult, DAILY_HASH, dayLabel, useDaily } from './daily.js';
 import { GameFrame } from './GameFrame.js';
 import { type Table, tableNotices } from './notices.js';
 import { Peek } from './Peek.js';
@@ -55,7 +56,14 @@ export function Room({ code }: { code: string }) {
   const game = here ? gameById(here.gameId) : undefined;
   const solo = !!game && isSolo(game.manifest);
   const scores = useSoloScores(solo ? game.manifest.id : null);
-  const save = useSave(solo ? game.manifest.id : null);
+  const freeSave = useSave(solo ? game.manifest.id : null);
+  const [tab, setTab] = useState(location.hash === DAILY_HASH ? 'daily' : null);
+  /** The day of the challenge on screen; between Matches the challenge is today's. */
+  const matchDay = frameOpen ? match?.day : undefined;
+  const challenge = useDaily(game?.manifest.daily ? game.manifest.id : null, matchDay);
+  const loadingDaily = game?.manifest.daily === true && challenge === undefined;
+  const daily = !!challenge && (tab ? tab === 'daily' : match?.day !== undefined);
+  const save = daily ? challenge.save : freeSave;
   const playing = here?.status === 'playing';
   /** The viewer has a seat; otherwise they watch from the waiting room. */
   const seatedHere = !!here?.seats.some((s) => s?.id === user?.id);
@@ -85,7 +93,9 @@ export function Room({ code }: { code: string }) {
     if (!lost || closed !== ROOM_LOST) return navigate('/', { replace: true, force: true });
     hub
       .request('room:create', { gameId: lost.manifest.id, version: lost.version })
-      .then(({ roomCode }) => navigate(`/room/${roomCode}`, { replace: true, force: true }))
+      .then(({ roomCode }) =>
+        navigate(`/room/${roomCode}${location.hash}`, { replace: true, force: true }),
+      )
       .catch((err: Error) => setJoinError(err.message));
   }, [closed]);
 
@@ -166,11 +176,15 @@ export function Room({ code }: { code: string }) {
       navigate('/', { force: true });
     });
 
-  /** Starts a Match; a solo Game goes on from its save unless `fresh`. */
-  const start = (fresh = false) => {
+  /** Starts a Match; a solo Game goes on from its save unless `fresh`, or plays its challenge. */
+  const start = ({ fresh = false, daily = false } = {}) => {
     void enterFullscreen();
     return run(() =>
-      hub.request('match:start', { version: game?.version ?? '', ...(fresh && { fresh }) }),
+      hub.request('match:start', {
+        version: game?.version ?? '',
+        ...(fresh && { fresh }),
+        ...(daily && { daily }),
+      }),
     );
   };
 
@@ -216,6 +230,13 @@ export function Room({ code }: { code: string }) {
     }
   };
 
+  const copyDaily = () => {
+    const score = challenge?.score ?? scores.last?.score;
+    if (game && challenge && score !== undefined) {
+      void copyResult(challenge, score, game.manifest);
+    }
+  };
+
   return (
     <main className={styles.room}>
       {game && (
@@ -255,7 +276,35 @@ export function Room({ code }: { code: string }) {
       </header>
 
       {solo ? (
-        <Scoreboard board={scores.board} limit={8} />
+        challenge ? (
+          <div className={styles.boards}>
+            <Tabs
+              label="Cách chơi"
+              value={daily ? 'daily' : 'free'}
+              onChange={setTab}
+              tabs={[
+                {
+                  id: 'free',
+                  label: 'Chơi thường',
+                  content: <Scoreboard board={scores.board} limit={8} />,
+                },
+                {
+                  id: 'daily',
+                  label: 'Thử thách hôm nay',
+                  content: (
+                    <Scoreboard
+                      board={challenge.ranking}
+                      limit={8}
+                      title={`Bảng điểm ${dayLabel(challenge.day)}`}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </div>
+        ) : (
+          <Scoreboard board={scores.board} limit={8} />
+        )
       ) : (
         <>
           <ol className={styles.slots} aria-label="Người chơi">
@@ -338,6 +387,18 @@ export function Room({ code }: { code: string }) {
               ? 'Ván đang chơi. Hết ván, chọn một ghế trống để vào chơi.'
               : 'Bạn đang xem. Chọn một ghế trống để vào chơi.'}
           </p>
+        ) : daily && challenge.score !== null ? (
+          <>
+            <div className={styles.saved}>
+              <p>
+                <strong>{challenge.score.toLocaleString('vi-VN')} điểm</strong>
+                <span>Đã chơi hôm nay</span>
+              </p>
+            </div>
+            <Button variant="primary" className={styles.start} onClick={() => copyDaily()}>
+              Chép kết quả
+            </Button>
+          </>
         ) : isHost ? (
           <>
             {save && (
@@ -346,9 +407,11 @@ export function Room({ code }: { code: string }) {
                   <strong>{save.score.toLocaleString('vi-VN')} điểm</strong>
                   <span>Đã lưu · {ago(save.savedAt, Date.now())}</span>
                 </p>
-                <Button disabled={busy} onClick={() => setRestarting(true)}>
-                  Chơi mới
-                </Button>
+                {!daily && (
+                  <Button disabled={busy} onClick={() => setRestarting(true)}>
+                    Chơi mới
+                  </Button>
+                )}
               </div>
             )}
             <Button
@@ -356,8 +419,13 @@ export function Room({ code }: { code: string }) {
               forward
               sound="enter"
               className={styles.start}
-              disabled={busy || !game || seated < minPlayers || (solo && save === undefined)}
-              onClick={() => void start()}
+              disabled={
+                busy ||
+                !game ||
+                seated < minPlayers ||
+                (solo && (save === undefined || loadingDaily))
+              }
+              onClick={() => void start({ daily })}
             >
               {save ? 'Chơi tiếp' : 'Bắt đầu'}
               {!solo && (
@@ -388,7 +456,7 @@ export function Room({ code }: { code: string }) {
             gameId={game.manifest.id}
             gameName={name}
             emblem={game.emblem}
-            {...(solo && { best: scores.best })}
+            {...(solo && match?.day === undefined && { best: scores.best })}
             buttons={tools}
             covered={menuOpen || settingsOpen || rulesOpen || leaving}
             onDone={setDoneFor}
@@ -425,12 +493,24 @@ export function Room({ code }: { code: string }) {
                   ? (over.result?.seats ?? (notice?.matchId === over.matchId ? notice.seats : null))
                   : null
               }
-              solo={solo && scores.last ? { ...scores.last, board: scores.board } : null}
+              solo={
+                solo && scores.last
+                  ? {
+                      ...scores.last,
+                      board: matchDay ? (challenge?.ranking ?? null) : scores.board,
+                    }
+                  : null
+              }
+              daily={
+                matchDay
+                  ? { title: `Bảng điểm ${dayLabel(matchDay)}`, onCopy: () => copyDaily() }
+                  : null
+              }
               saved={over?.outcome === 'saved'}
               me={user.id}
               busy={busy}
               canReplay={!!game && seated >= minPlayers}
-              onReplay={() => void start()}
+              onReplay={() => void start({ daily: matchDay !== undefined })}
               onBack={() => setFrameOpen(false)}
             />
           )}
@@ -488,7 +568,7 @@ export function Room({ code }: { code: string }) {
               variant="primary"
               onClick={() => {
                 setRestarting(false);
-                void start(true);
+                void start({ fresh: true });
               }}
             >
               Chơi mới

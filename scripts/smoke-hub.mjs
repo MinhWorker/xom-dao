@@ -3,12 +3,13 @@
 // Alice opens a Room and invites Bob from its empty seat, and Bob takes the invite into the Room;
 // he leaves, comes back through the door beside Alice in Hàng xóm, gets up to watch and sits again.
 // Chi, with no account, opens the Room's link, goes in with only a name and then claims the account.
+// Bob plays the day's challenge of Bắn Trứng from its link and copies his result, if that Game is built.
 // Then every built Game's rules pages are looked at for cut titles and pictures.
 // Needs a built server and at least one built Game, and Chromium (`npx playwright-core install
 // chromium`) or an installed Chrome. Saves screenshots to smoke-hub/.
 // Usage: node scripts/smoke-hub.mjs
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +53,27 @@ async function closeNews(page) {
 
 /** A phone held sideways. */
 const PHONE = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+
+/** Opens the day's challenge from a shared link, ends the one run it gives and copies the result. */
+async function playDaily(page) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { origin } = new URL(page.url());
+  await page.goto(`${origin}/daily/ban-trung`);
+  await page.getByRole('tab', { name: 'Thử thách hôm nay', selected: true }).waitFor();
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  const game = page.frameLocator('iframe');
+  await game.getByRole('button', { name: 'Tạm dừng' }).click();
+  await game.getByRole('button', { name: 'Kết thúc lượt' }).click();
+  const results = page.locator('[data-hud]', { hasText: 'Kết quả' });
+  await results.getByRole('button', { name: 'Chép kết quả' }).click();
+  await page.getByText('Đã chép kết quả').waitFor();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  if (!text.includes(`${origin}/daily/ban-trung`)) throw new Error(`The copied result: ${text}`);
+  await page.screenshot({ path: resolve(shots, 'daily-results.png') });
+  await results.getByRole('button', { name: 'Về phòng chờ' }).click();
+  await page.getByText('Đã chơi hôm nay').waitFor();
+  await page.screenshot({ path: resolve(shots, 'daily.png') });
+}
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -232,6 +254,8 @@ async function main() {
     await chi.screenshot({ path: resolve(shots, 'claim.png') });
     await claim.getByRole('button', { name: 'Giữ', exact: true }).click();
     await chi.getByText(`@chi${tag}`, { exact: true }).waitFor();
+
+    if (existsSync(resolve(root, 'games/ban-trung/dist/version.json'))) await playDaily(b);
 
     const rules = await checkRules(browser, hub, { screens: PHONES });
     if (rules.problems.length) throw new Error(`Rules pages:\n${rules.problems.join('\n')}`);

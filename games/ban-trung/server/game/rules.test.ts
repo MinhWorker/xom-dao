@@ -136,6 +136,37 @@ describe('a run', () => {
     expect(state.y + (state.rows.length - 1) * ROW_H).toBeGreaterThan(LINE_Y);
   });
 
+  it('brings the same rows and eggs of a seed to everyone, however they shoot', () => {
+    /** The rows that came in at level 1, and the first eggs of the gun, shooting every `every` ticks. */
+    const played = (every: number) => {
+      const state = newRun(77);
+      const rows = new Map(state.rows.map((row, i) => [state.top - i, row.join()]));
+      for (let tick = 0; state.level === 1 && !state.over && tick < 20000; tick++) {
+        const input = tick % every === 0 ? choose(state, 900) : null;
+        step(state, input ? [input] : [], () => {});
+        if (state.level === 1) rows.set(state.top, state.fresh.join());
+      }
+      return rows;
+    };
+    const quick = played(50);
+    const slow = played(400);
+    const both = [...quick.keys()].filter((row) => slow.has(row));
+    expect(both.length).toBeGreaterThan(6);
+    for (const row of both) expect(quick.get(row)).toBe(slow.get(row));
+    expect(newRun(77).rows).not.toEqual(newRun(78).rows);
+  });
+
+  it('goes on from a run saved by version 1', () => {
+    const { seed, drawn, fresh, ...rest } = newRun(5);
+    const old = { ...rest, rng: 123 };
+    const game = new EggGame();
+    const state = game.upgrade(structuredClone(old), 1) as State;
+    expect(state.rows).toEqual(rest.rows);
+    for (let i = 0; i < 3000 && !state.over; i++) step(state, [], () => {});
+    expect(state.top).toBeGreaterThan(rest.top);
+    expect(game.upgrade(old, 0)).toBeNull();
+  });
+
   it('gets faster and more varied', () => {
     expect(speedAt(9)).toBeGreaterThan(speedAt(1));
     expect(kindsAt(1)).toBe(4);

@@ -8,6 +8,8 @@ export interface FinishedGame {
   matchId: string;
   startedAt: number;
   endedAt: number;
+  /** The day of the challenge it was a run of (`DailyService`). */
+  day?: string;
   /** Everyone seated when the Match began, in seat order. */
   seats: {
     id: PlayerId;

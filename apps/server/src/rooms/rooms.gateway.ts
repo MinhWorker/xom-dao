@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import type { OpenedSave } from '@xomdao/sdk';
 import { COIN, type JoinedRoom, type ServerToClientEvents, type User } from '@xomdao/shared';
 import { AccountError, AccountsService } from '../accounts/accounts.service.js';
+import { DailyError, DailyService } from '../daily/daily.service.js';
 import { DEV_MODE } from '../dev/dev-mode.js';
 import { FriendsError, FriendsService, type Presence } from '../friends/friends.service.js';
 import { DisabledGamesService } from '../game-host/disabled-games.service.js';
 import { GameHostError, GameHostService } from '../game-host/game-host.service.js';
-import type { MatchState } from '../game-host/game-host.types.js';
+import type { MatchStart, MatchState } from '../game-host/game-host.types.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import { MatchesService } from '../matches/matches.service.js';
 import { SavesService } from '../saves/saves.service.js';
@@ -81,6 +83,7 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     private readonly stats: StatsService,
     private readonly friends: FriendsService,
     private readonly saves: SavesService,
+    private readonly daily: DailyService,
     @Inject(DEV_MODE) private readonly devEnabled: boolean,
   ) {}
 
@@ -215,6 +218,19 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     return this.handle(async () => ({
       save: await this.saves.info(socket.data.user.id, String(req?.gameId ?? '')),
     }));
+  }
+
+  @On('daily:get')
+  dailyGet(socket: Client, req: { gameId?: unknown; day?: unknown }) {
+    return this.handle(() => {
+      const gameId = String(req?.gameId ?? '');
+      this.requireDaily(gameId);
+      const day = typeof req?.day === 'string' ? req.day : undefined;
+      if (day !== undefined && !/^\d{4}-\d\d-\d\d$/.test(day)) {
+        throw new DailyError('Ngày không hợp lệ');
+      }
+      return this.daily.info(socket.data.user.id, gameId, day);
+    });
   }
 
   @On('history:recent')
@@ -404,16 +420,21 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
   }
 
   @On('match:start')
-  start(socket: Client, req: { version?: unknown; fresh?: unknown }) {
+  start(socket: Client, req: { version?: unknown; fresh?: unknown; daily?: unknown }) {
     return this.handle(async () => {
       const code = this.requireRoom(socket);
       const { gameId, seats } = this.rooms.stateOf(code);
       this.gameHost.checkVersion(gameId, req?.version);
       const player = seats.length === 1 ? seats[0]?.id : undefined;
-      const save = player && req?.fresh !== true ? await this.saves.open(player, gameId) : null;
+      let save: OpenedSave | null = null;
+      let daily: MatchStart['daily'];
+      if (req?.daily === true) {
+        this.requireDaily(gameId);
+        ({ save, ...daily } = await this.daily.open(socket.data.user.id, gameId));
+      } else if (player && req?.fresh !== true) save = await this.saves.open(player, gameId);
       const start = this.rooms.start(code, socket.data.user.id);
-      this.gameHost.startMatch({ ...start, save });
-      if (player && !save) this.saves.drop(player, gameId);
+      this.gameHost.startMatch({ ...start, save, ...(daily && { daily }) });
+      if (player && !save) this.saves.drop(player, gameId, daily?.day);
       this.broadcastCode(code);
       this.membersMoved(code);
       return { matchId: start.matchId };
@@ -527,6 +548,10 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
     this.friendsMoved(userId);
   }
 
+  private requireDaily(gameId: string) {
+    if (!this.gameHost.hasDaily(gameId)) throw new DailyError('Game này không có thử thách');
+  }
+
   private requireRoom(socket: Client) {
     const { roomCode } = socket.data;
     if (!roomCode) throw new RoomError('Bạn chưa ở trong phòng nào');
@@ -620,6 +645,7 @@ export class RoomsGateway implements OnModuleInit, OnModuleDestroy {
         err instanceof RoomError ||
         err instanceof AccountError ||
         err instanceof FriendsError ||
+        err instanceof DailyError ||
         err instanceof StatsError
       ) {
         return { ok: false, error: err.message };

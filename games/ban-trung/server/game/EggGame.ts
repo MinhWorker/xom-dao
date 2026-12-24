@@ -7,6 +7,15 @@ export class EggGame extends SoloGame<State, Input, unknown, Event> {
   override readonly tickRate = TICK_RATE;
   readonly inputSchema = Input;
 
+  override readonly saveVersion = 2;
+
+  /** Version 1 kept one random sequence, `rng`, for everything. */
+  override upgrade(state: unknown, version: number): State | null {
+    if (version !== 1) return null;
+    const { rng, ...rest } = state as Omit<State, 'seed' | 'drawn' | 'fresh'> & { rng: number };
+    return { ...rest, seed: rng, drawn: 0, fresh: [...(rest.rows[0] ?? [])] };
+  }
+
   start(seed: number) {
     return newRun(seed);
   }

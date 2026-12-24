@@ -107,9 +107,13 @@ export interface OpenedSave {
   awayMs: number;
 }
 
-/** The first state has no `state` yet; in a Game for one, `save` is the run to go on with. */
+/**
+ * The first state has no `state` yet; in a Game for one, `save` is the run to go on with, and `seed`
+ * is set in the challenge of the day: whatever is random comes from it, the same for everyone.
+ */
 export type StartContext<Options = undefined> = Omit<GameContext<never, Options>, 'state'> & {
   save: OpenedSave | null;
+  seed: number | null;
 };
 
 /** What an event hook (`onPress`, …) gets on top: who sent it, with what data. */
@@ -228,6 +232,8 @@ export interface MatchStart<Options> {
   options: Options;
   lastResult?: MatchResult | null;
   save?: OpenedSave | null;
+  /** A 32-bit whole number, in the challenge of the day only. */
+  seed?: number | null;
 }
 
 /**
@@ -424,7 +430,7 @@ export function turnRules<State, Options, View>(
     events: game.events,
     moveSchema: z.object({ event: z.string(), payload: z.unknown().optional() }),
 
-    setup({ players, options, lastResult = null, save = null }, rng) {
+    setup({ players, options, lastResult = null, save = null, seed = null }, rng) {
       const empty = {
         state: undefined as never,
         players,
@@ -437,7 +443,7 @@ export function turnRules<State, Options, View>(
       };
       return runHook({ ...empty, result: null }, rng, (ctx) => {
         const { state: _, ...start } = ctx;
-        return game.onStart({ ...start, save });
+        return game.onStart({ ...start, save, seed });
       });
     },
 

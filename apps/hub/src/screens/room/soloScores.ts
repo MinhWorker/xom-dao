@@ -36,6 +36,7 @@ export function useSoloScores(gameId: string | null) {
   }, [gameId, recorded, connection]);
 
   const board = ranking?.board === gameId ? ranking : null;
+  const daily = match?.day !== undefined;
   const mine = match?.result?.seats.find((s) => s.player === meId)?.score;
   const best = useRef({ matchId: '', before: 0, value: 0 });
   const now = best.current;
@@ -47,7 +48,8 @@ export function useSoloScores(gameId: string | null) {
   if (match?.status !== 'over') now.before = now.value;
   const last: SoloScore | null =
     match?.status === 'over' && mine !== undefined ? { score: mine, before: now.before } : null;
-  if (last) now.value = Math.max(now.value, last.score);
+  // A run of the day's challenge is not one of these.
+  if (last && !daily) now.value = Math.max(now.value, last.score);
   return { board, best: now.value, last };
 }
 

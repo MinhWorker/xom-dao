@@ -1,4 +1,4 @@
-import { cos, pick, random, randomInt, sin } from '@xomdao/solo';
+import { cos, part, pick, random, randomInt, sin } from '@xomdao/solo';
 import {
   BLAST,
   type Cell,
@@ -65,22 +65,25 @@ export const speedAt = (level: number) =>
 /** Eggs to take down to finish a level. */
 export const goalOf = (level: number) => TUNING.goal + TUNING.goalPerLevel * (level - 1);
 
-/** A full row to come in on top: often the same as its neighbours, so there are groups to hit. */
+/**
+ * A full row to come in on top: often the same as its neighbours, so there are groups to hit. It
+ * follows from the seed, its number and the level, not from what was shot.
+ */
 function newRow(state: State): Cell[] {
   const row = state.top + 1;
   const kinds = kindsAt(state.level);
+  const rng = part(state.seed, 2 * row);
+  const under = { rows: [state.fresh], top: state.top };
   const cells: Cell[] = [];
   for (let col = 0; col < COLS; col++) {
     const near = around({ row, col })
       .filter((s) => s.row < row)
-      .map((s) => cellAt(state, s.row, s.col))
+      .map((s) => cellAt(under, s.row, s.col))
       .concat(cells[col - 1] ?? EMPTY)
       .filter((cell) => cell !== EMPTY);
     const kind =
-      near.length && random(state) < TUNING.alike
-        ? kindOf(pick(state, near))
-        : randomInt(state, kinds);
-    const luck = random(state);
+      near.length && random(rng) < TUNING.alike ? kindOf(pick(rng, near)) : randomInt(rng, kinds);
+    const luck = random(rng);
     const sticker =
       state.level < 2 || luck >= TUNING.crackers + TUNING.clocks
         ? PLAIN
@@ -93,7 +96,8 @@ function newRow(state: State): Cell[] {
 }
 
 function addRow(state: State) {
-  state.rows.unshift(newRow(state));
+  state.fresh = newRow(state);
+  state.rows.unshift([...state.fresh]);
   state.top++;
   state.y -= ROW_H;
 }
@@ -103,12 +107,15 @@ function draw(state: State): number {
   const there = new Set<number>();
   for (const row of state.rows) for (const cell of row) if (cell !== EMPTY) there.add(kindOf(cell));
   const kinds = [...there].sort((a, b) => a - b);
-  return kinds.length ? pick(state, kinds) : randomInt(state, kindsAt(state.level));
+  const rng = part(state.seed, 2 * state.drawn++ + 1);
+  return kinds.length ? pick(rng, kinds) : randomInt(rng, kindsAt(state.level));
 }
 
 export function newRun(seed: number): State {
   const state: State = {
-    rng: seed | 0,
+    seed: seed | 0,
+    drawn: 0,
+    fresh: [],
     rows: [],
     top: -1,
     y: 0.5 + ROW_H * (TUNING.rows - 1),

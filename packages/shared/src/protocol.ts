@@ -240,6 +240,19 @@ export const Ranking = z.object({
 });
 export type Ranking = z.infer<typeof Ranking>;
 
+/** One day's challenge of a solo Game: everyone gets one run on the same seed (`daily:get`). */
+export const DailyInfo = z.object({
+  /** The day in Vietnam, "2026-12-25". */
+  day: z.string(),
+  /** Your run still to go on with. */
+  save: SaveInfo.nullable(),
+  /** Your score once your run is over; `null` until then. */
+  score: z.int().nullable(),
+  /** The day's board, runs still going on included. */
+  ranking: Ranking,
+});
+export type DailyInfo = z.infer<typeof DailyInfo>;
+
 // ── Bạn bè (friends) ───────────────────────────────────────────────────────────────────────
 
 /** The longest chat message, in characters. */
@@ -407,13 +420,23 @@ export const requests = {
    */
   'match:start': {
     /** A solo Game goes on from the player's save; `fresh` drops it for a new run. */
-    req: z.object({ version: z.string(), fresh: z.boolean().optional() }),
+    req: z.object({
+      version: z.string(),
+      fresh: z.boolean().optional(),
+      /** Your one run of today's challenge, begun or gone on with (Games whose manifest says `daily`). */
+      daily: z.boolean().optional(),
+    }),
     res: z.object({ matchId: z.string() }),
   },
   /** Your saved run of a solo Game, if there is one. */
   'save:get': {
     req: z.object({ gameId: z.string() }),
     res: z.object({ save: SaveInfo.nullable() }),
+  },
+  /** Today's challenge of a solo Game, or an earlier `day`'s. */
+  'daily:get': {
+    req: z.object({ gameId: z.string(), day: z.string().optional() }),
+    res: DailyInfo,
   },
   /** A player tells the server that their Game iframe loaded this Match. */
   'match:ready': { req: z.object({ matchId: z.string() }), res: Empty },
@@ -474,6 +497,8 @@ export const events = {
     readyPlayerIds: z.array(z.string()).optional(),
     timer: MatchTimer.nullable(),
     result: MatchResult.optional(),
+    /** The day of the challenge this Match is a run of. */
+    day: z.string().optional(),
     view: z.unknown().optional(),
     /** A Realtime Match's snapshot: the server tick `view` is from. */
     tick: z.int().optional(),

@@ -13,6 +13,7 @@ describe('parseRoute', () => {
     expect(parseRoute('/room/AB3X/')).toEqual({ name: 'room', code: 'AB3X' });
     expect(parseRoute('/dev/kit')).toEqual({ name: 'kit' });
     expect(parseRoute('/sea')).toEqual({ name: 'sea' });
+    expect(parseRoute('/daily/ban-trung')).toEqual({ name: 'daily', gameId: 'ban-trung' });
     expect(parseRoute('/profile')).toEqual({ name: 'profile' });
     expect(parseRoute('/profile/u-1')).toEqual({ name: 'profile', userId: 'u-1' });
   });

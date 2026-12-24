@@ -28,6 +28,9 @@ const soloGame = (gameId: string) =>
 /** A score as the boards keep it: a whole number the database's `integer` holds. */
 const wholeScore = (score = 0) => Math.min(2_147_483_647, Math.floor(score));
 
+/** The stat that keeps a day's challenge scores, one of a kind each day (a Game's own never has a `:`). */
+const dailyStat = (day: string) => `daily:${day}`;
+
 /** A board's stat: experience on `core`, wins on a game's, the best score on a solo Game's. */
 const boardStat = (board: string) =>
   board === CORE_BOARD
@@ -41,7 +44,8 @@ const boardStat = (board: string) =>
  * people only: `played`, `won` for first place (not a draw), the game's own `ctx.stat` counts, and
  * `XP_PER_GAME` experience.
  *
- * `best` keeps the highest score of a solo Game.
+ * `best` keeps the highest score of a solo Game; a run of a day's challenge counts in that day's stat
+ * instead (`dailyStat`).
  *
  * Rankings read the counts: `core` by experience, a game's board by its wins, a solo Game's by
  * best scores.
@@ -63,7 +67,9 @@ export class StatsService {
         { gameId: CORE_BOARD, name: 'xp', amount: XP_PER_GAME },
       ];
       const score = wholeScore(seatOf(game, seat.id)?.score);
-      if (soloGame(gameId) && score > 0) {
+      if (game.day) {
+        counts.push({ gameId, name: dailyStat(game.day), amount: score, best: true });
+      } else if (soloGame(gameId) && score > 0) {
         counts.push({ gameId, name: 'best', amount: score, best: true });
       }
       if (won(game, seat.id)) counts.push({ gameId, name: 'won', amount: 1 });
@@ -74,11 +80,26 @@ export class StatsService {
     }
   }
 
-  /** A solo run still going on is kept: its score counts for the player's best already. */
-  async recordBest(userId: string, gameId: string, score: number) {
-    if (soloGame(gameId) && score > 0) {
-      await this.store.add(userId, { gameId, name: 'best', amount: wholeScore(score), best: true });
+  /**
+   * A solo run still going on is kept: its score counts for the player's best already, or for the
+   * challenge of `day`.
+   */
+  async recordBest(userId: string, gameId: string, score: number, day?: string) {
+    const name = day ? dailyStat(day) : 'best';
+    if (day || (soloGame(gameId) && score > 0)) {
+      await this.store.add(userId, { gameId, name, amount: wholeScore(score), best: true });
     }
+  }
+
+  /** The player's score in the challenge of `day`; `null` before they play it. */
+  async dailyScore(userId: string, gameId: string, day: string): Promise<number | null> {
+    const rows = await this.store.counts(userId);
+    return rows.find((r) => r.gameId === gameId && r.name === dailyStat(day))?.value ?? null;
+  }
+
+  /** The board of the challenge of `day`, and `me`'s row when they are on it. */
+  dailyRanking(gameId: string, day: string, me: string): Promise<Ranking> {
+    return this.rankingOf(gameId, { gameId, name: dailyStat(day) }, me);
   }
 
   /** Someone's level, totals and ranks. */
@@ -115,7 +136,14 @@ export class StatsService {
   async ranking(board: string, me: string): Promise<Ranking> {
     const known = getGame(board) || serverGames.some((g) => g.manifest.id === board);
     if (board !== CORE_BOARD && !known) throw new StatsError('Không có bảng xếp hạng này');
-    const { gameId, name } = boardStat(board);
+    return this.rankingOf(board, boardStat(board), me);
+  }
+
+  private async rankingOf(
+    board: string,
+    { gameId, name }: { gameId: string; name: string },
+    me: string,
+  ): Promise<Ranking> {
     const top = await this.store.top(gameId, name, RANKING_LIMIT);
     const entries: RankingEntry[] = [];
     for (const [i, row] of top.entries()) {
