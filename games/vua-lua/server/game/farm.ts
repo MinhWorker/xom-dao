@@ -103,7 +103,7 @@ function workOn(state: State, index: number, work: number, emit: Emit): boolean 
 
 function finish(state: State, index: number, job: Job, emit: Emit) {
   const plot = state.plots[index] as Plot;
-  emit({ kind: 'done', plot: index, job });
+  emit({ kind: 'done', plot: index, job, cash: job === 'gieo' ? CROPS[plot.plan].seed : 0 });
   if (job !== 'gat') count(state, job);
   if (job === 'cay') plot.stage = 'ready';
   else if (job === 'tuoi') plot.water = 100;
@@ -168,7 +168,7 @@ export function feed(state: State, index: number, emit: Emit): boolean {
   state.store.rom -= FIELD.straw;
   plot.soil = Math.min(100, plot.soil + FIELD.feed + 12 * up(state, 'phan'));
   count(state, 'bon');
-  emit({ kind: 'feed', plot: index });
+  emit({ kind: 'feed', plot: index, straw: FIELD.straw });
   return true;
 }
 
@@ -220,23 +220,46 @@ function crewStep(state: State, emit: Emit) {
   }
 }
 
+/** Runs `harm` on a standing crop and tells of each whole one of the harvest that it cost. */
+function waste(
+  state: State,
+  index: number,
+  why: 'sau' | 'rung' | 'bao',
+  emit: Emit,
+  harm: (plot: Plot) => void,
+) {
+  const plot = state.plots[index] as Plot;
+  const before = Math.floor(yieldOf(state, plot));
+  harm(plot);
+  const count = before - Math.floor(yieldOf(state, plot));
+  if (count > 0 && plot.crop)
+    emit({ kind: 'waste', plot: index, item: CROPS[plot.crop].item, count, why });
+}
+
 export function farmStep(state: State, emit: Emit) {
   const sky = WEATHER[state.weather];
   let holds = 1;
   for (let i = up(state, 'bom'); i > 0; i--) holds *= 1.4;
   const flow = (sky.water < 0 ? sky.water / holds : sky.water) * DT;
   const ducks = 1 - Math.min(0.9, FIELD.ducks * levelOf(state, 'chuong-vit'));
-  for (const plot of state.plots) {
+  for (const [i, plot] of state.plots.entries()) {
     plot.water = Math.max(0, Math.min(100, plot.water + flow));
     if (plot.stage === 'bare' || plot.stage === 'ready') {
       plot.soil = Math.min(100, plot.soil + FIELD.rest * DT);
     } else if (plot.stage === 'grow') {
-      if (plot.pest) plot.eaten = Math.min(FIELD.pestWorst, plot.eaten + FIELD.pestBite * DT);
+      if (plot.pest && plot.eaten < FIELD.pestWorst)
+        waste(state, i, 'sau', emit, (p) => {
+          p.eaten = Math.min(FIELD.pestWorst, p.eaten + FIELD.pestBite * DT);
+        });
       plot.grown += growth(state, plot) * DT;
       if (plot.grown >= 1) {
         Object.assign(plot, { grown: 1, stage: 'ripe', pest: false, work: 0 });
       }
-    } else plot.stood += DT;
+    } else if (plot.stood < FIELD.keeps) plot.stood += DT;
+    else
+      waste(state, i, 'rung', emit, (p) => {
+        p.stood += DT;
+      });
   }
   if (state.level >= FIELD.pestLevel && random(state) < FIELD.pest * ducks * DT) {
     const at = Math.floor(random(state) * state.plots.length);
@@ -251,11 +274,13 @@ export function farmStep(state: State, emit: Emit) {
 }
 
 /** A storm lays standing crops flat, less behind a dyke. */
-export function storm(state: State) {
+export function storm(state: State, emit: Emit) {
   let harm: number = FIELD.storm;
   for (let i = up(state, 'de'); i > 0; i--) harm /= 2;
-  for (const plot of state.plots) {
-    if (plot.stage === 'ripe' || (plot.stage === 'grow' && plot.grown > 0.6))
-      plot.eaten = Math.min(0.8, plot.eaten + harm);
+  for (const [i, { stage, grown }] of state.plots.entries()) {
+    if (stage === 'ripe' || (stage === 'grow' && grown > 0.6))
+      waste(state, i, 'bao', emit, (p) => {
+        p.eaten = Math.min(0.8, p.eaten + harm);
+      });
   }
 }

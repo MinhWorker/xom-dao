@@ -189,7 +189,8 @@ export function deliver(state: State, id: number, emit: Emit) {
   count(state, 'giao');
   if (typeof order.from === 'number') count(state, 'le');
   else state.loyal[order.from] = (state.loyal[order.from] ?? 0) + 1;
-  emit({ kind: 'delivered', from: order.from, cash: order.cash, fame: order.fame });
+  const { from, wants: goods, cash, fame } = order;
+  emit({ kind: 'delivered', order: id, from, goods, cash, fame });
   addFame(state, order.fame, emit);
 }
 
@@ -221,8 +222,10 @@ export function tradeStep(state: State, emit: Emit) {
   const late = state.orders.filter((o) => o.left <= 0);
   if (late.length) {
     state.orders = state.orders.filter((o) => o.left > 0);
-    for (const o of late) emit({ kind: 'lost', from: o.from });
+    for (const o of late) emit({ kind: 'lost', order: o.id, from: o.from });
   }
+  // Nobody comes before the first harvest is in.
+  if (!state.known.length) return;
   const open = state.orders.filter((o) => typeof o.from !== 'number').length;
   if (open < slotsOf(state)) {
     state.next -= DT;
