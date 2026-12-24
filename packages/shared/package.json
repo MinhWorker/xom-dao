@@ -49,6 +49,7 @@
     "@xomdao/game-tien-len": "*",
     "@xomdao/game-trau-ve-chuong": "*",
     "@xomdao/game-trung-thu": "*",
+    "@xomdao/game-vot-rac": "*",
     "@xomdao/game-vua-lua": "*",
     "@types/node": "^22.20.5",
     "vitest": "^5.0.5"

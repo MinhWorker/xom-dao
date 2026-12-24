@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1f83bd" />
+    <title>Vớt Rác Biển</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Mặt biển"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <section class="purse" id="purse">
+      <b id="cash">0k</b>
+      <div class="hold" id="hold"><i id="load"></i><span id="carried"></span></div>
+    </section>
+    <section class="bay" id="bay">
+      <span class="name" id="bay-name"></span>
+      <div class="clean" id="clean"><i id="clean-fill"></i><span id="marks"></span></div>
+    </section>
+    <nav class="doors" id="doors"></nav>
+    <button class="whirl" id="whirl" type="button" aria-label="Xoáy nước"></button>
+    <button class="onward away" id="onward" type="button"></button>
+    <div class="stick" id="stick" aria-hidden="true"><i></i></div>
+    <div class="banner" id="banner" role="status"></div>
+    <aside class="page" id="page" hidden></aside>
+    <div class="veil" id="veil" hidden></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
