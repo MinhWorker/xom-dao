@@ -181,6 +181,22 @@ describe('SoloRunner', () => {
     expect(net.batches.length).toBeGreaterThan(sent);
   });
 
+  it('stands still while held, and plays what was pressed meanwhile once let go', async () => {
+    const { runner, copy, play } = served();
+    await play(10);
+    const { tick } = runner;
+    runner.held = true;
+    expect(runner.act({ press: 1000 })).toBe(true);
+    await play(60);
+    expect(runner.tick).toBe(tick);
+    expect(runner.state?.points).toBe(0);
+    expect(copy.tick).toBe(tick);
+    runner.held = false;
+    await play(2);
+    expect(runner.state?.points).toBeGreaterThanOrEqual(1000);
+    expect(runner.tick).toBeLessThanOrEqual(tick + 3);
+  });
+
   it('takes the server over its own copy, and plays on from there', async () => {
     const { runner, copy, play, resets } = served();
     runner.act({ press: 5 });

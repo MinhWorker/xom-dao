@@ -104,6 +104,8 @@ goes back to the waiting room, so playing again reuses it.
   sent again when they or the frame change size: Games lay themselves out around it (`games/AGENTS.md`, "The Hub's corner").
 - Every `match:state` push → `message('match:state', data)`: the whole push, `view` included.
 - `send` → `match:move { matchId, event, payload }`; the server's refusal goes back in `ack`.
+- `covered` (the corner menu, settings, rules or "Rời ván?" is open) → `menu`, which stops a solo Game; anything new that
+  opens over a Match goes into it in `Room`. Once all has closed the iframe gets the focus back, or keys would not reach the Game.
 - Results show on `done`, or 15 s after the Match is over if the Game never says it. Places come
   from the `match:state` that ends it (`match:result` is not resent after a reconnect).
 - While Results show, the eye button (`screens/room/Peek`) in the corner hides every element marked
@@ -117,8 +119,8 @@ goes back to the waiting room, so playing again reuses it.
 - A reload or a dropped connection mid-Match comes back through `session:resume`; the Game
   gets a fresh `init` with the latest `view` and redraws from it.
 - Rules: `screens/rules/RulesPager` is a modal `<dialog>` over everything, opened from the
-  waiting room's "Luật chơi" button and from the corner menu during a Match (the Match keeps
-  running under it). It is a scroll-snap track, one slide per page of `HubGame.rules`; mount it to
+  waiting room's "Luật chơi" button and from the corner menu during a Match (a Match
+  of several players keeps running under it). It is a scroll-snap track, one slide per page of `HubGame.rules`; mount it to
   open it. It never opens by itself. A slide's title stays outside the part that scrolls, and its picture
   is never cropped (a tap enlarges it). The layout follows container queries on the dialog (`pager`: one bar over
   the whole screen, or arrows and dots around a panel under the HUD's band when there is room) and on

@@ -85,6 +85,7 @@ function connect(hub: Partial<GameHostOptions> = {}, game: Partial<GameBridgeHan
     onMessage: vi.fn(),
     onSettings: vi.fn(),
     onVisibility: vi.fn(),
+    onMenu: vi.fn(),
     ...game,
   };
   const bridge = createGameBridge(gameSide, gamePort);
@@ -161,18 +162,20 @@ describe('Bridge round-trip', () => {
     expect(gameSide.onInit).toHaveBeenCalledTimes(2);
   });
 
-  it('passes on what the server pushes, the settings and the visibility', async () => {
+  it('passes on what the server pushes, the settings, the visibility and the menu', async () => {
     const { host, bridge, gameSide } = connect();
     host.init(makeInit(null));
     bridge.ready();
     host.message('state', { board: [1, 0] });
     host.settings({ volume: 0, muted: true });
     host.visibility(true);
+    host.menu(true);
     await flush();
 
     expect(gameSide.onMessage).toHaveBeenCalledWith('state', { board: [1, 0] });
     expect(gameSide.onSettings).toHaveBeenCalledWith({ volume: 0, muted: true });
     expect(gameSide.onVisibility).toHaveBeenCalledWith(true);
+    expect(gameSide.onMenu).toHaveBeenCalledWith(true);
   });
 
   it('passes on the music and effects levels, and still takes settings without them', async () => {

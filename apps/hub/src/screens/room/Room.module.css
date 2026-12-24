@@ -261,6 +261,11 @@
   border: 0;
 }
 
+/* A tap beside the menu closes it, instead of going to a Game that stands still. */
+.frame[data-held] {
+  pointer-events: none;
+}
+
 .corner {
   display: flex;
   gap: var(--space-1);
