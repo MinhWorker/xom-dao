@@ -19,7 +19,7 @@ import {
   worth,
 } from './economy.js';
 import { at, bottom, cellHp, kindAt, layLayer, openRoom, xOf, yOf } from './ground.js';
-import { type Dive, DOWN, type Emit, type Mole, type State, WAYS } from './model.js';
+import { type Dive, type Emit, type Mole, type State, WAYS } from './model.js';
 import { BOMB, DIG, LAMP, MIDDLE, MOLE, STREAK, WIDTH } from './tuning.js';
 
 /** The ground is laid this many rows ahead of the digger. */
