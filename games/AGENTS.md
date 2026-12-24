@@ -208,6 +208,17 @@ Where to look:
   (`PATTERNS`, `DYES`), `houses.ts` gives each house its tiles and front, `layout.ts` (tested on every level
   and window shape) places all, and `street.ts` is the page of levels. `?demo&level=<n>&solved=<n>&low` plays
   with no server; `window.gachBong.piece(i)` and `.cell(x, y)` tell browser tests where to press and drop.
+- **Dò San Hô** (`games/do-san-ho`) is the solo Game of finding sea urchins on hexagons, where creatures count
+  differently (crab: its row, fish: ahead, jellyfish: two rings) and no level ever needs a guess. The run never
+  ends; the score is the pearls (1 to 3) of every level. `server/game/level.ts` reads a level and says what each
+  creature counts, `logic.ts` finds what is certain from what is open (`find`: by one creature, by two, by trying),
+  which gives the hints and proves the levels, and `rules.ts` has the inputs. `levels.ts` is made by
+  `npm run levels -w @xomdao/game-do-san-ho` (some minutes; `KEEP=3` is a quick try): `sim/levels.ts` has a `Plan`
+  for each. Pearls go by a level's place in `ALL`, so never make released levels again; new waters go at the end. The
+  client (Three.js) draws everything as instances of shapes from `models.ts` in about 20 calls; `scene.ts` writes
+  their places only while something moves (`motion.ts`), but the water sways 30 times a second unless graphics are
+  low. `wet` in `water.ts` puts the light of the waves on any material, `waters.ts` has each water's colours.
+  `?demo&level=<0-59>&solved=<n>&low` plays with no server, `window.sanHo.at(cell)` tells browser tests where to tap.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -314,7 +325,8 @@ a refusal exits with 1:
 and place a bomb on key presses, Cờ Tỷ Phú's must roll on its dice, answer its next decision and show a
 Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Chiến's must place its fleet and fire,
 Bắn Trứng's must fire, pause and end its run, Vựa Lúa's must grow rice and turn its pages, Cúp Điện's
-must solve its first level and open the next, and Gạch Bông's must lay its first floor and go on to the next
+must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next, and Dò San Hô's
+must open its first reef and the dive chart
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
