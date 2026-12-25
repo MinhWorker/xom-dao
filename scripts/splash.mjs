@@ -1,12 +1,12 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|islands]
 //                                                                  (no argument: all of them)
 // Tiến Lên is drawn by the painter of its images (`scripts/lib/tien-len-paint.js`), and Cờ Vua, Cờ Tướng
 // and Cờ Vây by theirs (`co-vua-paint.js`, `co-tuong-paint.js`, `co-vay-paint.js`), in headless Chromium.
 // Cờ Tỷ Phú's is its own Three.js board: the look prototype's `?splash` page, rendered in headless
 // Chromium, under the same dark left side. The Islands' art is a placeholder: the Island's Emblem on a
 // tinted backdrop, until the Games of that Island have a look of their own. Caro, Hải Chiến, Cờ Đam, Bài
-// Cào, Mậu Binh, Mạt Chược, Đặt Bom, Bom Nguyên Tố, Tam Quốc Sát and Xúc Xắc Nói Dối are their own clients' `?splash` pages (a staged Match),
+// Cào, Mậu Binh, Mạt Chược, Đặt Bom, Bom Nguyên Tố, Tam Quốc Sát, Xúc Xắc Nói Dối and Thương Hội Ngọc are their own clients' `?splash` pages (a staged Match),
 // rendered the same way.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -385,6 +385,10 @@ const jobs = {
   'xuc-xac-noi-doi': async () => [
     'games/xuc-xac-noi-doi/hub/key-art.png',
     await clientSplash('xuc-xac-noi-doi'),
+  ],
+  'thuong-hoi-ngoc': async () => [
+    'games/thuong-hoi-ngoc/hub/key-art.png',
+    await clientSplash('thuong-hoi-ngoc'),
   ],
   'dat-bom': async () => ['games/dat-bom/hub/key-art.png', await clientSplash('dat-bom')],
   islands: () =>

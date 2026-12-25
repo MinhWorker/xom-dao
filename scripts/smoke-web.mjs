@@ -9,8 +9,8 @@
 // reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
 // Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
-// sell trash and buy a larger hold, and Tam Quốc Sát pick a general and play a card. The server must
-// have applied every move. Needs a built server, Harness and Games, and Chromium
+// sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, and Thương Hội Ngọc
+// put a jewel aside, take gems and buy. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -46,6 +46,7 @@ const games =
         'vot-rac',
         'tam-quoc-sat',
         'rao-lang',
+        'thuong-hoi-ngoc',
       ];
 const children = [];
 const output = [];
@@ -270,6 +271,7 @@ const READY = {
   'tam-quoc-sat': '#stage',
   'xuc-xac-noi-doi': '#view',
   'rao-lang': '#yard',
+  'thuong-hoi-ngoc': 'body[data-ready]',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -343,6 +345,40 @@ const SCENARIOS = {
     await until('the fence', async () => (await view()).fences.some((f) => f.by === 0));
     await sleep(900);
     return `drew the yard, stepped to plot ${ahead} and built a fence`;
+  },
+  'thuong-hoi-ngoc': async ({ page, state }) => {
+    const view = async () => (await state()).players[0]?.view;
+    const main = page.locator('#buttons .main:not(:disabled)');
+    const shop = await until(
+      'a jewel bought',
+      async () => {
+        const v = await view();
+        const mine = v.shops[0];
+        if (mine.cards.length) return mine;
+        if (v.turn !== 0 || !(await page.locator('#act.turn').count())) return null;
+        const { step } = v;
+        const affordable = page.locator('.card.can').first();
+        if (!mine.held.length) {
+          await page.locator('.row[data-tier="0"] .card:not(.none)').first().click();
+          await page.locator('[data-act="aside"]').click();
+        } else if (await affordable.count()) {
+          await affordable.click();
+          await page.locator('[data-act="buy"]').click();
+        } else {
+          const lack = v.bank.slice(0, 5).map((n, g) => [n, g]);
+          for (const [, g] of lack.sort((a, b) => b[0] - a[0]).slice(0, 3))
+            await page.locator(`.pile.g${g}`).click();
+          for (let i = 0; i < 3 && !(await main.count()); i++)
+            await page.locator('#mine .col:not(.g5):has(.hand:not(.zero))').nth(i).click();
+          await main.click();
+        }
+        await until('the server to take the move', async () => (await view()).step > step);
+        return null;
+      },
+      90,
+    );
+    await sleep(1200);
+    return `put a jewel aside and bought ${shop.cards.length}, with ${shop.points} points`;
   },
   'tam-quoc-sat': async ({ page, state }) => {
     const view = async () => (await state()).players[0]?.view;

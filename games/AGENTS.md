@@ -180,6 +180,15 @@ Where to look:
   [--games 200] [--seats 2,4,6] [--dice 5]` prints how long Matches last and how often calls are right.
   `?demo[=seed]&seats=<n>&dice=<n>&plain&play&skip=<n|call>` plays with no server (`skip=call` starts as a claim is about to
   be called).
+  `games/thuong-hoi-ngoc` (Thương Hội Ngọc) is a race of gems and jewels for two to four, with nothing hidden
+  but the order of the decks. A kind of jewel (`KINDS` in `server/game/cards.ts`) has one price, turned around the
+  wheel of gems, so change prices there; `rules.ts` (`problem`, `play`) is shared by the referee, the computer and the
+  client. `npm run simulate -w @xomdao/game-thuong-hoi-ngoc -- [--games 100] [--levels hard,normal] [--seats 2,3,4]`
+  prints how long Matches last and what gets bought: run it after changing a price, and tune `WEIGHTS` in `bot.ts`
+  again, since a good player must still need cheap jewels to afford the dear ones. The client is HTML and SVG:
+  `art.ts` draws gems and jewels as symbols in the tones of a `.g0`-`.g5` class, `layout.ts` (tested) lays out any
+  window, and `main.ts` shows each view at once and flies what its `deed` moved over it.
+  `?demo[=seed]&seats=<n>&skip=<n>&target=<n>&pace=<ms>&play&watch&low` plays a Match with no server.
   `games/trung-thu` (Câu Cá Trung Thu) is a small Realtime Game: fish swim, take floats and bite
   in `server/game/pond.ts`; an input is one action (`cast` to a point, or `pull`). Its client
   (Three.js) turns each line into a `LineShow` (`client/present.ts`, tested): a phase that runs on
@@ -509,7 +518,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, and Xúc Xắc Nói Dối's must claim, see a claim called and lose a die
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, and Thương Hội Ngọc's must put a jewel aside, take gems and buy
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

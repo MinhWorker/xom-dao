@@ -6,6 +6,31 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'thuong-hoi-ngoc',
+    kind: 'Game mới',
+    title: 'Thương Hội Ngọc',
+    date: '2026-12-25',
+    gameId: 'thuong-hoi-ngoc',
+    pictures: [
+      { files: ['thuong-hoi-ngoc-quay-hang'], alt: 'Quầy trang sức giữa bàn, bốn tiệm đua điểm' },
+      { files: ['thuong-hoi-ngoc-khach-quy'], alt: 'Công Chúa ghé tiệm, cộng 4 điểm' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Mỗi người một tiệm ngọc, gom ngọc mua trang sức. Càng mua nhiều thì món sau càng rẻ, ai đủ 15 điểm trước là tới vòng cuối.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: '75 món trang sức', text: 'từ chiếc nhẫn nhỏ tới vương miện nạm ngọc.' },
+          { head: 'Khách quý', text: 'Công Chúa, Thuyền Trưởng chỉ ghé tiệm nào đủ bộ trước.' },
+          { head: 'Giữ chỗ', text: 'món đối thủ đang nhắm, kèm một đồng vàng.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'xuc-xac-noi-doi',
     kind: 'Game mới',
     title: 'Xúc Xắc Nói Dối',

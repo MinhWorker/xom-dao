@@ -19,6 +19,7 @@ const SPECTATOR_GAMES: ReadonlySet<string> = new Set([
   'co-vua',
   'o-an-quan',
   'rao-lang',
+  'thuong-hoi-ngoc',
 ]);
 
 export const gameServersProvider = {
