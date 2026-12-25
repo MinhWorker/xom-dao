@@ -6,6 +6,31 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'sudoku',
+    kind: 'Game mới',
+    title: 'Sudoku',
+    date: '2026-12-25',
+    gameId: 'sudoku',
+    pictures: [
+      { files: ['sudoku-trang-bao'], alt: 'Trang ô số trên tờ Báo Xóm Đảo, cạnh ly cà phê sữa đá' },
+      { files: ['sudoku-chong-bao'], alt: 'Chồng đề bậc Khó, chín đề đã giải' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Tờ báo sáng, cây bút bi và 150 đề ô số. Đề nào cũng giải được bằng suy luận, không phải đoán mò.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Năm bậc khó', text: 'từ Dễ tới Cao thủ, bậc nào cũng mở sẵn.' },
+          { head: 'Ghi nháp', text: 'bằng bút chì, hoặc để game tự nháp giúp.' },
+          { head: 'Gợi ý', text: 'chỉ ra ô chắc chắn và lý do, mất một sao.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'son-mai',
     kind: 'Game mới',
     title: '2048 Sơn Mài',

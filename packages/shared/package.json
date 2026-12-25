@@ -51,6 +51,7 @@
     "@xomdao/game-phao-hoa": "*",
     "@xomdao/game-rao-lang": "*",
     "@xomdao/game-son-mai": "*",
+    "@xomdao/game-sudoku": "*",
     "@xomdao/game-tam-quoc-sat": "*",
     "@xomdao/game-thuong-hoi-ngoc": "*",
     "@xomdao/game-tien-len": "*",

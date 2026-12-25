@@ -48,6 +48,7 @@ const games =
         'rao-lang',
         'thuong-hoi-ngoc',
         'son-mai',
+        'sudoku',
       ];
 const children = [];
 const output = [];
@@ -274,6 +275,7 @@ const READY = {
   'rao-lang': '#yard',
   'thuong-hoi-ngoc': 'body[data-ready]',
   'son-mai': '#view',
+  sudoku: '#board',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -292,11 +294,56 @@ const SOLO = new Set([
   'mua-roi-bong',
   'vot-rac',
   'son-mai',
+  'sudoku',
 ]);
 /** How many computers a Match needs, when not one. */
 const BOTS = { 'tam-quoc-sat': 3 };
 
 const SCENARIOS = {
+  sudoku: async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the run on the server', run);
+    await page.waitForSelector('#board .given');
+    const { answer, open } = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('#board .cell')];
+      return {
+        answer: window.sudoku.answer(),
+        open: all.flatMap((c, i) => (c.classList.contains('given') ? [] : [i])),
+      };
+    });
+    const [first, second, ...rest] = open;
+    const pick = (cell) => page.click(`[data-cell="${cell}"]`);
+    const key = (digit) => page.click(`#pad .key:nth-child(${digit})`);
+    await pick(first);
+    await page.click('#tools .tool:nth-child(3)');
+    await key(answer[first]);
+    await until('the note', async () => (await run()).notes[first]);
+    await page.click('#tools .tool:nth-child(3)');
+    await key(answer[first]);
+    await until('the digit', async () => (await run()).marks[first] === answer[first]);
+    // The rest by keys, and a wrong digit put right by a hint.
+    await pick(second);
+    await page.keyboard.press(String((answer[second] % 9) + 1));
+    await page.click('#tools .tool:nth-child(5)');
+    await until('the wrong digit to go', async () => {
+      const now = await run();
+      return now.hints === 1 && !now.marks[second];
+    });
+    for (const cell of [second, ...rest]) {
+      await pick(cell);
+      await page.keyboard.press(String(answer[cell]));
+    }
+    const { stars } = await until('the solved level', async () => {
+      const now = await run();
+      return now.done && now;
+    });
+    if (stars[0] !== 2) throw new Error(`the first level gave ${stars[0]} stars`);
+    await page.click('#end .main');
+    await until('the next level', async () => (await run()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#pile:not([hidden]) .level.done');
+    return `solved the first level of ${open.length} cells for two stars and looked through the pile`;
+  },
   'son-mai': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the tray on the server', run);
