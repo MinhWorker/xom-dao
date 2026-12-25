@@ -269,6 +269,7 @@ const READY = {
   'mua-roi-bong': '#view',
   'vot-rac': '#view',
   'tam-quoc-sat': '#stage',
+  'xuc-xac-noi-doi': '#view',
   'rao-lang': '#yard',
   'thuong-hoi-ngoc': 'body[data-ready]',
 };
@@ -293,6 +294,39 @@ const SOLO = new Set([
 const BOTS = { 'tam-quoc-sat': 3 };
 
 const SCENARIOS = {
+  'xuc-xac-noi-doi': async ({ page, state }) => {
+    const view = async () => (await state()).players[0]?.view;
+    const first = await until('the first roll', view);
+    if (first.dice[1] !== null) throw new Error("the other player's dice are in the view");
+    // Claims go up until one is called: by the computer, or by us once it is our turn again.
+    await page.locator('#bid:not(:disabled)').click({ timeout: 40_000 });
+    const claimed = await until('our claim', async () => {
+      const now = await view();
+      return now.bids.find((b) => b.seat === 0) && now;
+    });
+    const { count, face } = claimed.bids.find((b) => b.seat === 0);
+    const { verdict } = await until(
+      'a call',
+      async () => {
+        const call = page.locator('#call');
+        if (await call.isVisible()) await call.click({ timeout: 2000 }).catch(() => {});
+        const now = await view();
+        return now.verdict && now;
+      },
+      60,
+    );
+    const next = await until(
+      'the next round',
+      async () => {
+        const now = await view();
+        return now.round === 2 && now;
+      },
+      40,
+    );
+    if (next.counts[verdict.loser] !== 4) throw new Error(`${next.counts} dice are left`);
+    await page.locator('#panel:not([hidden])').waitFor({ timeout: 20_000 });
+    return `claimed ${count} of face ${face}; the call counted ${verdict.total} and took a die`;
+  },
   'rao-lang': async ({ page, state }) => {
     const view = async () => (await state()).players[0]?.view;
     const myTurn = () => page.evaluate(() => window.raoLang.myTurn());

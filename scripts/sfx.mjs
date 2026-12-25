@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|thuong-hoi-ngoc]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -4130,7 +4130,186 @@ function bambooYard() {
   };
 }
 
+/** Xúc Xắc Nói Dối: dice rattling in a clay bowl, the bowl on the table, wood blocks and a low gong. */
+function liarsDice() {
+  const clay = (seed, pitch = 1) =>
+    mix(
+      knock(2300 * pitch, { q: 12, decay: 0.022, click: 0.5, seed, seconds: 0.12 }),
+      knock(3900 * pitch, { q: 9, decay: 0.012, click: 0.2, seed: seed + 50, seconds: 0.1 }),
+      0,
+      0.4,
+    );
+  const thud = (seed, freq = 150) =>
+    boom(0.35, { from: freq, to: freq * 0.4, body: 0.06, bright: 1500, seed });
+  const block = (freq, seed) => knock(freq, { q: 16, decay: 0.05, click: 0.25, seed });
+  const room = (out, wet = 0.12, size = 0.6) => reverb(out, { wet, size, tail: 0.35 });
+  const gong = (freq, seconds) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain, decay] of [
+      [1, 1, 0.5],
+      [1.48, 0.5, 0.35],
+      [2.09, 0.4, 0.25],
+      [2.9, 0.22, 0.14],
+    ])
+      mix(out, env(osc(seconds, freq * ratio), 0.004, decay), 0, gain);
+    return out;
+  };
+  return {
+    shake: () => {
+      const out = buffer(1.05);
+      const r = random(911);
+      for (let i = 0; i < 46; i++) {
+        const at = 0.12 + (i / 46) * 0.8 + r() * 0.008;
+        // Louder each time the bowl turns back.
+        const beat = 0.35 + 0.65 * Math.abs(Math.cos(((at - 0.12) / 0.8) * Math.PI * 5));
+        mix(out, clay(920 + i, 1 + r() * 0.24), at, beat * (0.5 + 0.3 * Math.abs(r())));
+      }
+      return finish(room(out, 0.1, 0.4), 0.5);
+    },
+    slam: () => {
+      const out = buffer(0.5);
+      mix(out, thud(931), 0, 1);
+      mix(out, clay(932, 0.62), 0, 0.7);
+      mix(out, clay(933, 1.05), 0.035, 0.3);
+      mix(out, clay(934, 0.95), 0.07, 0.18);
+      return finish(room(out), 0.62);
+    },
+    lift: () => {
+      const out = buffer(0.5);
+      const air = biquad(noise(0.3, 936), 'bandpass', (t) => 700 + t * 3800, 1.1);
+      mix(out, env(air, 0.09, 0.07), 0, 0.5);
+      mix(out, clay(937, 0.7), 0, 0.5);
+      for (const [i, at] of [0.16, 0.21, 0.3].entries()) mix(out, clay(938 + i, 0.95), at, 0.3);
+      return finish(room(out), 0.42);
+    },
+    pick: () => finish(block(1500, 941), 0.26),
+    bid: () => {
+      const out = buffer(0.4);
+      mix(out, block(620, 943), 0, 1);
+      mix(out, block(930, 944), 0.075, 0.8);
+      return finish(room(out), 0.45);
+    },
+    turn: () => {
+      const out = buffer(0.9);
+      mix(out, bell(659.25, 0.9, 0.22), 0, 0.7);
+      mix(out, bell(987.77, 0.8, 0.26), 0.1, 0.8);
+      return finish(room(out, 0.2), 0.34);
+    },
+    tick: () => finish(block(1900, 946), 0.3),
+    call: () => {
+      const out = buffer(1.3);
+      mix(out, thud(948, 190), 0, 1);
+      mix(out, block(300, 949), 0, 0.6);
+      mix(out, gong(196, 1.2), 0.02, 0.55);
+      return finish(room(drive(out, 1.5), 0.18, 0.9), 0.75);
+    },
+    count: () => {
+      const out = buffer(0.45);
+      mix(out, block(523.25, 951), 0, 1);
+      mix(out, bell(1046.5, 0.4, 0.12), 0, 0.35);
+      return finish(room(out), 0.46);
+    },
+    honest: () =>
+      finish(
+        room(
+          arpeggio(
+            392,
+            [
+              [0, 0],
+              [7, 0.11, 1.1],
+            ],
+            1.2,
+            0.4,
+          ),
+          0.22,
+        ),
+        0.5,
+      ),
+    liar: () => {
+      const out = buffer(1.2);
+      const slide = (from, seconds) => osc(seconds, (t) => from * (1 - t * 0.22), 'tri');
+      mix(out, env(slide(233, 0.3), 0.012, 0.09), 0, 0.8);
+      mix(out, env(slide(196, 0.6), 0.012, 0.2), 0.2, 0.9);
+      mix(out, gong(98, 1), 0.2, 0.4);
+      return finish(room(biquad(out, 'lowpass', 1800), 0.2), 0.55);
+    },
+    good: () =>
+      finish(
+        room(
+          arpeggio(
+            659.25,
+            [
+              [0, 0],
+              [4, 0.07],
+              [7, 0.14],
+              [12, 0.21, 1.1],
+            ],
+            1.2,
+            0.32,
+          ),
+          0.25,
+        ),
+        0.42,
+      ),
+    fling: () => {
+      const out = buffer(1);
+      mix(out, clay(961, 0.8), 0, 0.9);
+      const air = biquad(noise(0.45, 962), 'bandpass', (t) => 2600 - t * 3600, 1.6);
+      mix(out, env(air, 0.05, 0.12), 0.02, 0.5);
+      for (const [i, at] of [0.52, 0.64, 0.71].entries())
+        mix(out, clay(963 + i, 0.75), at, 0.3 - i * 0.08);
+      return finish(room(out, 0.2, 0.8), 0.46);
+    },
+    out: () => {
+      const out = buffer(1.6);
+      mix(out, gong(131, 1.5), 0, 1);
+      mix(out, gong(98, 1.3), 0.24, 0.9);
+      return finish(room(out, 0.25, 1), 0.5);
+    },
+    win: () =>
+      finish(
+        room(
+          arpeggio(
+            440,
+            [
+              [0, 0],
+              [2, 0.1],
+              [5, 0.2],
+              [7, 0.3],
+              [12, 0.44, 1.3],
+              [7, 0.44, 0.6],
+            ],
+            2.2,
+            0.7,
+          ),
+          0.3,
+          1,
+        ),
+        0.62,
+      ),
+    lose: () =>
+      finish(
+        room(
+          arpeggio(
+            330,
+            [
+              [0, 0],
+              [-2, 0.18],
+              [-5, 0.38, 1.1],
+            ],
+            1.8,
+            0.6,
+          ),
+          0.3,
+          1,
+        ),
+        0.5,
+      ),
+  };
+}
+
 const SOUNDS = {
+  'xuc-xac-noi-doi': liarsDice(),
   'rao-lang': bambooYard(),
   'tam-quoc-sat': warTable(),
   caro: notebook(),
