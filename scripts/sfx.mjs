@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|thuong-hoi-ngoc]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -1992,6 +1992,83 @@ function cardTable() {
         ),
         0.55,
       ),
+  };
+}
+
+/** Thương Hội Ngọc's counter: gems that clink, a coin, jewels in their boxes, and a guest at the door. */
+function jeweller() {
+  const { deal, flip, tick, win, lose } = cardTable();
+  /** A hard little stone on lacquer: two glassy partials over a dry tap. */
+  const clink = (freq, seed, seconds = 0.4) => {
+    const out = buffer(seconds);
+    mix(out, env(osc(seconds, freq), 0.0008, 0.05), 0, 0.6);
+    mix(out, env(osc(seconds, freq * 2.71), 0.0006, 0.022), 0, 0.35);
+    mix(out, knock(freq * 0.45, { q: 6, decay: 0.012, click: 0.4, seed, seconds: 0.1 }), 0, 0.8);
+    return out;
+  };
+  const coin = (freq, seconds = 0.7) => {
+    const out = buffer(seconds);
+    for (const [k, partial] of [1, 1.51, 2.63].entries())
+      mix(out, env(osc(seconds, freq * partial), 0.001, 0.16 / (k + 1)), 0, 0.5 / (k + 1));
+    return out;
+  };
+  const room = (out, wet = 0.12) => reverb(out, { wet, size: 0.6, tail: 0.5 });
+  const bells = (notes, seconds, decay, peak) =>
+    finish(reverb(arpeggio(659.25, notes, seconds, decay), { wet: 0.3 }), peak);
+  return {
+    deal,
+    tick,
+    win,
+    lose,
+    card: flip,
+    gem: () => finish(room(clink(2350, 911)), 0.5),
+    gold: () => {
+      const out = buffer(0.8);
+      mix(out, coin(1870), 0, 1);
+      mix(out, coin(2210), 0.07, 0.6);
+      return finish(room(out), 0.5);
+    },
+    back: () => finish(room(clink(1500, 912)), 0.45),
+    select: () =>
+      finish(knock(1150, { q: 5, decay: 0.014, click: 0.2, seed: 913, seconds: 0.09 }), 0.3),
+    // The box shuts: a soft thud and its clasp.
+    hold: () => {
+      const out = buffer(0.4);
+      mix(out, knock(210, { q: 3, decay: 0.05, seed: 914, seconds: 0.3 }), 0, 1);
+      mix(out, knock(2600, { q: 14, decay: 0.02, seed: 915, seconds: 0.12 }), 0.07, 0.5);
+      return finish(room(out), 0.55);
+    },
+    buy: () => {
+      const out = buffer(1);
+      for (const [i, freq] of [1760, 2217, 2637].entries())
+        mix(out, clink(freq, 916 + i, 0.5), i * 0.055, 0.7);
+      mix(out, coin(1870), 0.16, 0.8);
+      return finish(room(out, 0.18), 0.6);
+    },
+    turn: () =>
+      bells(
+        [
+          [0, 0],
+          [7, 0.11],
+        ],
+        1,
+        0.28,
+        0.42,
+      ),
+    guest: () =>
+      bells(
+        [
+          [0, 0],
+          [4, 0.09],
+          [7, 0.18],
+          [12, 0.27],
+          [16, 0.4, 1.1],
+        ],
+        1.8,
+        0.55,
+        0.6,
+      ),
+    refused: () => finish(knock(300, { q: 4, decay: 0.04, seed: 921, seconds: 0.2 }), 0.4),
   };
 }
 
@@ -3993,6 +4070,7 @@ const SOUNDS = {
   'trung-thu': pond(),
   'bom-nguyen-to': garden(),
   'mau-binh': (({ chip, pay, tay, ...rest }) => ({ ...rest, ...thirteen(rest.tick) }))(cardTable()),
+  'thuong-hoi-ngoc': jeweller(),
   'co-dam': draughts(),
   'co-tuong': (({ castle, promote, move, other, ...rest }) => ({ ...rest, ...discs() }))(
     boardGame(0.8, 1.5),

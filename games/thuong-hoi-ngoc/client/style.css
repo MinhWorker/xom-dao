@@ -1,0 +1,1059 @@
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url("./fonts/be-vietnam-pro-vietnamese-800-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url("./fonts/be-vietnam-pro-latin-800-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+  src: url("./fonts/be-vietnam-pro-vietnamese-900-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 900;
+  src: url("./fonts/be-vietnam-pro-latin-900-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --cream: #fbeed3;
+  --muted: rgb(251 238 211 / 0.72);
+  --gold: #eebb45;
+  --ink: #2a1609;
+  --night: rgb(24 13 10 / 0.78);
+  --line: rgb(238 187 69 / 0.3);
+  /* A phone's px, scaled to the window (layout.ts). */
+  --u: 1px;
+  /* A hundredth of a card's height. */
+  --c: 1px;
+  color-scheme: dark;
+}
+
+.g0 {
+  --a: #dcffe9;
+  --b: #74e3a6;
+  --mid: #2cb574;
+  --d: #127f4d;
+  --e: #064f32;
+  --velvet: #14523b;
+  --deep: #092a1f;
+}
+.g1 {
+  --a: #ffe0e2;
+  --b: #ff858d;
+  --mid: #e03440;
+  --d: #a2152a;
+  --e: #640818;
+  --velvet: #6b1626;
+  --deep: #330812;
+}
+.g2 {
+  --a: #dfefff;
+  --b: #7cbbff;
+  --mid: #2f80e8;
+  --d: #1853b2;
+  --e: #0a2d70;
+  --velvet: #1b3f7d;
+  --deep: #0b1d40;
+}
+.g3 {
+  --a: #f6e2ff;
+  --b: #d097f7;
+  --mid: #9a4adb;
+  --d: #6b26a8;
+  --e: #3d0f69;
+  --velvet: #4d2379;
+  --deep: #240f3d;
+}
+.g4 {
+  --a: #ffffff;
+  --b: #f6f3e9;
+  --mid: #d9d5c5;
+  --d: #a8a28f;
+  --e: #706b5b;
+  --velvet: #77715f;
+  --deep: #3b372d;
+}
+.g5 {
+  --a: #fff6d2;
+  --b: #ffdb72;
+  --mid: #ecb333;
+  --d: #a86f12;
+  --e: #6b430a;
+  --velvet: #6b430a;
+  --deep: #38230a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #120c0a;
+  color: var(--cream);
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 800;
+  font-size: calc(12 * var(--u));
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* A lacquered counter under a lamp, its grain running across. */
+body {
+  background:
+    radial-gradient(90% 80% at 50% 38%, rgb(255 190 110 / 0.2), transparent 70%),
+    radial-gradient(120% 120% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55)),
+    repeating-linear-gradient(
+      91deg,
+      rgb(0 0 0 / 0.1) 0 2px,
+      transparent 2px 9px,
+      rgb(255 170 100 / 0.03) 9px 12px,
+      transparent 12px 23px
+    ),
+    linear-gradient(#5a2a1c, #3b1913);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+p,
+h1,
+h2,
+ol {
+  margin: 0;
+  padding: 0;
+}
+i,
+em {
+  font-style: normal;
+}
+
+.symbols {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+/* The symbols' middle tone: `--c` is a card's scale outside them. */
+.gem,
+.jewel {
+  --c: var(--mid);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+#table {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.ready #table {
+  opacity: 1;
+}
+#table > *,
+.panel {
+  position: absolute;
+}
+
+/* The stalls. */
+
+#market {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.row {
+  display: flex;
+  gap: var(--gap);
+  height: var(--card-h);
+}
+
+.deck {
+  position: relative;
+  flex: none;
+  width: var(--deck);
+  border-radius: calc(7 * var(--c));
+  background: linear-gradient(160deg, var(--back, #7a3b20), var(--back-deep, #41190c));
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--c)) rgb(255 214 140 / 0.45),
+    0 calc(2 * var(--c)) 0 #1d0c07,
+    0 calc(5 * var(--c)) calc(9 * var(--c)) rgb(0 0 0 / 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--c));
+}
+.t1.deck {
+  --back: #4e5b6e;
+  --back-deep: #222a36;
+}
+.t2.deck {
+  --back: #b27d22;
+  --back-deep: #5b390a;
+}
+.deck i {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--c));
+}
+.deck s {
+  width: calc(9 * var(--c));
+  height: calc(9 * var(--c));
+  background: #ffe2a0;
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+.deck b {
+  font-size: max(11px, calc(15 * var(--c)));
+  font-weight: 900;
+}
+.deck.empty {
+  opacity: 0.35;
+}
+
+/* A jewel lies in a velvet box of its gem's colour, over a paper label with its price. */
+.card {
+  position: relative;
+  flex: none;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: calc(8 * var(--c));
+  background:
+    radial-gradient(70% 60% at 50% 42%, rgb(255 255 255 / 0.2), transparent 75%),
+    linear-gradient(var(--velvet), var(--deep));
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--c)) rgb(255 224 160 / 0.4),
+    0 calc(2 * var(--c)) 0 rgb(0 0 0 / 0.5),
+    0 calc(5 * var(--c)) calc(9 * var(--c)) rgb(0 0 0 / 0.45);
+  transition:
+    transform 140ms,
+    box-shadow 140ms;
+}
+.card.t2 {
+  box-shadow:
+    inset 0 0 0 calc(2.5 * var(--c)) var(--gold),
+    0 calc(2 * var(--c)) 0 rgb(0 0 0 / 0.5),
+    0 calc(5 * var(--c)) calc(9 * var(--c)) rgb(0 0 0 / 0.45);
+}
+.card .points {
+  position: absolute;
+  left: calc(8 * var(--c));
+  top: calc(3 * var(--c));
+  font-size: calc(27 * var(--c));
+  line-height: 1.1;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 calc(1.5 * var(--c)) calc(2 * var(--c)) rgb(0 0 0 / 0.7);
+}
+.card .bonus {
+  position: absolute;
+  right: calc(6 * var(--c));
+  top: calc(6 * var(--c));
+  width: calc(22 * var(--c));
+  height: calc(22 * var(--c));
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+}
+.card .art {
+  --j: calc(62 * var(--c));
+  position: absolute;
+  inset: calc(3 * var(--c)) 0 calc(32 * var(--c));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 calc(3 * var(--c)) calc(2.5 * var(--c)) rgb(0 0 0 / 0.55));
+}
+.card .art .jewel {
+  width: var(--j);
+  height: var(--j);
+}
+.card .cost {
+  position: absolute;
+  left: calc(3 * var(--c));
+  right: calc(3 * var(--c));
+  bottom: calc(3 * var(--c));
+  height: calc(28 * var(--c));
+  border-radius: calc(6 * var(--c));
+  background: linear-gradient(#fdf3dc, #ecd9b0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(1 * var(--c));
+  --pip: min(calc(24 * var(--c)), calc(var(--card-w) * 0.225));
+}
+
+.pip {
+  position: relative;
+  display: inline-block;
+  width: var(--pip);
+  height: var(--pip);
+  flex: none;
+}
+.pip b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--pip) * 0.66);
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: calc(var(--pip) * 0.13) rgb(25 10 5 / 0.85);
+  paint-order: stroke fill;
+}
+/* Paid for already: what stays bright is what is still missing. */
+.pip.has {
+  opacity: 0.32;
+}
+
+.card.can::after {
+  content: "";
+  position: absolute;
+  inset: calc(-2 * var(--c));
+  border-radius: calc(10 * var(--c));
+  box-shadow:
+    0 0 0 calc(2 * var(--c)) #ffe28a,
+    0 0 calc(12 * var(--c)) calc(2 * var(--c)) rgb(255 214 100 / 0.75);
+  pointer-events: none;
+}
+.card.on {
+  transform: translateY(calc(-3 * var(--c))) scale(1.03);
+}
+.card.none {
+  background: rgb(0 0 0 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(255 224 160 / 0.16);
+  cursor: default;
+}
+@media (hover: hover) {
+  #table .card:not(.none):hover {
+    transform: translateY(calc(-3 * var(--c)));
+  }
+}
+
+/* The bank. */
+
+.tray,
+.shop,
+.panel {
+  border-radius: calc(10 * var(--u));
+  background: var(--night);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 calc(3 * var(--u)) calc(9 * var(--u)) rgb(0 0 0 / 0.35);
+}
+#bank {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  padding: calc(4 * var(--u));
+  gap: calc(2 * var(--u));
+}
+.tall #bank {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: 1fr;
+}
+.pile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: calc(8 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pile .stack {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  filter: drop-shadow(0 calc(2 * var(--u)) 1px rgb(0 0 0 / 0.6));
+  transition: transform 140ms;
+}
+.pile > b {
+  position: absolute;
+  right: calc(2 * var(--u));
+  bottom: calc(1 * var(--u));
+  min-width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  line-height: calc(17 * var(--u));
+  padding: 0 calc(3 * var(--u));
+  border-radius: 99px;
+  text-align: center;
+  background: #1c0d08;
+  font-size: calc(13 * var(--u));
+  font-weight: 900;
+}
+.pile em {
+  position: absolute;
+  left: calc(2 * var(--u));
+  top: calc(1 * var(--u));
+  padding: 0 calc(5 * var(--u));
+  height: calc(18 * var(--u));
+  line-height: calc(18 * var(--u));
+  border-radius: 99px;
+  background: #ffe28a;
+  color: var(--ink);
+  font-size: calc(13 * var(--u));
+  font-weight: 900;
+}
+.pile.on {
+  background: rgb(255 226 138 / 0.2);
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) #ffe28a;
+}
+.pile.on .stack {
+  transform: translateY(calc(-2 * var(--u))) scale(1.08);
+}
+.pile.empty .stack {
+  opacity: 0.25;
+}
+@media (hover: hover) {
+  .pile.live:hover .stack {
+    transform: translateY(calc(-2 * var(--u))) scale(1.1);
+  }
+}
+
+/* The guests' visiting cards. */
+
+#guests {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: minmax(0, calc(70 * var(--u)));
+  align-content: start;
+  gap: calc(5 * var(--u));
+}
+.tall #guests {
+  display: flex;
+}
+.guest {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(3 * var(--u));
+  border-radius: calc(7 * var(--u));
+  background: linear-gradient(165deg, #b3292d, #7a1420);
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--u)) rgb(255 214 120 / 0.6),
+    0 calc(2 * var(--u)) calc(5 * var(--u)) rgb(0 0 0 / 0.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.guest span {
+  font-size: max(9px, calc(9.5 * var(--u)));
+  line-height: 1.12;
+  padding-right: calc(17 * var(--u));
+  color: #ffe9bd;
+}
+.guest > b {
+  position: absolute;
+  right: calc(5 * var(--u));
+  top: calc(1 * var(--u));
+  font-size: calc(18 * var(--u));
+  font-weight: 900;
+  color: #ffdf7e;
+}
+.guest p {
+  display: flex;
+  justify-content: center;
+  gap: calc(2 * var(--u));
+}
+.need {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(1 * var(--u)) calc(2 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: rgb(35 4 8 / 0.65);
+  font-size: max(10px, calc(12 * var(--u)));
+  font-weight: 900;
+  line-height: 1.2;
+}
+.need .gem {
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  margin-right: 1px;
+}
+.need.has {
+  background: #ffdf7e;
+  color: var(--ink);
+}
+.need.tier {
+  padding: calc(1 * var(--u)) calc(6 * var(--u));
+}
+/* Five needs fit without the gems' numbers side by side. */
+.guest p:has(.need:nth-child(5)) .need {
+  flex-direction: column;
+  padding: calc(1 * var(--u)) calc(1.5 * var(--u));
+  line-height: 1;
+}
+
+/* Every shop: a tag of the gem for the jewels owned, the gems in hand under it. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(5 * var(--u)) calc(6 * var(--u));
+  overflow: hidden;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+.panel .who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.panel .who b,
+.panel .who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel .who small {
+  min-height: 1.2em;
+  font-size: max(9.5px, calc(10 * var(--u)));
+  color: var(--muted);
+}
+.panel strong,
+.me strong {
+  font-size: calc(23 * var(--u));
+  line-height: 1;
+  font-weight: 900;
+  color: #ffdf7e;
+}
+.panel footer {
+  display: flex;
+  gap: calc(3 * var(--u));
+  height: calc(18 * var(--u));
+}
+.mini {
+  width: calc(25 * var(--u));
+  height: calc(18 * var(--u));
+  padding: calc(1 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: linear-gradient(var(--velvet), var(--deep));
+  box-shadow: inset 0 0 0 1px rgb(255 224 160 / 0.5);
+  cursor: pointer;
+}
+.turn {
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--u)) #ffe28a,
+    0 0 calc(12 * var(--u)) rgb(255 205 90 / 0.4);
+}
+
+.avatar {
+  position: relative;
+  flex: none;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border-radius: 50%;
+  background: #8c4a2a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+}
+.avatar img {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+}
+
+.gems {
+  display: flex;
+  justify-content: space-between;
+}
+.col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(2 * var(--u));
+}
+.own {
+  width: calc(20 * var(--u));
+  height: calc(16 * var(--u));
+  line-height: calc(16 * var(--u));
+  text-align: center;
+  border-radius: calc(4 * var(--u));
+  background: var(--d);
+  box-shadow: inset 0 0 0 1px var(--b);
+  color: #fff;
+  font-size: calc(12 * var(--u));
+  font-weight: 900;
+}
+.g4 .own {
+  color: #2d291e;
+  background: #e4e0d2;
+}
+.own.zero {
+  background: none;
+  color: rgb(255 255 255 / 0.4);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.hand {
+  --pip: calc(19 * var(--u));
+  display: block;
+  height: var(--pip);
+}
+.hand.zero {
+  opacity: 0.38;
+}
+
+.tall .panel .own {
+  width: calc(17 * var(--u));
+}
+.tall .panel .hand {
+  --pip: calc(16.5 * var(--u));
+}
+
+#mine {
+  display: flex;
+  align-items: stretch;
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+}
+.me {
+  flex: 1.25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--u));
+}
+.me strong {
+  font-size: calc(32 * var(--u));
+}
+.me small {
+  font-size: max(10px, calc(10 * var(--u)));
+  color: var(--muted);
+  white-space: nowrap;
+}
+#mine .col {
+  flex: 1;
+  justify-content: center;
+  border-radius: calc(7 * var(--u));
+  cursor: default;
+}
+#mine .own {
+  width: calc(32 * var(--u));
+  height: calc(22 * var(--u));
+  line-height: calc(22 * var(--u));
+  font-size: calc(16 * var(--u));
+}
+#mine .hand {
+  --pip: calc(34 * var(--u));
+}
+#mine.give .col .hand:not(.zero) {
+  animation: nudge 700ms infinite alternate ease-in-out;
+}
+#mine.give .col {
+  cursor: pointer;
+}
+.col em {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 0 calc(4 * var(--u));
+  border-radius: 99px;
+  background: #ff9c86;
+  color: var(--ink);
+  font-size: calc(12 * var(--u));
+  font-weight: 900;
+}
+@keyframes nudge {
+  to {
+    transform: translateY(calc(-4 * var(--u)));
+  }
+}
+
+#held {
+  display: flex;
+  gap: calc(6 * var(--u));
+  --c: calc(0.78 * var(--u));
+  --card-w: calc((100% - 12 * var(--u)) / 3);
+  --card-h: 100%;
+}
+.tall #held {
+  --c: calc(0.8 * var(--u));
+}
+#held .card .cost {
+  gap: 0;
+  --pip: calc(13 * var(--u));
+}
+
+/* What the player can do now. */
+
+#act {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(5 * var(--u));
+}
+#status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  font-size: calc(14 * var(--u));
+  line-height: 1.15;
+  text-align: center;
+  color: var(--muted);
+}
+.turn #status {
+  color: #ffe9b0;
+}
+#act.turn {
+  box-shadow: none;
+}
+#clock {
+  flex: none;
+  min-width: calc(26 * var(--u));
+  padding: calc(2 * var(--u)) calc(6 * var(--u));
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.45);
+  font-weight: 900;
+}
+#clock.late {
+  background: #c0342f;
+  color: #fff;
+}
+#buttons {
+  display: flex;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+}
+#buttons:empty {
+  display: none;
+}
+[data-act] {
+  height: calc(40 * var(--u));
+  padding: 0 calc(14 * var(--u));
+  border-radius: calc(9 * var(--u));
+  background: linear-gradient(#7d4a30, #56301f);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 224 160 / 0.4),
+    0 calc(3 * var(--u)) 0 #28130b;
+  font-size: calc(14 * var(--u));
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+  --pip: calc(22 * var(--u));
+}
+[data-act].main {
+  background: linear-gradient(#ffdf7e, #e2a02c);
+  color: var(--ink);
+  font-weight: 900;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.6),
+    0 calc(3 * var(--u)) 0 #7d4c0c;
+}
+[data-act].x {
+  padding: 0;
+  width: calc(40 * var(--u));
+}
+#buttons .main {
+  flex: 1;
+  max-width: calc(180 * var(--u));
+}
+[data-act]:active:not(:disabled) {
+  transform: translateY(calc(2 * var(--u)));
+}
+[data-act]:disabled {
+  filter: grayscale(0.8);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The jewel looked at. */
+
+#sheet {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  padding: calc(14 * var(--u));
+  border-radius: calc(16 * var(--u));
+  background: linear-gradient(#4a2417, #2c130d);
+  box-shadow:
+    inset 0 0 0 calc(1.5 * var(--u)) var(--gold),
+    0 calc(12 * var(--u)) calc(40 * var(--u)) rgb(0 0 0 / 0.7);
+  animation: rise 160ms ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.94);
+  }
+}
+#sheet .big {
+  --c: calc(1.55 * var(--u));
+  --card-w: calc(160 * var(--u));
+  --card-h: calc(155 * var(--u));
+}
+.tall #sheet {
+  flex-direction: column;
+  width: calc(290 * var(--u));
+}
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  min-width: calc(210 * var(--u));
+}
+.tall .info {
+  align-items: center;
+}
+.info h2 {
+  font-size: calc(18 * var(--u));
+  font-weight: 900;
+  line-height: 1.15;
+  padding-right: calc(30 * var(--u));
+}
+.tall .info h2 {
+  padding: 0;
+}
+.line {
+  --pip: calc(26 * var(--u));
+  min-height: calc(26 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  font-size: calc(14 * var(--u));
+  color: var(--muted);
+}
+.do {
+  display: flex;
+  gap: calc(8 * var(--u));
+}
+.do .main {
+  flex: 1;
+  min-width: calc(80 * var(--u));
+}
+.do:empty {
+  display: none;
+}
+#sheet .close {
+  position: absolute;
+  right: calc(8 * var(--u));
+  top: calc(8 * var(--u));
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The end. */
+
+#result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(12 5 3 / 0.66);
+  animation: fade 260ms;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.board {
+  width: min(calc(420 * var(--u)), calc(100% - 24px));
+  padding: calc(16 * var(--u));
+  border-radius: calc(18 * var(--u));
+  background: linear-gradient(#4a2417, #2c130d);
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--u)) var(--gold),
+    0 calc(16 * var(--u)) calc(50 * var(--u)) rgb(0 0 0 / 0.7);
+}
+.board h1 {
+  text-align: center;
+  font-size: calc(25 * var(--u));
+  font-weight: 900;
+  line-height: 1.2;
+  margin-bottom: calc(10 * var(--u));
+}
+.board h1.won {
+  color: #ffdf7e;
+}
+.board li {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(6 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(9 * var(--u));
+  font-size: calc(14 * var(--u));
+}
+.board li.you {
+  background: rgb(255 214 120 / 0.17);
+}
+.board li em {
+  width: calc(36 * var(--u));
+  color: var(--muted);
+}
+.board li b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board li span:not(.avatar) {
+  font-size: calc(12 * var(--u));
+  color: var(--muted);
+  white-space: nowrap;
+}
+.board li strong {
+  width: calc(32 * var(--u));
+  text-align: right;
+  font-size: calc(22 * var(--u));
+  font-weight: 900;
+  color: #ffdf7e;
+}
+
+/* What passes over the counter. */
+
+#air {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.flight:not(.card) {
+  filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.45));
+}
+.flight.card {
+  height: auto;
+}
+.spark {
+  position: absolute;
+  left: calc(-5 * var(--u));
+  top: calc(-5 * var(--u));
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  background: var(--b);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+#banner,
+#toast {
+  position: absolute;
+  left: 50%;
+  max-width: calc(100% - 20px);
+  opacity: 0;
+  pointer-events: none;
+  text-align: center;
+}
+#banner {
+  top: 36%;
+  padding: calc(10 * var(--u)) calc(26 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: linear-gradient(#b3292d, #7a1420);
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--u)) var(--gold),
+    0 calc(8 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / 0.6);
+  font-size: calc(20 * var(--u));
+  font-weight: 900;
+  transform: translate(-50%, -50%) scale(0.8);
+  transition:
+    opacity 200ms,
+    transform 260ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+#banner b {
+  color: #ffdf7e;
+}
+#banner.shown {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+#toast {
+  bottom: calc(96 * var(--u));
+  padding: calc(7 * var(--u)) calc(16 * var(--u));
+  border-radius: 99px;
+  background: #1c0d08;
+  box-shadow: inset 0 0 0 1px var(--gold);
+  font-size: calc(13 * var(--u));
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 160ms,
+    transform 160ms;
+}
+.tall #toast {
+  bottom: calc(176 * var(--u));
+}
+#toast.shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.low .flight,
+.low .card .art {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mine.give .col .hand:not(.zero) {
+    animation: none;
+  }
+}
