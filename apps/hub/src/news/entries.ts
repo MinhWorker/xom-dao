@@ -6,28 +6,6 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
-    id: 'ban-trung-thu-thach',
-    kind: 'Cập nhật',
-    title: 'Bắn Trứng: thử thách mỗi ngày',
-    date: '2026-12-25',
-    gameId: 'ban-trung',
-    pictures: [{ files: ['ban-trung-thu-thach'], alt: 'Giàn trứng nguyên vẹn, súng đã ngắm sẵn' }],
-    body: [
-      {
-        kind: 'text',
-        text: 'Mỗi ngày cả xóm bắn chung một giàn trứng. Ai cũng chỉ có một lượt, nên hơn nhau ở tay ngắm.',
-      },
-      {
-        kind: 'points',
-        items: [
-          { head: 'Bảng điểm trong ngày', text: 'xem ai đang dẫn đầu, 0 giờ là có giàn mới.' },
-          { head: 'Chép kết quả', text: 'dán điểm và thứ hạng vào nhóm chat để khoe.' },
-          { head: 'Vào thẳng thử thách', text: 'bạn bè bấm link trong kết quả là chơi được ngay.' },
-        ],
-      },
-    ],
-  },
-  {
     id: 'xuc-xac-noi-doi',
     kind: 'Game mới',
     title: 'Xúc Xắc Nói Dối',
@@ -48,6 +26,84 @@ export const ENTRIES: readonly NewsEntry[] = [
           { head: 'Nói dối!', text: 'không tin thì hô lên, cả bàn lật chén đếm từng viên.' },
           { head: 'Sai là mất một viên', text: 'ai còn xúc xắc cuối cùng thì thắng.' },
           { head: 'Từ 2 đến 6 người', text: 'thiếu người thì thêm máy.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'o-an-quan',
+    kind: 'Game mới',
+    title: 'Ô Ăn Quan',
+    date: '2026-12-25',
+    gameId: 'o-an-quan',
+    pictures: [
+      { files: ['o-an-quan-an-quan'], alt: 'Quan ngọc xanh và bảy viên sỏi bay về lá chuối' },
+      { files: ['o-an-quan-rai-soi'], alt: 'Nắm sỏi đang rải quanh bàn vẽ phấn trên sân gạch' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Bàn vẽ phấn trên sân gạch, năm mươi viên sỏi và hai ông quan. Bốc một ô, rải quanh bàn, khéo tay thì ăn liền mấy ô.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Hai người một bàn', text: 'rủ bạn vào phòng, hoặc chơi với máy ba mức.' },
+          {
+            head: 'Quan non',
+            text: 'chưa đủ năm viên sỏi thì chưa ăn được, chủ phòng đổi luật được.',
+          },
+          { head: 'Báo trước điểm', text: 'bật trong Tuỳ chọn của bạn nếu chưa quen tính.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'rao-lang',
+    kind: 'Game mới',
+    title: 'Rào Làng',
+    date: '2026-12-25',
+    gameId: 'rao-lang',
+    pictures: [
+      { files: ['rao-lang-san'], alt: 'Gà, vịt, heo, trâu giữa sân làng với mấy đoạn rào tre' },
+      { files: ['rao-lang-dich'], alt: 'Gà về tới dải đỏ, giấy màu rơi khắp sân' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Gà, vịt, heo, trâu đua nhau chạy qua sân làng. Mỗi lượt đi một bước, hoặc dựng một đoạn rào bắt người khác đi vòng.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: '2 đến 4 người', text: 'rủ bạn vào phòng, thiếu người thì thêm máy.' },
+          {
+            head: 'Rào có hạn',
+            text: 'hai người chơi thì mỗi người chỉ có 10 đoạn, dựng rồi là đứng tới hết ván.',
+          },
+          { head: 'Phải chừa lối', text: 'không ai được nhốt ai, chỉ được làm cho đường xa thêm.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ban-trung-thu-thach',
+    kind: 'Cập nhật',
+    title: 'Bắn Trứng: thử thách mỗi ngày',
+    date: '2026-12-25',
+    gameId: 'ban-trung',
+    pictures: [{ files: ['ban-trung-thu-thach'], alt: 'Giàn trứng nguyên vẹn, súng đã ngắm sẵn' }],
+    body: [
+      {
+        kind: 'text',
+        text: 'Mỗi ngày cả xóm bắn chung một giàn trứng. Ai cũng chỉ có một lượt, nên hơn nhau ở tay ngắm.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Bảng điểm trong ngày', text: 'xem ai đang dẫn đầu, 0 giờ là có giàn mới.' },
+          { head: 'Chép kết quả', text: 'dán điểm và thứ hạng vào nhóm chat để khoe.' },
+          { head: 'Vào thẳng thử thách', text: 'bạn bè bấm link trong kết quả là chơi được ngay.' },
         ],
       },
     ],

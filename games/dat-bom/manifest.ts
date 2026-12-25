@@ -7,7 +7,7 @@ export default defineManifest({
   minPlayers: 2,
   maxPlayers: 4,
   duration: { min: 2, max: 3 },
-  status: 'wip',
+  status: 'ready',
   bots: true,
   island: 'nao-nhiet',
   focus: { x: 64, y: 50 },

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#5a2c1e" />
+    <title>Ô Ăn Quan</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="yard" aria-label="Bàn ô ăn quan"></canvas>
+    <main class="table">
+      <section class="side" id="side-them">
+        <section class="seat" id="seat-them">
+          <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
+          <span class="info"><span class="name"></span><span class="who"></span></span>
+          <span class="points"></span>
+          <span class="turn">Đến lượt</span>
+        </section>
+        <div class="leaf" id="leaf-them"></div>
+      </section>
+      <div id="spot"></div>
+      <section class="side" id="side-me">
+        <section class="seat" id="seat-me">
+          <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
+          <span class="info"><span class="name"></span><span class="who"></span></span>
+          <span class="points"></span>
+          <span class="turn">Đến lượt</span>
+        </section>
+        <div class="leaf" id="leaf-me"></div>
+        <button class="act" id="resign" type="button" hidden>Xin thua</button>
+      </section>
+    </main>
+    <button class="way" id="left" type="button" aria-label="Rải sang trái" hidden></button>
+    <button class="way" id="right" type="button" aria-label="Rải sang phải" hidden></button>
+    <div class="pops" id="pops" aria-hidden="true"></div>
+    <p class="banner" id="banner" aria-live="polite"></p>
+    <p class="toast" id="toast" role="status"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
