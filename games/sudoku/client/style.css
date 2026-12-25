@@ -497,7 +497,7 @@ button:focus-visible {
 .tools {
   grid-area: tools;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, auto);
   border: 1.5px solid var(--ink);
 }
 .tool {
@@ -652,7 +652,7 @@ button:focus-visible {
   }
   .sheet {
     --gap: 16px;
-    --board: min(100vh - 180px, 52vw, 860px);
+    --board: min(100vh - 180px, 50vw, 860px);
     inset: 24px auto 24px 50%;
     width: min(100vw - 150px, var(--board) + 700px);
     transform: translateX(-50%);
@@ -665,7 +665,7 @@ button:focus-visible {
       "ads board head" auto
       "ads board status" auto
       "ads board pad" minmax(0, 1fr)
-      "ads board tools" auto / minmax(0, 0.55fr) var(--board) minmax(0, 1fr);
+      "ads board tools" auto / minmax(0, 1.1fr) var(--board) minmax(256px, 2fr);
     column-gap: 24px;
     box-shadow:
       0 2px 0 #cfc4a8,
@@ -709,6 +709,19 @@ button:focus-visible {
   }
   .tool {
     height: 62px;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1239px) and (min-height: 680px) {
+  .sheet {
+    grid-template:
+      "plate plate" auto
+      "board head" auto
+      "board status" auto
+      "board pad" minmax(0, 1fr)
+      "board tools" auto / var(--board) minmax(0, 1fr);
+  }
+  .ads {
+    display: none;
   }
 }
 .ads section {
