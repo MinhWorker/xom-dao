@@ -20,13 +20,16 @@ import {
   MAX_BOMBS,
   type Options,
   type Player,
+  STEP,
   type State,
 } from './model.js';
 
-/** Ticks it takes to cross a cell, rounded up: the planner's time step. */
-const STEP_TICKS = 7;
-/** Steps it plans ahead (84 ticks, past every fuse plus the explosion). */
-const HORIZON = 12;
+/** Ticks it takes to cross a cell. */
+const CELL_TICKS = 1 / STEP;
+/** Ticks it plans ahead, past every fuse plus the explosion. */
+const HORIZON_TICKS = 84;
+/** Ticks it keeps between itself and an explosion, for the time a decision takes to count. */
+const MARGIN_TICKS = 2;
 
 interface Level {
   /** Ticks between two decisions. */
@@ -67,13 +70,13 @@ export function botInput(ctx: RealtimeBotContext<State, Options>): Input | null 
   const here = cellOf(me);
   const danger = dangers(state);
   if (danger.has(index(here.x, here.y))) {
-    return { move: findEscape(state, danger, here, state.bombs) ?? 'none' };
+    return { move: findEscape(state, danger, me, state.bombs) ?? 'none' };
   }
 
   if (bombValue(state, me, here, level) > 0 && canBomb(state, me)) {
     const bomb = newBomb(me.seat, here);
     const bombs = [...state.bombs, bomb];
-    const way = findEscape(state, dangers(state, bomb), here, bombs);
+    const way = findEscape(state, dangers(state, bomb), me, bombs);
     if (way !== null) return { move: way, bomb: true };
   }
 
@@ -139,37 +142,51 @@ function open(state: State, bombs: readonly Bomb[], x: number, y: number) {
 }
 
 /**
- * The first step of the shortest way, looking ahead in time, to a cell no explosion will touch
- * again without ever standing in one while it burns: a direction (`none` = wait), or `null`
- * when there is no such way.
+ * The first step of the shortest way, looking ahead in time, from where a player stands to a cell
+ * no explosion will touch again without ever standing in one while it burns: a direction (`none` =
+ * wait), or `null` when there is no such way.
  */
-function findEscape(state: State, danger: Danger, start: Cell, bombs: readonly Bomb[]): Dir | null {
+function findEscape(
+  state: State,
+  danger: Danger,
+  start: Pick<Player, 'x' | 'y'>,
+  bombs: readonly Bomb[],
+): Dir | null {
   interface Node {
     x: number;
     y: number;
-    k: number;
+    /** Ticks from now. */
+    at: number;
     first: Dir | null;
   }
+  const windows = ({ x, y }: Cell) => danger.get(index(x, y)) ?? [];
+  const burns = (cell: Cell, from: number, to: number) =>
+    windows(cell).some(([a, b]) => a < to + MARGIN_TICKS && b > from - MARGIN_TICKS);
+
   const seen = new Set<string>();
-  const queue: Node[] = [{ ...start, k: 0, first: null }];
+  const queue: Node[] = [{ x: start.x, y: start.y, at: 0, first: null }];
   while (queue.length) {
     const node = queue.shift() as Node;
-    const windows = danger.get(index(node.x, node.y)) ?? [];
-    if (windows.every(([, to]) => to <= node.k * STEP_TICKS)) return node.first ?? 'none';
-    if (node.k >= HORIZON) continue;
-    const from = (node.k + 1) * STEP_TICKS;
-    const options = [{ dir: 'none' as Dir, dx: 0, dy: 0 }, ...MOVES];
-    for (const { dir, dx, dy } of options) {
-      const x = node.x + dx;
-      const y = node.y + dy;
-      if (dir !== 'none' && !open(state, bombs, x, y)) continue;
-      const burns = (danger.get(index(x, y)) ?? []).some(
-        ([a, b]) => a < from + STEP_TICKS && b > from,
-      );
-      const key = `${x},${y},${node.k + 1}`;
-      if (burns || seen.has(key)) continue;
+    const cell = cellOf(node);
+    if (windows(cell).every(([, to]) => to + MARGIN_TICKS <= node.at)) return node.first ?? 'none';
+    if (node.at >= HORIZON_TICKS) continue;
+    const add = (next: Node) => {
+      const key = `${next.x},${next.y},${Math.round(next.at)}`;
+      if (seen.has(key)) return;
       seen.add(key);
-      queue.push({ x, y, k: node.k + 1, first: node.first ?? dir });
+      queue.push(next);
+    };
+    const waited = node.at + CELL_TICKS;
+    if (!burns(cell, node.at, waited)) add({ ...node, at: waited, first: node.first ?? 'none' });
+    for (const { dir, dx, dy } of MOVES) {
+      const next = { x: cell.x + dx, y: cell.y + dy };
+      if (!open(state, bombs, next.x, next.y)) continue;
+      const centre = { x: next.x + 0.5, y: next.y + 0.5 };
+      const way = Math.abs(centre.x - node.x) + Math.abs(centre.y - node.y);
+      const arrives = node.at + way * CELL_TICKS;
+      const enters = arrives - CELL_TICKS / 2;
+      if (burns(cell, node.at, enters) || burns(next, enters, arrives)) continue;
+      add({ ...centre, at: arrives, first: node.first ?? dir });
     }
   }
   return null;
