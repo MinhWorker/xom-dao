@@ -5,11 +5,13 @@
 //   node scripts/avatars.mjs emoji <assets dir>  avatar-<id> from Microsoft Fluent Emoji 3D (MIT):
 //     npm pack @lobehub/fluent-emoji-3d && tar xzf lobehub-fluent-emoji-3d-*.tgz → package/assets
 //   node scripts/avatars.mjs anime               avatar-<id> drawn by lib/anime-avatars.mjs
+//   node scripts/avatars.mjs harbour             avatar-harbour and avatar-nam: the faces of the Bến's Long and Nam
 // The ids match AVATARS and FRAMES in packages/shared/src/account.ts.
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { ANIME, animeAvatar } from './lib/anime-avatars.mjs';
+import { portraitSvg } from './lib/harbour-cast.mjs';
 
 sharp.cache(false);
 
@@ -142,9 +144,20 @@ if (mode === 'gold') {
       .toFile(join(images, `avatar-${id}.webp`));
     console.log(`avatar-${id}.webp`);
   }
+} else if (mode === 'harbour') {
+  for (const [id, character] of [
+    ['harbour', 'long'],
+    ['nam', 'nam'],
+  ]) {
+    await sharp(Buffer.from(portraitSvg(character, SIZE, DISC)))
+      .resize(SIZE, SIZE)
+      .webp(webp)
+      .toFile(join(images, `avatar-${id}.webp`));
+    console.log(`avatar-${id}.webp`);
+  }
 } else {
   console.error(
-    'usage: node scripts/avatars.mjs gold | frames | anime | emoji <fluent-emoji-3d package/assets>',
+    'usage: node scripts/avatars.mjs gold | frames | anime | harbour | emoji <fluent-emoji-3d package/assets>',
   );
   process.exit(1);
 }

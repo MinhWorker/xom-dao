@@ -28,7 +28,7 @@ export const CHARACTERS: Arts = [
 
 /** Backdrops (20:9 works best); the first is the default. Add new art here. */
 export const BACKGROUNDS: Arts = [
-  { id: 'ben-dem', name: 'Bến đêm', src: harbourNight, position: '50% 78%' },
+  { id: 'ben-dem', name: 'Bến đêm', src: harbourNight, position: '30% 78%' },
   { id: 'ben-hoang-hon', name: 'Bến hoàng hôn', src: harbourSunset, position: '30% 78%' },
   { id: 'ben-nang', name: 'Bến nắng', src: harbourSunny, position: '30% 78%' },
   { id: 'ben-mua', name: 'Bến mưa', src: harbourRain, position: '30% 78%' },

@@ -219,7 +219,8 @@ export function nam() {
       ${pocket(754, 640, 62, 74, -16)}
       ${part(curve('708,950! 824,944! 824,992! 710,998!'), COAT, { width: 4.5 })}
       ${part(curve('644,474! 712,492! 708,516! 640,498!'), COAT, { width: 3.5, turn: [4, 4] })}${button(658, 492)}
-      ${part(curve('352,474! 296,494! 300,518! 356,500!'), COAT, { width: 3.5, turn: [4, 4] })}
+      ${part(curve('352,474! 296,494! 300,518! 356,500!'), COAT, { width: 3.5, turn: [4, 4] })}`,
+    held: `
       ${mass(
         [
           tube([

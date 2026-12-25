@@ -22,7 +22,7 @@
   - A scene seen at an angle uses a real perspective camera, not a rotate-and-squash (that is a
     parallel projection: the far edge is as long as the near one and the picture looks flat).
     Caro's `?splash` page (`games/caro/client/splash.ts`) tilts its flat canvas with a CSS `perspective`.
-- **The Bến's painted backdrops** (`apps/hub/src/harbour-art/harbour-{hoang-hon,nang,mua,sao,xuan}.webp`, 2400×1080)
+- **The Bến's painted backdrops** (`apps/hub/src/harbour-art/harbour-{night,hoang-hon,nang,mua,sao,xuan}.webp`, 2400×1080)
   are drawn in code: `node scripts/harbour-backdrops.mjs [id ...] [--scale=0.5] [--out=<dir>]` (a small `--scale`
   to try things out). A scene there is a list of layers: `lib/backdrop-paint.mjs` paints sky, clouds, rocks, mirroring
   water and the deck, `lib/backdrop-props.mjs` has the boats, houses and things on the quay. The Bến shows them
@@ -33,10 +33,9 @@
   - `scripts/lib/harbour-<id>.mjs` is one character: outlines as lists of points (`!` marks a corner) on a canvas about
     1700 high, back to front. `lib/character-kit.mjs` has the pens (`part` shades and inks an outline, `hair`, `tube`,
     `ink`), `lib/harbour-parts.mjs` what they share (skins, eyes, the lanyard and its ID card, whose picture is the head itself).
-  - To add one: a file like those, its id in `CHARACTERS` of the script, and a line in `arts.ts`.
-- **The Bến's night backdrop** (`harbour-night.webp`, original `assets/shared/images/harbour-night-raw.png`) and the avatars
-  `harbour` and `nam` are still AI-generated. `harbour-{master,dang,nam}{-raw,}.png` beside it are the old generated
-  characters, kept as an archive.
+  - To add one: a file like those, its id in `CAST` of `lib/harbour-cast.mjs`, and a line in `arts.ts`.
+- `assets/shared/images/{harbour-*,avatar-harbour-raw,avatar-nam-raw}.png` are the AI-generated pictures these replaced, kept as
+  an archive. Do not use AI image generation for new art.
 - Pick what looks and sounds best for a card/board game in the app's style.
 - Keep a third-party license file next to assets whose license requires one.
 - Use only free, clearly allowed assets, and never sell anything.
@@ -58,14 +57,9 @@
 - **Avatars and frames are separate images** of the same 256×256 canvas: `avatar-<id>.webp` is a
   round, frameless picture (a disc of radius 100), `frame-<id>.webp` the ring drawn over it. The ids
   are `AVATARS` and `FRAMES` in `packages/shared/src/account.ts`; `avatar-bot` keeps its own frame.
-  - `avatar-harbour`, the default avatar, is the old generated Bến character's face looking straight
-    at the viewer (generated with `agy` by `python3 scripts/harbour-character.py generate <prompt.txt> <raw.png> [reference.png]`, keyed from green, on a blue disc;
-    original in `assets/shared/images/avatar-harbour-raw.png`). `avatar-long` is a real photo
-    (`assets/shared/images/Long-look-at-u.jpg`), not generated art.
-    `avatar-nam` is Nam, generated the same way: generate a portrait
-    with `harbour-nam-raw.png` and `avatar-harbour-raw.png` as references (original in
-    `assets/shared/images/avatar-nam-raw.png`), then
-    `python3 scripts/harbour-character.py avatar <portrait.png> assets/app/images/avatar-<id>.webp`.
+  - `avatar-harbour`, the default avatar, and `avatar-nam` are the heads of the Bến's Long and Nam:
+    `node scripts/avatars.mjs harbour` draws them from `scripts/lib/harbour-cast.mjs`; run it after changing either character.
+    `avatar-long` is a real photo (`assets/shared/images/Long-look-at-u.jpg`).
   - The anime avatars (`scout` to `android`) are drawn in code: `node scripts/avatars.mjs anime` writes every
     entry of `ANIME` in `scripts/lib/anime-avatars.mjs` (hair is a list of locks; eyes, mouth, clothes and
     backdrop are picked by name).
