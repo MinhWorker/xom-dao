@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="xuc-xac-noi-doi-tail"><path clip-rule="evenodd" d="M-2 -2H66V66H-2ZM18.2 40H36.4L15.2 64.6Z"/></clipPath>
+  </defs>
+  <path fill="none" stroke="currentColor" stroke-width="2" clip-path="url(#xuc-xac-noi-doi-tail)" d="M32 3L57.11 17.5V46.5L32 61L6.89 46.5V17.5Z"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M22 12H42A7 7 0 0 1 49 19V38A7 7 0 0 1 42 45H31L18.4 59.4L21 45A7 7 0 0 1 15 38V19A7 7 0 0 1 22 12ZM20.2 20.4a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM37.4 20.4a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM28.8 28.5a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM20.2 36.6a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0ZM37.4 36.6a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0Z"/>
+</svg>

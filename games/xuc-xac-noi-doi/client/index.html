@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#170805" />
+    <title>Xúc Xắc Nói Dối</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Bàn xúc xắc"></canvas>
+    <div class="dusk"></div>
+    <div id="plates"></div>
+    <section class="claim" id="claim" aria-live="polite">
+      <p class="who" id="who"></p>
+      <p class="sum" id="sum"></p>
+      <p class="verdict" id="verdict"></p>
+      <button class="call" id="call" type="button" hidden>Nói dối!</button>
+    </section>
+    <section class="panel" id="panel" hidden>
+      <div class="faces" id="faces" role="radiogroup" aria-label="Mặt xúc xắc"></div>
+      <div class="row">
+        <button class="step" id="less" type="button" aria-label="Bớt một viên">−</button>
+        <output class="count" id="count"></output>
+        <button class="step" id="more" type="button" aria-label="Thêm một viên">+</button>
+        <button class="bid" id="bid" type="button">Đoán</button>
+      </div>
+      <span class="clock" id="clock"></span>
+    </section>
+    <p class="shout" id="shout" aria-hidden="true">Nói dối!</p>
+    <p class="banner" id="banner" aria-live="polite"></p>
+    <p class="toast" id="toast" role="status"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

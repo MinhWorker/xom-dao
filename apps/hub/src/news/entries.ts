@@ -28,6 +28,31 @@ export const ENTRIES: readonly NewsEntry[] = [
     ],
   },
   {
+    id: 'xuc-xac-noi-doi',
+    kind: 'Game mới',
+    title: 'Xúc Xắc Nói Dối',
+    date: '2026-12-25',
+    gameId: 'xuc-xac-noi-doi',
+    pictures: [
+      { files: ['xuc-xac-noi-doi-bat'], alt: 'Long hô Nói dối, bắt lời đoán của bạn' },
+      { files: ['xuc-xac-noi-doi-dem'], alt: 'Cả bàn lật chén, đếm được 5 viên trên 7' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Xúc xắc của ai người nấy giấu dưới chén. Lần lượt đoán cả bàn có mấy viên cùng một mặt, càng về sau càng phải nói quá lên.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Nói dối!', text: 'không tin thì hô lên, cả bàn lật chén đếm từng viên.' },
+          { head: 'Sai là mất một viên', text: 'ai còn xúc xắc cuối cùng thì thắng.' },
+          { head: 'Từ 2 đến 6 người', text: 'thiếu người thì thêm máy.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'tam-quoc-sat',
     kind: 'Game mới',
     title: 'Tam Quốc Sát',
