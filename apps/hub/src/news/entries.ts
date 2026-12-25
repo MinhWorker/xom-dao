@@ -6,6 +6,34 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'o-an-quan',
+    kind: 'Game mới',
+    title: 'Ô Ăn Quan',
+    date: '2026-12-25',
+    gameId: 'o-an-quan',
+    pictures: [
+      { files: ['o-an-quan-an-quan'], alt: 'Quan ngọc xanh và bảy viên sỏi bay về lá chuối' },
+      { files: ['o-an-quan-rai-soi'], alt: 'Nắm sỏi đang rải quanh bàn vẽ phấn trên sân gạch' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Bàn vẽ phấn trên sân gạch, năm mươi viên sỏi và hai ông quan. Bốc một ô, rải quanh bàn, khéo tay thì ăn liền mấy ô.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Hai người một bàn', text: 'rủ bạn vào phòng, hoặc chơi với máy ba mức.' },
+          {
+            head: 'Quan non',
+            text: 'chưa đủ năm viên sỏi thì chưa ăn được, chủ phòng đổi luật được.',
+          },
+          { head: 'Báo trước điểm', text: 'bật trong Tuỳ chọn của bạn nếu chưa quen tính.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'rao-lang',
     kind: 'Game mới',
     title: 'Rào Làng',

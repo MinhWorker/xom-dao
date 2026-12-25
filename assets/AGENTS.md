@@ -4,13 +4,13 @@
   the web.
 - **Splash art is drawn in code**: the 20:9 Sea chart backgrounds (each Game's `hub/key-art.png`
   and each Island's `apps/hub/src/island-art/<island>.png`, 2560×1152) come from
-  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|rao-lang|islands]`. A Game's splash uses its client's own colours
+  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|islands]`. A Game's splash uses its client's own colours
   and shapes, so it matches the game (Tiến Lên: a hand of its
   own cards on its lacquer table, by `scripts/lib/tien-len-paint.js`; Cờ Vua: its own pieces and
   board from a player's seat, by `scripts/lib/co-vua-paint.js`; Cờ Tướng and Cờ Vây likewise, by
   `scripts/lib/co-tuong-paint.js` and `co-vay-paint.js`). Cờ Tỷ Phú's is its Three.js board itself: the script renders its look prototype's
   `?splash` page in headless Chromium (needs `npx playwright-core install chromium`, or
-  `--chrome=<path>` to a Chromium binary). Caro, Hải Chiến, Cá Ngựa, Mậu Binh, Mạt Chược, Đặt Bom, Bom Nguyên Tố, Xe Bánh Mì, Vựa Lúa, Cúp Điện, Gạch Bông, Nối Thú Chợ Nổi, Dò San Hô, Lò Pháo Hoa, Trâu Về Chuồng, Đàn Kiến Tha Mồi, Đào Xuyên Đảo, Bãi Giữ Xe, Múa Rối Bóng, Vớt Rác Biển, Tam Quốc Sát, Rào Làng and Câu Cá Trung
+  `--chrome=<path>` to a Chromium binary). Caro, Hải Chiến, Cá Ngựa, Mậu Binh, Mạt Chược, Đặt Bom, Bom Nguyên Tố, Xe Bánh Mì, Vựa Lúa, Cúp Điện, Gạch Bông, Nối Thú Chợ Nổi, Dò San Hô, Lò Pháo Hoa, Trâu Về Chuồng, Đàn Kiến Tha Mồi, Đào Xuyên Đảo, Bãi Giữ Xe, Múa Rối Bóng, Vớt Rác Biển, Tam Quốc Sát, Ô Ăn Quan, Rào Làng and Câu Cá Trung
   Thu are rendered the same way from their clients' own `?splash` mode (a staged Match). An
   Island's splash is a wallpaper of objects of its genre (`MOTIFS` in the script: marks, stones and
   discs for Cờ; cards for Bài; dice and pawns for Xúc Xắc; bombs, stars and crates for Náo Nhiệt;
@@ -116,7 +116,7 @@
   - Music is 128 kbps MP3.
 - **Music**: the app's own tracks (`music-hub-*`, `music-sky-*`) are in `assets/app/audio/`. A Game's
   background music is supplied by the owner.
-- **Recorded sounds**: what synthesis does badly in the solo Games, Mạt Chược, Cờ Vây and Tam Quốc Sát (fireworks, blasts,
+- **Recorded sounds**: what synthesis does badly in the solo Games, Mạt Chược, Cờ Vây, Ô Ăn Quan and Tam Quốc Sát (fireworks, blasts,
   crowds, beasts, water, tools, tiles, stones on wood, a zither) is generated with ElevenLabs by
   `scripts/sfx-record.mjs`; keep other musical and pitched sounds in `scripts/sfx.mjs`.
   `scripts/lib/sfx-prompts.mjs` holds the prompts (`RECORDINGS`, shared: any Game cuts from any of
