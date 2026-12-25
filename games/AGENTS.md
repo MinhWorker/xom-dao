@@ -328,6 +328,16 @@ Where to look:
   are the animals and their faces, `land.ts` the field. On a tall window the field is turned over its diagonal
   (tested `layout.ts`). `?demo&level=<1-72>&low` plays with no server; `window.trauVeChuong.way()` tells browser
   tests the swipes left.
+- **Tìm Cún Con** (`games/tim-cun`) is the solo Game of boxes: push them out of the way until the kid gets to every
+  puppy. The run never ends; the score is the bones of every level, and only pushes count, not steps. `server/game/yard.ts`
+  has what a step does (`move`: crates, barrels that roll, water that boxes fill, plates and gates) and the search over
+  pushes (`search`; hints, level making), `levels.ts` reads a level's line of text. `data.ts` was made by `npm run levels -w
+  @xomdao/game-tim-cun` (`sim/levels.ts` has a `Plan` for each place; `SECONDS` is how long it takes); bones go by a level's place in `ALL`, so never make released levels again: new places go at the end.
+  The client (Three.js) draws only while something moves. The rules' state is always ahead of the picture: `scene.ts` plays
+  each `Step` in a queue, `actors.ts` moves the kid and the puppies (found ones walk in the kid's `trail`), `figures.ts`,
+  `props.ts` and `land.ts` build the models and `looks.ts` the colours of each place. A tap's meaning is `tapOn` in the
+  tested `present.ts`; on a tall window the yard is turned over its diagonal (`layout.ts`). `?demo&level=<1-60>&low` plays
+  with no server; `window.timCun.way()` and `.at(cell)` tell browser tests the steps left and where to tap.
 - **Bãi Giữ Xe** (`games/bai-giu-xe`) is the solo Game of a jammed parking lot: vehicles run until something is in
   their way, and leave for the customers, who want theirs in the order they stand in; others wait at the kerb. The
   run never ends; the score is the helmets of every level (emptied, within the par, a chain), kept as bits
@@ -518,7 +528,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, and Thương Hội Ngọc's must put a jewel aside, take gems and buy
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, and Tìm Cún Con's must find its first puppy and walk by a tap
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

@@ -9,8 +9,8 @@
 // reef without touching an urchin, Lò Pháo Hoa set off its first night and buy an upgrade,
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
 // Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
-// sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, and Thương Hội Ngọc
-// put a jewel aside, take gems and buy. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
+// sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, Thương Hội Ngọc
+// put a jewel aside, take gems and buy, and Tìm Cún Con find its first puppy. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -47,6 +47,7 @@ const games =
         'tam-quoc-sat',
         'rao-lang',
         'thuong-hoi-ngoc',
+        'tim-cun',
       ];
 const children = [];
 const output = [];
@@ -272,6 +273,7 @@ const READY = {
   'xuc-xac-noi-doi': '#view',
   'rao-lang': '#yard',
   'thuong-hoi-ngoc': 'body[data-ready]',
+  'tim-cun': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -289,6 +291,7 @@ const SOLO = new Set([
   'bai-giu-xe',
   'mua-roi-bong',
   'vot-rac',
+  'tim-cun',
 ]);
 /** How many computers a Match needs, when not one. */
 const BOTS = { 'tam-quoc-sat': 3 };
@@ -665,6 +668,27 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#village:not([hidden]) .field .bells');
     return 'herded the first buffaloes home, went on to the second field and opened the village';
+  },
+  'tim-cun': async ({ page, state }) => {
+    const yard = async () => (await state()).players[0]?.view?.state;
+    await until('the yard on the server', yard);
+    const way = await until('the way to the puppy', () => page.evaluate(() => window.timCun.way()));
+    const KEYS = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
+    for (const [i, dir] of way.entries()) {
+      await page.keyboard.press(KEYS[dir]);
+      await until(`step ${i + 1}`, async () => (await yard()).moves.length > i);
+    }
+    const { bones, done } = await yard();
+    if (!done || bones[0] !== 3) throw new Error(`the first yard gave ${bones[0]} bones`);
+    await page.click('#end .main', { timeout: 60_000 });
+    await until('the next yard', async () => (await yard()).level === 1);
+    // A tap walks: down the right-hand side, round the wall.
+    const to = await page.evaluate(() => window.timCun.at(9));
+    await page.mouse.click(to.x, to.y);
+    await until('the walk', async () => (await yard()).yard.kid === 9);
+    await page.click('#list');
+    await page.waitForSelector('#town:not([hidden]) .field .bones');
+    return 'found the first puppy, walked by a tap in the second yard and opened the town';
   },
   'dan-kien': async ({ page, state }) => {
     const nest = async () => (await state()).players[0]?.view?.state;
