@@ -1,5 +1,62 @@
 # Changelog
 
+## [1.1.0](https://github.com/MinhWorker/xom-dao/compare/v1.0.0...v1.1.0) (2026-12-25)
+
+
+### Features
+
+* **bai-giu-xe:** add Bãi Giữ Xe, a parking lot puzzle for one player ([#461](https://github.com/MinhWorker/xom-dao/issues/461)) ([f63ec04](https://github.com/MinhWorker/xom-dao/commit/f63ec0473472016f1982c022357748310db26741))
+* **ban-trung:** add a challenge a day that everyone plays on the same box ([#483](https://github.com/MinhWorker/xom-dao/issues/483)) ([8dd8b86](https://github.com/MinhWorker/xom-dao/commit/8dd8b86f11ff953007a87e8ac8c4f56904c1338d))
+* **banh-mi:** add Xe Bánh Mì, a solo bánh mì cart that grows into a chain ([#451](https://github.com/MinhWorker/xom-dao/issues/451)) ([ae829c5](https://github.com/MinhWorker/xom-dao/commit/ae829c5d41b87a75d81505ac86aa8c4dac6f4af4))
+* **co-vay:** square board seen from above, a quiet table and recorded stones ([#473](https://github.com/MinhWorker/xom-dao/issues/473)) ([2ff15a4](https://github.com/MinhWorker/xom-dao/commit/2ff15a4fd5d58946458d22e27e390b9ab53eaa47))
+* **cup-dien:** add Cúp Điện, a puzzle of turning junction boxes ([#447](https://github.com/MinhWorker/xom-dao/issues/447)) ([128a7f0](https://github.com/MinhWorker/xom-dao/commit/128a7f0ec2196a5b21903f6b725f78953d47685d))
+* **dan-kien:** add Đàn Kiến Tha Mồi, an ant colony that carries the house home ([#458](https://github.com/MinhWorker/xom-dao/issues/458)) ([479d360](https://github.com/MinhWorker/xom-dao/commit/479d3605c4c514d95402e1d4fe2162d55f3aad69))
+* **dao-xuyen-dao:** add Đào Xuyên Đảo, an incremental dig to the earth's core for one player ([#455](https://github.com/MinhWorker/xom-dao/issues/455)) ([7089535](https://github.com/MinhWorker/xom-dao/commit/7089535d0f7f486dca179df5870241eee59e5134))
+* **dao-xuyen-dao:** add seven beasts that eat the ore, and steering by keys alone ([#466](https://github.com/MinhWorker/xom-dao/issues/466)) ([4362f4f](https://github.com/MinhWorker/xom-dao/commit/4362f4f09c2a19e8fa5d85cb92612caab4019297))
+* **dat-bom:** release Đặt Bom in production ([#485](https://github.com/MinhWorker/xom-dao/issues/485)) ([3903953](https://github.com/MinhWorker/xom-dao/commit/39039532a8b53b5c298386627a14de75b6da61e1))
+* **do-san-ho:** add Dò San Hô, a reef puzzle that never needs a guess ([#450](https://github.com/MinhWorker/xom-dao/issues/450)) ([39fa79f](https://github.com/MinhWorker/xom-dao/commit/39fa79fa040b689f61bc84e155b36f0e721c3573))
+* **gach-bong:** add Gạch Bông, a tile-laying puzzle for one player ([#446](https://github.com/MinhWorker/xom-dao/issues/446)) ([478b48f](https://github.com/MinhWorker/xom-dao/commit/478b48f3a0be5ace092c585406eda5fdd9c1ddb4))
+* **hub:** add five Bến backdrops and twelve anime avatars ([#474](https://github.com/MinhWorker/xom-dao/issues/474)) ([d37ff24](https://github.com/MinhWorker/xom-dao/commit/d37ff245c3f6c569ef2b02944239b5f7eb131fdd))
+* **hub:** draw the Bến's characters, avatars and night backdrop by hand ([#490](https://github.com/MinhWorker/xom-dao/issues/490)) ([79da326](https://github.com/MinhWorker/xom-dao/commit/79da32685739442359e5d7a0204bcb75d0e6c1a2))
+* **hub:** give solo Games their own Island and list the Games played last ([#476](https://github.com/MinhWorker/xom-dao/issues/476)) ([c73dc3c](https://github.com/MinhWorker/xom-dao/commit/c73dc3c9bb1f5597c1d774400ca80fc877df36e6))
+* **hub:** let friends into a Room from its link with only a name ([#475](https://github.com/MinhWorker/xom-dao/issues/475)) ([684d502](https://github.com/MinhWorker/xom-dao/commit/684d502271eceb1cea41d32ee42241bb7e1011a9))
+* **hub:** open the Bảng vàng with rankings among everyone or friends ([#477](https://github.com/MinhWorker/xom-dao/issues/477)) ([5b5126b](https://github.com/MinhWorker/xom-dao/commit/5b5126b39bdb134e2a96cd0b50840bfdcad01805))
+* **hub:** send emotes to the others during a Match ([#482](https://github.com/MinhWorker/xom-dao/issues/482)) ([481fbdf](https://github.com/MinhWorker/xom-dao/commit/481fbdf7c871118767c07ad358ed7a5ac17de2e1))
+* **hub:** show avatars in the waiting room, cache game files and preview links ([#479](https://github.com/MinhWorker/xom-dao/issues/479)) ([9c6e158](https://github.com/MinhWorker/xom-dao/commit/9c6e1580055033b77f3ae9dbbd0cf7a2a18691c7))
+* let watchers see board game Matches as they are played ([#481](https://github.com/MinhWorker/xom-dao/issues/481)) ([5b2060b](https://github.com/MinhWorker/xom-dao/commit/5b2060b7825987078f0c11db6d8c9693ee6a59d6))
+* **mat-chuoc:** replace synthesized sounds with recordings ([#470](https://github.com/MinhWorker/xom-dao/issues/470)) ([1917997](https://github.com/MinhWorker/xom-dao/commit/19179978a94d9ee4890eb7361fd11a20d1e3c217))
+* **mua-roi-bong:** add Múa Rối Bóng, a shadow-puppet puzzle for one player ([#463](https://github.com/MinhWorker/xom-dao/issues/463)) ([b53d47e](https://github.com/MinhWorker/xom-dao/commit/b53d47e084fa825feba18f7395d4d38f851e562e))
+* **noi-thu:** add Nối Thú Chợ Nổi, a pairing puzzle on a drifting river ([#449](https://github.com/MinhWorker/xom-dao/issues/449)) ([2a02ae4](https://github.com/MinhWorker/xom-dao/commit/2a02ae4736a7804646a2fc8d8dd3a669be0d01f2))
+* **o-an-quan:** add Ô Ăn Quan, the mancala of the village yard ([#487](https://github.com/MinhWorker/xom-dao/issues/487)) ([b3fe0fb](https://github.com/MinhWorker/xom-dao/commit/b3fe0fb207626adcc01b4bc719ef79c4dab75cf5))
+* open the news from the Đình, picture every rules page and grow Vựa Lúa on a skill tree ([#457](https://github.com/MinhWorker/xom-dao/issues/457)) ([7975f94](https://github.com/MinhWorker/xom-dao/commit/7975f941ed4a1ac7f4fd8ac118b9333c3e51c555))
+* **phao-hoa:** add drones, a drone dragon that eats shells and a second workbench ([#467](https://github.com/MinhWorker/xom-dao/issues/467)) ([4340405](https://github.com/MinhWorker/xom-dao/commit/4340405bf14d7f65a9be8f7804790807e61359fa))
+* **phao-hoa:** add Lò Pháo Hoa, a night of chained fireworks for one player ([#452](https://github.com/MinhWorker/xom-dao/issues/452)) ([fb2ba6f](https://github.com/MinhWorker/xom-dao/commit/fb2ba6f80cbd747f2ff68e4551cd553cc29ae2a0))
+* **phao-hoa:** pop an upgrade's card up beside its label ([#464](https://github.com/MinhWorker/xom-dao/issues/464)) ([db6dcbd](https://github.com/MinhWorker/xom-dao/commit/db6dcbdaaf509a9cabc1b661c5737ecd3f0a8829))
+* **rao-lang:** add Rào Làng, a race of fences for two to four ([#486](https://github.com/MinhWorker/xom-dao/issues/486)) ([ebc52f9](https://github.com/MinhWorker/xom-dao/commit/ebc52f953f65ddb4e6016503ac95527548921ef1))
+* slow down password guessing and let players change their password ([#480](https://github.com/MinhWorker/xom-dao/issues/480)) ([f15d714](https://github.com/MinhWorker/xom-dao/commit/f15d714fe0bcd88dbaa9925a407feafc13879f89))
+* **solo:** hold a solo game while a Hub menu is open ([#469](https://github.com/MinhWorker/xom-dao/issues/469)) ([a4f4ffd](https://github.com/MinhWorker/xom-dao/commit/a4f4ffddb7a1db2eae1840652e45c23d11eb0137))
+* **solo:** record the solo games' real-world sounds with ElevenLabs ([#459](https://github.com/MinhWorker/xom-dao/issues/459)) ([dfea135](https://github.com/MinhWorker/xom-dao/commit/dfea135d187ce2f2d36571cf1e3fa36840c7e894))
+* **son-mai:** add 2048 Sơn Mài, 2048 on a lacquer tray for one player ([#491](https://github.com/MinhWorker/xom-dao/issues/491)) ([1daa94d](https://github.com/MinhWorker/xom-dao/commit/1daa94d76fb49fe586c032500dce59d78e8a36eb))
+* **sudoku:** add Sudoku, 150 levels on a page of the morning paper ([#492](https://github.com/MinhWorker/xom-dao/issues/492)) ([f2f2607](https://github.com/MinhWorker/xom-dao/commit/f2f26073ab2630ef97f59fa72aac621d531e38c2))
+* **tam-quoc-sat:** add Tam Quốc Sát, a card game for four with painted generals ([#478](https://github.com/MinhWorker/xom-dao/issues/478)) ([6fccae7](https://github.com/MinhWorker/xom-dao/commit/6fccae78a30dcdfba01ef509426a80d13e52bc8f))
+* **thuoc-bac:** add Tiệm Thuốc Bắc, a solo game of brewing by trial ([#493](https://github.com/MinhWorker/xom-dao/issues/493)) ([9f50015](https://github.com/MinhWorker/xom-dao/commit/9f50015a07be6cc17e79e2b8703cc59898d46d34))
+* **thuong-hoi-ngoc:** add Thương Hội Ngọc, a race of gems and jewels for two to four ([#489](https://github.com/MinhWorker/xom-dao/issues/489)) ([bfddb29](https://github.com/MinhWorker/xom-dao/commit/bfddb29290efc45d95b178d693d821d5daf13d0a))
+* **tim-cun:** add Tìm Cún Con, a box-pushing puzzle for one player ([#495](https://github.com/MinhWorker/xom-dao/issues/495)) ([b25c78c](https://github.com/MinhWorker/xom-dao/commit/b25c78ca3e08615645f621e81c77b84923196d77))
+* **trau-ve-chuong:** add Trâu Về Chuồng, a sliding-herd puzzle for one player ([#454](https://github.com/MinhWorker/xom-dao/issues/454)) ([16a384e](https://github.com/MinhWorker/xom-dao/commit/16a384e8be37cb00480edfb0922488beba7a3aeb))
+* **vot-rac:** add Vớt Rác Biển, a boat that sucks the sea clean until life returns ([#462](https://github.com/MinhWorker/xom-dao/issues/462)) ([ab26536](https://github.com/MinhWorker/xom-dao/commit/ab26536b77d2e9c117e053e8ebc21c769fe6c0ea))
+* **vua-lua:** add a drone branch that takes over the field work ([#468](https://github.com/MinhWorker/xom-dao/issues/468)) ([1f7db50](https://github.com/MinhWorker/xom-dao/commit/1f7db503382bace05bd488913dc5570c1c654b41))
+* **vua-lua:** pop cards beside what is tapped, show store limits and quiet the chimes ([#471](https://github.com/MinhWorker/xom-dao/issues/471)) ([da5bcc6](https://github.com/MinhWorker/xom-dao/commit/da5bcc64fc534895b0c8b2b11fe81267cf616116))
+* **xuc-xac-noi-doi:** add Xúc Xắc Nói Dối, Liar's Dice for two to six ([#488](https://github.com/MinhWorker/xom-dao/issues/488)) ([5635ffb](https://github.com/MinhWorker/xom-dao/commit/5635ffb5cd0b1aac37cf6464964864d61e9b5e6d))
+
+
+### Bug fixes
+
+* **gach-bong:** keep the dragged piece under the finger ([#465](https://github.com/MinhWorker/xom-dao/issues/465)) ([96cb20c](https://github.com/MinhWorker/xom-dao/commit/96cb20cbdbe20098ffc06083c9aa64db4fd67603))
+* **hub:** ship Tiến Lên's client and art from the Vercel build ([#472](https://github.com/MinhWorker/xom-dao/issues/472)) ([acef24d](https://github.com/MinhWorker/xom-dao/commit/acef24de1f719b442130cde327c58410885811f9))
+* keep every Game's interface clear of the Hub's buttons ([#460](https://github.com/MinhWorker/xom-dao/issues/460)) ([ea8e105](https://github.com/MinhWorker/xom-dao/commit/ea8e1057273fe0bef66df3db538acb0efea01ff5))
+* **phao-hoa:** test its work by count, not by clock, and halve it ([#456](https://github.com/MinhWorker/xom-dao/issues/456)) ([cab236f](https://github.com/MinhWorker/xom-dao/commit/cab236fe545fb7c6120f5a244b9ca3fd8fb6f501))
+* **sudoku:** keep the tool labels apart on laptop screens ([#494](https://github.com/MinhWorker/xom-dao/issues/494)) ([c428ae8](https://github.com/MinhWorker/xom-dao/commit/c428ae806d502675268e4cbb9d95c2ef0f544502))
+
 ## [1.0.0](https://github.com/MinhWorker/xom-dao/compare/v0.32.0...v1.0.0) (2026-12-23)
 
 
