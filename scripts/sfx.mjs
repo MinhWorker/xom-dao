@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|thuong-hoi-ngoc]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|thuong-hoi-ngoc]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -4044,7 +4044,94 @@ function warTable() {
   };
 }
 
+/** Rào Làng: soft hops on grass, bamboo driven into earth and knocked together. */
+function bambooYard() {
+  const { refused, win, lose, draw } = boardGame(1, 1);
+  const open = { wet: 0.08, size: 0.8, tail: 0.4 };
+  /** A hollow bamboo cane struck: a short woody note with a little of its fifth. */
+  const cane = (pitch, seed, decay = 0.045) => {
+    const out = buffer(0.4);
+    mix(out, knock(430 * pitch, { q: 8, decay, click: 0.3, seed, seconds: 0.35 }), 0, 1);
+    mix(
+      out,
+      knock(1130 * pitch, { q: 11, decay: decay * 0.5, click: 0.1, seed: seed + 5 }),
+      0,
+      0.4,
+    );
+    return out;
+  };
+  const thump = (seed, low, weight) => {
+    const out = buffer(0.35);
+    mix(
+      out,
+      env(
+        osc(0.3, (t) => low * (1 - t * 0.9)),
+        0.002,
+        0.035 * weight,
+      ),
+      0,
+      0.9,
+    );
+    mix(out, env(biquad(noise(0.3, seed), 'lowpass', 900), 0.002, 0.03 * weight), 0, 1.1);
+    return out;
+  };
+  const rustle = (seed, seconds) =>
+    env(biquad(noise(seconds, seed), 'bandpass', 3100, 0.9), 0.03, seconds * 0.25);
+  const spring = (from, to, seconds) =>
+    env(
+      osc(seconds, (t) => from + (to - from) * (t / seconds), 'tri'),
+      0.012,
+      seconds * 0.4,
+    );
+  return {
+    hop: () => {
+      const out = buffer(0.3);
+      mix(out, rustle(901, 0.2), 0, 0.5);
+      mix(out, spring(260, 430, 0.16), 0.01, 0.3);
+      return finish(out, 0.26);
+    },
+    jump: () => {
+      const out = buffer(0.5);
+      mix(out, rustle(903, 0.3), 0, 0.5);
+      mix(out, spring(260, 680, 0.3), 0.01, 0.45);
+      return finish(out, 0.36);
+    },
+    land: () => finish(mix(thump(905, 130, 1), rustle(906, 0.2), 0.01, 0.25), 0.55),
+    build: () => {
+      const out = buffer(0.8);
+      mix(out, thump(907, 88, 2), 0, 1.2);
+      for (const [i, at] of [0, 0.035, 0.062, 0.1, 0.17].entries())
+        mix(out, cane([1, 1.19, 0.89, 1.34, 1.06][i], 908 + i * 9), at, 0.8 * 0.78 ** i);
+      return finish(reverb(out, open), 0.85);
+    },
+    aim: () => finish(cane(1.7, 960, 0.016), 0.2),
+    turn: () => {
+      const out = buffer(0.5);
+      mix(out, cane(1.12, 965), 0, 0.8);
+      mix(out, cane(1.5, 970), 0.12, 1);
+      return finish(reverb(out, open), 0.42);
+    },
+    start: () => {
+      const out = buffer(1.1);
+      for (const [i, at] of [0, 0.2, 0.36, 0.49, 0.59, 0.67].entries())
+        mix(out, cane(1 + (i % 2) * 0.33, 975 + i * 7), at, 0.6 + i * 0.08);
+      return finish(reverb(out, open), 0.5);
+    },
+    away: () => {
+      const out = buffer(0.7);
+      for (const [i, at] of [0, 0.12, 0.23].entries())
+        mix(out, thump(990 + i, 130 - i * 12, 0.9), at, 0.9 - i * 0.24);
+      return finish(out, 0.4);
+    },
+    refused,
+    win,
+    lose,
+    draw,
+  };
+}
+
 const SOUNDS = {
+  'rao-lang': bambooYard(),
   'tam-quoc-sat': warTable(),
   caro: notebook(),
   'ban-trung': eggs(),
@@ -4072,6 +4159,7 @@ const SOUNDS = {
   'mau-binh': (({ chip, pay, tay, ...rest }) => ({ ...rest, ...thirteen(rest.tick) }))(cardTable()),
   'thuong-hoi-ngoc': jeweller(),
   'co-dam': draughts(),
+  'o-an-quan': (({ refused }) => ({ refused }))(boardGame(1, 1)),
   'co-tuong': (({ castle, promote, move, other, ...rest }) => ({ ...rest, ...discs() }))(
     boardGame(0.8, 1.5),
   ),

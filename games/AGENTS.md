@@ -111,6 +111,15 @@ Where to look:
   texture that sways in the materials (`underLeaves`). A board seen from White's side is laid out
   the other way round (`spot`), never turned. `?demo[=seed]&as=<b|w>&low` plays two computers with
   no server.
+  `games/o-an-quan` (Ô Ăn Quan) is the mancala of the village yard on a 2D canvas. The board is a ring of 12
+  squares (`server/game/model.ts`); `sow` in `rules.ts` tells a move as `Step`s, which the client plays one by
+  one, and `PACE` in `pace.ts` times them for both sides (the computer waits `last.ms`). `scene.ts` keeps one
+  `Stone` per stone for the whole Match, moved on tracks of keys (`motion.ts`), and `settle` puts them where a
+  State says; `layout.ts` (tested) places squares, heaps and the banana leaves of taken stones; `art.ts` paints
+  the yard once per window size. Points below zero are stones owed. `npm run simulate -w
+  @xomdao/game-o-an-quan -- [--games 20] [--levels hard,normal] [--young taken]` plays computers.
+  `?demo[=seed]&play&skip=<n>&as=b&low&foresee` plays with no server, `&board=5,...,0q,...&taken=24q,15&moves=2+,7-&once`
+  plays given moves, and `window.oAnQuan.at(square)` tells browser tests where a square is.
   `games/bai-cao` (Bài Cào) is the card table in Three.js: rounds of bet, deal and reveal ended
   by timers (`server/game/BaiCaoGame.ts`), hands hidden in `view` until turned over, the computer
   seating anyone who leaves. Its client's view never moves, so `scene.ts` draws the table, floor and
@@ -154,6 +163,15 @@ Where to look:
   (`shaders.ts`, `heroes.ts`). `npm run simulate -w @xomdao/game-tam-quoc-sat` prints how often each role and
   general wins. `?demo[=seed]&play&low&fast&skip=<n>&mode=doi&offers=<n>` plays a Match with no server, and
   `window.tamQuocSat` (`board`, `moves`, `scenes`) lets a browser test show one overlay.
+  `games/rao-lang` (Rào Làng) is a race over a yard of 9 × 9 plots for 2 to 4, where a turn is a step or a
+  fence. A fence is one number (`slot`, header of `server/game/model.ts`); `rules.ts` says where one can
+  stand and how far home is, for the referee, the computer (`bot.ts`, a paranoid alpha-beta with positions
+  counted) and the client's step counts. `npm run simulate -w @xomdao/game-rao-lang -- [--games 10] [--levels
+  hard,normal]` plays computer Matches (one level per seat). Its Three.js client lays everything out from
+  the viewer's edge (`client/aim.ts`, tested, which also tells what a tap means) round a village that never turns
+  (`models.ts`), and draws only while something moves. A mouse click builds at once; a finger places the fence and
+  confirms. `?demo[=seed]&seats=<n>&skip=<n>&level=<level>&play&low` plays with no server (`play`: you hold the first
+  seat); `window.raoLang.cellAt(cell)` and `.slotAt(slot)` tell browser tests where to tap.
   `games/thuong-hoi-ngoc` (Thương Hội Ngọc) is a race of gems and jewels for two to four, with nothing hidden
   but the order of the decks. A kind of jewel (`KINDS` in `server/game/cards.ts`) has one price, turned around the
   wheel of gems, so change prices there; `rules.ts` (`problem`, `play`) is shared by the referee, the computer and the
@@ -492,7 +510,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, and Thương Hội Ngọc's must put a jewel aside, take gems and buy
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, and Thương Hội Ngọc's must put a jewel aside, take gems and buy
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

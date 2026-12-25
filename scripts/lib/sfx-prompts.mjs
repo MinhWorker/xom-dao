@@ -756,6 +756,25 @@ export const SOUNDS = {
     win: { long: 2.9, loud: -20, fade: 1.2, takes: [['koto-win-1']] },
     lose: { long: 2.4, loud: -23, fade: 1.2, takes: [['guzheng-lose-1']] },
   },
+  'o-an-quan': {
+    drop: {
+      long: 0.22,
+      loud: -21,
+      above: 150,
+      takes: [
+        ['go-stones-1', { from: 0.2 }],
+        ['go-stones-1', { from: 1.9 }],
+        ['go-stones-2', { from: 1.78 }],
+        ['go-drop-3', { from: 0.22 }],
+      ],
+    },
+    lift: { long: 0.45, loud: -26, fade: 0.2, above: 200, takes: [['go-stir-1', { from: 0.28 }]] },
+    take: { long: 0.7, loud: -19, fade: 0.3, above: 200, takes: [['go-stir-1', { from: 0.9 }]] },
+    pick: { long: 0.15, loud: -29, above: 150, takes: [['go-drop-1', { from: 0.4 }]] },
+    quan: { long: 1.7, loud: -15, fade: 0.9, above: 60, takes: [['bronze-drum-3']] },
+    win: { long: 2.6, loud: -15, fade: 1, takes: [['guzheng-win-1']] },
+    lose: { long: 2.4, loud: -17, fade: 1, takes: [['guzheng-lose-2']] },
+  },
   'mat-chuoc': {
     draw: {
       long: 0.12,
