@@ -111,6 +111,15 @@ Where to look:
   texture that sways in the materials (`underLeaves`). A board seen from White's side is laid out
   the other way round (`spot`), never turned. `?demo[=seed]&as=<b|w>&low` plays two computers with
   no server.
+  `games/o-an-quan` (Ô Ăn Quan) is the mancala of the village yard on a 2D canvas. The board is a ring of 12
+  squares (`server/game/model.ts`); `sow` in `rules.ts` tells a move as `Step`s, which the client plays one by
+  one, and `PACE` in `pace.ts` times them for both sides (the computer waits `last.ms`). `scene.ts` keeps one
+  `Stone` per stone for the whole Match, moved on tracks of keys (`motion.ts`), and `settle` puts them where a
+  State says; `layout.ts` (tested) places squares, heaps and the banana leaves of taken stones; `art.ts` paints
+  the yard once per window size. Points below zero are stones owed. `npm run simulate -w
+  @xomdao/game-o-an-quan -- [--games 20] [--levels hard,normal] [--young taken]` plays computers.
+  `?demo[=seed]&play&skip=<n>&as=b&low&foresee` plays with no server, `&board=5,...,0q,...&taken=24q,15&moves=2+,7-&once`
+  plays given moves, and `window.oAnQuan.at(square)` tells browser tests where a square is.
   `games/bai-cao` (Bài Cào) is the card table in Three.js: rounds of bet, deal and reveal ended
   by timers (`server/game/BaiCaoGame.ts`), hands hidden in `view` until turned over, the computer
   seating anyone who leaves. Its client's view never moves, so `scene.ts` draws the table, floor and
