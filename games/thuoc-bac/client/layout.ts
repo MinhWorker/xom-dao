@@ -1,0 +1,89 @@
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Layout {
+  tall: boolean;
+  /** One px of the 400 × 390 stage the scene is drawn for. */
+  u: number;
+  stage: Box;
+  cabinet: Box;
+  /** The cabinet's tabs, clear of the Hub's corner. */
+  tabs: Box;
+  /** Drawers in a row, and how wide each is: as large as lets all of them show, if they can. */
+  cols: number;
+  tile: number;
+  book: Box;
+  talk: Box;
+  bases: Box;
+  pot: Box;
+  slots: Box;
+  fan: Box;
+  fires: Box;
+  cook: Box;
+}
+
+/** The drawers of the cabinet, the px around and between them, the narrowest one, and a drawer's height to its width. */
+const DRAWERS = 26;
+const AROUND = 32;
+const GAP = 6;
+const NARROWEST = 60;
+export const DRAWER_SHAPE = 1.12;
+
+const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
+
+/** Places everything in a `w` × `h` window whose top right `hub` belongs to the Hub. */
+export function layout(w: number, h: number, hub: { width: number; height: number }): Layout {
+  const tall = h > w;
+  const cw = tall ? w : clamp(w * 0.44, 290, 720);
+  const ch = tall ? Math.round(h * 0.42) : h;
+  const stage: Box = tall ? { x: 0, y: 0, w, h: h - ch } : { x: 0, y: 0, w: w - cw, h };
+  const cabinet: Box = { x: w - cw, y: h - ch, w: cw, h: ch };
+  const u = Math.min(stage.w / 380, (stage.h - (tall ? 14 : 0)) / 386, 2.1);
+  const box = (x: number, y: number, bw: number, bh: number): Box => ({
+    x,
+    y,
+    w: bw * u,
+    h: bh * u,
+  });
+  const right = stage.w - 8 * u;
+  const floor = stage.h - 8 * u;
+  // The middle between the jugs and the fire.
+  const cx = (64 * u + right - 96 * u) / 2;
+  const top = Math.max(tall ? hub.height : 0, 48 * u) + 6 * u;
+  const tabTop = tall ? 0 : 6;
+  const tabsH = tall ? 44 : Math.max(44, hub.height - 6);
+  const wide = (cols: number) => (cw - AROUND - GAP * (cols - 1)) / cols;
+  const room = ch - tabTop - tabsH - AROUND;
+  let cols = 3;
+  while (
+    wide(cols + 1) >= NARROWEST &&
+    Math.ceil(DRAWERS / cols) * (wide(cols) * DRAWER_SHAPE + GAP) > room
+  )
+    cols++;
+  return {
+    tall,
+    u,
+    stage,
+    cabinet,
+    tabs: {
+      x: cabinet.x + 10,
+      y: cabinet.y + tabTop,
+      w: cabinet.w - 20 - (tall ? 0 : hub.width),
+      h: tabsH,
+    },
+    cols,
+    tile: wide(cols),
+    book: box(8 * u, 6 * u, 132, 42),
+    talk: { x: 6 * u, y: top, w: stage.w - 14 * u, h: 64 * u },
+    bases: box(8 * u, floor - 220 * u, 52, 220),
+    pot: box(cx - 88 * u, floor - 200 * u, 176, 200),
+    slots: box(cx - 107 * u, floor - 254 * u, 214, 50),
+    fan: box(cx + 50 * u, floor - 62 * u, 54, 62),
+    fires: box(right - 94 * u, floor - 182 * u, 94, 116),
+    cook: box(right - 94 * u, floor - 58 * u, 94, 58),
+  };
+}

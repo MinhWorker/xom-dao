@@ -6,6 +6,31 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'thuoc-bac',
+    kind: 'Game mới',
+    title: 'Tiệm Thuốc Bắc',
+    date: '2026-12-25',
+    gameId: 'thuoc-bac',
+    pictures: [
+      { files: ['thuoc-bac-nau'], alt: 'Nồi gà tần trên bếp than, tủ thuốc bên cạnh' },
+      { files: ['thuoc-bac-bai-moi'], alt: 'Vừa tìm ra Cháo hạt sen, hai vị mới về tiệm' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Trộn vị thuốc, chọn nước, canh lửa, nhấc nồi đúng lúc. Không ai chỉ công thức, cứ thử cho tới khi đầy cuốn sổ.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: '63 bài', text: 'từ chén trà gừng tới viên Trường Sinh Đan.' },
+          { head: 'Làm ra rồi dùng lại', text: 'gừng khô, men rượu, cả tro bếp đều thành vị mới.' },
+          { head: 'Ông lang', text: 'nếm thử và mách nồi vừa rồi sai ở đâu.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'thuong-hoi-ngoc',
     kind: 'Game mới',
     title: 'Thương Hội Ngọc',
