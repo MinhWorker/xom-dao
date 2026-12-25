@@ -1,12 +1,8 @@
-"""Makes a Bến character (`assets/AGENTS.md`, "Harbour art").
+"""Makes an avatar from a generated portrait (`assets/AGENTS.md`, "Avatars and frames").
 
 generate <prompt.txt> <raw.png> [reference.png ...]
     Runs `agy` with its default permissions: it only draws, then names the file it saved, which is
-    copied to <raw.png>. The prompt asks for flat #00FF00 around the figure and an ID badge with a
-    flat #FF00FF photo square over a blank white strip.
-cutout <raw.png> <out.png> <out.webp> <Name> [photo.jpg | #hexcolour]
-    Fills the photo square with the photo (or a solid colour until there is one), writes the name in
-    the strip, keys the green to transparency, trims, and writes the Hub's 640 px wide WebP.
+    copied to <raw.png>. The prompt asks for flat #00FF00 around the figure.
 avatar <portrait.png> <avatar-id.webp>
     Keys a generated 1024 px head-and-shoulders portrait (framed like `avatar-harbour-raw.png`)
     onto the blue disc of `avatar-harbour` and writes the 256 px avatar.
@@ -19,11 +15,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
-FONT = '/usr/share/fonts/google-noto/NotoSans-Bold.ttf'
-WIDTH = 640
-PLACEHOLDER = '#5b6b80'
+from PIL import Image, ImageDraw
 
 
 def generate(prompt_file, raw, *references):
@@ -79,45 +71,6 @@ def avatar(portrait, out, size=256, disc=100):
     print(out)
 
 
-def cutout(raw, out_png, out_webp, name, photo=PLACEHOLDER):
-    im = Image.open(raw).convert('RGB')
-    a = np.asarray(im).astype(int)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-
-    mag = (r > 170) & (b > 170) & (g < 110)
-    ys, xs = np.nonzero(mag)
-    x0, x1, y0, y1 = xs.min() - 2, xs.max() + 2, ys.min() - 2, ys.max() + 2
-
-    white = (r > 225) & (g > 225) & (b > 225)
-    y = y1 + 1
-    while y < a.shape[0] and white[y, x0 + 2 : x1 - 1].mean() < 0.9:
-        y += 1
-    s0 = y
-    while y < a.shape[0] and white[y, x0 + 2 : x1 - 1].mean() >= 0.9:
-        y += 1
-    s1 = y - 1
-
-    draw = ImageDraw.Draw(im)
-    if photo.startswith('#'):
-        draw.rectangle([x0, y0, x1, y1], fill=photo)
-    else:
-        face = ImageOps.fit(Image.open(photo).convert('RGB'), (x1 - x0 + 1, y1 - y0 + 1))
-        im.paste(face, (x0, y0))
-    size = max(8, int((s1 - s0 + 1) * 0.8))
-    font = ImageFont.truetype(FONT, size)
-    while font.getlength(name) > (x1 - x0) * 0.92 and size > 8:
-        size -= 1
-        font = ImageFont.truetype(FONT, size)
-    draw.text(((x0 + x1) / 2, (s0 + s1) / 2), name, fill='#1b1f24', font=font, anchor='mm')
-
-    cut = keyed(im)
-    cut = cut.crop(cut.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox())
-    cut.save(out_png)
-    small = cut.resize((WIDTH, round(cut.height * WIDTH / cut.width)), Image.LANCZOS)
-    small.save(out_webp, 'WEBP', quality=88, method=6)
-    print(out_png, cut.size, out_webp, small.size)
-
-
 if __name__ == '__main__':
     command, *args = sys.argv[1:]
-    {'generate': generate, 'cutout': cutout, 'avatar': avatar}[command](*args)
+    {'generate': generate, 'avatar': avatar}[command](*args)

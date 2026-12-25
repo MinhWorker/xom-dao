@@ -1,6 +1,6 @@
 import harbourDang from './harbour-dang.webp';
 import harbourSunset from './harbour-hoang-hon.webp';
-import harbourMaster from './harbour-master.webp';
+import harbourLong from './harbour-long.webp';
 import harbourRain from './harbour-mua.webp';
 import harbourNam from './harbour-nam.webp';
 import harbourSunny from './harbour-nang.webp';
@@ -21,7 +21,7 @@ type Arts = [HarbourArt, ...HarbourArt[]];
 
 /** Standing characters (transparent, full body); the first is the default. Add new art here. */
 export const CHARACTERS: Arts = [
-  { id: 'quan-ben', name: 'Quản bến', src: harbourMaster },
+  { id: 'long', name: 'Long', src: harbourLong },
   { id: 'dang', name: 'Đăng', src: harbourDang },
   { id: 'nam', name: 'Nam', src: harbourNam },
 ];

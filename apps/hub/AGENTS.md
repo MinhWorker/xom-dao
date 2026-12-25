@@ -16,7 +16,7 @@ src/games.ts       Games the Hub ships: `games/*/manifest.ts` + `dist/version.js
                    `soon` ones are only in `SOON_GAMES` (manifest + Emblem), for the Sea chart's locked cards
 src/islands.ts     The Islands' names, order, Emblems and splash art, and `HUB_EMBLEM` (ids are `ISLANDS` in `@xomdao/sdk`)
 src/island-art/    Each Island's splash art (`<island>.png`, 20:9), drawn by `scripts/splash.mjs`
-src/harbour-art/   The Bến's characters (transparent) and backdrops, listed in `arts.ts`: to add art, drop the image here and add a line to `CHARACTERS` or `BACKGROUNDS`; see "Harbour art" in `assets/AGENTS.md`
+src/harbour-art/   The Bến's characters (transparent) and backdrops, listed in `arts.ts`: to add art, drop the image here and add a line to `CHARACTERS` or `BACKGROUNDS`; see "The Bến's characters" in `assets/AGENTS.md`
 src/news/          The Bến's news: `entries.ts` holds every entry (typed data, newest first), `images/` their pictures,
                    `news.ts` the pure rules (which show, unread, whether the panel opens by itself), `index.ts` = `NEWS`, this build's entries; see "News"
 src/emblems/       The Hub's (`hub.svg`) and each Island's (`<island>.svg`) Emblem, same contract as a Game's;
