@@ -4,7 +4,14 @@ import manifest from '../../manifest.js';
 import { newArena, placeBomb } from './arena.js';
 import { botInput } from './bot.js';
 import { DatBomGame } from './DatBomGame.js';
-import { type BotLevel, COUNTDOWN_TICKS, MATCH_TICKS, type Options, type State } from './model.js';
+import {
+  type BotLevel,
+  COUNTDOWN_TICKS,
+  MATCH_TICKS,
+  MAX_HP,
+  type Options,
+  type State,
+} from './model.js';
 
 const levels: BotLevel[] = ['easy', 'normal', 'hard'];
 
@@ -60,6 +67,16 @@ describe('the computer player', () => {
       const game = botMatch(level, 2, 4);
       expect(game.result?.seats.map((s) => s.place).sort()).toEqual([1, 2]);
       expect(game.ticks).toBeLessThan(COUNTDOWN_TICKS + MATCH_TICKS);
+    }
+  });
+
+  it('never walks into its own explosions at hard, and beats someone who stands still', () => {
+    const options = optionsSchema(manifest).parse({ level: 'hard' });
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = testRealtimeGame(new DatBomGame(), ['a', 'b'], { options, seed, bots: ['b'] });
+      game.tick(COUNTDOWN_TICKS + MATCH_TICKS);
+      expect(game.state.players[1]?.hp, `seed ${seed}`).toBe(MAX_HP);
+      expect(game.result?.seats.map((s) => s.place)).toEqual([2, 1]);
     }
   });
 
