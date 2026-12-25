@@ -16,6 +16,199 @@ const out = resolve(
 const stops = (list) => list.map(([at, c]) => [at, hex(c)]);
 
 const SCENES = {
+  /** The night port, the Bến's first backdrop: neon towers behind tiled roofs, lanterns let go under a ringed moon. */
+  async night(p, rnd) {
+    const horizon = 600;
+    const moon = [1720, 190];
+    p.sky(
+      stops([
+        [0, '#060a16'],
+        [0.4, '#0f1b30'],
+        [0.75, '#203449'],
+        [1, '#3d5563'],
+      ]),
+      horizon,
+    );
+    p.glow(...moon, 280, hex('#6fb0c8'), 0.22);
+    p.wisps({
+      y0: -90,
+      y1: 540,
+      lit: hex('#4f6a80'),
+      shade: hex('#0d1626'),
+      cover: 0.52,
+      seed: 6.4,
+      scale: 1.5,
+      light: [18, -26],
+      alpha: 0.8,
+    });
+    p.disc(...moon, 84, hex('#c4dfe4'), 4);
+    await p.svg(
+      `<g transform="translate(220 -15)" fill="#8fb4c2" opacity="0.6"><circle cx="1470" cy="185" r="20"/><circle cx="1530" cy="232" r="27"/><circle cx="1524" cy="165" r="11"/><circle cx="1466" cy="244" r="13"/></g>`,
+      { blur: 3 },
+    );
+    const smoke = (width, opacity) =>
+      `<g fill="none" stroke="#a6ece6" stroke-width="${width}" stroke-opacity="${opacity}" stroke-linecap="round" transform="translate(220 -15)"><path d="M1398 262 C1300 300 1290 232 1420 190 C1540 150 1700 120 1712 164 C1720 196 1640 222 1592 232"/><path d="M1290 300 C1210 210 1390 170 1330 70 C1310 30 1350 -10 1400 -30"/><path d="M1000 372 C1120 330 1210 420 1330 396 C1420 380 1440 420 1470 452"/><path d="M1610 390 C1700 372 1760 300 1870 306 C1980 312 2040 214 2140 206 C2200 200 2230 160 2260 120"/></g>`;
+    await p.svg(smoke(34, 0.2), { blur: 14 });
+    await p.svg(smoke(9, 0.3), { blur: 5 });
+
+    const teal = { glass: '#0c1d2b', lit: '#2fc9b4', edge: '#2a6f78' };
+    const pink = { glass: '#181528', lit: '#8a4f9e', edge: '#6a4a80' };
+    const far = { glass: '#1b2d3f', lit: '#5f8f9e', edge: '#2a4254' };
+    const stand = (list) =>
+      `<g transform="translate(0 ${horizon})">${list.map((t) => props.tower({ rnd, ...t })).join('')}</g>`;
+    await p.svg(
+      stand(
+        Array.from({ length: 30 }, (_, k) => ({
+          ...far,
+          x: k * 82 + rnd() * 40 - 30,
+          w: 46 + rnd() * 34,
+          h: 90 + rnd() * 130,
+        })),
+      ),
+      { opacity: 0.6, blur: 1.5 },
+    );
+    p.mist({ y: 560, spread: 110, colour: hex('#48636f'), alpha: 0.45, seed: 3 });
+    await p.svg(
+      stand([
+        { ...teal, x: 330, w: 84, h: 260 },
+        { ...teal, x: 440, w: 112, h: 330, sign: '#38e8dc' },
+        { ...pink, x: 566, w: 70, h: 200 },
+        { ...teal, x: 640, w: 150, h: 300, brace: true, sign: '#ff5fb8' },
+        { ...teal, x: 810, w: 116, h: 440, brace: true },
+        { ...pink, x: 930, w: 84, h: 190, sign: '#ff5fb8' },
+        { ...teal, x: 1016, w: 92, h: 330, sign: '#38e8dc' },
+        { ...teal, x: 1150, w: 70, h: 210 },
+        { ...teal, x: 1930, w: 84, h: 270, sign: '#38e8dc' },
+        { ...teal, x: 2036, w: 112, h: 370, brace: true, sign: '#ff5fb8' },
+        { ...pink, x: 2160, w: 74, h: 220 },
+      ]),
+    );
+    p.mist({ y: 590, spread: 90, colour: hex('#3f6a72'), alpha: 0.5, seed: 9 });
+
+    const old = {
+      wall: '#2b2a35',
+      dark: '#0c0f1a',
+      roof: '#1b2735',
+      edge: '#4a6272',
+      lamp: '#ffb85a',
+    };
+    const stone = { stone: '#1c2430', light: '#4d5f6c', lamp: '#ffc56a' };
+    const shore = [
+      [1290, 0.5, props.pagoda({ ...old, floors: 5 })],
+      [1770, 0.52, props.pagoda({ ...old, floors: 6 })],
+      [1880, 0.4, props.pagoda({ ...old, floors: 5 })],
+      [980, 0.5, props.pagoda({ ...old, floors: 4 })],
+      [60, 0.95, props.hall({ ...old, w: 260, h: 84 })],
+      [330, 0.92, props.hall({ ...old, w: 220, h: 92, floors: 2 })],
+      [560, 0.7, props.hall({ ...old, w: 190, h: 76 })],
+      [870, 0.74, props.hall({ ...old, w: 170, h: 78, floors: 2 })],
+      [1130, 0.6, props.hall({ ...old, w: 200, h: 80 })],
+      [1400, 0.62, props.hall({ ...old, w: 180, h: 80, floors: 2 })],
+      [1980, 0.8, props.hall({ ...old, w: 200, h: 84 })],
+      [2230, 1.15, props.hall({ ...old, w: 240, h: 100, floors: 3 })],
+    ]
+      .map(([x, s, art]) => `<g transform="translate(${x} ${horizon - 8}) scale(${s})">${art}</g>`)
+      .join('');
+    await p.svg(`${shore}<path d="M0 ${horizon - 14} H${W} V${horizon + 4} H0 Z" fill="#121a25"/>
+      <g transform="translate(715 ${horizon})">${props.bridge({ ...stone, w: 250, h: 74 })}</g><g transform="translate(1265 ${horizon})">${props.bridge({ ...stone, w: 260, h: 78 })}</g><g transform="translate(1850 ${horizon})">${props.bridge({ ...stone, w: 280, h: 86 })}</g>`);
+    p.mist({ y: 596, spread: 34, colour: hex('#5d7f88'), alpha: 0.4, seed: 5 });
+
+    const boat = {
+      sail: '#3a3338',
+      shade: '#17161e',
+      hull: '#17151b',
+      rail: '#4a3a34',
+      lamp: '#ffc766',
+    };
+    const things = props.floating([
+      { x: 1010, y: 640, scale: 0.56, art: props.junk(boat) },
+      {
+        x: 1500,
+        y: 652,
+        scale: 1.02,
+        art: props.lighthouse({
+          wall: '#55606c',
+          band: '#38434f',
+          dark: '#0c121c',
+          rock: '#10161f',
+          lamp: '#ffe09a',
+        }),
+      },
+      {
+        x: 1270,
+        y: 690,
+        scale: 0.8,
+        art: props.sampan({ hull: '#141318', roof: '#4a3e38', lamp: '#ffc766' }),
+      },
+      { x: 1850, y: 700, scale: 0.78, flip: -1, art: props.junk(boat) },
+      { x: 2290, y: 770, scale: 1.12, flip: -1, art: props.junk({ ...boat, sail: '#443535' }) },
+    ]);
+    const lanterns = [
+      [1060, 80, 1],
+      [1200, 46, 0.7],
+      [800, 124, 0.55],
+      [1180, 180, 0.52],
+      [660, 285, 0.5],
+      [450, 150, 0.4],
+      [430, 320, 0.36],
+      [1090, 285, 0.46],
+      [1255, 370, 0.5],
+      [1870, 280, 0.72],
+      [1996, 60, 0.6],
+      [2096, 184, 0.5],
+      [1930, 420, 0.4],
+      [560, 60, 0.42],
+      [930, 200, 0.4],
+      [2300, 120, 0.45],
+      ...Array.from({ length: 110 }, () => {
+        const t = rnd();
+        return [
+          1360 - t * 260 + (rnd() - 0.5) * (120 + t * 420),
+          540 - t * 440,
+          0.09 + t * 0.14 + rnd() * 0.07,
+        ];
+      }),
+    ];
+    await p.svg(props.skyLanterns(lanterns));
+    await p.water({
+      horizon,
+      deep: hex('#1d3440'),
+      near: hex('#0a131e'),
+      mirrored: things.down,
+      crest: hex('#8fb6bc'),
+      clear: 0.9,
+      chop: 1.05,
+      foam: 0.02,
+      glitter: { x: moon[0], width: 130, power: 0.16, colour: hex('#a8dce4') },
+    });
+    await p.svg(things.up);
+    p.glow(1500, 315, 90, hex('#ffc060'), 0.42);
+    p.mist({ y: 640, spread: 34, colour: hex('#4f6e78'), alpha: 0.32, seed: 14 });
+    p.deck({
+      horizon,
+      far: 800,
+      right: 1330,
+      vanish: 960,
+      kind: 'stone',
+      base: hex('#1d2430'),
+      light: hex('#4b5561'),
+      gap: hex('#070a10'),
+      side: hex('#161c26'),
+      wet: 0.22,
+      lamp: { x: 380, y: 940, size: 420, colour: hex('#ffa048'), power: 1.25 },
+    });
+    await p.svg(`${props.lampPost({ x: 560, y: 806, h: 330, scale: 0.8, lamps: ['#ff9a3c'], wood: '#14131a', light: '#4a4038' })}
+      ${props.lampPost({ x: 220, y: 890, h: 690, lamps: ['#ff9a3c', '#ff9a3c'], wood: '#17141a', light: '#5a4636' })}
+      ${props.bollard({ x: 1000, y: 852, scale: 0.6, iron: '#161a24', light: '#5d6b7a', rope: '#8a7050' })}
+      ${props.barrel({ x: 70, y: 985, scale: 1, wood: '#3f2e28', dark: '#17131a', hoop: '#4b515d' })}
+      ${props.barrel({ x: 176, y: 1030, scale: 1.08, wood: '#4c362a', dark: '#1a151b', hoop: '#59606c' })}
+      ${props.coil({ x: 905, y: 1034, scale: 0.98, rope: '#80674a', dark: '#241c1a' })}
+      ${props.bollard({ x: 1160, y: 1024, scale: 1.08, iron: '#161a24', light: '#5d6b7a', rope: '#9a7c54' })}`);
+    p.glow(356, 310, 120, hex('#ff9a3c'), 0.3);
+    p.glow(356, 448, 120, hex('#ff9a3c'), 0.3);
+    return { brush: 3.5, bloom: { from: 0.6, size: 30, power: 0.62 } };
+  },
+
   /** Sunset over Hạ Long: red sails, limestone islands, a wooden pier. */
   async 'hoang-hon'(p) {
     const horizon = 610;

@@ -335,3 +335,80 @@ export function gulls(list, colour) {
     )
     .join('');
 }
+
+/** A tiled hall with upturned eaves, `w` wide, of one or more `floors`, its windows lit. */
+export function hall({ w = 200, h = 80, floors = 1, wall, dark, roof, edge, lamp }) {
+  let out = '';
+  let y = 6;
+  for (let k = 0; k < floors; k++) {
+    const half = (w / 2) * 0.8 ** k;
+    const tall = h * 0.86 ** k;
+    const n = Math.max(2, Math.round(half / 24));
+    const gap = (half * 2) / n;
+    out += `<path d="M${-half} ${y} V${y - tall} H${half} V${y} Z" fill="${wall}"/><path d="M${half * 0.3} ${y} V${y - tall} H${half} V${y} Z" fill="${dark}" opacity="0.45"/>`;
+    for (let i = 0; i < n; i++) {
+      const x = -half + gap * (i + 0.5);
+      out += `<path d="M${x - gap * 0.3} ${y - tall * 0.2} v${-tall * 0.5} h${gap * 0.6} v${tall * 0.5} Z" fill="${lamp}"/><path d="M${x} ${y - tall * 0.2} v${-tall * 0.5} M${x - gap * 0.3} ${y - tall * 0.45} h${gap * 0.6}" stroke="${dark}" stroke-width="3"/>`;
+    }
+    y -= tall;
+    const e = half + 34;
+    const up = 42 * 0.92 ** k;
+    out += `<path d="M${-e - 10} ${y - 16} Q${-half} ${y - 2} ${-half * 0.66} ${y - up} H${half * 0.66} Q${half} ${y - 2} ${e + 10} ${y - 16} Q${half + 14} ${y + 12} ${half * 0.86} ${y + 9} H${-half * 0.86} Q${-half - 14} ${y + 12} ${-e - 10} ${y - 16} Z" fill="${roof}"/>
+      <path d="M${-half * 0.72} ${y - up} H${half * 0.72}" stroke="${edge}" stroke-width="6" stroke-linecap="round"/><path d="M${-e - 6} ${y - 14} Q${-half - 8} ${y + 8} ${-half * 0.86} ${y + 5} H${half * 0.86} Q${half + 8} ${y + 8} ${e + 6} ${y - 14}" fill="none" stroke="${edge}" stroke-width="3.5"/>
+      ${[-1, 1].map((s) => `<path d="M${s * (half + 14)} ${y + 6} v10" stroke="${dark}" stroke-width="3"/><ellipse cx="${s * (half + 14)}" cy="${y + 25}" rx="8" ry="10" fill="#ff9a3c"/><ellipse cx="${s * (half + 14)}" cy="${y + 25}" rx="4" ry="7" fill="#ffe6a0"/>`).join('')}`;
+    y -= up - 4;
+  }
+  return out;
+}
+
+/** A humpbacked stone bridge, `w` long, with a round arch and lamps on its parapet. */
+export function bridge({ w = 300, h = 90, stone, light, lamp }) {
+  const half = w / 2;
+  const r = h * 0.7;
+  const at = (t) => [-half + w * t, -14 - Math.sin(Math.PI * t) ** 1.2 * h];
+  const line = (lift) =>
+    Array.from({ length: 21 }, (_, k) => at(k / 20))
+      .map(([x, y]) => `${x.toFixed(1)} ${(y - lift).toFixed(1)}`)
+      .join('L');
+  const posts = Array.from({ length: 11 }, (_, k) => at((k + 0.5) / 11));
+  return `<path fill-rule="evenodd" d="M${-half} 6L${line(0)}L${half} 6Z M${-r} 7 V0 A${r} ${r * 0.94} 0 0 1 ${r} 0 V7 Z" fill="${stone}"/>
+    <path d="M${-r - 5} 4 V0 A${r + 5} ${r} 0 0 1 ${r + 5} 0 V4" fill="none" stroke="${light}" stroke-width="5" opacity="0.8"/>
+    <path d="M${line(2)}" fill="none" stroke="${light}" stroke-width="5"/><path d="M${line(16)}" fill="none" stroke="${stone}" stroke-width="5"/>
+    <path d="${posts.map(([x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)} v-20`).join('')}" stroke="${stone}" stroke-width="6"/>
+    ${posts
+      .filter((_, k) => k % 3 === 1)
+      .map(
+        ([x, y]) =>
+          `<circle cx="${x.toFixed(1)}" cy="${(y - 26).toFixed(1)}" r="6" fill="${lamp}"/>`,
+      )
+      .join('')}`;
+}
+
+/** Paper lanterns let go into the sky: `[x, y, size]` each. */
+export function skyLanterns(list) {
+  return list
+    .map(
+      ([x, y, s]) =>
+        `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(2)}) rotate(${(((x * 7) % 13) - 6).toFixed(0)})"><path d="M-22 -30 Q0 -44 22 -30 L25 6 L15 28 H-15 L-25 6 Z" fill="#f08a34"/><path d="M-15 -24 Q0 -34 15 -24 L17 6 L10 26 H-10 L-17 6 Z" fill="#ffd488"/><ellipse cx="0" cy="26" rx="14" ry="4" fill="#fff3c4"/></g>`,
+    )
+    .join('');
+}
+
+/** A glass tower lit from inside, standing on y = 0, with an optional bracing and a sign. */
+export function tower({ x, w, h, rnd, glass, lit, brace, sign, edge }) {
+  const rows = Math.floor((h - 26) / 13);
+  let bands = '';
+  for (let k = 0; k < rows; k++) {
+    let at = 7;
+    while (at < w - 12) {
+      const len = Math.min(w - 7 - at, 8 + rnd() * w * 0.4);
+      if (rnd() > 0.42)
+        bands += `<path d="M${(x + at).toFixed(1)} ${-h + 18 + k * 13} h${len.toFixed(1)} v5 h${(-len).toFixed(1)} Z" opacity="${(0.25 + rnd() * 0.75).toFixed(2)}"/>`;
+      at += len + 4 + rnd() * 12;
+    }
+  }
+  return `<path d="M${x} 6 V${-h} H${x + w} V6 Z" fill="${glass}"/><g fill="${lit}">${bands}</g>
+    ${brace ? `<path d="M${x} ${-h * 0.98} L${x + w} ${-h * 0.52} L${x} ${-h * 0.06} M${x + w} ${-h * 0.98} L${x} ${-h * 0.52} L${x + w} ${-h * 0.06}" stroke="${glass}" stroke-width="7" fill="none"/>` : ''}
+    <path d="M${x + 1.5} 0 V${-h + 1.5} H${x + w - 1.5} V0" fill="none" stroke="${edge}" stroke-width="3" opacity="0.7"/><path d="M${x + w * 0.5} ${-h} v-34" stroke="${glass}" stroke-width="4"/>
+    ${sign ? `<path d="M${x + w * 0.12} ${-h + 16} h${w * 0.36} v44 h${-w * 0.36} Z" fill="#1a1022" stroke="${sign}" stroke-width="5"/><path d="M${x + w * 0.2} ${-h + 32} h${w * 0.2} M${x + w * 0.2} ${-h + 45} h${w * 0.13}" stroke="${sign}" stroke-width="5"/>` : ''}`;
+}

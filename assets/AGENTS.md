@@ -22,28 +22,20 @@
   - A scene seen at an angle uses a real perspective camera, not a rotate-and-squash (that is a
     parallel projection: the far edge is as long as the near one and the picture looks flat).
     Caro's `?splash` page (`games/caro/client/splash.ts`) tilts its flat canvas with a CSS `perspective`.
-- **The Bến's painted backdrops** (`apps/hub/src/harbour-art/harbour-{hoang-hon,nang,mua,sao,xuan}.webp`, 2400×1080)
+- **The Bến's painted backdrops** (`apps/hub/src/harbour-art/harbour-{night,hoang-hon,nang,mua,sao,xuan}.webp`, 2400×1080)
   are drawn in code: `node scripts/harbour-backdrops.mjs [id ...] [--scale=0.5] [--out=<dir>]` (a small `--scale`
   to try things out). A scene there is a list of layers: `lib/backdrop-paint.mjs` paints sky, clouds, rocks, mirroring
   water and the deck, `lib/backdrop-props.mjs` has the boats, houses and things on the quay. The Bến shows them
   from `position` in `arts.ts`; the panels cover the right half and the character stands about a quarter in.
-- **Harbour art** (`apps/hub/src/harbour-art/`: the Bến's standing characters, listed in `arts.ts`,
-  and `harbour-night.webp`, its night backdrop) is the one place AI image generation is allowed. Each
-  character is one of the owner's friends drawn as an Arknights-style operator: `harbour-master`
-  is Long, `harbour-dang` is Đăng, `harbour-nam` is Nam.
-  - Describe the person in words and never send their photo to the generator. Generate with
-    `python3 scripts/harbour-character.py generate <prompt.txt> <raw.png> [reference.png]`: it runs
-    `agy` with its default permissions (it only draws, then names the file). Pass
-    `harbour-master-raw.png` as the reference so a new friend matches the style, or the person's own
-    raw image for a later change so the face and costume stay the same.
-  - The prompt asks for flat `#00FF00` around the figure with no green on it, and an ID badge with a
-    flat `#FF00FF` square where the photo goes over a blank white strip.
-    `python3 scripts/harbour-character.py cutout <raw.png> <out.png> <out.webp> <Name> [photo | #colour]`
-    fills the square with the friend's photo (a solid colour until there is one), writes the name in
-    the strip, keys the green out, trims, and writes the 640 px WebP for `harbour-art/`.
-  - Originals are in `assets/shared/images/`: `harbour-<id>-raw.png` (generated; Long's is
-    `harbour-master-raw.png`), `harbour-<id>.png` (the cut-out), `harbour-night-raw.png` (the
-    backdrop); Long's photo is `Long-look-at-u.jpg`. Đăng's and Nam's badges still have the solid placeholder.
+- **The Bến's characters** (`apps/hub/src/harbour-art/harbour-{long,dang,nam}.webp`, listed in `arts.ts`) are the owner's
+  friends Long, Đăng and Nam, drawn in code: `node scripts/harbour-characters.mjs [long|dang|nam] [--out=<dir>]`. Do not
+  use AI image generation for them, and draw a person from a description in words.
+  - `scripts/lib/harbour-<id>.mjs` is one character: outlines as lists of points (`!` marks a corner) on a canvas about
+    1700 high, back to front. `lib/character-kit.mjs` has the pens (`part` shades and inks an outline, `hair`, `tube`,
+    `ink`), `lib/harbour-parts.mjs` what they share (skins, eyes, the lanyard and its ID card, whose picture is the head itself).
+  - To add one: a file like those, its id in `CAST` of `lib/harbour-cast.mjs`, and a line in `arts.ts`.
+- `assets/shared/images/{harbour-*,avatar-harbour-raw,avatar-nam-raw}.png` are the AI-generated pictures these replaced, kept as
+  an archive. Do not use AI image generation for new art.
 - Pick what looks and sounds best for a card/board game in the app's style.
 - Keep a third-party license file next to assets whose license requires one.
 - Use only free, clearly allowed assets, and never sell anything.
@@ -65,14 +57,9 @@
 - **Avatars and frames are separate images** of the same 256×256 canvas: `avatar-<id>.webp` is a
   round, frameless picture (a disc of radius 100), `frame-<id>.webp` the ring drawn over it. The ids
   are `AVATARS` and `FRAMES` in `packages/shared/src/account.ts`; `avatar-bot` keeps its own frame.
-  - `avatar-harbour`, the default avatar, is the Bến character's face looking straight
-    at the viewer (generated with `agy` like the Harbour art above, keyed from green, on a blue disc;
-    original in `assets/shared/images/avatar-harbour-raw.png`). `avatar-long` is a real photo
-    (`assets/shared/images/Long-look-at-u.jpg`), not generated art.
-    `avatar-nam` is the Bến's Nam drawn the same way: generate a portrait
-    with `harbour-nam-raw.png` and `avatar-harbour-raw.png` as references (original in
-    `assets/shared/images/avatar-nam-raw.png`), then
-    `python3 scripts/harbour-character.py avatar <portrait.png> assets/app/images/avatar-<id>.webp`.
+  - `avatar-harbour`, the default avatar, and `avatar-nam` are the heads of the Bến's Long and Nam:
+    `node scripts/avatars.mjs harbour` draws them from `scripts/lib/harbour-cast.mjs`; run it after changing either character.
+    `avatar-long` is a real photo (`assets/shared/images/Long-look-at-u.jpg`).
   - The anime avatars (`scout` to `android`) are drawn in code: `node scripts/avatars.mjs anime` writes every
     entry of `ANIME` in `scripts/lib/anime-avatars.mjs` (hair is a list of locks; eyes, mouth, clothes and
     backdrop are picked by name).
