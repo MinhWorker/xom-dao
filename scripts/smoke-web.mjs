@@ -10,7 +10,7 @@
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
 // Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
 // sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, Thương Hội Ngọc
-// put a jewel aside, take gems and buy, and 2048 Sơn Mài swipe and undo. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
+// put a jewel aside, take gems and buy, 2048 Sơn Mài swipe and undo, and Tiệm Thuốc Bắc brew a tea. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -49,6 +49,7 @@ const games =
         'thuong-hoi-ngoc',
         'son-mai',
         'sudoku',
+        'thuoc-bac',
       ];
 const children = [];
 const output = [];
@@ -276,6 +277,7 @@ const READY = {
   'thuong-hoi-ngoc': 'body[data-ready]',
   'son-mai': '#view',
   sudoku: '#board',
+  'thuoc-bac': '#pot',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -295,11 +297,34 @@ const SOLO = new Set([
   'vot-rac',
   'son-mai',
   'sudoku',
+  'thuoc-bac',
 ]);
 /** How many computers a Match needs, when not one. */
 const BOTS = { 'tam-quoc-sat': 3 };
 
 const SCENARIOS = {
+  'thuoc-bac': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the shop on the server', run);
+    const brew = async (fire) => {
+      await page.click(`[data-fire="${fire}"]`);
+      await page.click('#cook');
+      await sleep(500);
+      await page.click('#cook');
+    };
+    for (const id of ['gung', 'duong']) await page.click(`[data-item="${id}"]`);
+    // The right ingredients on too big a fire, then on the right one.
+    await brew(3);
+    await until('a brew that failed', async () => (await run()).tried[0]?.verdict.kind === 'fire');
+    await brew(2);
+    await until('the tea', async () => (await run()).found.includes('tra-gung'));
+    await page.click('#card .go');
+    await page.click('#open-book');
+    await page.click('[data-recipe="mut-gung"]');
+    await page.click('.ask-hint');
+    await until('the hint', async () => (await run()).hints['mut-gung'] === 1);
+    return 'burnt a tea, brewed it right and asked for a hint';
+  },
   sudoku: async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the run on the server', run);

@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku|thuoc-bac]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -2069,6 +2069,196 @@ function jeweller() {
         0.6,
       ),
     refused: () => finish(knock(300, { q: 4, decay: 0.04, seed: 921, seconds: 0.2 }), 0.4),
+  };
+}
+
+/** Tiệm Thuốc Bắc: wooden drawers, a clay pot that bubbles, a fan on the coals, and a zither for a find. */
+function apothecary() {
+  const room = (out, wet = 0.14) => reverb(out, { wet, size: 0.7, tail: 0.6 });
+  const wood = (freq, seed, q = 5) =>
+    knock(freq, { q, decay: 0.035, click: 0.35, seed, seconds: 0.22 });
+  const plop = (freq, seconds = 0.22) =>
+    env(
+      osc(seconds, (t) => freq * (0.7 + 1.1 * Math.min(1, t / 0.07))),
+      0.002,
+      0.045,
+    );
+  const hiss = (seconds, low, high, seed) =>
+    biquad(biquad(noise(seconds, seed), 'highpass', low), 'lowpass', high);
+  /** A plucked string, brighter at the start. */
+  const pluck = (freq, seconds = 1.2) => {
+    const out = buffer(seconds);
+    for (const [k, gain] of [1, 0.55, 0.34, 0.2, 0.1].entries())
+      mix(
+        out,
+        env(osc(seconds, freq * (k + 1) * (1 + k * k * 0.0004)), 0.002, 0.5 / (k + 1)),
+        0,
+        gain,
+      );
+    mix(out, knock(freq * 2, { q: 3, decay: 0.008, seed: 77, seconds: 0.06 }), 0, 0.3);
+    return out;
+  };
+  const zither = (notes, seconds, root = 293.66) => {
+    const out = buffer(seconds);
+    for (const [semi, at, gain = 0.9] of notes)
+      mix(out, pluck(root * 2 ** (semi / 12), Math.min(1.6, seconds - at)), at, gain);
+    return reverb(out, { wet: 0.28 });
+  };
+  return {
+    pick: () => {
+      const out = buffer(0.35);
+      mix(out, wood(620, 1101), 0, 0.8);
+      mix(out, env(hiss(0.12, 1800, 6000, 1102), 0.01, 0.03), 0.02, 0.25);
+      return finish(room(out), 0.45);
+    },
+    back: () => finish(room(wood(430, 1103)), 0.42),
+    close: () =>
+      finish(room(mix(mix(buffer(0.4), wood(300, 1104), 0), wood(240, 1105), 0.09, 0.8)), 0.45),
+    drop: () => {
+      const out = buffer(0.4);
+      mix(out, plop(420), 0, 1);
+      mix(out, plop(760, 0.14), 0.06, 0.4);
+      mix(out, env(hiss(0.2, 900, 4200, 1106), 0.004, 0.04), 0, 0.3);
+      return finish(room(out), 0.5);
+    },
+    pour: () => {
+      const out = buffer(0.75);
+      mix(out, env(hiss(0.7, 600, 2600, 1107), 0.06, 0.16, 0.25), 0, 0.5);
+      for (let i = 0; i < 11; i++)
+        mix(out, plop(380 + ((i * 137) % 420), 0.12), 0.05 + i * 0.045, 0.4);
+      return finish(room(out), 0.42);
+    },
+    fire: () => {
+      const out = buffer(0.8);
+      for (let i = 0; i < 3; i++)
+        mix(
+          out,
+          env(biquad(noise(0.22, 1110 + i), 'bandpass', 420 + i * 60, 0.9), 0.07, 0.05),
+          i * 0.2,
+          1,
+        );
+      for (let i = 0; i < 6; i++)
+        mix(
+          out,
+          knock(2400 + i * 330, { q: 4, decay: 0.004, seed: 1120 + i, seconds: 0.04 }),
+          0.12 + i * 0.09,
+          0.22,
+        );
+      return finish(out, 0.45);
+    },
+    boil: () => {
+      const out = buffer(1.6);
+      mix(out, env(biquad(noise(1.6, 1130), 'lowpass', 420), 0.25, 0.3, 0.8), 0, 0.35);
+      for (let i = 0; i < 22; i++)
+        mix(out, plop(190 + ((i * 97) % 260), 0.16), 0.05 + i * 0.063, 0.3 + ((i * 7) % 5) * 0.08);
+      return finish(out, 0.4, 0.2);
+    },
+    mark: () => finish(room(knock(1050, { q: 14, decay: 0.05, seed: 1131, seconds: 0.25 })), 0.4),
+    lift: () => {
+      const out = buffer(0.6);
+      mix(out, knock(180, { q: 3, decay: 0.07, seed: 1132, seconds: 0.35 }), 0, 1);
+      mix(out, knock(900, { q: 9, decay: 0.03, seed: 1133, seconds: 0.2 }), 0.03, 0.4);
+      mix(out, env(hiss(0.45, 1400, 7000, 1134), 0.03, 0.12), 0.02, 0.3);
+      return finish(room(out), 0.55);
+    },
+    fail: () => {
+      const out = buffer(0.8);
+      mix(out, env(hiss(0.7, 700, 3000, 1135), 0.01, 0.17), 0, 0.5);
+      mix(
+        out,
+        env(
+          osc(0.5, (t) => 210 - 150 * t, 'tri'),
+          0.01,
+          0.14,
+        ),
+        0.02,
+        0.7,
+      );
+      return finish(room(out), 0.45);
+    },
+    known: () =>
+      finish(
+        zither(
+          [
+            [0, 0],
+            [7, 0.09],
+          ],
+          1.2,
+        ),
+        0.42,
+      ),
+    found: () =>
+      finish(
+        zither(
+          [
+            [0, 0],
+            [2, 0.07],
+            [4, 0.14],
+            [7, 0.21],
+            [9, 0.28],
+            [12, 0.38, 1.2],
+            [19, 0.52, 0.7],
+          ],
+          2.2,
+        ),
+        0.62,
+      ),
+    wares: () =>
+      finish(
+        reverb(
+          arpeggio(
+            1318.5,
+            [
+              [0, 0],
+              [5, 0.13],
+            ],
+            1,
+            0.35,
+          ),
+          { wet: 0.2 },
+        ),
+        0.35,
+      ),
+    page: () => {
+      const out = buffer(0.32);
+      mix(out, env(hiss(0.28, 1500, 7500, 1136), 0.05, 0.06), 0, 0.8);
+      mix(out, env(hiss(0.1, 2500, 9000, 1137), 0.005, 0.02), 0.17, 0.5);
+      return finish(out, 0.35);
+    },
+    hint: () =>
+      finish(
+        zither(
+          [
+            [12, 0],
+            [9, 0.12],
+            [14, 0.24],
+          ],
+          1.4,
+        ),
+        0.42,
+      ),
+    win: () =>
+      finish(
+        zither(
+          [
+            [0, 0],
+            [4, 0.14],
+            [7, 0.28],
+            [9, 0.42],
+            [12, 0.56],
+            [9, 0.74],
+            [12, 0.88],
+            [16, 1.02],
+            [19, 1.16, 1.1],
+            [0, 1.4, 0.8],
+            [7, 1.42, 0.8],
+            [12, 1.44, 0.9],
+            [24, 1.46, 0.6],
+          ],
+          3.4,
+        ),
+        0.7,
+      ),
   };
 }
 
@@ -4506,6 +4696,7 @@ function lacquerTray() {
 }
 
 const SOUNDS = {
+  'thuoc-bac': apothecary(),
   'son-mai': lacquerTray(),
   'xuc-xac-noi-doi': liarsDice(),
   'rao-lang': bambooYard(),

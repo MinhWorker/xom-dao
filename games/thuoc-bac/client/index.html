@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1f4a44" />
+    <title>Tiệm Thuốc Bắc</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <section class="stage" id="stage" aria-label="Bếp thuốc">
+      <div class="room" id="room"></div>
+      <button class="book-button" id="open-book" type="button"></button>
+      <button class="talk" id="talk" type="button">
+        <span class="face" id="face"></span>
+        <span class="bubble"><b id="who"></b><span id="words" aria-live="polite"></span></span>
+      </button>
+      <fieldset class="bases" id="bases" aria-label="Nấu bằng"></fieldset>
+      <div class="pot" id="pot"></div>
+      <fieldset class="slots" id="slots" aria-label="Trong nồi"></fieldset>
+      <div class="incense" id="incense" hidden></div>
+      <button class="fan" id="fan" type="button" aria-label="Quạt lửa"></button>
+      <fieldset class="fires" id="fires" aria-label="Lửa"></fieldset>
+      <button class="cook" id="cook" type="button"></button>
+    </section>
+    <section class="cabinet" id="cabinet" aria-label="Tủ thuốc">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="drawers" id="drawers"></div>
+    </section>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <main class="book" id="book" hidden></main>
+    <section class="card-page" id="card" role="dialog" aria-label="Bài mới" hidden></section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
