@@ -6,6 +6,32 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'tim-cun',
+    kind: 'Game mới',
+    title: 'Tìm Cún Con',
+    date: '2026-12-25',
+    gameId: 'tim-cun',
+    pictures: [
+      { files: ['tim-cun-hem'], alt: 'Cô bé đẩy thùng gỗ trong hẻm, cún con ngồi đợi' },
+      { files: ['tim-cun-cang'], alt: 'Thùng phuy lăn trên bến cảng đầy container' },
+      { files: ['tim-cun-cho-dem'], alt: 'Chợ đêm có mấy chú cún đi lạc' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Cún con đi lạc giữa đống thùng. Đẩy thùng mở lối tới chỗ cún, càng ít lần đẩy càng nhiều xương.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Thùng làm cầu', text: 'đẩy xuống nước là có lối đi qua.' },
+          { head: 'Thùng phuy', text: 'đẩy một cái là lăn tuốt tới khi vướng.' },
+          { head: 'Năm khu', text: 'từ con hẻm nhỏ tới chợ đêm, sáu mươi màn.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'thuoc-bac',
     kind: 'Game mới',
     title: 'Tiệm Thuốc Bắc',

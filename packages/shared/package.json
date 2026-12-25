@@ -56,6 +56,7 @@
     "@xomdao/game-thuong-hoi-ngoc": "*",
     "@xomdao/game-thuoc-bac": "*",
     "@xomdao/game-tien-len": "*",
+    "@xomdao/game-tim-cun": "*",
     "@xomdao/game-trau-ve-chuong": "*",
     "@xomdao/game-trung-thu": "*",
     "@xomdao/game-vot-rac": "*",

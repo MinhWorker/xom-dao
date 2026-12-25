@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku|thuoc-bac]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku|thuoc-bac|tim-cun]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -1176,6 +1176,204 @@ function buffaloes() {
       for (const [n, at] of [0, 0.3, 0.45, 0.87, 1.02].entries())
         mix(out, lowing([392, 494, 587, 784, 587][n], 950 + n * 3), at, 0.5);
       return finish(reverb(out, { wet: 0.24, size: 0.9, tail: 0.7 }), 0.6);
+    },
+  };
+}
+
+/** Tìm Cún Con: crates scraped over tiles, a drum that rolls and clanks, and a music box for the puppy. */
+function boxYard() {
+  const yard = (out, wet = 0.1, tail = 0.35) => reverb(out, { wet, size: 0.7, tail });
+  const thump = (seconds, from, to, decay, seed, bright) =>
+    mix(
+      env(
+        osc(seconds, (t) => to + (from - to) * Math.exp(-t * 45)),
+        0.001,
+        decay,
+      ),
+      env(biquad(noise(seconds, seed), 'lowpass', bright), 0.001, decay * 0.6),
+      0,
+      0.7,
+    );
+  const foot = (freq, seed) => () => {
+    const out = buffer(0.12);
+    mix(out, env(biquad(noise(0.1, seed), 'bandpass', freq, 1.2), 0.002, 0.014), 0, 1);
+    mix(out, thump(0.1, 170, 90, 0.018, seed + 1, 500), 0, 0.5);
+    return finish(out, 0.24);
+  };
+  /** Wood dragged over tiles: it sticks and slips, with a knock as it starts. */
+  const scrape = (seed, pitch) => () => {
+    const out = buffer(0.36);
+    const r = random(seed);
+    const drag = biquad(noise(0.3, seed + 1), 'bandpass', (t) => (620 + t * 500) * pitch, 1.6);
+    let grip = 1;
+    for (let i = 0; i < drag.length; i++) {
+      if (i % 420 === 0) grip = 0.45 + Math.abs(r()) * 0.75;
+      const t = i / drag.length;
+      drag[i] *= grip * Math.min(1, t * 9) * (1 - t) ** 0.8;
+    }
+    mix(out, drag, 0, 1.5);
+    mix(out, knock(210 * pitch, { q: 6, decay: 0.035, seed: seed + 2, seconds: 0.2 }), 0, 0.7);
+    mix(out, knock(330 * pitch, { q: 7, decay: 0.03, seed: seed + 3, seconds: 0.12 }), 0.21, 0.4);
+    return finish(yard(out), 0.44);
+  };
+  /** The hollow ring of an oil drum. */
+  const drum = (seconds, decay, seed) => {
+    const out = buffer(seconds);
+    for (const [freq, gain, k] of [
+      [148, 1, 1],
+      [263, 0.7, 0.8],
+      [431, 0.5, 0.6],
+      [702, 0.3, 0.45],
+      [1190, 0.18, 0.3],
+    ])
+      mix(out, env(osc(seconds, freq), 0.001, decay * k), 0, gain);
+    return mix(out, env(biquad(noise(0.06, seed), 'bandpass', 1900, 0.8), 0.001, 0.01), 0, 0.8);
+  };
+  const box = (root, notes, seconds, decay = 0.35) => arpeggio(root, notes, seconds, decay);
+  return {
+    step: foot(1500, 2101),
+    'step-2': foot(1250, 2105),
+    push: scrape(2111, 1),
+    'push-2': scrape(2121, 1.12),
+    roll: () => {
+      const out = buffer(0.8);
+      const rumble = biquad(noise(0.75, 2131), 'bandpass', 210, 1.1);
+      for (let i = 0; i < rumble.length; i++) {
+        const t = i / RATE;
+        rumble[i] *=
+          (0.6 + 0.4 * Math.sin(t * 74)) * Math.min(1, t * 30) * Math.max(0, 1 - t / 0.75) ** 1.2;
+      }
+      mix(out, rumble, 0, 2.4);
+      mix(out, drum(0.5, 0.09, 2132), 0, 0.35);
+      return finish(yard(out), 0.46);
+    },
+    clank: () => finish(yard(drum(0.7, 0.16, 2141), 0.14), 0.5),
+    stuck: () => {
+      const out = buffer(0.3);
+      mix(out, thump(0.25, 150, 74, 0.04, 2151, 600), 0, 1);
+      mix(out, knock(240, { q: 5, decay: 0.03, seed: 2152, seconds: 0.2 }), 0.01, 0.6);
+      return finish(yard(out), 0.44);
+    },
+    plate: () => {
+      const out = buffer(0.4);
+      mix(out, thump(0.15, 260, 120, 0.02, 2161, 1500), 0, 0.8);
+      mix(
+        out,
+        box(
+          659.25,
+          [
+            [0, 0],
+            [5, 0.07],
+          ],
+          0.36,
+          0.12,
+        ),
+        0.03,
+        0.6,
+      );
+      return finish(yard(out), 0.4);
+    },
+    gate: () => {
+      const out = buffer(0.55);
+      // Steel posts sliding in their sleeves, and home.
+      const slide = biquad(noise(0.34, 2171), 'bandpass', (t) => 2300 - t * 3200, 3);
+      for (let i = 0; i < slide.length; i++) slide[i] *= Math.sin((i / slide.length) * Math.PI);
+      mix(out, slide, 0, 0.8);
+      for (let i = 0; i < 3; i++)
+        mix(
+          out,
+          knock(620 + i * 90, { q: 12, decay: 0.03, seed: 2172 + i }),
+          0.27 + i * 0.022,
+          0.6,
+        );
+      mix(out, thump(0.2, 130, 60, 0.05, 2176, 700), 0.3, 0.8);
+      return finish(yard(out, 0.14), 0.42);
+    },
+    found: () =>
+      finish(
+        yard(
+          box(
+            1046.5,
+            [
+              [0, 0],
+              [4, 0.07],
+              [7, 0.14],
+              [12, 0.21, 1.2],
+            ],
+            1,
+            0.22,
+          ),
+          0.22,
+          0.6,
+        ),
+        0.46,
+      ),
+    back: () => {
+      const out = buffer(0.24);
+      mix(
+        out,
+        env(
+          osc(0.2, (t) => 640 - t * 1700),
+          0.006,
+          0.05,
+        ),
+        0,
+        0.6,
+      );
+      mix(out, env(biquad(noise(0.18, 2181), 'bandpass', 900, 1.2), 0.02, 0.04), 0, 0.5);
+      return finish(out, 0.28);
+    },
+    hint: () =>
+      finish(
+        yard(
+          box(
+            587.33,
+            [
+              [0, 0],
+              [7, 0.1],
+            ],
+            0.8,
+            0.2,
+          ),
+          0.2,
+          0.5,
+        ),
+        0.4,
+      ),
+    bone: () => {
+      const out = buffer(0.5);
+      mix(out, knock(1250, { q: 14, decay: 0.03, seed: 2191 }), 0, 0.6);
+      mix(out, box(783.99, [[0, 0]], 0.45, 0.14), 0.01, 0.8);
+      return finish(yard(out, 0.18), 0.46);
+    },
+    win: () => {
+      const out = buffer(2);
+      const tune = [
+        [0, 0],
+        [7, 0.12],
+        [4, 0.24],
+        [7, 0.36],
+        [12, 0.48, 1.1],
+        [9, 0.66],
+        [16, 0.84, 1.2],
+      ];
+      mix(out, box(523.25, tune, 2, 0.5));
+      mix(
+        out,
+        box(
+          261.63,
+          [
+            [0, 0],
+            [5, 0.48],
+            [0, 0.84],
+          ],
+          2,
+          0.6,
+        ),
+        0,
+        0.45,
+      );
+      return finish(yard(out, 0.24, 0.8), 0.6);
     },
   };
 }
@@ -4713,6 +4911,7 @@ const SOUNDS = {
   'noi-thu': floatingMarket(),
   'do-san-ho': reef(),
   'trau-ve-chuong': buffaloes(),
+  'tim-cun': boxYard(),
   'dao-xuyen-dao': digging(),
   'vot-rac': seaSweep(),
   'bai-giu-xe': parking(),

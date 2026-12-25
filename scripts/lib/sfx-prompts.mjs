@@ -237,6 +237,10 @@ export const RECORDINGS = {
     seconds: 1,
   },
   'big-splash': { say: 'A heavy animal plunging into a pond, one big deep splash', seconds: 1.5 },
+  puppy: {
+    say: 'A small puppy barking happily, four separate short high-pitched yips with a pause between each, close, dry',
+    seconds: 2,
+  },
   'baby-calf': { say: 'A newborn calf mooing once, high and sweet, on a farm', seconds: 1.2 },
   chew: { say: 'A horse chewing crunchy hay, loud and close up', seconds: 1.3 },
   cowbell: {
@@ -478,6 +482,13 @@ export const SOUNDS = {
     horn: { long: 0.45, loud: -18, takes: [['van-horn-1']] },
     rush: { long: 1.8, loud: -19, fade: 0.6, takes: [['street-1']] },
     stamp: { long: 0.3, loud: -12, takes: [['bump-2', { from: 0.1 }]] },
+  },
+  'tim-cun': {
+    bark: {
+      ...{ long: 0.26, loud: -15 },
+      takes: [['puppy-1'], ['puppy-1', { from: 0.4 }], ['puppy-1', { from: 1.45 }]],
+    },
+    splash: { long: 0.9, loud: -16, takes: [['big-splash-2'], ['big-splash-3']] },
   },
   'trau-ve-chuong': {
     slide: {
