@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|thuoc-bac]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku|thuoc-bac]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -3056,6 +3056,140 @@ function notebook() {
   };
 }
 
+/** Sudoku's page: a ballpoint and a pencil on newsprint, an eraser, a rubber stamp and pages turned. */
+function morningPaper() {
+  /** One stroke of a point over rough paper on wood. */
+  const stroke = (seconds, seed, { pitch = 1, press = 1 } = {}) => {
+    const out = buffer(seconds + 0.12);
+    const grit = noise(seconds, seed);
+    const slip = biquad(noise(seconds, seed + 1), 'lowpass', 170);
+    for (let i = 0; i < grit.length; i++) {
+      const t = i / grit.length;
+      grit[i] *=
+        Math.sin(Math.PI * (0.08 + t * 0.92)) ** 0.7 * (0.5 + Math.min(1.4, Math.abs(slip[i]) * 9));
+    }
+    mix(out, biquad(grit, 'bandpass', 2700 * pitch, 0.9), 0, 1);
+    mix(out, biquad(grit, 'bandpass', 1050 * pitch, 1.4), 0, 0.75);
+    mix(out, biquad(grit, 'lowpass', 340), 0, 0.8 * press);
+    mix(
+      out,
+      knock(420, { q: 3, decay: 0.014, click: 0.4, seed: seed + 2, seconds: 0.1 }),
+      0,
+      0.4 * press,
+    );
+    return out;
+  };
+  const written = (lengths, seed, peak, options) => {
+    const out = buffer(lengths.reduce((sum, s) => sum + s + 0.03, 0.15));
+    let at = 0;
+    for (const [i, seconds] of lengths.entries()) {
+      mix(out, stroke(seconds, seed + i * 5, options), at, 1);
+      at += seconds + 0.03;
+    }
+    return finish(reverb(out, { wet: 0.06, size: 0.6, tail: 0.4 }), peak, 0.04);
+  };
+  const pencil = { pitch: 0.72, press: 0.5 };
+  const bells = (notes, seconds, decay, peak) =>
+    finish(reverb(arpeggio(523.25, notes, seconds, decay), { wet: 0.26 }), peak);
+  return {
+    write: () => written([0.16], 951, 0.5),
+    'write-2': () => written([0.11, 0.08], 961, 0.5),
+    'write-3': () => written([0.2], 971, 0.46, { pitch: 1.08 }),
+    note: () => written([0.075], 981, 0.3, pencil),
+    'note-2': () => written([0.05, 0.05], 984, 0.28, pencil),
+    pencil: () => written([0.05, 0.06, 0.05, 0.07, 0.05, 0.06, 0.05], 991, 0.34, pencil),
+    // Rubber rubs to and fro.
+    erase: () => {
+      const out = buffer(0.36);
+      for (let i = 0; i < 3; i++) {
+        const rub = biquad(noise(0.09, 1011 + i), 'bandpass', 620 + (i % 2) * 190, 1.2);
+        for (let k = 0; k < rub.length; k++) rub[k] *= Math.sin((Math.PI * k) / rub.length);
+        mix(out, rub, i * 0.08, 1 - i * 0.2);
+      }
+      return finish(out, 0.4, 0.04);
+    },
+    clash: () => {
+      const out = buffer(0.3);
+      mix(out, knock(230, { q: 5, decay: 0.05, click: 0.2, seed: 1021 }), 0, 1);
+      mix(out, knock(205, { q: 5, decay: 0.05, click: 0.2, seed: 1022, seconds: 0.2 }), 0.08, 0.8);
+      return finish(out, 0.36);
+    },
+    full: () =>
+      bells(
+        [
+          [7, 0],
+          [12, 0.08],
+        ],
+        0.9,
+        0.2,
+        0.34,
+      ),
+    hint: () =>
+      bells(
+        [
+          [4, 0],
+          [9, 0.11],
+        ],
+        1,
+        0.26,
+        0.38,
+      ),
+    page: () => {
+      const seconds = 0.42;
+      const out = buffer(0.7);
+      const air = biquad(noise(seconds, 1031), 'bandpass', (t) => 1500 + 3600 * t, 0.8);
+      for (let i = 0; i < air.length; i++) air[i] *= Math.sin((Math.PI * i) / air.length) ** 1.4;
+      mix(out, air, 0, 0.6);
+      const r = random(1033);
+      for (let i = 0; i < 16; i++)
+        mix(
+          out,
+          biquad(
+            env(noise(0.03, 1040 + i), 0.0004, 0.005),
+            'bandpass',
+            1500 + Math.abs(r()) * 3600,
+            1.6,
+          ),
+          Math.abs(r()) * seconds * 0.9,
+          0.3 + Math.abs(r()) * 0.4,
+        );
+      mix(out, biquad(env(noise(0.12, 1060), 0.002, 0.024), 'lowpass', 900), 0.38, 0.8);
+      return finish(out, 0.42, 0.05);
+    },
+    // The stamp comes down on the table through the paper, and its rubber lets go.
+    stamp: () => {
+      const out = buffer(0.6);
+      mix(
+        out,
+        env(
+          osc(0.3, (t) => 78 + 90 * Math.exp(-t * 60)),
+          0.001,
+          0.07,
+        ),
+        0,
+        1,
+      );
+      mix(out, knock(360, { q: 3, decay: 0.03, click: 0.5, seed: 1071 }), 0, 0.8);
+      mix(out, biquad(env(noise(0.06, 1073), 0.004, 0.014), 'bandpass', 1300, 1.2), 0.2, 0.3);
+      return finish(reverb(out, { wet: 0.12, size: 0.6, tail: 0.4 }), 0.7);
+    },
+    done: () =>
+      bells(
+        [
+          [0, 0],
+          [4, 0.11],
+          [7, 0.22],
+          [12, 0.33],
+          [9, 0.48, 0.7],
+          [16, 0.6, 1.1],
+        ],
+        2.1,
+        0.55,
+        0.5,
+      ),
+  };
+}
+
 /** Tiến Lên's newer sounds; the rest of its set is recorded. */
 function lacquerTable() {
   const flick = (seed, freq) => env(biquad(noise(0.1, seed), 'bandpass', freq, 0.9), 0.002, 0.018);
@@ -4498,12 +4632,77 @@ function liarsDice() {
   };
 }
 
+/** 2048 Sơn Mài: lacquered wood sliding on a tray, two tiles clapped together, and a small bronze gong. */
+function lacquerTray() {
+  const room = (out, wet = 0.1, size = 0.5) => reverb(out, { wet, size, tail: 0.3 });
+  const wood = (freq, seed, decay = 0.05) => knock(freq, { q: 10, decay, click: 0.35, seed });
+  const slide = (seed, freq) => {
+    const out = buffer(0.22);
+    const rub = biquad(noise(0.16, seed), 'bandpass', (t) => freq + t * 2600, 1.4);
+    mix(out, env(rub, 0.03, 0.035, 0.03), 0, 0.5);
+    mix(out, wood(freq * 0.42, seed + 1, 0.03), 0.095, 0.55);
+    return finish(room(out), 0.3);
+  };
+  const merge = (seed, freq) => {
+    const out = buffer(0.4);
+    mix(out, wood(freq, seed), 0, 1);
+    mix(out, wood(freq * 1.52, seed + 1, 0.035), 0.012, 0.6);
+    mix(out, boom(0.25, { from: 190, to: 90, body: 0.045, bright: 700, seed }), 0, 0.5);
+    return finish(room(out, 0.12), 0.55);
+  };
+  const gong = (freq, seconds) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain, decay] of [
+      [1, 1, 0.55],
+      [1.5, 0.45, 0.4],
+      [2.02, 0.4, 0.28],
+      [2.74, 0.22, 0.16],
+      [4.1, 0.1, 0.07],
+    ])
+      mix(out, env(osc(seconds, freq * ratio), 0.003, decay), 0, gain);
+    return out;
+  };
+  return {
+    slide: () => slide(1201, 1100),
+    'slide-2': () => slide(1207, 1240),
+    'slide-3': () => slide(1213, 1010),
+    merge: () => merge(1221, 640),
+    'merge-2': () => merge(1227, 668),
+    'merge-3': () => merge(1233, 617),
+    gong: () => finish(room(gong(311, 1.6), 0.2, 0.9), 0.42),
+    blocked: () => finish(room(wood(210, 1241, 0.04)), 0.34),
+    undo: () => {
+      const out = buffer(0.3);
+      const rub = biquad(noise(0.2, 1243), 'bandpass', (t) => 3400 - t * 9500, 1.4);
+      mix(out, env(rub, 0.05, 0.05), 0, 0.5);
+      mix(out, wood(420, 1244, 0.03), 0.15, 0.6);
+      return finish(room(out), 0.36);
+    },
+    win: () => {
+      const out = buffer(2.8);
+      mix(out, gong(196, 2.7), 0, 0.8);
+      for (const [i, freq] of [392, 493.88, 587.33, 783.99].entries())
+        mix(out, bell(freq, 1.6, 0.4), 0.12 + i * 0.11, 0.45);
+      return finish(room(out, 0.25, 1), 0.6);
+    },
+    stuck: () => {
+      const out = buffer(1.2);
+      mix(out, wood(330, 1251, 0.07), 0, 0.8);
+      mix(out, wood(247, 1252, 0.09), 0.17, 0.9);
+      mix(out, gong(147, 1), 0.34, 0.5);
+      return finish(room(out, 0.18, 0.8), 0.5);
+    },
+  };
+}
+
 const SOUNDS = {
   'thuoc-bac': apothecary(),
+  'son-mai': lacquerTray(),
   'xuc-xac-noi-doi': liarsDice(),
   'rao-lang': bambooYard(),
   'tam-quoc-sat': warTable(),
   caro: notebook(),
+  sudoku: morningPaper(),
   'ban-trung': eggs(),
   'banh-mi': sandwiches(),
   'vua-lua': riceFarm(),

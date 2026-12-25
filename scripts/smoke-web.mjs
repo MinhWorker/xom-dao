@@ -10,7 +10,7 @@
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
 // Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
 // sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, Thương Hội Ngọc
-// put a jewel aside, take gems and buy, and Tiệm Thuốc Bắc brew a tea and ask for a hint. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
+// put a jewel aside, take gems and buy, 2048 Sơn Mài swipe and undo, and Tiệm Thuốc Bắc brew a tea. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -47,6 +47,8 @@ const games =
         'tam-quoc-sat',
         'rao-lang',
         'thuong-hoi-ngoc',
+        'son-mai',
+        'sudoku',
         'thuoc-bac',
       ];
 const children = [];
@@ -273,6 +275,8 @@ const READY = {
   'xuc-xac-noi-doi': '#view',
   'rao-lang': '#yard',
   'thuong-hoi-ngoc': 'body[data-ready]',
+  'son-mai': '#view',
+  sudoku: '#board',
   'thuoc-bac': '#pot',
 };
 /** Games for one: no computer takes a seat. */
@@ -291,6 +295,8 @@ const SOLO = new Set([
   'bai-giu-xe',
   'mua-roi-bong',
   'vot-rac',
+  'son-mai',
+  'sudoku',
   'thuoc-bac',
 ]);
 /** How many computers a Match needs, when not one. */
@@ -318,6 +324,81 @@ const SCENARIOS = {
     await page.click('.ask-hint');
     await until('the hint', async () => (await run()).hints['mut-gung'] === 1);
     return 'burnt a tea, brewed it right and asked for a hint';
+  },
+  sudoku: async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the run on the server', run);
+    await page.waitForSelector('#board .given');
+    const { answer, open } = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('#board .cell')];
+      return {
+        answer: window.sudoku.answer(),
+        open: all.flatMap((c, i) => (c.classList.contains('given') ? [] : [i])),
+      };
+    });
+    const [first, second, ...rest] = open;
+    const pick = (cell) => page.click(`[data-cell="${cell}"]`);
+    const key = (digit) => page.click(`#pad .key:nth-child(${digit})`);
+    await pick(first);
+    await page.click('#tools .tool:nth-child(3)');
+    await key(answer[first]);
+    await until('the note', async () => (await run()).notes[first]);
+    await page.click('#tools .tool:nth-child(3)');
+    await key(answer[first]);
+    await until('the digit', async () => (await run()).marks[first] === answer[first]);
+    // The rest by keys, and a wrong digit put right by a hint.
+    await pick(second);
+    await page.keyboard.press(String((answer[second] % 9) + 1));
+    await page.click('#tools .tool:nth-child(5)');
+    await until('the wrong digit to go', async () => {
+      const now = await run();
+      return now.hints === 1 && !now.marks[second];
+    });
+    for (const cell of [second, ...rest]) {
+      await pick(cell);
+      await page.keyboard.press(String(answer[cell]));
+    }
+    const { stars } = await until('the solved level', async () => {
+      const now = await run();
+      return now.done && now;
+    });
+    if (stars[0] !== 2) throw new Error(`the first level gave ${stars[0]} stars`);
+    await page.click('#end .main');
+    await until('the next level', async () => (await run()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#pile:not([hidden]) .level.done');
+    return `solved the first level of ${open.length} cells for two stars and looked through the pile`;
+  },
+  'son-mai': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the tray on the server', run);
+    const KEYS = { U: 'ArrowUp', D: 'ArrowDown', L: 'ArrowLeft', R: 'ArrowRight' };
+    for (let i = 0; i < 30; i++) {
+      const [dir] = await until('a way to swipe', () => page.evaluate(() => window.sonMai.ways()));
+      await page.keyboard.press(KEYS[dir]);
+      await until(`swipe ${i + 1}`, () => page.evaluate((n) => window.sonMai.state().moves > n, i));
+    }
+    const before = await until('30 swipes on the server', async () => {
+      const now = await run();
+      return now.moves === 30 && now;
+    });
+    if (!before.score) throw new Error('30 swipes merged nothing');
+    await page.click('#undo');
+    const after = await until('the undo on the server', async () => {
+      const now = await run();
+      return now.undos === before.undos - 1 && now;
+    });
+    if (after.board.join() === before.board.join()) throw new Error('the undo changed nothing');
+    const box = await page.locator('#view').boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const [dir] = await page.evaluate(() => window.sonMai.ways());
+    const [dx, dy] = { U: [0, -80], D: [0, 80], L: [-80, 0], R: [80, 0] }[dir];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await page.mouse.up();
+    await until('the finger swipe on the server', async () => (await run()).moves === 31);
+    return `30 swipes made ${before.score} points; an undo and a swipe by finger went through`;
   },
   'xuc-xac-noi-doi': async ({ page, state }) => {
     const view = async () => (await state()).players[0]?.view;
