@@ -278,6 +278,15 @@ Where to look:
   (`PATTERNS`, `DYES`), `houses.ts` gives each house its tiles and front, `layout.ts` (tested on every level
   and window shape) places all, and `street.ts` is the page of levels. `?demo&level=<n>&solved=<n>&low` plays
   with no server; `window.gachBong.piece(i)` and `.cell(x, y)` tell browser tests where to press and drop.
+- **Tiệm Thuốc Bắc** (`games/thuoc-bac`) is the solo Game of trying things out: up to four ingredients, a base, a fire
+  and a time either make a recipe or tell the player what is off (`judge` in `server/game/rules.ts`: one thing at a time,
+  and only of recipes whose ingredients are at hand). The run ends when all recipes are found. `RECIPES` and `RAWS` are in
+  `content.ts`; a run keeps recipes by `id`. Something `che` is used by another recipe and gets a drawer, anything else must not be
+  (tested, as is that a new recipe can always be made in the worst order). A new recipe or ingredient needs its picture in `client/art.ts` (SVG text
+  on 64 units, `TINT` for the pot's colour) and a clue a guest would say. The client is HTML and SVG: `scene.ts` has the room, the
+  pot and ông lang, moved by CSS from `data-fire` on the stage and `cooking` on the body, `layout.ts` (tested) places all, `book.ts` is the notebook, `fx.ts` the
+  steam and sparks. The pot cooks on the client's clock and the brew is one input, sent as it is lifted. `?demo&found=<n>&low`
+  plays with no server, `n` recipes in; `window.thuocBac.set(base, fire, items)` fills the pot.
 - **Nối Thú Chợ Nổi** (`games/noi-thu`) is the solo Game of pairs against the clock: a rope with at most two
   bends joins two boats with the same animal (`server/game/path.ts`), and then the rest drift with the
   level's current (`current.ts`: every current is a list of lanes, head first, which poles and water
@@ -405,6 +414,23 @@ Where to look:
   `acts.ts` has the scene of each finished picture (things move as puppets, `Show` draws ink and light), `words.ts`
   its riddle and lines, and `layout.ts` (tested) where screen, room and wheels go. `?demo&level=<1-40>&solved=<n>&low`
   plays a level with no server; `window.muaRoiBong` (`spot(item)`, `wall(x, y)`, `hint()`) serves browser tests.
+- **2048 Sơn Mài** (`games/son-mai`) is the solo Game of 2048 on a lacquer tray. A tile is its power of two (`n` is 2^n) and
+  `swipe` in `server/game/rules.ts` tells where each tile went, for the rules and the client's slide alike. An undo brings
+  back the luck too (`rng` in `Past`), so it never draws another new tile for the same swipe. The client is a 2D canvas that
+  draws only while something moves: `art.ts` paints each tile (`LOOKS`, `MOTIFS`), the tray and the pond once per window
+  size, `scene.ts` plays one `Show` at a time and a new swipe cuts the last one short, `layout.ts` (tested) lays out any window.
+  `?demo[=seed]&board=<16 powers>&score=<n>&undos=<n>&low` plays with no server from that board; `window.sonMai.ways()` tells
+  browser tests which swipes move something.
+- **Sudoku** (`games/sudoku`) is the solo Game of 150 levels in five grades, all open from the start. The run never
+  ends; the score is the stars (1 to 3, one less for each hint) of every level times its grade's `worth`. In
+  `server/game`, `board.ts` has the units and candidates, `logic.ts` solves as a person does (`TIER`: singles, locked
+  digits, pairs, triples, fish and wings), which proves the levels, grades them and gives the hints, and `rules.ts` has the
+  inputs; levels left unfinished stay in `drafts`. `levels.ts` is made by `npm run levels -w @xomdao/game-sudoku`
+  (about 10 s) by the `PLANS` in `sim/levels.ts`. Stars go by a level's place in `ALL`, so never make released levels again;
+  new grades go at the end. The client is HTML and SVG, a page of a newspaper: `grid.ts` changes only the cells whose look
+  changed, `glyphs.ts` has the pen strokes of the written digits, `pile.ts` the page of levels, and `style.css` lays out a
+  wide, a tall and a large window (which also shows the table and `ads.ts`). `?demo&level=<0-149>&solved=<n of each
+  grade>&left=<empty cells>&ticks=<n>&low` plays with no server; `window.sudoku.answer()` serves browser tests.
 - **Soon Games**: none now; a new one is added as described below.
 - **Skills** in `.claude/skills/`: `anti-slop-game-ui` (when designing, implementing or reviewing a
   game's board, HUD, menus or overlays).
@@ -528,7 +554,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, and Tìm Cún Con's must find its first puppy and walk by a tap
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, and Tìm Cún Con's must find its first puppy and walk by a tap
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

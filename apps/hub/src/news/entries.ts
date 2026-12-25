@@ -32,6 +32,84 @@ export const ENTRIES: readonly NewsEntry[] = [
     ],
   },
   {
+    id: 'thuoc-bac',
+    kind: 'Game mới',
+    title: 'Tiệm Thuốc Bắc',
+    date: '2026-12-25',
+    gameId: 'thuoc-bac',
+    pictures: [
+      { files: ['thuoc-bac-nau'], alt: 'Nồi gà tần trên bếp than, tủ thuốc bên cạnh' },
+      { files: ['thuoc-bac-bai-moi'], alt: 'Vừa tìm ra Cháo hạt sen, hai vị mới về tiệm' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Trộn vị thuốc, chọn nước, canh lửa, nhấc nồi đúng lúc. Không ai chỉ công thức, cứ thử cho tới khi đầy cuốn sổ.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: '63 bài', text: 'từ chén trà gừng tới viên Trường Sinh Đan.' },
+          { head: 'Làm ra rồi dùng lại', text: 'gừng khô, men rượu, cả tro bếp đều thành vị mới.' },
+          { head: 'Ông lang', text: 'nếm thử và mách nồi vừa rồi sai ở đâu.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'sudoku',
+    kind: 'Game mới',
+    title: 'Sudoku',
+    date: '2026-12-25',
+    gameId: 'sudoku',
+    pictures: [
+      { files: ['sudoku-trang-bao'], alt: 'Trang ô số trên tờ Báo Xóm Đảo, cạnh ly cà phê sữa đá' },
+      { files: ['sudoku-chong-bao'], alt: 'Chồng đề bậc Khó, chín đề đã giải' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Tờ báo sáng, cây bút bi và 150 đề ô số. Đề nào cũng giải được bằng suy luận, không phải đoán mò.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Năm bậc khó', text: 'từ Dễ tới Cao thủ, bậc nào cũng mở sẵn.' },
+          { head: 'Ghi nháp', text: 'bằng bút chì, hoặc để game tự nháp giúp.' },
+          { head: 'Gợi ý', text: 'chỉ ra ô chắc chắn và lý do, mất một sao.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'son-mai',
+    kind: 'Game mới',
+    title: '2048 Sơn Mài',
+    date: '2026-12-25',
+    gameId: 'son-mai',
+    pictures: [
+      { files: ['son-mai-khay'], alt: 'Khay sơn mài với các ô từ 2 tới 1024 bên hồ sen' },
+      { files: ['son-mai-vang-la'], alt: 'Hai ô 1024 vừa nhập thành ô vàng lá 2048' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Vuốt cho các ô sơn mài trượt đi, hai ô giống nhau chạm nhau thì nhập làm một. Dồn được tới ô vàng lá 2048 là thắng, rồi cứ thế chơi tiếp.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Mỗi số một hoa văn',
+            text: 'từ vỏ trứng, lá tre, hoa sen tới vàng lá và xà cừ.',
+          },
+          { head: 'Lùi lại', text: 'được 3 lần, dồn ra ô mới từ 256 trở lên thì được thêm.' },
+          { head: 'Chơi một mình', text: 'ván dở được lưu, đua điểm trên Bảng vàng.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'thuong-hoi-ngoc',
     kind: 'Game mới',
     title: 'Thương Hội Ngọc',
