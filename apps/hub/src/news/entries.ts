@@ -6,6 +6,34 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'rao-lang',
+    kind: 'Game mới',
+    title: 'Rào Làng',
+    date: '2026-12-25',
+    gameId: 'rao-lang',
+    pictures: [
+      { files: ['rao-lang-san'], alt: 'Gà, vịt, heo, trâu giữa sân làng với mấy đoạn rào tre' },
+      { files: ['rao-lang-dich'], alt: 'Gà về tới dải đỏ, giấy màu rơi khắp sân' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Gà, vịt, heo, trâu đua nhau chạy qua sân làng. Mỗi lượt đi một bước, hoặc dựng một đoạn rào bắt người khác đi vòng.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: '2 đến 4 người', text: 'rủ bạn vào phòng, thiếu người thì thêm máy.' },
+          {
+            head: 'Rào có hạn',
+            text: 'hai người chơi thì mỗi người chỉ có 10 đoạn, dựng rồi là đứng tới hết ván.',
+          },
+          { head: 'Phải chừa lối', text: 'không ai được nhốt ai, chỉ được làm cho đường xa thêm.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'ban-trung-thu-thach',
     kind: 'Cập nhật',
     title: 'Bắn Trứng: thử thách mỗi ngày',
