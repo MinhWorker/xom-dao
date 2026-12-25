@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#ece4d0" />
+    <title>Sudoku</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="table" id="table" aria-hidden="true"></div>
+    <main class="sheet" id="sheet">
+      <div class="plate" aria-hidden="true">
+        <span>Số ra sáng nay</span><b>Báo Xóm Đảo</b><span>Trang giải trí</span>
+      </div>
+      <aside class="ads" id="ads" aria-hidden="true"></aside>
+      <header class="head">
+        <button id="list" type="button" aria-label="Chọn đề"></button>
+        <h1><span id="grade">Sudoku</span> <small id="number"></small></h1>
+      </header>
+      <div class="status" id="status">
+        <button id="clock" type="button" aria-label="Tạm nghỉ"></button>
+        <p id="say" role="status"></p>
+        <span id="left"></span>
+      </div>
+      <section class="board" id="board" aria-label="Ô số"></section>
+      <section class="rest" id="rest" hidden></section>
+      <div class="pad" id="pad"></div>
+      <div class="tools" id="tools"></div>
+      <section class="end" id="end" role="status" hidden></section>
+    </main>
+    <main class="pile" id="pile" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
