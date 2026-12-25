@@ -4,7 +4,7 @@
   the web.
 - **Splash art is drawn in code**: the 20:9 Sea chart backgrounds (each Game's `hub/key-art.png`
   and each Island's `apps/hub/src/island-art/<island>.png`, 2560×1152) come from
-  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|islands]`. A Game's splash uses its client's own colours
+  `npm run splash -- [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|islands]`. A Game's splash uses its client's own colours
   and shapes, so it matches the game (Tiến Lên: a hand of its
   own cards on its lacquer table, by `scripts/lib/tien-len-paint.js`; Cờ Vua: its own pieces and
   board from a player's seat, by `scripts/lib/co-vua-paint.js`; Cờ Tướng and Cờ Vây likewise, by

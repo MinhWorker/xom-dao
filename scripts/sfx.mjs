@@ -1,5 +1,5 @@
 // Synthesizes the sound effects of the Games made without recorded sounds, as mono 16-bit WAV:
-//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc]     (no argument: all of them)
+//   node scripts/sfx.mjs [caro|ca-ngua|hai-chien|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|tien-len|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai]     (no argument: all of them)
 // Every sound is built from noise, oscillators, envelopes, filters and a small room reverb, so a
 // sound changes by editing its recipe below and running the script again.
 import { writeFileSync } from 'node:fs';
@@ -4308,7 +4308,71 @@ function liarsDice() {
   };
 }
 
+/** 2048 Sơn Mài: lacquered wood sliding on a tray, two tiles clapped together, and a small bronze gong. */
+function lacquerTray() {
+  const room = (out, wet = 0.1, size = 0.5) => reverb(out, { wet, size, tail: 0.3 });
+  const wood = (freq, seed, decay = 0.05) => knock(freq, { q: 10, decay, click: 0.35, seed });
+  const slide = (seed, freq) => {
+    const out = buffer(0.22);
+    const rub = biquad(noise(0.16, seed), 'bandpass', (t) => freq + t * 2600, 1.4);
+    mix(out, env(rub, 0.03, 0.035, 0.03), 0, 0.5);
+    mix(out, wood(freq * 0.42, seed + 1, 0.03), 0.095, 0.55);
+    return finish(room(out), 0.3);
+  };
+  const merge = (seed, freq) => {
+    const out = buffer(0.4);
+    mix(out, wood(freq, seed), 0, 1);
+    mix(out, wood(freq * 1.52, seed + 1, 0.035), 0.012, 0.6);
+    mix(out, boom(0.25, { from: 190, to: 90, body: 0.045, bright: 700, seed }), 0, 0.5);
+    return finish(room(out, 0.12), 0.55);
+  };
+  const gong = (freq, seconds) => {
+    const out = buffer(seconds);
+    for (const [ratio, gain, decay] of [
+      [1, 1, 0.55],
+      [1.5, 0.45, 0.4],
+      [2.02, 0.4, 0.28],
+      [2.74, 0.22, 0.16],
+      [4.1, 0.1, 0.07],
+    ])
+      mix(out, env(osc(seconds, freq * ratio), 0.003, decay), 0, gain);
+    return out;
+  };
+  return {
+    slide: () => slide(1201, 1100),
+    'slide-2': () => slide(1207, 1240),
+    'slide-3': () => slide(1213, 1010),
+    merge: () => merge(1221, 640),
+    'merge-2': () => merge(1227, 668),
+    'merge-3': () => merge(1233, 617),
+    gong: () => finish(room(gong(311, 1.6), 0.2, 0.9), 0.42),
+    blocked: () => finish(room(wood(210, 1241, 0.04)), 0.34),
+    undo: () => {
+      const out = buffer(0.3);
+      const rub = biquad(noise(0.2, 1243), 'bandpass', (t) => 3400 - t * 9500, 1.4);
+      mix(out, env(rub, 0.05, 0.05), 0, 0.5);
+      mix(out, wood(420, 1244, 0.03), 0.15, 0.6);
+      return finish(room(out), 0.36);
+    },
+    win: () => {
+      const out = buffer(2.8);
+      mix(out, gong(196, 2.7), 0, 0.8);
+      for (const [i, freq] of [392, 493.88, 587.33, 783.99].entries())
+        mix(out, bell(freq, 1.6, 0.4), 0.12 + i * 0.11, 0.45);
+      return finish(room(out, 0.25, 1), 0.6);
+    },
+    stuck: () => {
+      const out = buffer(1.2);
+      mix(out, wood(330, 1251, 0.07), 0, 0.8);
+      mix(out, wood(247, 1252, 0.09), 0.17, 0.9);
+      mix(out, gong(147, 1), 0.34, 0.5);
+      return finish(room(out, 0.18, 0.8), 0.5);
+    },
+  };
+}
+
 const SOUNDS = {
+  'son-mai': lacquerTray(),
   'xuc-xac-noi-doi': liarsDice(),
   'rao-lang': bambooYard(),
   'tam-quoc-sat': warTable(),

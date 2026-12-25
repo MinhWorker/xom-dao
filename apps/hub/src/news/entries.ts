@@ -6,6 +6,34 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'son-mai',
+    kind: 'Game mới',
+    title: '2048 Sơn Mài',
+    date: '2026-12-25',
+    gameId: 'son-mai',
+    pictures: [
+      { files: ['son-mai-khay'], alt: 'Khay sơn mài với các ô từ 2 tới 1024 bên hồ sen' },
+      { files: ['son-mai-vang-la'], alt: 'Hai ô 1024 vừa nhập thành ô vàng lá 2048' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Vuốt cho các ô sơn mài trượt đi, hai ô giống nhau chạm nhau thì nhập làm một. Dồn được tới ô vàng lá 2048 là thắng, rồi cứ thế chơi tiếp.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Mỗi số một hoa văn',
+            text: 'từ vỏ trứng, lá tre, hoa sen tới vàng lá và xà cừ.',
+          },
+          { head: 'Lùi lại', text: 'được 3 lần, dồn ra ô mới từ 256 trở lên thì được thêm.' },
+          { head: 'Chơi một mình', text: 'ván dở được lưu, đua điểm trên Bảng vàng.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'thuong-hoi-ngoc',
     kind: 'Game mới',
     title: 'Thương Hội Ngọc',
