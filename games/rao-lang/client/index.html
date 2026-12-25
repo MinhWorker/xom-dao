@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#4f6331" />
+    <title>Rào Làng</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="yard" aria-label="Sân làng"></canvas>
+    <div class="shade"></div>
+    <main class="table">
+      <section class="seats" id="seats"></section>
+      <div id="spot"></div>
+      <section class="actions" id="actions">
+        <p class="fault" id="fault" role="status"></p>
+        <button class="act" id="pile" type="button" hidden></button>
+        <button class="act" id="turn-fence" type="button" hidden>Xoay</button>
+        <button class="act primary" id="build" type="button" hidden>Dựng rào</button>
+        <button class="act" id="drop" type="button" hidden>Thôi</button>
+      </section>
+    </main>
+    <p class="banner" id="banner" aria-live="polite"></p>
+    <p class="toast" id="toast" role="status"></p>
+    <template id="seat">
+      <section class="seat">
+        <span class="avatar" aria-hidden="true"><span class="initial"></span><img alt="" draggable="false" hidden /></span>
+        <span class="info"><span class="name"></span><span class="who"></span></span>
+        <span class="steps"><b></b><small>bước</small></span>
+        <span class="fences" role="img"></span>
+      </section>
+    </template>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

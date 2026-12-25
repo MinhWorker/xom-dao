@@ -45,6 +45,7 @@ const games =
         'mua-roi-bong',
         'vot-rac',
         'tam-quoc-sat',
+        'rao-lang',
       ];
 const children = [];
 const output = [];
@@ -267,6 +268,7 @@ const READY = {
   'mua-roi-bong': '#view',
   'vot-rac': '#view',
   'tam-quoc-sat': '#stage',
+  'rao-lang': '#yard',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -289,6 +291,25 @@ const SOLO = new Set([
 const BOTS = { 'tam-quoc-sat': 3 };
 
 const SCENARIOS = {
+  'rao-lang': async ({ page, state }) => {
+    const view = async () => (await state()).players[0]?.view;
+    const myTurn = () => page.evaluate(() => window.raoLang.myTurn());
+    const tap = async (what, n) => {
+      const at = await page.evaluate(([name, i]) => window.raoLang[name](i), [what, n]);
+      await page.touchscreen.tap(at.x, at.y);
+    };
+    await until('the turn', myTurn, 40);
+    const [ahead] = await page.evaluate(() => window.raoLang.steps());
+    await tap('cellAt', ahead);
+    await until('the step', async () => (await view()).runners[0].cell === ahead);
+    await until('the next turn', myTurn, 40);
+    // A finger only places the fence: the button builds it.
+    await tap('slotAt', 0);
+    await page.locator('#build:not([hidden]):not([disabled])').click({ timeout: 5000 });
+    await until('the fence', async () => (await view()).fences.some((f) => f.by === 0));
+    await sleep(900);
+    return `drew the yard, stepped to plot ${ahead} and built a fence`;
+  },
   'tam-quoc-sat': async ({ page, state }) => {
     const view = async () => (await state()).players[0]?.view;
     await page.locator('.offer').first().click({ timeout: 15000 });
