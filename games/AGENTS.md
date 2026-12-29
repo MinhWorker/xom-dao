@@ -359,6 +359,16 @@ Where to look:
   window; a tall one shows it turned a quarter. `vehicles.ts`, `people.ts`, `town.ts` and `ground.ts` build the
   models, `looks.ts` the colours of each place. `?demo&level=<1-72>&low` plays with no server;
   `window.baiGiuXe.way()` and `.at(vehicle)` tell browser tests what to move next and where to tap.
+- **Lò Rèn Cuối Xóm** (`games/lo-ren`) is the solo Game of a blacksmith: a customer orders a weapon against a beast, the
+  player mixes metals, works them in four steps by hand and the customer fights with the result. The run never ends; the
+  score is the seals (three a level). `server/game/content.ts` has every number (metals, alloys, beasts, the 30 `ROWS`;
+  deeper levels grow from the last twelve), `craft.ts` what a mix makes, `steps.ts` the four steps, `fight.ts` works a whole
+  fight out at once and `player.ts` is a steady hand (`work`) for tests and pictures. `npm run simulate -w
+  @xomdao/game-lo-ren -- [--hand 0.8] [--tune]` plays the levels with a hand of that skill; run it after changing a number,
+  and `rules.test.ts` proves that each level can be won with its wish met. The client is a 2D canvas (`smithy.ts` the shop
+  and bench, `arena.ts` the fight, `steel.ts` the metal's outline and glow; `beasts.ts`, `folk.ts` and `wares.ts` are SVG)
+  under HTML pages (`pages.ts`). Only a step of work pauses; the rest is against no clock. `?demo&level=<0->&coins=&scales=&stock=<id>:<n>,...&tools=<id>:<n>,...&alloys=<id>,...&low`
+  sets a run up; `window.loRen` has `state()`, `work(ticks?)`, `mix(...)` and `spot(x)` for browser tests.
 - **Đàn Kiến Tha Mồi** (`games/dan-kien`) is the solo incremental of an ant colony: the player draws scent trails
   on the floor of six places of a house, ants fetch what lies near them, and moving house starts over stronger. The
   score is what whole foods brought (`points`). In `server/game`, `content.ts` has the foods, enemies, places, rooms
@@ -556,7 +566,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, and Tìm Cún Con's must find its first puppy and walk by a tap
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, Tìm Cún Con's must find its first puppy and walk by a tap, and Lò Rèn Cuối Xóm's must forge its first knife and win with it
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

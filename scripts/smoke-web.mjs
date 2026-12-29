@@ -10,7 +10,8 @@
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
 // Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
 // sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, Thương Hội Ngọc
-// put a jewel aside, take gems and buy, 2048 Sơn Mài swipe and undo, Tiệm Thuốc Bắc brew a tea, and Tìm Cún Con find its first puppy. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
+// put a jewel aside, take gems and buy, 2048 Sơn Mài swipe and undo, Tiệm Thuốc Bắc brew a tea, Tìm Cún Con find its first puppy, and Lò Rèn
+// Cuối Xóm forge its first knife by hand and win with it. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -52,6 +53,7 @@ const games =
         'thuoc-bac',
         'tim-cun',
         'giu-ai',
+        'lo-ren',
       ];
 const children = [];
 const output = [];
@@ -282,6 +284,7 @@ const READY = {
   'thuoc-bac': '#pot',
   'tim-cun': '#view',
   'giu-ai': 'canvas',
+  'lo-ren': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -304,6 +307,7 @@ const SOLO = new Set([
   'thuoc-bac',
   'tim-cun',
   'giu-ai',
+  'lo-ren',
 ]);
 /** How many computers a Match needs, when not one. */
 const BOTS = { 'tam-quoc-sat': 3 };
@@ -787,6 +791,59 @@ const SCENARIOS = {
       async () => (await state()).players[0]?.view?.state.army[0] === 1,
     );
     return 'mined bamboo and hired an archer';
+  },
+  'lo-ren': async ({ page, state }) => {
+    const run = async () => (await state()).players[0]?.view?.state;
+    await until('the smithy on the server', run);
+    await page.click('[data-go="bench"]');
+    for (const id of ['sat', 'sat', 'than']) await page.click(`[data-ware="${id}"] .put`);
+    await page.click('[data-go="forge"]');
+    const job = (step) =>
+      until(`the ${step}`, () =>
+        page.evaluate((s) => {
+          const it = window.loRen.state().job;
+          return it?.step === s && it.rest === 0 && it;
+        }, step),
+      );
+    // The bellows by hand, then the rest of the pot with a steady one.
+    await job('melt');
+    await page.hover('#hold');
+    await page.mouse.down();
+    await until('the fire', () => page.evaluate(() => window.loRen.state().job.heat > 0.4));
+    await page.mouse.up();
+    await page.evaluate(() => window.loRen.work());
+    await job('shape');
+    for (const x of [150, 450, 750]) {
+      const at = await page.evaluate((to) => window.loRen.spot(to), x);
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await sleep(450);
+      await page.mouse.up();
+    }
+    const beaten = await page.evaluate(() => window.loRen.state().job.cells);
+    if (!(Math.max(...beaten) > 0.5)) throw new Error(`three blows left ${beaten}`);
+    await page.evaluate(() => window.loRen.work());
+    await job('quench');
+    await page.evaluate(() => window.loRen.work());
+    await job('edge');
+    const [from, to] = await page.evaluate(() => [window.loRen.spot(20), window.loRen.spot(980)]);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 30 });
+    await page.mouse.up();
+    await page.evaluate(() => window.loRen.work());
+    await until('the knife', async () => (await run()).weapon);
+    await page.click('[data-go="fight"]', { timeout: 10_000 });
+    await until('the fight', async () => (await run()).fight);
+    await page.click('#skip');
+    await page.click('[data-go="home"]', { timeout: 10_000 });
+    const { level, seals, coins } = await until('the next order', async () => {
+      const now = await run();
+      return now.level === 1 && now;
+    });
+    await page.click('.nav:nth-child(1)');
+    await page.waitForSelector('#page:not([hidden]) .spot.here');
+    return `forged a knife, won with it (seals ${seals[0]}, ${coins} coins) and took order ${level + 1}`;
   },
   'tim-cun': async ({ page, state }) => {
     const yard = async () => (await state()).players[0]?.view?.state;

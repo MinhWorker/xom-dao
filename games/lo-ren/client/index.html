@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#1a1120" />
+    <title>Lò Rèn Cuối Xóm</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div class="purse" id="purse"></div>
+    <section class="home" id="home" aria-label="Đơn hàng" hidden></section>
+    <section class="work" id="work" aria-label="Lò rèn" hidden>
+      <ol class="steps" id="steps"></ol>
+      <button class="iron" id="helper" type="button" hidden></button>
+      <button class="iron" id="done" type="button" hidden>Xong</button>
+      <button class="hot" id="hold" type="button"></button>
+    </section>
+    <div class="stamp" id="stamp" aria-live="polite" hidden></div>
+    <section class="fight" id="fight" aria-label="Trận đánh" hidden>
+      <button class="iron" id="fast" type="button">Nhanh ×2</button>
+      <button class="iron" id="skip" type="button">Xem kết quả</button>
+    </section>
+    <main class="page" id="page" hidden></main>
+    <section class="veil" id="card" role="dialog" aria-label="Vũ khí" hidden></section>
+    <section class="veil" id="pause" role="dialog" aria-label="Tạm nghỉ" hidden>
+      <div class="card">
+        <h2>Lò đang nghỉ</h2>
+        <button class="hot" id="resume" type="button">Rèn tiếp</button>
+      </div>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
