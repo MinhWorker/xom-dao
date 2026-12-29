@@ -454,6 +454,8 @@ Where to look:
   `RealtimeGame`: `init`/`input`/`tick`/`view`/`result`/`bot`, a fixed tick and 10-20 Hz
   snapshots).
 
+- `games/giu-ai` (Giữ Ải) uses 20 ticks per second. Mine crews, wave order and combat live in `server/game/PassGame.ts`. `?demo&level=1` opens a pass and `&battle` stages an attack.
+
 ## Two SDKs, for now
 
 - `@xomdao/sdk` is the SDK of the new platform: `Game`, `turnRules`, `testGame`,
