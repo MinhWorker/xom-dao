@@ -1,4 +1,3 @@
-/** Tiệm Thuốc Bắc's sounds (made by `node scripts/sfx.mjs thuoc-bac`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({

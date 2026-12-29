@@ -1,4 +1,3 @@
-/** Múa Rối Bóng's sounds (made by `node scripts/sfx.mjs mua-roi-bong`; the animals are recordings). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({

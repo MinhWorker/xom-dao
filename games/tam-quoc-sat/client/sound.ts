@@ -1,5 +1,3 @@
-/** Tam Quốc Sát's sound effects, played through Web Audio at the Hub's volume (made by `scripts/sfx.mjs`
- * and cut by `scripts/sfx-record.mjs`). */
 import type { BridgeSettings } from '@xomdao/bridge';
 
 const URLS = import.meta.glob('../assets/*.wav', {

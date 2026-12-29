@@ -1,4 +1,3 @@
-/** Bắn Trứng's sounds (made by `node scripts/sfx.mjs ban-trung`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({

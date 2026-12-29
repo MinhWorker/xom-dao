@@ -1,4 +1,3 @@
-/** Vựa Lúa's sounds (made by `node scripts/sfx.mjs vua-lua`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({
