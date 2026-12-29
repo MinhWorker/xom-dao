@@ -51,6 +51,7 @@ const games =
         'sudoku',
         'thuoc-bac',
         'tim-cun',
+        'giu-ai',
       ];
 const children = [];
 const output = [];
@@ -280,6 +281,7 @@ const READY = {
   sudoku: '#board',
   'thuoc-bac': '#pot',
   'tim-cun': '#view',
+  'giu-ai': '#plus0',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -301,6 +303,7 @@ const SOLO = new Set([
   'sudoku',
   'thuoc-bac',
   'tim-cun',
+  'giu-ai',
 ]);
 /** How many computers a Match needs, when not one. */
 const BOTS = { 'tam-quoc-sat': 3 };
@@ -774,6 +777,16 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#village:not([hidden]) .field .bells');
     return 'herded the first buffaloes home, went on to the second field and opened the village';
+  },
+  'giu-ai': async ({ page, state }) => {
+    for (let i = 0; i < 3; i++) await page.click('#plus0');
+    await page.click('#start');
+    await page.click('#hire0', { timeout: 15000 });
+    await until(
+      'the first archer',
+      async () => (await state()).players[0]?.view?.state.army[0] === 1,
+    );
+    return 'mined bamboo and hired an archer';
   },
   'tim-cun': async ({ page, state }) => {
     const yard = async () => (await state()).players[0]?.view?.state;
