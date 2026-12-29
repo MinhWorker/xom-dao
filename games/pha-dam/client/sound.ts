@@ -1,11 +1,13 @@
-/** Phá Đám Cưới Chuột's sounds (made by `node scripts/sfx.mjs pha-dam`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 import type { Event } from '../server/game/model.js';
 import { pieceOf } from '../server/game/pieces.js';
 
 export const sounds = new Sounds({
   stretch: new URL('../assets/stretch.wav', import.meta.url).href,
-  shoot: new URL('../assets/shoot.wav', import.meta.url).href,
+  shoot: [
+    new URL('../assets/shoot.wav', import.meta.url).href,
+    new URL('../assets/shoot-2.wav', import.meta.url).href,
+  ],
   dash: new URL('../assets/dash.wav', import.meta.url).href,
   split: new URL('../assets/split.wav', import.meta.url).href,
   slam: new URL('../assets/slam.wav', import.meta.url).href,

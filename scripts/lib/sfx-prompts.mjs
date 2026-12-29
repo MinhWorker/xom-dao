@@ -503,8 +503,6 @@ export const SOUNDS = {
     gold: { long: 0.9, loud: -16, fade: 0.4, takes: [['coins-1', { from: 0.35 }]] },
     page: { long: 0.35, loud: -21, takes: [['paper-1', { from: 0.75 }]] },
     stamp: { long: 0.3, loud: -12, takes: [['bump-2', { from: 0.1 }]] },
-    win: { long: 2.6, loud: -15, fade: 1, takes: [['guzheng-win-2']] },
-    lose: { long: 2.2, loud: -18, fade: 1, takes: [['guzheng-lose-1']] },
   },
   'tim-cun': {
     bark: {

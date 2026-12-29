@@ -17,7 +17,7 @@ import {
   WIN_WAIT,
 } from './model.js';
 import { advance, type Body, type Push, wake, wakeAround } from './physics.js';
-import { BITE, FRUITS, pieceOf, SEED, shapeOf } from './pieces.js';
+import { BITE, FRUITS, type Fruit, pieceOf, SEED, shapeOf } from './pieces.js';
 
 type Emit = (event: Event) => void;
 
