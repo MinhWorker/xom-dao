@@ -1,4 +1,3 @@
-/** Cúp Điện's sounds (made by `node scripts/sfx.mjs cup-dien`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({
