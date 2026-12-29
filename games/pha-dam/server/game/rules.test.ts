@@ -41,10 +41,11 @@ const shoot = (x: number, y: number): Input => ({ act: 'shoot', x, y });
 const trick: Input = { act: 'trick' };
 
 describe('levels', () => {
-  it('can all be won by the way they keep, with the jar broken', () => {
-    ALL.forEach(({ way, par }, i) => {
+  it.each(ALL.map((level, i) => [i + 1, level] as const))(
+    '%i can be won by the way it keeps, with the jar broken',
+    (n, { way, par }) => {
       const state = newRun();
-      begin(state, i);
+      begin(state, n - 1);
       for (const [x, y, t] of way) {
         play(state, 1, { 0: shoot(x, y) });
         for (let k = 1; k < 1500 && state.phase === 'fly'; k++)
@@ -56,11 +57,11 @@ describe('levels', () => {
         )
           step(state, [], none);
       }
-      expect(state.phase, `level ${i + 1}`).toBe('won');
-      expect((state.seals[i] ?? 0) & (SEALS.rats | SEALS.jar), `level ${i + 1}`).toBe(5);
-      expect(par, `level ${i + 1}`).toBeLessThanOrEqual(levelAt(i).fruits.length);
-    });
-  });
+      expect(state.phase).toBe('won');
+      expect((state.seals[n - 1] ?? 0) & (SEALS.rats | SEALS.jar)).toBe(5);
+      expect(par).toBeLessThanOrEqual(levelAt(n - 1).fruits.length);
+    },
+  );
 
   it('have a jar each, and keep their state small', () => {
     ALL.forEach((_, i) => {
