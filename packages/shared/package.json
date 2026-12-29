@@ -42,6 +42,7 @@
     "@xomdao/game-dat-bom": "*",
     "@xomdao/game-do-san-ho": "*",
     "@xomdao/game-gach-bong": "*",
+    "@xomdao/game-giu-ai": "*",
     "@xomdao/game-hai-chien": "*",
     "@xomdao/game-mat-chuoc": "*",
     "@xomdao/game-mau-binh": "*",

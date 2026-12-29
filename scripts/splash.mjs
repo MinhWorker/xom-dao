@@ -1,5 +1,5 @@
 // Draws splash art (2560×1152, 20:9) in code, in the Game's own colours:
-//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku|thuoc-bac|tim-cun|pha-dam|islands]
+//   node scripts/splash.mjs [caro|tien-len|co-ty-phu|hai-chien|ca-ngua|co-vay|co-vua|co-tuong|co-dam|bai-cao|mau-binh|mat-chuoc|trung-thu|bom-nguyen-to|dat-bom|ban-trung|banh-mi|vua-lua|cup-dien|gach-bong|noi-thu|do-san-ho|phao-hoa|trau-ve-chuong|dan-kien|dao-xuyen-dao|bai-giu-xe|mua-roi-bong|vot-rac|tam-quoc-sat|o-an-quan|rao-lang|xuc-xac-noi-doi|thuong-hoi-ngoc|son-mai|sudoku|thuoc-bac|tim-cun|giu-ai|pha-dam|islands]
 //                                                                  (no argument: all of them)
 // Tiến Lên is drawn by the painter of its images (`scripts/lib/tien-len-paint.js`), and Cờ Vua, Cờ Tướng
 // and Cờ Vây by theirs (`co-vua-paint.js`, `co-tuong-paint.js`, `co-vay-paint.js`), in headless Chromium.
@@ -367,6 +367,7 @@ const jobs = {
     'games/trau-ve-chuong/hub/key-art.png',
     await clientSplash('trau-ve-chuong'),
   ],
+  'giu-ai': async () => ['games/giu-ai/hub/key-art.png', await clientSplash('giu-ai')],
   'tim-cun': async () => ['games/tim-cun/hub/key-art.png', await clientSplash('tim-cun')],
   'pha-dam': async () => ['games/pha-dam/hub/key-art.png', await clientSplash('pha-dam')],
   'vot-rac': async () => ['games/vot-rac/hub/key-art.png', await clientSplash('vot-rac')],
