@@ -51,6 +51,7 @@ const games =
         'sudoku',
         'thuoc-bac',
         'tim-cun',
+        'no-than',
       ];
 const children = [];
 const output = [];
@@ -280,6 +281,7 @@ const READY = {
   sudoku: '#board',
   'thuoc-bac': '#pot',
   'tim-cun': '#view',
+  'no-than': '#view',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
@@ -301,6 +303,7 @@ const SOLO = new Set([
   'sudoku',
   'thuoc-bac',
   'tim-cun',
+  'no-than',
 ]);
 /** How many computers a Match needs, when not one. */
 const BOTS = { 'tam-quoc-sat': 3 };
@@ -774,6 +777,31 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#village:not([hidden]) .field .bells');
     return 'herded the first buffaloes home, went on to the second field and opened the village';
+  },
+  'no-than': async ({ page, state }) => {
+    const city = async () => (await state()).players[0]?.view?.state;
+    await until('the city on the server', city);
+    await page.click('.door.to-drum');
+    await page.click('.drums .buy');
+    await until('the sharper bolts', async () => (await city()).ups.ren === 1);
+    await page.click('#page button.shut');
+    await page.click('#go');
+    // The mouse leads the bow after whoever is nearest to the wall.
+    const { slain } = await until(
+      'three foes to fall',
+      async () => {
+        const at = await page.evaluate(() => {
+          const { foes } = window.noThan.state();
+          const [first] = foes.filter((foe) => foe.x < 25).sort((a, b) => a.x - b.x);
+          return first ? window.noThan.at(first.x - 0.4, first.y) : null;
+        });
+        if (at) await page.mouse.move(at.x, at.y);
+        const now = await city();
+        return now.slain >= 3 && now;
+      },
+      50,
+    );
+    return `bought sharper bolts and shot ${slain} foes before the wall`;
   },
   'tim-cun': async ({ page, state }) => {
     const yard = async () => (await state()).players[0]?.view?.state;

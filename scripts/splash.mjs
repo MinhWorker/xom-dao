@@ -368,6 +368,7 @@ const jobs = {
     await clientSplash('trau-ve-chuong'),
   ],
   'tim-cun': async () => ['games/tim-cun/hub/key-art.png', await clientSplash('tim-cun')],
+  'no-than': async () => ['games/no-than/hub/key-art.png', await clientSplash('no-than')],
   'vot-rac': async () => ['games/vot-rac/hub/key-art.png', await clientSplash('vot-rac')],
   'dao-xuyen-dao': async () => [
     'games/dao-xuyen-dao/hub/key-art.png',

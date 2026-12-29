@@ -866,4 +866,17 @@ export const SOUNDS = {
     drawn: { long: 2, loud: -16, fade: 0.8, takes: [['soft-gong-1']] },
     pay: { long: 0.75, loud: -22, takes: [['chips-1'], ['chips-2', { from: 0.52 }]] },
   },
+  'no-than': {
+    rock: {
+      long: 0.8,
+      loud: -15,
+      above: 60,
+      takes: [['rockfall-1'], ['rockfall-2'], ['rockfall-3']],
+    },
+    roar: { long: 1.9, loud: -14, fade: 0.6, takes: [['roar-1'], ['roar-2']] },
+    gong: { long: 1.3, loud: -20, fade: 0.8, takes: [['soft-gong-1'], ['soft-gong-2']] },
+    gnaw: { long: 0.22, loud: -20, takes: [['crunch-1'], ['crunch-1', { from: 1.1 }]] },
+    hammer: { long: 0.3, loud: -19, takes: [['mallet-1'], ['mallet-2']] },
+    spark: { long: 0.9, loud: -16, fade: 0.6, above: 70, takes: [['thunder-1']] },
+  },
 };

@@ -6,6 +6,41 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'no-than',
+    kind: 'Game mới',
+    title: 'Nỏ Thần',
+    date: '2026-12-29',
+    gameId: 'no-than',
+    pictures: [
+      {
+        files: ['no-than-dem'],
+        alt: 'Đêm trước Loa Thành, đàn quái vấp phải hào, luỹ và voi trận',
+      },
+      { files: ['no-than-ngay'], alt: 'Ban ngày đắp luỹ, đào hào và dựng chòi cung' },
+      { files: ['no-than-trong-dong'], alt: 'Cây nâng cấp trên mặt trống đồng' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Ngày đắp luỹ đào hào, đêm tự tay giương nỏ thần giữ Loa Thành trước Hồ Tinh, Ngư Tinh, Mộc Tinh và lũ quái ngày một đông.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Nặn lại chiến trường',
+            text: 'luỹ, hào, bãi chông, rãnh dầu, gỡ ra được trả đủ tiền.',
+          },
+          {
+            head: 'Bốn vũ khí chính',
+            text: 'nỏ, máy bắn đá, hoả hổ, trống sấm, thêm năm vũ khí phụ.',
+          },
+          { head: 'Trống đồng', text: '36 nâng cấp, và 13 mảnh mai rùa vàng giữ mãi mãi.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'tim-cun',
     kind: 'Game mới',
     title: 'Tìm Cún Con',
