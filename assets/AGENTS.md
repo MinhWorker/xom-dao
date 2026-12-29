@@ -91,8 +91,9 @@
   - unsorted ones in `assets/app/audio/unsorted/`.
 - Originals (Veo clips in `assets/**/sfx-selected/`, `xomdao-*` files, downloads in
   `assets/**/sfx/`) are kept as an archive.
-- **Synthesized sounds**: Caro's paper and pens, Hải Chiến's, Cờ Vua's, Cờ Tướng's, Cờ Đam's, Bài Cào's, Mậu Binh's, Mạt Chược's, Đặt Bom's, Bom Nguyên Tố's, Bắn Trứng's, Xe Bánh Mì's, Vựa Lúa's, Cúp Điện's, Gạch Bông's, Nối Thú Chợ Nổi's, Dò San Hô's, Lò Pháo Hoa's, Trâu Về Chuồng's, Đàn Kiến Tha Mồi's, Đào Xuyên Đảo's, Bãi Giữ Xe's, Múa Rối Bóng's, Vớt Rác Biển's, Tam Quốc Sát's, Rào Làng's, Xúc Xắc Nói Dối's, Thương Hội Ngọc's, 2048 Sơn Mài's, Sudoku's, Tiệm Thuốc Bắc's, Tìm Cún Con's and
-  Câu Cá Trung Thu's are made in code by `scripts/sfx.mjs` (`node scripts/sfx.mjs [game]`); change a recipe there and run it again.
+- **Sound effects**: the former synthesized effects in Games and the Hub (win, lose and locked)
+  are edited from OpenAI Sound samples. The shipped WAVs are the source of truth. Keep common cues
+  consistent across Games, especially ticks, refused moves and results. Keep frequent actions short.
 - **To change a sound**, edit the app-ready file in place with ffmpeg, then measure it with
   ffprobe. A sound may also be made once from an original.
   - Cut: `-ss`/`-t` plus a short `afade`.
@@ -103,9 +104,8 @@
   - Music is 128 kbps MP3.
 - **Music**: the app's own tracks (`music-hub-*`, `music-sky-*`) are in `assets/app/audio/`. A Game's
   background music is supplied by the owner.
-- **Recorded sounds**: what synthesis does badly in the solo Games, Mạt Chược, Cờ Vây, Ô Ăn Quan and Tam Quốc Sát (fireworks, blasts,
-  crowds, beasts, water, tools, tiles, stones on wood, a zither) is generated with ElevenLabs by
-  `scripts/sfx-record.mjs`; keep other musical and pitched sounds in `scripts/sfx.mjs`.
+- **ElevenLabs**: preserve the recordings and their variants listed in
+  `scripts/lib/sfx-prompts.mjs`. Use `scripts/sfx-record.mjs` for these only.
   `scripts/lib/sfx-prompts.mjs` holds the prompts (`RECORDINGS`, shared: any Game cuts from any of
   them) and each Game's cuts (`SOUNDS`). The owner has few credits (20 a second), so reuse a recording
   before asking for one. A sound may have several takes (`<name>.wav`, `<name>-2.wav`...), of which the

@@ -1,4 +1,3 @@
-/** Dò San Hô's sounds (made by `node scripts/sfx.mjs do-san-ho`, the recorded ones by `scripts/sfx-record.mjs`). */
 import { Sounds } from '@xomdao/solo/client';
 
 export const sounds = new Sounds({

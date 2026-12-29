@@ -1,5 +1,3 @@
-/** Mạt Chược's sound effects, played through Web Audio at the Hub's volume (recorded by
- * `scripts/sfx-record.mjs`; `tick` made by `scripts/sfx.mjs`). */
 import type { BridgeSettings } from '@xomdao/bridge';
 
 /** A sound with several files plays one of them at random, never the same twice in a row. */
