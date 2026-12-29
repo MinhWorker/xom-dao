@@ -483,6 +483,29 @@ export const SOUNDS = {
     rush: { long: 1.8, loud: -19, fade: 0.6, takes: [['street-1']] },
     stamp: { long: 0.3, loud: -12, takes: [['bump-2', { from: 0.1 }]] },
   },
+  'pha-dam': {
+    knock: {
+      ...{ long: 0.2, loud: -16 },
+      takes: [
+        ['wood-1', { from: 0.25 }],
+        ['wood-1', { from: 0.55 }],
+        ['wood-1', { from: 1.39 }],
+      ],
+    },
+    clink: { long: 0.2, loud: -19, takes: [['clack-1'], ['clack-3']] },
+    thud: { long: 0.3, loud: -12, takes: [['bump-2', { from: 0.1 }], ['bump-3']] },
+    crumble: { long: 0.8, loud: -15, takes: [['rubble-1'], ['rubble-3']] },
+    boom: { long: 1, loud: -9, fade: 0.35, takes: [['blast-1'], ['firework-big-2']] },
+    crackers: { long: 1.2, loud: -16, fade: 0.5, takes: [['crackler-1', { from: 1 }]] },
+    splash: { long: 0.9, loud: -16, takes: [['big-splash-2'], ['big-splash-3']] },
+    dash: { long: 0.5, loud: -17, takes: [['rocket-1']] },
+    split: { long: 0.22, loud: -15, takes: [['cork-1', { from: 0.28 }]] },
+    gold: { long: 0.9, loud: -16, fade: 0.4, takes: [['coins-1', { from: 0.35 }]] },
+    page: { long: 0.35, loud: -21, takes: [['paper-1', { from: 0.75 }]] },
+    stamp: { long: 0.3, loud: -12, takes: [['bump-2', { from: 0.1 }]] },
+    win: { long: 2.6, loud: -15, fade: 1, takes: [['guzheng-win-2']] },
+    lose: { long: 2.2, loud: -18, fade: 1, takes: [['guzheng-lose-1']] },
+  },
   'tim-cun': {
     bark: {
       ...{ long: 0.26, loud: -15 },

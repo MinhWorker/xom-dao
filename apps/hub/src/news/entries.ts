@@ -6,6 +6,35 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'pha-dam',
+    kind: 'Game mới',
+    title: 'Phá Đám Cưới Chuột',
+    date: '2026-12-30',
+    gameId: 'pha-dam',
+    pictures: [
+      { files: ['pha-dam-dong'], alt: 'Trái ớt lao vào rạp tre, chuột và mái rơi tứ tung' },
+      { files: ['pha-dam-ben'], alt: 'Sầu riêng rơi xuống rạp đá bên bến sông' },
+      { files: ['pha-dam-rap'], alt: 'Sầu riêng đâm vào tòa rạp đá của vua chuột' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Lũ chuột trộm gạo của làng rồi dựng rạp làm đám cưới. Kéo ná, nhắm cho chuẩn, bắn trái cây cho sập hết cỗ bàn.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Sáu loại trái',
+            text: 'ớt lao vút, nhãn tách ba, chuối vòng ngược, mít nổ tung.',
+          },
+          { head: 'Tre, gốm, đá', text: 'mỗi thứ gãy đổ một kiểu, đè trúng chuột là xong.' },
+          { head: 'Năm vùng', text: 'từ đồng lúa tới rạp cưới, bốn mươi màn.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'tim-cun',
     kind: 'Game mới',
     title: 'Tìm Cún Con',

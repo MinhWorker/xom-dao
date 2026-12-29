@@ -347,6 +347,19 @@ Where to look:
   `props.ts` and `land.ts` build the models and `looks.ts` the colours of each place. A tap's meaning is `tapOn` in the
   tested `present.ts`; on a tall window the yard is turned over its diagonal (`layout.ts`). `?demo&level=<1-60>&low` plays
   with no server; `window.timCun.way()` and `.at(cell)` tell browser tests the steps left and where to tap.
+- **Phá Đám Cưới Chuột** (`games/pha-dam`) is the solo Game of physics: a cat's sling throws fruit at the castles of a
+  rats' wedding. The run never ends; the score is the seals of every level (rats out, few fruit, gold jar broken), kept as bits
+  (`SEALS`) that several tries gather. `server/game/physics.ts` is a small rigid body engine (circles and convex polygons,
+  stacks that sleep) in exact arithmetic; the impulses that hold a stack up are part of the state (`touch`), so a copy goes on to
+  the same bits. `pieces.ts` has what everything weighs, takes and breaks (`BITE`: each fruit's force on each stuff), `rules.ts`
+  the shots, tricks, harm and blasts, `levels.ts` reads a level's line of text, which sets things down on top of each other.
+  Levels are thought up in `sim/designs.ts`; `npm run levels -w @xomdao/game-pha-dam` (about a minute) finds a way to win each
+  (`sim/solve.ts`), prints how often a rough player does, and writes `data.ts` with the way, which gives the hints and proves the
+  level in the tests. Run it after changing a design, a number in `pieces.ts` or anything in the physics: the ways are exact. Seals go
+  by a level's place in `ALL`: new places go at the end. The client is a 2D canvas in the manner of a Đông Hồ print: `ink.ts` has the dyes,
+  the line and the paper, `rats.ts`, `wares.ts` and `cat.ts` paint who and what, `places.ts` the backdrops, `land.ts` the ground;
+  `view.ts` puts them together under `camera.ts` (tested) and draws at full pace only while something moves. `?demo&level=<1-40>&solved=<n>&low`
+  plays with no server; `window.phaDam.way()`, `.shoot(x, y)` and `.at(x, y)` serve browser tests.
 - **Bãi Giữ Xe** (`games/bai-giu-xe`) is the solo Game of a jammed parking lot: vehicles run until something is in
   their way, and leave for the customers, who want theirs in the order they stand in; others wait at the kerb. The
   run never ends; the score is the helmets of every level (emptied, within the par, a chain), kept as bits
@@ -554,7 +567,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, and Tìm Cún Con's must find its first puppy and walk by a tap
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, Tìm Cún Con's must find its first puppy and walk by a tap, and Phá Đám Cưới Chuột's must win its first level by a drag
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
