@@ -281,7 +281,7 @@ const READY = {
   sudoku: '#board',
   'thuoc-bac': '#pot',
   'tim-cun': '#view',
-  'giu-ai': '#plus0',
+  'giu-ai': 'canvas',
 };
 /** Games for one: no computer takes a seat. */
 const SOLO = new Set([
