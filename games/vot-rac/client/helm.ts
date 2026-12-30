@@ -23,14 +23,14 @@ export class Helm {
     canvas: HTMLElement,
     private readonly stick: HTMLElement,
     private readonly go: (x: number, y: number) => void,
-    tap: () => void,
   ) {
     canvas.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'mouse') this.mouse = { x: e.clientX, y: e.clientY };
+      // The browser also tells of a mouse at rest, whenever what lies under it changes.
+      const still = !this.mouse && !e.movementX && !e.movementY;
+      if (e.pointerType === 'mouse') this.mouse = still ? null : { x: e.clientX, y: e.clientY };
       else if (this.finger?.id === e.pointerId) this.drag(e.clientX, e.clientY);
     });
     canvas.addEventListener('pointerdown', (e) => {
-      tap();
       if (e.pointerType === 'mouse' || this.finger) return;
       canvas.setPointerCapture(e.pointerId);
       this.finger = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };

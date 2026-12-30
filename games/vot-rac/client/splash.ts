@@ -2,7 +2,7 @@
 import { layoutOf } from '../server/game/bays.js';
 import type { State } from '../server/game/model.js';
 import { newRun, step } from '../server/game/rules.js';
-import { newSea, seaStep, take } from '../server/game/sea.js';
+import { goOut, newSea, seaStep, take } from '../server/game/sea.js';
 import { chance } from './paint.js';
 import type { SeaView } from './scene.js';
 
@@ -16,7 +16,10 @@ function halfway(): State {
   state.reached = BAY;
   state.hull = 2;
   Object.assign(state.ups, { reach: 6, pull: 8, hold: 10 });
+  state.phase = 'yard';
   step(state, [{ act: 'sail', bay: BAY }], () => {});
+  goOut(state);
+  state.cans = [];
   Object.assign(state.boat, SPOT);
   const { n, x, y } = layoutOf(BAY);
   for (let i = 0; i < n; i++) {

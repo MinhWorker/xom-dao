@@ -4,7 +4,15 @@
  */
 import { around, type Layout, layoutOf } from '../server/game/bays.js';
 import { CREATURES, FINDS, SPAN, TRASH } from '../server/game/content.js';
-import { cleanOf, holdOf, hullOf, priceOf, reachOf, seaOf } from '../server/game/economy.js';
+import {
+  cleanOf,
+  holdOf,
+  hullOf,
+  priceOf,
+  reachOf,
+  seaOf,
+  tankOf,
+} from '../server/game/economy.js';
 import { type Event, type State, TICK_RATE } from '../server/game/model.js';
 import { clearAt, isAwaited, isGone, NET, sizeOf } from '../server/game/sea.js';
 import { RAFT, WORK } from '../server/game/tuning.js';
@@ -23,6 +31,9 @@ const COAST_SIDE = 320;
 const INK: Tone = [0.03, 0.1, 0.16];
 const FOAM: Tone = [0.97, 1, 0.98];
 const GOLD: Tone = [1, 0.82, 0.25];
+const PETROL: Tone = [1, 0.5, 0.3];
+/** The share of the tank below which the way to the nearest can is shown. */
+const THIRSTY = 0.6;
 
 /** A piece on its way: into the mouth, or from the hold to the press. */
 interface Flight {
@@ -273,6 +284,13 @@ export class SeaView {
         }
         break;
       }
+      case 'can':
+        this.flights.push({
+          ...{ sprite: this.atlas.can, x: event.x, y: event.y, to: -1, t: 0, long: 0.3 },
+          ...{ bow: 0.3, turn: 7, size: 1 },
+        });
+        this.burst(event.x, event.y, 14, size * 0.8, PETROL, true);
+        break;
       case 'swirl':
         this.shake = 0.35;
         for (let i = 0; i < 3; i++)
@@ -566,6 +584,18 @@ export class SeaView {
           ...{ sx: size * Math.abs(Math.sin(time * 2)), angle: time, tone: FOAM },
         });
     }
+    state.cans.forEach(({ x, y }, i) => {
+      const beat = (time * 0.9 + i * 0.4) % 1;
+      batch.put(atlas.ring, x, y, {
+        ...{ sx: size * (1.8 + beat * 2.4), tone: PETROL, alpha: (1 - beat) * 0.95 },
+      });
+      batch.put(atlas.can, x + size * 0.12, y + size * 0.2, {
+        ...{ sx: size * 1.7, tone: INK, flat: 1, alpha: 0.3 },
+      });
+      batch.put(atlas.can, x, y + Math.sin(time * 2 + i) * 0.1 * size, {
+        ...{ angle: Math.sin(time * 1.4 + i * 2) * 0.22, sx: size * 1.7 },
+      });
+    });
     const { raft } = layout;
     this.press = Math.max(0, this.press - 0.06);
     const squash = 1 + Math.sin(this.press * 9) * this.press * 0.05;
@@ -777,6 +807,13 @@ export class SeaView {
         ...(tone && { tone }),
       });
     };
+    if (state.phase === 'yard') return;
+    if (state.fuel < tankOf(state) * THIRSTY) {
+      const can = [...state.cans].sort(
+        (a, b) => Math.hypot(a.x - boat.x, a.y - boat.y) - Math.hypot(b.x - boat.x, b.y - boat.y),
+      )[0];
+      if (can) point(can.x, can.y, PETROL);
+    }
     if (full || isAwaited(state)) point(layout.raft.x, layout.raft.y);
     if (sea.done || clean > 0.8) {
       const nearest = [
