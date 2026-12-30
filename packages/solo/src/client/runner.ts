@@ -37,7 +37,7 @@ export interface SoloRunnerDeps<Event> {
  */
 export class SoloRunner<State, Input, Options, Event> {
   paused = false;
-  /** The Hub's menu is open or the guide is being read: nothing passes, and an input waits for the first tick after it. */
+  /** The Hub's menu is open: nothing passes, and an input waits for the first tick after it. */
   held = false;
   private run: Run<State> | null = null;
   private log: TimedInput<Input>[] = [];

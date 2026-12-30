@@ -6,6 +6,30 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'thuoc-bac-keo-tha',
+    kind: 'Cập nhật',
+    title: 'Tiệm Thuốc Bắc: bếp cháy thật',
+    date: '2026-12-30',
+    gameId: 'thuoc-bac',
+    pictures: [
+      { files: ['thuoc-bac-keo'], alt: 'Củ sâm đang được thả vào nồi sôi trên bếp lửa to' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Lửa liếm quanh nồi, nước sôi sùng sục, còn vị thuốc thì cầm lên thả vào nồi.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Thanh lửa', text: 'kéo lên cho lửa lớn, kéo xuống cho riu riu.' },
+          { head: 'Nhãn vị thuốc', text: 'mỗi vị kể nó hợp gì, ưa nấu kiểu nào, để đoán bài.' },
+          { head: 'Có người chỉ', text: 'lần đầu vào tiệm sẽ được dẫn nấu chén trà gừng.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'lo-ren',
     kind: 'Game mới',
     title: 'Lò Rèn Cuối Xóm',

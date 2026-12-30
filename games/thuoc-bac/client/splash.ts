@@ -1,7 +1,8 @@
 /** `?splash`: the pot at work before the round window, which the Hub's art is made from (`scripts/splash.mjs`). */
 import { icon } from './art.js';
 import { el, pic } from './dom.js';
-import { paddle, room, stove } from './scene.js';
+import { Hearth } from './hearth.js';
+import { herbs, kettle, paddle, room, stove } from './scene.js';
 
 /** What flies about the pot: place in px of 2560 × 1152, size and turn. */
 const ABOUT: [id: string, x: number, y: number, size: number, turn: number][] = [
@@ -29,7 +30,7 @@ export function stage() {
     overflow: 'hidden',
     background: '#1f4a44',
   });
-  const wall = el('div', { html: room() });
+  const wall = el('div', { html: room() + herbs() });
   Object.assign(wall.style, {
     position: 'absolute',
     left: '560px',
@@ -37,8 +38,20 @@ export function stage() {
     width: '2300px',
     height: '1360px',
   });
-  wall.querySelector('svg')?.setAttribute('overflow', 'visible');
-  const pot = el('div', { class: 'pot', html: `<i class="paddle">${paddle()}</i>${stove()}` });
+  for (const it of wall.children) {
+    it.setAttribute('overflow', 'visible');
+    (it as HTMLElement).style.position = 'absolute';
+  }
+  const [flames, soup] = [el('canvas', { class: 'flames' }), el('canvas', { class: 'soup' })];
+  const pot = el(
+    'div',
+    { class: 'pot' },
+    pic(stove(), 'part'),
+    flames,
+    pic(kettle(), 'part'),
+    soup,
+    pic(paddle(), 'paddle'),
+  );
   Object.assign(pot.style, {
     position: 'absolute',
     left: '1385px',
@@ -46,7 +59,10 @@ export function stage() {
     width: '680px',
     height: '772px',
   });
-  pot.style.setProperty('--soup', '#c9742a');
+  const hearth = new Hearth(flames, soup);
+  hearth.resize(680 / 176);
+  for (let i = 0; i < 180; i++)
+    hearth.draw(1 / 60, { fire: 3, soup: 'rgb(201 116 42)', cooking: true });
   const kitchen = el('div', { class: 'stage', data: { fire: '3' } }, wall, pot);
   Object.assign(kitchen.style, { display: 'block', inset: '0' });
   for (const [id, x, y, size, turn] of ABOUT) {

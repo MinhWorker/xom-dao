@@ -113,15 +113,9 @@ export function createSoloApp<State, Input, Options, Event>(
     drawUntil = performance.now() + REDRAW_MS;
   }
 
-  /** The Hub's menu is open. */
-  let menu = false;
-  /** The Game's guide has something to read. */
-  let reading = false;
-
   function hold(held: boolean) {
-    if (menu === held) return;
-    menu = held;
-    runner.held = menu || reading;
+    if (runner.held === held) return;
+    runner.held = held;
     document.adoptedStyleSheets = held
       ? [...document.adoptedStyleSheets, still]
       : document.adoptedStyleSheets.filter((sheet) => sheet !== still);
@@ -180,8 +174,8 @@ export function createSoloApp<State, Input, Options, Event>(
     if (!ended) runner.advance(ms);
     else if (!runner.settled) runner.advance(ms);
     if (runner.over) end(false);
-    if (menu && now > drawUntil) return;
-    options.onFrame(runner.state, menu ? 0 : Math.min(ms, 100) / 1000, runner.alpha);
+    if (runner.held && now > drawUntil) return;
+    options.onFrame(runner.state, runner.held ? 0 : Math.min(ms, 100) / 1000, runner.alpha);
   }
 
   return {
@@ -195,11 +189,6 @@ export function createSoloApp<State, Input, Options, Event>(
     },
     act: (input: Input) => !ended && !quitting && runner.act(input),
     pause,
-    /** Stops the run's time, not its picture, while the guide has something to read: `createGuide`'s `hold`. */
-    wait(held: boolean) {
-      reading = held;
-      runner.held = menu || reading;
-    },
     /** Ends the run here, with the points it has. */
     quit() {
       if (ended || quitting) return;
