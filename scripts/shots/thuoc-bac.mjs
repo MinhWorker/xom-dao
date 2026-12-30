@@ -17,6 +17,21 @@ export async function fill({ page, sleep }, base, fire, items) {
   await sleep(700);
 }
 
+/** Drags an ingredient from the shelf and holds it over the pot. */
+export async function hold({ page, sleep }, id) {
+  const middle = async (selector) => {
+    const { x, y, width, height } = await page.locator(selector).boundingBox();
+    return [x + width / 2, y + height / 2];
+  };
+  const [x, y] = await middle(item(id));
+  const [px, py] = await middle('#pot .aim');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move((x + px) / 2, (y + py) / 2, { steps: 4 });
+  await page.mouse.move(px + 14, py - 26, { steps: 4 });
+  await sleep(400);
+}
+
 /** Cooks until the incense is at its `mark`, `more` ms into it. */
 export async function cook({ page, sleep }, mark, more = 400) {
   await page.click('#cook');
@@ -51,6 +66,14 @@ export default [
     play: async (it) => {
       await fill(it, 'nuoc', 3, ['gung', 'tao-do', 'cam-thao']);
       await cook(it, 1);
+    },
+  },
+  {
+    name: 'nhan',
+    query: 'demo&found=30',
+    play: async (it) => {
+      await fill(it, 'nuoc', 1, ['ky-tu']);
+      await hold(it, 'cuc');
     },
   },
   {
