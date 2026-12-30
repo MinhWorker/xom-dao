@@ -25,25 +25,20 @@ import {
   workersAt,
 } from '../server/game/nest.js';
 import { HOUSE, TRAILS } from '../server/game/tuning.js';
+import { draw, drawPlace, drawRoom, type SignId, sign } from './art.js';
 import { el, number, pic, some, write } from './dom.js';
-import { paintFloor } from './floors.js';
-import type { IconId } from './icons.js';
-import { layoutOf } from './layout.js';
-import { drawFood, drawRoom } from './rooms.js';
 
 export type Page = 'to' | 'nha' | 'so' | 'doi';
 
-const TABS: readonly { id: Page; name: string; icon: IconId }[] = [
+const TABS: readonly { id: Page; name: string; icon: SignId }[] = [
   { id: 'to', name: 'Tổ kiến', icon: 'to' },
   { id: 'nha', name: 'Trong nhà', icon: 'nha' },
   { id: 'so', name: 'Sổ mồi', icon: 'so' },
-  { id: 'doi', name: 'Dời tổ', icon: 'vuong' },
+  { id: 'doi', name: 'Dời tổ', icon: 'chua' },
 ];
 
 /** Held down, a button buys again after this long, then this often (ms). */
 const HOLD = { first: 420, next: 110 };
-
-const DOTS = 2;
 
 const EFFECT: Record<RoomId, (state: State, rank: number) => string> = {
   tho: (s, n) => `${number(Math.floor(workersAt(n) * (1 + 0.3 * perk(s, 'dong'))))} kiến thợ`,
@@ -62,7 +57,6 @@ export class Book {
   private checks: (() => void)[] = [];
   private sure = false;
   private readonly foods = new Map<string, HTMLCanvasElement>();
-  private readonly floors: HTMLCanvasElement[] = [];
   private hold = 0;
 
   constructor(
@@ -126,12 +120,12 @@ export class Book {
             el(
               'button',
               { class: id === this.page ? 'on' : '', onclick: () => this.turn(id) },
-              pic(icon),
+              sign(icon),
               el('span', {}, name),
             ),
           ),
         ),
-        el('span', { class: 'purse' }, pic('moi'), purse),
+        el('span', { class: 'funds' }, sign('moi'), purse),
         el(
           'button',
           { class: 'shut', label: 'Đóng', onclick: () => this.deps.close() },
@@ -146,12 +140,12 @@ export class Book {
   private price(
     cost: () => number,
     purse: () => number,
-    icon: IconId,
+    icon: SignId,
     input: Input,
     label: string,
   ) {
     const text = el('b');
-    const button = el('button', { class: 'price', label }, pic(icon), text);
+    const button = el('button', { class: 'price', label }, sign(icon), text);
     const buy = (first: boolean) => {
       this.deps.act(input);
       this.hold = window.setTimeout(
@@ -191,8 +185,9 @@ export class Book {
         return el(
           'section',
           { class: `room${locked ? ' locked' : ''}` },
-          drawRoom(id, rank, locked, DOTS),
-          el('h3', {}, name, rank > 0 && el('small', {}, String(rank))),
+          drawRoom(id, rank),
+          rank > 0 && el('span', { class: 'rank' }, String(rank)),
+          el('h3', {}, name),
           locked
             ? el('p', {}, pic('khoa'), `Mở ở ${ZONES[zone]?.name}`)
             : el(
@@ -226,7 +221,6 @@ export class Book {
         const closed = i >= state.open;
         const won = state.won[i] ?? 0;
         const all = [...zone.trophies, ...(zone.last ? [zone.last] : [])];
-        this.floors[i] ??= paintFloor(i, layoutOf(270, 144), DOTS);
         return el(
           'button',
           {
@@ -237,7 +231,7 @@ export class Book {
               this.deps.close();
             },
           },
-          this.floors[i] ?? null,
+          drawPlace(i),
           closed && el('span', { class: 'bolt' }, pic('khoa')),
           el('h3', {}, zone.name),
           el(
@@ -245,7 +239,7 @@ export class Book {
             { class: 'goals' },
             ...all.map(({ kind }, k) => {
               const done = Boolean(won & (1 << (k < zone.trophies.length ? k : 7)));
-              const food = drawFood(kind, 44, done, DOTS);
+              const food = draw(kind, 56, 46, done);
               food.classList.toggle('done', done);
               return food;
             }),
@@ -271,7 +265,7 @@ export class Book {
       ...WHOLES.map((kind) => {
         const count = state.book[kind] ?? 0;
         const id = `${kind}${count > 0}`;
-        const art = this.foods.get(id) ?? drawFood(kind, 104, count > 0, DOTS);
+        const art = this.foods.get(id) ?? draw(kind, 96, 78, count > 0);
         this.foods.set(id, art);
         return el(
           'figure',
@@ -293,7 +287,7 @@ export class Book {
       el(
         'section',
         { class: 'leave' },
-        drawRoom('chua', Math.max(1, level(state, 'chua')), false, DOTS),
+        drawRoom('chua', Math.max(1, level(state, 'chua'))),
         el(
           'div',
           {},
@@ -303,7 +297,7 @@ export class Book {
                 'p',
                 {},
                 'Bỏ lại tổ cũ, sang nhà mới nhiều mồi hơn, mang theo ',
-                el('b', { class: 'gain' }, pic('sua'), `+${jelly}`),
+                el('b', { class: 'gain' }, sign('sua'), `+${jelly}`),
                 ' sữa chúa.',
               )
             : el('p', {}, `Mở ${ZONES[HOUSE.open - 1]?.name} thì kiến chúa mới chịu dời tổ.`),
@@ -325,7 +319,7 @@ export class Book {
               this.sure ? 'Chắc chắn dời' : 'Dời tổ',
             ),
         ),
-        el('span', { class: 'jelly' }, pic('sua'), el('b', {}, number(state.jelly))),
+        el('span', { class: 'jelly' }, sign('sua'), el('b', {}, number(state.jelly))),
       ),
       ...PERK_IDS.map((id) => {
         const { name, says, max } = PERKS[id];
