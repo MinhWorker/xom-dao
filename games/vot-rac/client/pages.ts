@@ -1,4 +1,4 @@
-/** The three pages: the boatyard, the chart of the bays, and the book of what came back or up. */
+/** The three pages between two trips: the boatyard, the chart of the bays, and the book of what came back or up. */
 
 import { bayOf } from '../server/game/bays.js';
 import {
@@ -15,6 +15,7 @@ import {
   type UpgradeId,
 } from '../server/game/content.js';
 import {
+  burnOf,
   cleanOf,
   costOf,
   crewHold,
@@ -27,6 +28,7 @@ import {
   reachOf,
   speedOf,
   swirlSeconds,
+  tankOf,
   topOf,
 } from '../server/game/economy.js';
 import type { Input, State } from '../server/game/model.js';
@@ -35,6 +37,7 @@ import { decimal, money, percent, weight } from './format.js';
 import {
   bottlePicture,
   creaturePicture,
+  doorPicture,
   findPicture,
   hullPicture,
   upgradePicture,
@@ -46,6 +49,8 @@ export type Door = 'shop' | 'chart' | 'book';
 
 /** What an upgrade gives now; `calm` is the state without a whirl or a friend, which would blur it. */
 const GIVES: Record<UpgradeId, (s: State) => string> = {
+  tank: (s) => `${decimal(tankOf(s))} lít`,
+  thrift: (s) => `${decimal(burnOf(s), 2)} lít/giây`,
   reach: (s) => `${decimal(reachOf(s) * 2)} m`,
   pull: (s) => `${weight(pullOf(s))}/giây`,
   hold: (s) => weight(holdOf(s)),
@@ -57,6 +62,12 @@ const GIVES: Record<UpgradeId, (s: State) => string> = {
 };
 const give = (s: State, id: UpgradeId, more = 0) =>
   GIVES[id]({ ...s, swirl: 0, friend: 0, ups: { ...s.ups, [id]: s.ups[id] + more } });
+
+const DOORS: readonly (readonly [Door, string])[] = [
+  ['shop', 'Nâng cấp'],
+  ['chart', 'Hải đồ'],
+  ['book', 'Sổ biển'],
+];
 
 /** While a buying button is held down it buys again this often (ms). */
 const AGAIN_MS = 130;
@@ -70,7 +81,9 @@ export class Pages {
     private readonly state: () => State,
     private readonly act: (input: Input) => void,
     private readonly read: (letter: number) => void,
-    private readonly shut: () => void,
+    private readonly turn: (door: Door) => void,
+    /** Is there a page to turn to, and something new on it? */
+    private readonly marks: (door: Door) => { shown: boolean; fresh: boolean },
   ) {}
 
   open(door: Door | null) {
@@ -88,7 +101,6 @@ export class Pages {
   build() {
     this.live = new Live();
     const { live, state } = this;
-    const title = { shop: 'Bến đóng tàu', chart: 'Hải đồ', book: 'Sổ biển' }[this.door ?? 'shop'];
     const body = el('div', { class: 'body' });
     const build = { shop: this.shop, chart: this.chart, book: this.book }[this.door ?? 'shop'];
     build.call(this, live, body);
@@ -96,9 +108,22 @@ export class Pages {
       el(
         'header',
         {},
-        el('h2', {}, title),
+        el(
+          'nav',
+          {},
+          ...DOORS.map(([door, name]) => {
+            const tab = el(
+              'button',
+              { class: `tab ${door}`, onclick: () => this.turn(door) },
+              pic(doorPicture(door)),
+              el('span', {}, name),
+            );
+            if (door === this.door) tab.setAttribute('aria-current', 'page');
+            live.flag(tab, 'away', () => !this.marks(door).shown);
+            return live.flag(tab, 'fresh', () => this.marks(door).fresh);
+          }),
+        ),
         live.text(el('b', { class: 'cash' }), () => money(state().cash)),
-        el('button', { class: 'close', label: 'Đóng', onclick: this.shut }, '×'),
       ),
       body,
     );

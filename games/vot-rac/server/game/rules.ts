@@ -2,9 +2,9 @@
 
 import { layoutOf } from './bays.js';
 import { HULLS, UPGRADE_IDS, type UpgradeId } from './content.js';
-import { costOf, income, topOf } from './economy.js';
+import { costOf, income, seaOf, topOf } from './economy.js';
 import { type Emit, type Input, type State, TICK_RATE } from './model.js';
-import { moor, newSea, seaStep, sellAll, startSwirl } from './sea.js';
+import { goHome, goOut, moor, newSea, seaStep, startSwirl } from './sea.js';
 import { AWAY, RAFT } from './tuning.js';
 
 export function newRun(seed: number): State {
@@ -16,9 +16,23 @@ export function newRun(seed: number): State {
     ...{ hold: 0, bank: 0, charge: 0, swirl: 0, work: -1, worked: 0, friend: 0 },
     fleet: [],
     met: false,
+    ...{ phase: 'sea', going: false, left: 0, fuel: 0, cans: [], nextCan: 0 },
+    trip: { no: 0, kg: 0, cash: 0, cans: 0, end: null },
     away: null,
   };
-  moor(state);
+  goOut(state);
+  return state;
+}
+
+/** A run from before trips: it goes on in the yard, its engine as good as the rest of the boat. */
+export function fromEndless(old: unknown): State {
+  const state = { ...newRun(0), ...(old as State) };
+  const { reach, pull, hold, speed } = state.ups;
+  const level = Math.floor((reach + pull + hold + speed) / 4);
+  state.ups = { ...state.ups, tank: level, thrift: level };
+  for (const id of ['tank', 'thrift'] as const) state.ups[id] = Math.min(level, topOf(state, id));
+  goHome(state, 'time', () => {});
+  state.trip = { no: 0, kg: 0, cash: 0, cans: 0, end: null };
   return state;
 }
 
@@ -36,12 +50,26 @@ function act(state: State, input: Input, emit: Emit) {
     case 'go':
       state.boat.px = input.x;
       state.boat.py = input.y;
+      if (state.phase === 'sea' && (input.x || input.y)) state.going = true;
       return;
     case 'swirl':
-      startSwirl(state, emit);
+      if (state.going) startSwirl(state, emit);
+      return;
+    case 'rest':
+      state.going = false;
+      Object.assign(state.boat, { vx: 0, vy: 0, px: 0, py: 0 });
+      return;
+    case 'home':
+      if (state.phase === 'sea' && seaOf(state).done) goHome(state, 'back', emit);
+      return;
+    case 'out':
+      if (state.phase !== 'yard') return;
+      goOut(state);
+      emit({ kind: 'out' });
       return;
     case 'buy': {
       const { id } = input;
+      if (state.phase !== 'yard') return;
       if (state.ups[id] >= topOf(state, id) || !pay(state, costOf(state, id), emit)) return;
       state.ups[id]++;
       if (id === 'fleet') {
@@ -55,14 +83,13 @@ function act(state: State, input: Input, emit: Emit) {
     }
     case 'hull': {
       const next = HULLS[state.hull + 1];
-      if (!next || !pay(state, next.cost, emit)) return;
+      if (state.phase !== 'yard' || !next || !pay(state, next.cost, emit)) return;
       state.hull++;
       emit({ kind: 'launched', hull: state.hull });
       return;
     }
     case 'sail':
-      if (input.bay > state.reached || input.bay === state.bay) return;
-      sellAll(state, emit);
+      if (state.phase !== 'yard' || input.bay > state.reached || input.bay === state.bay) return;
       state.bay = input.bay;
       moor(state);
       emit({ kind: 'sailed', bay: state.bay });
@@ -75,7 +102,7 @@ function act(state: State, input: Input, emit: Emit) {
 export function step(state: State, inputs: readonly Input[], emit: Emit) {
   state.tick++;
   for (const input of inputs) act(state, input, emit);
-  seaStep(state, emit);
+  if (state.going) seaStep(state, emit);
   if (state.tick % TICK_RATE === 0) state.cash += income(state);
 }
 
@@ -83,6 +110,7 @@ export function step(state: State, inputs: readonly Input[], emit: Emit) {
 export function goneFor(state: State, seconds: number) {
   state.boat.px = 0;
   state.boat.py = 0;
+  state.going = false;
   if (seconds < AWAY.least) return;
   const cash = income(state, true) * Math.min(seconds, AWAY.hours * 3600) * AWAY.share;
   if (cash < 1) return;

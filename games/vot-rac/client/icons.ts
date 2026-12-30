@@ -2,7 +2,7 @@
 import { BAYS, CREATURES, FINDS, HULLS, TRASH, type UpgradeId } from '../server/game/content.js';
 import { picture } from './atlas.js';
 import { BOATS, helper, PAINT, raft, SHIRTS } from './boats.js';
-import { bottle, FIND_ART } from './finds.js';
+import { bottle, can, FIND_ART } from './finds.js';
 import { LIFE } from './life.js';
 import { type Ctx, curve, dark, disc, hat, line, round, solid, stroke } from './paint.js';
 import { TRASH_LOOKS } from './trash.js';
@@ -22,6 +22,40 @@ const spiral = (c: Ctx, colour: string, width: number) => {
 };
 
 const UPGRADE_ART: Record<UpgradeId, (c: Ctx) => void> = {
+  tank: can,
+  thrift(c) {
+    const drop = curve(
+      [
+        [0, -0.9],
+        [0.44, -0.2],
+        [0.6, 0.3],
+        [0, 0.88],
+        [-0.6, 0.3],
+        [-0.44, -0.2],
+      ],
+      0.8,
+    );
+    solid(c, drop, PAINT.yellow, { rim: 0.09 });
+    stroke(
+      c,
+      [
+        [0, -0.2],
+        [0, 0.46],
+      ],
+      '#24323c',
+      0.15,
+    );
+    stroke(
+      c,
+      [
+        [-0.24, 0.24],
+        [0, 0.48],
+        [0.24, 0.24],
+      ],
+      '#24323c',
+      0.15,
+    );
+  },
   reach(c) {
     stroke(
       c,
@@ -250,7 +284,9 @@ export const trashPicture = (kind: number) => {
   return kept(`trash:${kind}`, (c) => look?.paint(c, look.looks[0] ?? '#fff'));
 };
 
-/** The three buttons of the screen. */
+export const canPicture = () => kept('can', can);
+
+/** The three pages of the yard. */
 export const doorPicture = (door: 'shop' | 'chart' | 'book') =>
   kept(
     `door:${door}`,
