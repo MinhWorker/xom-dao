@@ -31,7 +31,9 @@
 .waking {
   display: flex;
   align-items: center;
+  position: relative;
   gap: var(--space-2);
+  min-height: 2lh;
   margin: 0;
   color: var(--accent);
 }
