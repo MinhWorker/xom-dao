@@ -86,6 +86,20 @@ function around(spots: readonly LightBox[]): LightBox {
   };
 }
 
+/** Spots that overlap become one, so that no ring crosses another. */
+export function joinSpots(spots: readonly LightBox[]): LightBox[] {
+  const joined: LightBox[] = [];
+  for (const spot of spots) {
+    let box = spot;
+    for (let i = joined.findIndex((s) => meet(s, box) > 0); i >= 0; ) {
+      box = around([...joined.splice(i, 1), box]);
+      i = joined.findIndex((s) => meet(s, box) > 0);
+    }
+    joined.push(box);
+  }
+  return joined;
+}
+
 /** Where a note of `size` goes: beside the spots, in the window and clear of the Hub's corner. */
 export function placeNote(
   spots: readonly LightBox[],
@@ -149,7 +163,7 @@ const STYLE = `
 .open .body { display: flex; align-items: center; gap: 8px; }
 button { font: inherit; font-family: var(--light-button-font, inherit); font-weight: 700; border: 0; cursor: pointer;
   border-radius: 8px; pointer-events: auto; touch-action: manipulation; }
-.skip { margin-right: auto; padding: 8px 8px 8px 0; color: inherit; opacity: 0.62; background: none;
+.skip { margin-right: auto; white-space: nowrap; padding: 8px 8px 8px 0; color: inherit; opacity: 0.62; background: none;
   font-size: calc(14px * var(--light-scale, 1)); }
 .open .skip { padding: 4px 0 4px 4px; }
 .next { min-height: 38px; padding: 0 18px; color: var(--light-button-ink, #34130a); background: var(--light-button, #ffb13d); }
@@ -232,12 +246,14 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
     all.hidden = spots === null;
     if (!spots) return;
     const open = step.open === true;
-    const lit = spots.map(({ x, y, w, h }) => ({
-      x: x - PAD,
-      y: y - PAD,
-      w: w + PAD * 2,
-      h: h + PAD * 2,
-    }));
+    const lit = joinSpots(
+      spots.map(({ x, y, w, h }) => ({
+        x: x - PAD,
+        y: y - PAD,
+        w: w + PAD * 2,
+        h: h + PAD * 2,
+      })),
+    );
     light(lit, open);
     const first = spots[0];
     const last = spots.at(-1);

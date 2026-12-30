@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSpotlight, type LightBox, placeNote } from './spotlight.js';
+import { createSpotlight, joinSpots, type LightBox, placeNote } from './spotlight.js';
 
 const corner = { width: 156, height: 52 };
 const size = { w: 300, h: 90 };
@@ -88,5 +88,18 @@ describe('the spotlight', () => {
     light.show(null);
     expect(light.id).toBeNull();
     light.remove();
+  });
+});
+
+describe('joinSpots', () => {
+  it('makes one of those that overlap, also through a third', () => {
+    const a = { x: 0, y: 0, w: 10, h: 10 };
+    const b = { x: 15, y: 0, w: 10, h: 10 };
+    const far = { x: 100, y: 0, w: 10, h: 10 };
+    expect(joinSpots([a, b, far])).toEqual([a, b, far]);
+    expect(joinSpots([a, b, far, { x: 5, y: 5, w: 12, h: 10 }])).toEqual([
+      far,
+      { x: 0, y: 0, w: 25, h: 15 },
+    ]);
   });
 });
