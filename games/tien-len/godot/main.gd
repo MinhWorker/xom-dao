@@ -18,6 +18,7 @@ const SeatView := preload("seat_view.gd")
 const Overlay := preload("overlay.gd")
 const TableView := preload("table_view.gd")
 const Effects := preload("fx.gd")
+const Guide := preload("guide.gd")
 
 const SOUNDS := {
 	"bomb": preload("sounds/bomb.wav"),
@@ -123,6 +124,7 @@ var _effects := Effects.new()
 ## Ripples and rays, under the cards.
 var _pond := Effects.new()
 var _overlay := Overlay.new()
+var _guide := Guide.new()
 var _play_button := Button.new()
 var _pass_button := Button.new()
 var _hint_button := Button.new()
@@ -160,6 +162,8 @@ func _ready() -> void:
 	_build_buttons()
 	add_child(_overlay)
 	_overlay.z_index = 1000
+	add_child(_guide)
+	_guide.z_index = 1001
 	if AudioServer.get_bus_index(EFFECTS_BUS) < 0:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, EFFECTS_BUS)
@@ -294,6 +298,7 @@ func _apply_settings(settings: Dictionary) -> void:
 		AudioServer.set_bus_volume_db(bus, linear_to_db(float(settings["effects"])))
 	if settings.has("graphics"):
 		_low = str(settings["graphics"]) == "low"
+		_guide.calm = _low
 		for seat_view in _seat_views:
 			seat_view.calm = _low
 
@@ -933,6 +938,7 @@ func _relayout() -> void:
 	if not _view.is_empty():
 		_apply_view(_view, false)
 	_layout_buttons()
+	_follow_guide()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1155,13 +1161,34 @@ func _refresh_buttons() -> void:
 			Tween.TRANS_BACK
 		).set_ease(Tween.EASE_OUT)
 	_turn_label.visible = mine
+	_follow_guide()
 	if _autoplay and mine:
 		_autoplay_move.call_deferred()
+
+
+## Tells the guide how the table stands, and where its steps' spots are.
+func _follow_guide() -> void:
+	if _view.get("phase") != "play":
+		_guide.rest()
+		return
+	var hand: Array = _view.get("hand", [])
+	var card := CardView.SIZE * _hand_scale()
+	var fan := Rect2(_hand_slot(0, hand.size())["center"] - card * 0.5, card)
+	fan = fan.merge(Rect2(_hand_slot(hand.size() - 1, hand.size())["center"] - card * 0.5, card))
+	var spots := {
+		Guide.PICK: [fan.grow_side(SIDE_TOP, LIFT), _hint_button.get_rect()],
+		Guide.PLAY: [_play_button.get_rect()],
+		Guide.PASS: [_pass_button.get_rect()],
+	}
+	var mine := _is_my_turn() and not _pending
+	var stuck := mine and _hint_button.disabled
+	_guide.follow(mine, not _play_button.disabled, stuck, _view.get("table") != null, spots)
 
 
 func _on_play() -> void:
 	if _play_button.disabled:
 		return
+	_guide.moved(Guide.PLAY)
 	var cards := _selection()
 	_show_own_play(cards)
 	_send("play", {"cards": cards})
@@ -1189,6 +1216,7 @@ func _show_own_play(cards: Array[int]) -> void:
 func _on_pass() -> void:
 	if _pass_button.disabled:
 		return
+	_guide.moved(Guide.PASS)
 	_send("pass", {})
 
 

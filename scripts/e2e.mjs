@@ -24,6 +24,7 @@ import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { skipGuides } from './lib/guides.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const shots = resolve(root, 'e2e');
@@ -105,6 +106,7 @@ async function seat(browser, { server, hub }, game) {
       hasTouch: true,
       isMobile: true,
     });
+    await skipGuides(context);
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', (error) => who.problems.push(`${who.name}: ${error.message}`));

@@ -15,6 +15,7 @@ import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { skipGuides } from './lib/guides.mjs';
 import { checkRules, PHONES } from './lib/rules-fit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -141,6 +142,7 @@ async function main() {
     /** A signed-in page, as a phone held sideways. */
     async function open(who) {
       const context = await browser.newContext(PHONE);
+      await skipGuides(context);
       await context.addInitScript(
         (token) => localStorage.setItem('xomdao:token', token),
         who.token,
@@ -247,7 +249,9 @@ async function main() {
     await b.screenshot({ path: resolve(shots, 'profile.png') });
 
     // Chi has no account: she opens Alice's link, goes in with only a name, then keeps the account.
-    const chi = await (await browser.newContext(PHONE)).newPage();
+    const chiContext = await browser.newContext(PHONE);
+    await skipGuides(chiContext);
+    const chi = await chiContext.newPage();
     chi.setDefaultTimeout(15000);
     watch(chi);
     await chi.goto(`${hub}/room/${code}`);

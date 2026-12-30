@@ -3,7 +3,6 @@
  * `Helm` steers, `Pages` holds the yard, the chart and the book; this file keeps the few things over the
  * sea, tells what has happened, and sounds it.
  */
-import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { bayOf, layoutOf } from '../server/game/bays.js';
 import {
@@ -640,44 +639,3 @@ window.votRac = {
   },
   state: () => app.runner.state,
 };
-
-const byTouch = matchMedia('(pointer: coarse)').matches;
-const boating = () => !!app.runner.state && veilEl.hidden;
-createGuide({
-  id: 'vot-rac',
-  known: () => !!app.runner.state && (now().cash > 0 || now().kg > 40),
-  hold: app.wait,
-  steps: [
-    {
-      text: byTouch ? 'Kéo ngón tay để lái thuyền.' : 'Đưa chuột tới đâu, thuyền chạy tới đó.',
-      at: () =>
-        boxAround(view.at(now().boat.x, now().boat.y), hullOf(now()).r * view.camera.scale * 3),
-      open: true,
-      when: boating,
-      done: () => !!app.runner.state && now().hold > 0,
-    },
-    {
-      text: 'Rác lọt vào vòng trắng quanh thuyền thì tự bay vào khoang.',
-      at: () =>
-        boxAround(view.at(now().boat.x, now().boat.y), hullOf(now()).r * view.camera.scale * 5),
-      when: boating,
-    },
-    {
-      text: 'Khoang đầy thì chạy về sát bè để bán.',
-      at: '#hold',
-      when: () => boating() && now().hold >= holdOf(now()) * 0.9,
-    },
-    {
-      text: 'Có tiền rồi, vào đây nâng cấp thuyền.',
-      at: '.door.shop:not(.away)',
-      when: () => boating() && affordable(now()),
-      done: () => pages.door === 'shop',
-    },
-    {
-      text: 'Chạm giá để mua.',
-      at: '#page .gear li .price:not([aria-disabled="true"])',
-      when: () => boating() && pages.door === 'shop',
-      change: () => (app.runner.state ? Object.values(now().ups).join() : ''),
-    },
-  ],
-});
