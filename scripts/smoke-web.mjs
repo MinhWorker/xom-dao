@@ -789,8 +789,10 @@ const SCENARIOS = {
       async () => (await state()).players[0]?.view?.state.mines[0].workers === 2,
     );
     await page.click('#plus0');
-    await page.click('#start');
-    await page.click('#camp');
+    await page.evaluate(() => {
+      document.querySelector('#start').click();
+      document.querySelector('#camp').click();
+    });
     await page.click('#hire0', { timeout: 15000 });
     await until(
       'the first archer',

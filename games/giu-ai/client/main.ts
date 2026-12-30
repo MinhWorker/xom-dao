@@ -115,7 +115,7 @@ function select(id = '') {
 let key = '';
 let previous = '';
 function render(s: State) {
-  const id = s.phase + s.level;
+  const id = (s.phase === 'mine' ? 'plan' : s.phase) + s.level;
   if (id !== key) {
     layout(s);
     key = id;
@@ -162,7 +162,7 @@ function render(s: State) {
     if (s.phase === 'plan') {
       disable('start', !ready);
       write('start', ready ? 'Khai thác · ' + seconds + 's' : 'Chờ phân thợ');
-    }
+    } else document.getElementById('start')?.remove();
     s.mines.forEach((m, i) => {
       write('stock' + i, m.stock);
       write('crew' + i, m.stock ? m.workers : 'Cạn');
