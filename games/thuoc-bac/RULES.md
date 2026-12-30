@@ -8,10 +8,18 @@ Chơi một mình. Trộn vị thuốc, thử đủ cách nấu để tìm ra **
 
 ![Ba vị trong nồi, thanh nhang cho biết đã nấu bao lâu](hub/rules/nau.webp)
 
-- Chọn **1 đến 4 vị** từ tủ thuốc.
-- Đổ vào nồi: nước, rượu, dầu hoặc để **nồi khô**.
-- Chỉnh **lửa**: tắt, nhỏ, vừa, to.
+- **Kéo** hoặc chạm **1 đến 4 vị** từ tủ vào nồi.
+- Đổ nước, rượu, dầu hoặc để **nồi khô**.
+- Kéo **thanh lửa**: tắt, nhỏ, vừa, to.
 - Bấm **Nấu**, rồi **Nhấc nồi** đúng lúc.
+
+## Nhãn vị thuốc
+
+![Đang cầm hoa cúc trên miệng nồi, nhãn trên tủ kể hoa cúc ưa gì](hub/rules/nhan.webp)
+
+Cầm vị nào lên thì **nhãn** trên tủ kể vị đó: tính ấm hay mát, hợp với gì, ưa cách nấu nào. Thả lại chỗ cũ nếu chưa muốn dùng.
+
+Trang **Vị thuốc** trong sổ gom hết các nhãn.
 
 ## Nấu bao lâu
 

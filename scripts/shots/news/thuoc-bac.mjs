@@ -1,7 +1,15 @@
 /** Tiệm Thuốc Bắc's pictures for the Hub's news panel. */
-import { cook, fill, find } from '../thuoc-bac.mjs';
+import { cook, fill, find, hold } from '../thuoc-bac.mjs';
 
 export default [
+  {
+    name: 'keo',
+    query: 'demo&found=36',
+    play: async (it) => {
+      await fill(it, 'nuoc', 3, ['ga', 'tao-do']);
+      await hold(it, 'sam');
+    },
+  },
   {
     name: 'nau',
     query: 'demo&found=36',
