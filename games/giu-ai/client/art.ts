@@ -1,4 +1,4 @@
-import { HZ, health, type Kind, kinds, type State } from '../server/game/PassGame.js';
+import { CAMP, HZ, health, type Kind, kinds, type State } from '../server/game/PassGame.js';
 
 const canvas = document.querySelector('canvas')!;
 const c = canvas.getContext('2d')!;
@@ -287,6 +287,37 @@ function miner(x: number, y: number, t: number) {
 function trail(t: number) {
   return 120 + Math.round(18 * Math.sin(t * Math.PI));
 }
+/** Where each worker was last drawn, by id. */
+const walkers = new Map<number, { x: number; y: number }>();
+const STRIDE = 13;
+/** Draws the workers at their mines and in the camp, walking there when sent. */
+function workers(s: State, fresh: boolean) {
+  const places = new Map<number, number>();
+  const spots = s.crew.map(({ id, at }) => {
+    const n = places.get(at) ?? 0;
+    places.set(at, n + 1);
+    return at === CAMP
+      ? { id, at, n, x: 45 + 13 * (n % 3), y: 202 + Math.floor(n / 3) * 11 }
+      : {
+          id,
+          at,
+          n,
+          x: site(s.mines.length, at) - 26 + (n % 4) * 15,
+          y: 213 - Math.floor(n / 4) * 9,
+        };
+  });
+  spots.sort((a, b) => a.y - b.y);
+  for (const { id, at, n, x, y } of spots) {
+    const now = walkers.get(id) ?? { x: camp, y: 206 };
+    const far = Math.hypot(x - now.x, y - now.y);
+    const part = fresh || reduced.matches || far <= STRIDE ? 1 : STRIDE / far;
+    now.x += (x - now.x) * part;
+    now.y += (y - now.y) * part;
+    walkers.set(id, now);
+    if (part < 1) miner(Math.round(now.x), Math.round(now.y) - (s.left % 4 < 2 ? 2 : 0), 0);
+    else miner(x, y, at === CAMP ? 0 : s.left + n * 3);
+  }
+}
 const arrivals: number[][] = [[], [], []];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let background: ImageData | undefined;
@@ -357,11 +388,6 @@ export function paint(s: State, splash = false, fresh = false) {
       for (let i = 0; i < 38; i++)
         box(175 + i * 9, 145 - s.flash * ((i % 6) + 4), 6, 60, i % 2 ? gold : '#ff622a');
   } else if (s.phase === 'mine' || s.phase === 'plan') {
-    s.mines.forEach((m, i) => {
-      const x = site(s.mines.length, i);
-      for (let j = 0; j < m.workers; j++)
-        miner(x - 29 + j * 11, 211 + (j % 2) * 3, m.workers >= m.min ? s.left + j * 3 : 0);
-    });
-    for (let i = 0; i < s.free; i++) miner(45 + 13 * (i % 3), 202 + Math.floor(i / 3) * 11, 0);
+    workers(s, fresh);
   }
 }

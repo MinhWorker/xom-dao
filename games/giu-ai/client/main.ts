@@ -1,10 +1,14 @@
 import { createSoloApp, Sounds } from '@xomdao/solo/client';
 import {
+  CAMP,
+  crewAt,
+  crewPrice,
   HZ,
   type Input,
   type Kind,
   kinds,
   levels,
+  MAX_CREW,
   PassGame,
   type State,
   stage,
@@ -15,6 +19,7 @@ import { icon, portrait, resource } from './icons.js';
 
 const sounds = new Sounds({
   hire: new URL('../assets/clank.wav', import.meta.url).href,
+  grow: new URL('../assets/clank.wav', import.meta.url).href,
   move: new URL('../assets/plate.wav', import.meta.url).href,
   fire: new URL('../assets/push.wav', import.meta.url).href,
   fight: new URL('../assets/gate.wav', import.meta.url).href,
@@ -28,8 +33,7 @@ const inputs = new Map<string, Input>();
 const span = (id: string) => `<b id="${id}"></b>`;
 function button(id: string, input: Input, text: string, cls = 'seal') {
   inputs.set(id, input);
-  const label = cls === 'round' ? `aria-label="${id.startsWith('plus') ? 'Thêm' : 'Rút'} thợ"` : '';
-  return `<button id="${id}" ${label} class="${cls}">${text}</button>`;
+  return `<button id="${id}" class="${cls}">${text}</button>`;
 }
 function write(id: string, text: string | number) {
   const node = document.getElementById(id)!;
@@ -44,7 +48,7 @@ function available(s: State) {
 }
 function village(s: State) {
   const types = available(s);
-  return `<div class="purse">${icon('pick')}Thợ ${span('free')}${types.map((k) => `<span>${resource(k)} ${units[k].material} ${span('bag' + k)}</span>`).join('')}</div>
+  return `<div class="purse">${icon('pick')}Thợ rảnh ${span('free')}${types.map((k) => `<span>${resource(k)} ${units[k].material} ${span('bag' + k)}</span>`).join('')}</div>
  <button id="camp" class="building" style="left:${camp / 4.8}%" aria-expanded="false"><span>Doanh trại ${span('troops')}</span></button>
  <div id="recruit" hidden>${types
    .map((k, n) => {
@@ -61,10 +65,7 @@ function village(s: State) {
    .map((m, i) => {
      const index = i as Kind;
      return `<div class="site" style="left:${site(s.mines.length, i) / 4.8}%;--tone:${colors[m.kind]}">
- ${button('mine' + i, { act: 'add', index }, `<span>${units[m.kind].material} ${span('stock' + i)}　${icon('pick')}${span('crew' + i)}<i id="p${i}"></i></span>`, 'building')}
- <div class="tools" hidden><strong>1/${m.seconds}s/thợ · Tối thiểu ${m.min}</strong>
- ${button('minus' + i, { act: 'remove', index }, '−', 'round')}
- ${button('plus' + i, { act: 'add', index }, '+', 'round')}</div></div>`;
+ ${button('mine' + i, { act: 'dig', index }, `<span>${units[m.kind].material} ${span('stock' + i)}　${icon('pick')}${span('crew' + i)}</span>`, 'building')}</div>`;
    })
    .join('')}
  <div class="scouts">${kinds
@@ -73,7 +74,7 @@ function village(s: State) {
      return n ? `<span>${portrait(k, true)} ${units[k].prey} ×${n}</span>` : '';
    })
    .join('')}</div>
- ${s.phase === 'plan' ? button('start', 'start', '') : ''}`;
+ ${button('grow', 'grow', `${icon('pick')}<b id="hand"></b><span id="price">${resource(0)}${span('cost')}</span>`)}`;
 }
 function layout(s: State) {
   inputs.clear();
@@ -108,9 +109,21 @@ function select(id = '') {
   const recruit = document.getElementById('recruit')!;
   recruit.hidden = id !== 'camp' || !recruit.hidden;
   tent.setAttribute('aria-expanded', String(!recruit.hidden));
-  for (const box of hud.querySelectorAll<HTMLElement>('.tools')) {
-    box.hidden = box.previousElementSibling?.id !== id;
-  }
+}
+/** What was left in each mine when last drawn: every unit less sends an icon up. */
+let stocks: number[] = [];
+function rise(s: State) {
+  s.mines.forEach((m, i) => {
+    const mined = (stocks[i] ?? m.stock) - m.stock;
+    if (mined <= 0) return;
+    const gain = document.createElement('i');
+    gain.className = 'gain';
+    gain.innerHTML = `${resource(m.kind)}+${mined}`;
+    gain.style.left = `${30 + Math.random() * 40}%`;
+    gain.onanimationend = () => gain.remove();
+    document.getElementById('mine' + i)!.after(gain);
+  });
+  stocks = s.mines.map((m) => m.stock);
 }
 let key = '';
 let previous = '';
@@ -120,13 +133,13 @@ function render(s: State) {
     layout(s);
     key = id;
     previous = '';
+    stocks = [];
   }
-  const hash = [s.left, s.free, ...s.mines.map((m) => m.workers), s.focus, s.wall, ...s.army].join(
-    ',',
-  );
+  const hash = [s.left, ...s.crew.map((w) => w.at), s.focus, s.wall, ...s.army].join(',');
   if (hash === previous) return;
   paint(s, false, !previous);
   previous = hash;
+  hud.dataset.phase = s.phase;
   const seconds = Math.ceil(s.left / HZ);
   write('wall', s.wall);
   write(
@@ -151,25 +164,23 @@ function render(s: State) {
       document.getElementById('focus' + k)!.classList.toggle('active', k === s.focus && num > 0);
     }
   } else if (s.phase === 'plan' || s.phase === 'mine') {
-    write('free', s.free + '/' + levels[s.level]!.workers);
-    const ready = s.mines.some((m) => m.workers >= m.min);
+    rise(s);
+    const full = s.crew.length >= MAX_CREW;
+    write('free', crewAt(s, CAMP) + '/' + s.crew.length);
+    write('hand', full ? 'Đủ thợ' : 'Thêm thợ');
+    write('cost', crewPrice(s));
+    document.getElementById('price')!.hidden = full;
+    disable('grow', full || s.bag[0] < crewPrice(s));
     write(
       'troops',
       s.army.reduce((a, b) => a + b, 0),
     );
     const canHire = available(s).some((k) => s.bag[k] >= units[k].cost);
     document.getElementById('camp')!.classList.toggle('ready', canHire);
-    if (s.phase === 'plan') {
-      disable('start', !ready);
-      write('start', ready ? 'Khai thác · ' + seconds + 's' : 'Chờ phân thợ');
-    } else document.getElementById('start')?.remove();
     s.mines.forEach((m, i) => {
       write('stock' + i, m.stock);
-      write('crew' + i, m.stock ? m.workers : 'Cạn');
-      disable('minus' + i, !m.workers);
-      disable('plus' + i, !s.free || !m.stock);
-      document.getElementById('p' + i)!.style.width = (m.progress * 100) / (m.seconds * HZ) + '%';
-      document.getElementById('crew' + i)!.style.color = m.workers < m.min ? '#ff9471' : '';
+      write('crew' + i, m.stock ? crewAt(s, i) : 'Cạn');
+      disable('mine' + i, !m.stock);
     });
     for (const k of available(s)) {
       write('n' + k, s.army[k]);
@@ -223,7 +234,7 @@ dialog.oncancel = (e) => e.preventDefault();
 dialog.querySelector('button')!.onclick = () => app.pause(false);
 document.querySelector('main')!.onclick = (e) => {
   const id = (e.target as HTMLElement).closest('button')?.id ?? '';
-  if (!id || id === 'camp' || id.startsWith('mine')) select(id);
+  if (!id || id === 'camp') select(id);
   const input = inputs.get(id);
   if (input) app.act(input);
 };

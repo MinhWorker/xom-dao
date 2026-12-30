@@ -789,23 +789,19 @@ const SCENARIOS = {
     return 'herded the first buffaloes home, went on to the second field and opened the village';
   },
   'giu-ai': async ({ page, state }) => {
+    const crew = async () => (await state()).players[0]?.view?.state.crew.map((w) => w.at).join();
     for (let i = 0; i < 3; i++) await page.click('#mine0');
-    await page.click('#minus0');
-    await until(
-      'two cutters',
-      async () => (await state()).players[0]?.view?.state.mines[0].workers === 2,
-    );
-    await page.click('#plus0');
-    await page.evaluate(() => {
-      document.querySelector('#start').click();
-      document.querySelector('#camp').click();
-    });
+    await until('three cutters', async () => (await crew()) === '0,0,0');
+    await page.waitForSelector('.gain');
+    await page.click('#mine1');
+    await until('the last one at the iron', async () => (await crew()) === '0,0,1');
+    await page.click('#camp');
     await page.click('#hire0', { timeout: 15000 });
     await until(
       'the first archer',
       async () => (await state()).players[0]?.view?.state.army[0] === 1,
     );
-    return 'mined bamboo and hired an archer';
+    return 'mined bamboo, moved a worker to the iron and hired an archer';
   },
   'no-than': async ({ page, state }) => {
     const city = async () => (await state()).players[0]?.view?.state;
