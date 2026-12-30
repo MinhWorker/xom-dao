@@ -19,13 +19,11 @@ import {
 } from '../server/game/nest.js';
 import { trailFrom, walkOf } from '../server/game/path.js';
 import { decide } from '../server/game/player.js';
+import { draw, LOOKS, sign } from './art.js';
 import { Book } from './book.js';
 import { el, number, pic, some, span, write } from './dom.js';
-import { LOOKS } from './foods.js';
-import { drawMound } from './rooms.js';
 import { FloorView } from './scene.js';
 import { sounds } from './sound.js';
-import { stage } from './splash.js';
 import { packed } from './stroke.js';
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -107,19 +105,21 @@ const book = new Book(byId('book'), {
 // The few things over the floor.
 const purse = el('b');
 const rate = el('small');
-const troops = el('span', { class: 'troops' });
+const workers = el('b');
+const majors = el('b');
+const majorsChip = el('span', { class: 'chip linh', label: 'Kiến lính' }, sign('linh'), majors);
+const nestBadge = el('em');
 const nestButton = el(
   'button',
   { class: 'big nest', onclick: () => book.turn(book.page ? null : 'to') },
-  drawMound(2),
+  sign('to', 88),
   el('span', {}, 'Tổ kiến'),
+  nestBadge,
 );
-const queenFill = el('i', { class: 'fill' });
 const queenButton = el(
   'button',
   { class: 'big queen', onclick: () => act({ act: 'rally' }) },
-  queenFill,
-  pic('vuong'),
+  sign('chua', 88),
   el('span', {}, 'Gọi đàn'),
 );
 const onwardName = el('b');
@@ -135,9 +135,29 @@ const onward = el(
   onwardName,
   pic('dem'),
 );
-const here = el('button', { class: 'here', onclick: () => book.turn('nha') });
+const hereName = el('b');
+const goalArt = el('span', { class: 'prize' });
+const goalFill = el('i');
+const goalText = el('small');
+const goal = el('span', { class: 'gauge' }, goalFill, goalText);
+const here = el(
+  'button',
+  { class: 'here', onclick: () => book.turn('nha') },
+  el('span', { class: 'words' }, hereName, goal),
+  goalArt,
+);
 hudEl.append(
-  el('div', { class: 'purse' }, pic('moi'), purse, rate, troops),
+  el(
+    'div',
+    { class: 'store' },
+    el('div', { class: 'purse' }, sign('moi', 64), purse, rate),
+    el(
+      'div',
+      { class: 'chips' },
+      el('span', { class: 'chip', label: 'Kiến thợ' }, sign('tho'), workers),
+      majorsChip,
+    ),
+  ),
   here,
   el('div', { class: 'corner' }, nestButton, queenButton),
   onward,
@@ -160,32 +180,59 @@ const picker = el(
 picker.hidden = true;
 tagsEl.append(picker);
 
+/** The feast of this place that the colony is growing for: the lightest one still there. */
+function goalOf(state: State) {
+  const zone = ZONES[state.zone];
+  if (!zone) return null;
+  const won = state.won[state.zone] ?? 0;
+  const left = zone.trophies.findIndex((_, k) => !(won & (1 << k)));
+  const k = left >= 0 ? left : zone.last && !(won & (1 << 7)) ? 7 : -1;
+  const m = state.morsels.find(({ trophy }) => k >= 0 && trophy === k);
+  return m ? { kind: m.kind, weight: m.weight } : null;
+}
+
+let goalKind = '';
 function hud(state: State) {
   write(purse, number(state.food));
   write(rate, state.income >= 0.05 ? `+${some(state.income)}/giây` : '');
-  const majors = soldiersOf(state);
-  const crowd = `${number(workersOf(state))} thợ${majors ? ` · ${number(majors)} lính` : ''}`;
-  write(troops, crowd);
-  write(here, ZONES[state.zone]?.name ?? '');
-  const ready =
-    ROOM_IDS.some(
-      (id) =>
-        state.open > ROOMS[id].zone &&
-        level(state, id) < ROOMS[id].max &&
-        state.food >= costOf(state, id),
-    ) ||
-    (state.jelly > 0 && state.jelly >= perkCost(state, 'dong'));
-  nestButton.classList.toggle('ready', ready);
+  write(workers, number(workersOf(state)));
+  const troops = soldiersOf(state);
+  write(majors, number(troops));
+  majorsChip.hidden = !troops;
+  write(hereName, ZONES[state.zone]?.name ?? '');
+  const next = goalOf(state);
+  here.classList.toggle('won', !next);
+  if (goalKind !== (next?.kind ?? '')) {
+    goalKind = next?.kind ?? '';
+    goalArt.replaceChildren(...(next ? [draw(next.kind, 64, 52)] : []));
+  }
+  if (next) {
+    const all = might(state);
+    const need = Math.max(1, Math.ceil(next.weight));
+    goalFill.style.transform = `scaleX(${Math.min(1, all / next.weight)})`;
+    goal.classList.toggle('enough', all >= next.weight);
+    write(goalText, `${number(Math.min(all, need))}/${number(need)}`);
+  }
+  const ready = ROOM_IDS.filter(
+    (id) =>
+      state.open > ROOMS[id].zone &&
+      level(state, id) < ROOMS[id].max &&
+      state.food >= costOf(state, id),
+  ).length;
+  const gift = state.jelly > 0 && state.jelly >= perkCost(state, 'dong') ? 1 : 0;
+  nestBadge.hidden = !(ready + gift);
+  write(nestBadge, String(ready + gift));
+  nestButton.classList.toggle('on', book.page !== null);
   const rank = level(state, 'chua');
   queenButton.hidden = rank === 0;
-  const wait = rallyWait(rank);
-  queenFill.style.setProperty('--rest', String(state.rallyIn / wait));
-  queenButton.classList.toggle('ready', state.rallyIn <= 0);
-  queenButton.classList.toggle('on', state.rally > 0);
-  queenFill.style.setProperty('--on', String(state.rally / rallyLasts(rank)));
-  const next = state.open - 1;
-  onward.hidden = !(state.won[state.zone] && state.zone < next) || book.page !== null;
-  write(onwardName, `Sang ${ZONES[next]?.name}`);
+  const rallied = state.rally > 0;
+  const share = rallied ? state.rally / rallyLasts(rank) : 1 - state.rallyIn / rallyWait(rank);
+  queenButton.style.setProperty('--share', share.toFixed(3));
+  queenButton.classList.toggle('ready', state.rallyIn <= 0 && !rallied);
+  queenButton.classList.toggle('on', rallied);
+  const far = state.open - 1;
+  onward.hidden = !(state.won[state.zone] && state.zone < far) || book.page !== null;
+  write(onwardName, `Sang ${ZONES[far]?.name}`);
   sweetEl.classList.toggle('on', state.sweet > 0);
 }
 
@@ -206,7 +253,7 @@ function place(state: State, dt: number) {
       const now = el('b');
       const bar = el('i');
       tag = {
-        root: el('div', { class: `tag${m.trophy >= 0 ? ' trophy' : ''}` }, bar, now),
+        root: el('div', { class: `tag${m.trophy >= 0 ? ' trophy' : ''}` }, bar, pic('kien'), now),
         now,
         bar,
       };
@@ -305,7 +352,7 @@ function welcome({ away }: State) {
       {},
       el('h2', {}, 'Đàn kiến vẫn làm'),
       el('p', {}, `Bạn đi ${span(away.seconds)}, đàn tha về`),
-      el('p', { class: 'sum' }, pic('moi'), el('b', {}, number(away.food))),
+      el('p', { class: 'sum' }, sign('moi', 72), el('b', {}, number(away.food))),
       el(
         'button',
         {
@@ -526,13 +573,11 @@ handEl.append(pic('tay'));
 const resize = () => view.resize(innerWidth, innerHeight);
 window.addEventListener('resize', resize);
 resize();
-if (params.has('splash')) void document.fonts.ready.then(() => stage(view));
-else {
-  void Promise.all([
-    document.fonts.load('400 20px "Dela Gothic One"'),
-    document.fonts.load('700 14px "Lexend"'),
-  ]).finally(() => app.start());
-}
+void Promise.all([
+  view.ready,
+  document.fonts.load('700 16px "Baloo 2"'),
+  document.fonts.load('700 16px "Baloo 2"', 'ổ'),
+]).finally(() => app.start());
 
 declare global {
   interface Window {
