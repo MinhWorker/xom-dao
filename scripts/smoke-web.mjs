@@ -540,7 +540,7 @@ const SCENARIOS = {
     const { hold } = await until(
       'some trash on board',
       async () => {
-        await page.mouse.move(300, 330);
+        await page.mouse.move(300, 330, { steps: 3 });
         const now = await sea();
         return now.hold >= 60 && now;
       },
@@ -561,11 +561,13 @@ const SCENARIOS = {
       },
       40,
     );
-    await page.click('.door.shop');
-    await page.click('.gear li:nth-child(3) .price');
+    await until('the trip to end', async () => (await sea()).phase === 'yard', 120);
+    const { trip } = await sea();
+    await page.click('.gear li:nth-child(5) .price');
     await until('the larger hold', async () => (await sea()).ups.hold === 1);
-    await page.click('#page .close');
-    return `took ${Math.round(hold)} kg out of the sea, sold it and bought a larger hold`;
+    await page.click('.ways .out');
+    await until('the next trip', async () => (await sea()).trip.no === trip.no + 1);
+    return `took ${Math.round(hold)} kg out of the sea, sold it, ended the trip by ${trip.end} and bought a larger hold`;
   },
   'mua-roi-bong': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;

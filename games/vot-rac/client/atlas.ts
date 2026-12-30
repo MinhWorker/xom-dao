@@ -1,7 +1,7 @@
 /** All sprites in one picture, painted at the start. */
 import { FINDS, SPAN, TRASH } from '../server/game/content.js';
 import { BOATS, helper, raft, SHIRTS } from './boats.js';
-import { bottle, FIND_ART, net } from './finds.js';
+import { bottle, can, FIND_ART, net } from './finds.js';
 import type { Sprite } from './gl.js';
 import { house, LIFE, PLANTS, palm, stone } from './life.js';
 import { type Ctx, canvasOf, disc, round, solid, stroke } from './paint.js';
@@ -18,6 +18,7 @@ export interface Atlas {
   life: Record<string, Sprite>;
   finds: Sprite[];
   bottle: Sprite;
+  can: Sprite;
   net: Sprite;
   /** Dead and alive, 1 across. */
   plants: [Sprite, Sprite][];
@@ -129,6 +130,7 @@ export function makeAtlas(): Atlas {
     );
   });
   one('bottle', 1.5, 110, bottle);
+  one('can', 1, 130, can);
   one('net', 1, 200, net);
   PLANTS.forEach(({ alive, paint }, i) => {
     const pair: Sprite[] = [];

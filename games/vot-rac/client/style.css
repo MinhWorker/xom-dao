@@ -183,6 +183,19 @@ button:focus-visible {
 .hold.full > i {
   background: var(--red);
 }
+/* The engine's tank, under it. */
+.hold.fuel {
+  margin-top: 4px;
+}
+.fuel > i {
+  background: linear-gradient(#ff9a63 0 35%, #ee6a34 35%);
+}
+.fuel.low {
+  animation: full 0.45s infinite alternate ease-in-out;
+}
+.fuel.low > i {
+  background: var(--red);
+}
 @keyframes full {
   to {
     box-shadow: 0 0 0 3px var(--yellow);
@@ -198,17 +211,34 @@ button:focus-visible {
   text-align: center;
   pointer-events: none;
 }
-.bay .name {
-  display: block;
+.when {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 8px;
   font: 400 21px / 1.15 var(--stencil);
   text-shadow:
     0 2px 0 rgb(8 46 62 / 0.6),
     0 0 10px rgb(8 46 62 / 0.55);
 }
+.when b {
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+}
+.when b.last {
+  color: #ffb3a1;
+  animation: last 0.5s infinite alternate ease-in-out;
+}
+@keyframes last {
+  to {
+    transform: scale(1.22);
+  }
+}
 .clean {
   position: relative;
   height: 12px;
-  margin: 13px 8px 0;
+  margin: 11px 8px 0;
   border: 2px solid var(--navy);
   border-radius: 7px;
   background: #6f6a45;
@@ -271,68 +301,15 @@ button:focus-visible {
   border-left-color: var(--yellow);
 }
 
-.doors {
-  position: fixed;
-  left: var(--left);
-  bottom: var(--base);
-  display: flex;
-  gap: 9px;
-}
-.door {
-  position: relative;
-  width: 76px;
-  padding: 5px 0 6px;
-  border-radius: 12px;
-  color: var(--ink);
-  background: var(--white);
-  box-shadow:
-    inset 0 0 0 3px var(--blue),
-    0 5px 0 var(--navy);
-  font:
-    700 13.5px / 1.1 "Saira Semi Condensed",
-    sans-serif;
-  transition:
-    transform 0.2s,
-    opacity 0.2s;
-}
-.door .pic {
-  height: 42px;
-  margin: 0 auto 2px;
-}
-.door:active,
 .whirl:active {
   transform: translateY(3px);
 }
-.door.away {
-  display: none;
-}
 .whirl.away,
-.onward.away {
+.home.away {
   opacity: 0;
   pointer-events: none;
   transform: translateY(40px);
 }
-.door[data-fresh="yes"]::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: -5px;
-  width: 19px;
-  height: 19px;
-  border: 3px solid var(--white);
-  border-radius: 50%;
-  background: var(--red);
-}
-.door[data-fresh="hull"] {
-  background: var(--yellow);
-  animation: call 0.8s infinite alternate ease-in-out;
-}
-@keyframes call {
-  to {
-    transform: translateY(-7px);
-  }
-}
-
 .whirl {
   position: fixed;
   right: calc(var(--right) + 6px);
@@ -377,7 +354,7 @@ button:focus-visible {
   }
 }
 
-.onward {
+.home {
   position: fixed;
   left: 50%;
   bottom: calc(var(--base) + 8px);
@@ -389,11 +366,117 @@ button:focus-visible {
   font: 400 20px / 1.1 var(--stencil);
   transform: translateX(-50%);
 }
-.onward.away {
+.home.away {
   transform: translate(-50%, 40px);
 }
-.paged .onward {
+.paged :is(.purse, .bay, .whirl, .home, #labels) {
   display: none;
+}
+
+/* The word that ends a trip, stamped over the sea. */
+.stamp {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  color: var(--yellow);
+  font: 400 clamp(54px, 13vmin, 104px) / 1 var(--stencil);
+  white-space: nowrap;
+  text-shadow:
+    0 5px 0 var(--navy),
+    0 0 22px rgb(8 40 56 / 0.75);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.stamp.on {
+  opacity: 1;
+  animation: stamp 0.32s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.1) rotate(-5deg);
+  }
+}
+
+/* Between two trips: what the last one brought in and the way out, beside the pages. */
+.ashore {
+  --page: min(440px, 56vw);
+  position: fixed;
+  inset: 0 var(--page) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: var(--top) 14px var(--base) var(--left);
+  background: rgb(8 40 56 / 0.42);
+}
+.catch {
+  min-width: min(300px, 100%);
+  padding: 18px 28px 24px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--white);
+  box-shadow:
+    inset 0 -7px 0 var(--red),
+    0 8px 0 rgb(8 36 52 / 0.4);
+  text-align: center;
+  animation: card 0.28s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.catch > span {
+  color: #5a6a70;
+}
+.catch h2 {
+  font: 400 30px / 1.1 var(--stencil);
+}
+.catch > b {
+  display: block;
+  margin: 8px 0 10px;
+  color: var(--green);
+  font: 400 46px / 1 var(--stencil);
+}
+.catch ul {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 17px;
+  font-weight: 700;
+}
+.catch li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.catch .pic {
+  width: 30px;
+  height: 30px;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.ways button {
+  padding: 15px 34px 17px;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--yellow);
+  box-shadow: 0 6px 0 #b57c12;
+  font: 400 27px / 1 var(--stencil);
+}
+.ways button:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #b57c12;
+}
+.ways .far {
+  background: var(--white);
+  box-shadow:
+    inset 0 0 0 3px var(--blue),
+    0 6px 0 var(--navy);
 }
 
 /* The stick under a finger; until the player steers it shows how. */
@@ -480,6 +563,10 @@ button:focus-visible {
   color: var(--yellow);
   font-size: 34px;
 }
+#labels .petrol {
+  color: #ffb08a;
+  font-size: 26px;
+}
 #labels .need {
   color: #ffd9c9;
   font-size: 20px;
@@ -555,15 +642,6 @@ button:focus-visible {
   font-weight: 700;
   color: var(--green);
 }
-.banner button {
-  flex: none;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: var(--yellow);
-  box-shadow: 0 4px 0 #b57c12;
-  font: 400 17px / 1 var(--stencil);
-  pointer-events: auto;
-}
 .banner.odd {
   --look: #c98a2b;
 }
@@ -575,7 +653,7 @@ button:focus-visible {
   --look: var(--green);
 }
 
-/* The yard, the chart and the book: a board on the right, over the sea that goes on. */
+/* The yard, the chart and the book: a board on the right. */
 .page {
   position: fixed;
   top: var(--hub-h, 52px);
@@ -583,7 +661,7 @@ button:focus-visible {
   bottom: 0;
   display: flex;
   flex-direction: column;
-  width: min(440px, 100vw);
+  width: min(440px, 56vw);
   color: var(--ink);
   background: var(--white);
   border-radius: 18px 0 0 0;
@@ -598,9 +676,9 @@ button:focus-visible {
 }
 .page > header {
   display: flex;
-  align-items: center;
+  align-items: end;
   gap: 12px;
-  padding: 9px 10px 14px 18px;
+  padding: 8px 14px 6px 12px;
   color: var(--white);
   background:
     linear-gradient(var(--red) 0 0) 0 100% / 100% 6px no-repeat,
@@ -608,22 +686,46 @@ button:focus-visible {
     var(--blue);
   border-radius: 18px 0 0 0;
 }
-.page h2 {
+.page nav {
+  display: flex;
   flex: 1;
-  font: 400 23px / 1.1 var(--stencil);
+  gap: 5px;
+}
+.tab {
+  position: relative;
+  width: 80px;
+  padding: 4px 0 7px;
+  border-radius: 11px 11px 0 0;
+  font:
+    700 14px / 1.1 "Saira Semi Condensed",
+    sans-serif;
+}
+.tab .pic {
+  height: 32px;
+  margin: 0 auto 2px;
+}
+.tab[aria-current] {
+  color: var(--ink);
+  background: var(--white);
+}
+.tab.away {
+  display: none;
+}
+.tab.fresh::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  border: 3px solid var(--white);
+  border-radius: 50%;
+  background: var(--red);
 }
 .page .cash {
-  font: 400 20px / 1 var(--stencil);
+  padding-bottom: 14px;
+  font: 400 22px / 1 var(--stencil);
   color: var(--yellow);
-}
-.page .close {
-  width: 40px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--navy);
-  font:
-    700 24px / 1 "Saira Semi Condensed",
-    sans-serif;
 }
 .page .body {
   flex: 1;
@@ -973,19 +1075,40 @@ button:focus-visible {
 /* A phone held upright: the bay under the purse, pages from the bottom. */
 @media (max-width: 640px) and (orientation: portrait) {
   .bay {
-    top: calc(var(--top) + 78px);
+    top: calc(var(--top) + 104px);
     width: calc(100vw - 40px);
   }
-  .bay .name {
-    font-size: 19px;
-  }
   .banner {
-    top: calc(var(--top) + 150px);
+    top: calc(var(--top) + 182px);
   }
   .page {
-    top: 34%;
+    top: 218px;
+    bottom: calc(var(--base) + 74px);
     width: 100%;
     border-radius: 18px 18px 0 0;
+  }
+  .ashore {
+    --page: 0px;
+    justify-content: space-between;
+  }
+  .catch {
+    margin-top: var(--hub-h, 52px);
+    padding: 10px 20px 16px;
+  }
+  .catch h2 {
+    font-size: 23px;
+  }
+  .catch > b {
+    margin: 3px 0 5px;
+    font-size: 34px;
+  }
+  .ways {
+    flex-wrap: nowrap;
+  }
+  .ways button {
+    padding: 13px 24px 15px;
+    font-size: 22px;
+    white-space: nowrap;
   }
   .page > header {
     border-radius: 18px 18px 0 0;
@@ -993,7 +1116,7 @@ button:focus-visible {
   .paged .banner {
     top: calc(var(--top) + 76px);
   }
-  .onward {
+  .home {
     bottom: calc(var(--base) + 118px);
   }
 }
@@ -1006,18 +1129,14 @@ button:focus-visible {
   .purse > b {
     font-size: 24px;
   }
-  .bay .name {
+  .when {
     font-size: 17px;
   }
+  .when b {
+    font-size: 26px;
+  }
   .clean {
-    margin-top: 9px;
-  }
-  .door {
-    width: 64px;
-    font-size: 12.5px;
-  }
-  .door .pic {
-    height: 32px;
+    margin-top: 8px;
   }
   .whirl {
     width: 80px;
@@ -1031,8 +1150,22 @@ button:focus-visible {
     width: 58px;
     height: 58px;
   }
-  .page {
-    width: min(420px, 58vw);
+  .ashore {
+    gap: 16px;
+  }
+  .catch {
+    padding: 10px 22px 17px;
+  }
+  .catch > b {
+    margin: 4px 0 6px;
+    font-size: 36px;
+  }
+  .ways button {
+    padding: 11px 24px 13px;
+    font-size: 22px;
+  }
+  .tab .pic {
+    height: 24px;
   }
   .slip {
     height: 84px;
@@ -1040,11 +1173,12 @@ button:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .arrive #view,
-  .door,
+  .stamp,
+  .when b,
   .whirl {
     animation: none !important;
   }
 }
-.splash :is(.purse, .bay, .doors, .whirl, .onward, .banner, .page, .stick, #labels, .veil) {
+.splash :is(.purse, .bay, .whirl, .home, .stamp, .ashore, .banner, .page, .stick, #labels, .veil) {
   display: none;
 }
