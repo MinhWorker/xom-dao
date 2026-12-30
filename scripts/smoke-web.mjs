@@ -782,8 +782,15 @@ const SCENARIOS = {
     return 'herded the first buffaloes home, went on to the second field and opened the village';
   },
   'giu-ai': async ({ page, state }) => {
-    for (let i = 0; i < 3; i++) await page.click('#plus0');
+    for (let i = 0; i < 3; i++) await page.click('#mine0');
+    await page.click('#minus0');
+    await until(
+      'two cutters',
+      async () => (await state()).players[0]?.view?.state.mines[0].workers === 2,
+    );
+    await page.click('#plus0');
     await page.click('#start');
+    await page.click('#camp');
     await page.click('#hire0', { timeout: 15000 });
     await until(
       'the first archer',
