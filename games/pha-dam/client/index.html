@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#f2e2bd" />
+    <title>Phá Đám Cưới Chuột</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Mèo kéo ná bên trái, cỗ cưới của lũ chuột bên phải"></canvas>
+    <section class="tools" id="tools">
+      <button class="slip" id="list" type="button" aria-label="Chọn màn"></button>
+      <button class="slip square" id="again" type="button" aria-label="Chơi lại màn này"></button>
+      <button class="slip" id="hint" type="button" hidden></button>
+    </section>
+    <ul class="goals" id="goals"></ul>
+    <div class="basket" id="basket"></div>
+    <p class="tap" id="tap" hidden>Chạm!</p>
+    <section class="end" id="end" role="status" hidden></section>
+    <main class="road" id="road" hidden></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

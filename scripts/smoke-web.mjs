@@ -10,7 +10,7 @@
 // Trâu Về Chuồng herd its first buffaloes home, Đàn Kiến Tha Mồi fetch rice and dig a room, Bãi Giữ
 // Xe empty its first lot, Múa Rối Bóng make its first picture and open the next, Vớt Rác Biển
 // sell trash and buy a larger hold, Tam Quốc Sát pick a general and play a card, Thương Hội Ngọc
-// put a jewel aside, take gems and buy, 2048 Sơn Mài swipe and undo, Tiệm Thuốc Bắc brew a tea, and Tìm Cún Con find its first puppy. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
+// put a jewel aside, take gems and buy, 2048 Sơn Mài swipe and undo, Tiệm Thuốc Bắc brew a tea, Tìm Cún Con find its first puppy, and Phá Đám Cưới Chuột win its first level. The server must have applied every move. Needs a built server, Harness and Games, and Chromium
 // (`npx playwright-core install chromium`). Saves a screenshot to smoke-web/<game>.png.
 // Usage: node scripts/smoke-web.mjs [gameId...] (default: every Game below)
 import { spawn } from 'node:child_process';
@@ -51,6 +51,7 @@ const games =
         'sudoku',
         'thuoc-bac',
         'tim-cun',
+        'pha-dam',
         'giu-ai',
       ];
 const children = [];
@@ -281,6 +282,7 @@ const READY = {
   sudoku: '#board',
   'thuoc-bac': '#pot',
   'tim-cun': '#view',
+  'pha-dam': '#view',
   'giu-ai': 'canvas',
 };
 /** Games for one: no computer takes a seat. */
@@ -303,6 +305,7 @@ const SOLO = new Set([
   'sudoku',
   'thuoc-bac',
   'tim-cun',
+  'pha-dam',
   'giu-ai',
 ]);
 /** How many computers a Match needs, when not one. */
@@ -808,6 +811,27 @@ const SCENARIOS = {
     await page.click('#list');
     await page.waitForSelector('#town:not([hidden]) .field .bones');
     return 'found the first puppy, walked by a tap in the second yard and opened the town';
+  },
+  'pha-dam': async ({ page, state }) => {
+    const siege = async () => (await state()).players[0]?.view?.state;
+    await until('the castle on the server', siege);
+    // The way that is known to win, pulled by hand.
+    const [[x, y]] = await page.evaluate(() => window.phaDam.way());
+    const length = await page.evaluate(() => window.phaDam.length());
+    const [fromX, fromY] = [400, 180];
+    await page.mouse.move(fromX, fromY);
+    await page.mouse.down();
+    await page.mouse.move(fromX + (x * length) / 260, fromY - (y * length) / 260, { steps: 4 });
+    await page.mouse.move(fromX + (x * length) / 130, fromY - (y * length) / 130, { steps: 4 });
+    await page.mouse.up();
+    await until('the shot', async () => (await siege()).shot === 1);
+    await until('the win', async () => (await siege()).phase === 'won', 60);
+    if (!((await siege()).seals[0] & 1)) throw new Error('the first level gave no seal');
+    await page.click('#end .main', { timeout: 60_000 });
+    await until('the next castle', async () => (await siege()).level === 1);
+    await page.click('#list');
+    await page.waitForSelector('#road:not([hidden]) .spot .seals');
+    return 'won the first level by a drag, went on to the second and opened the road';
   },
   'dan-kien': async ({ page, state }) => {
     const nest = async () => (await state()).players[0]?.view?.state;
