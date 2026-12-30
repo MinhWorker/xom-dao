@@ -1,4 +1,4 @@
-/** The kitchen's drawings: the room, the pot on its stove, the fan, the jugs, the flames and the old herbalist. */
+/** The kitchen's drawings: the room, the stove and its pot, the fan, the jugs, the fire's signs and the old herbalist. */
 import type { Base } from '../server/game/model.js';
 
 const INK = '#3a2115';
@@ -27,10 +27,30 @@ const bundle = (x: number, len: number, leaf: string, dark: string) => {
   return `${l(`M${x}-120V${len}`, '#c9a468', 1.6)}<g transform="translate(${x} ${len})">${sprigs}${p('M-6 2H6V11H-6Z', '#b8402a', 'stroke-width="1.200"')}</g>`;
 };
 
+/** The herbs hung over the counter, in the room's own box; each sways from its string. */
+export const herbs = () =>
+  svg(
+    '0 0 480 390',
+    (
+      [
+        [34, -30, '#7f9a50', '#4a6630'],
+        [88, -52, '#a8a25a', '#6f6a30'],
+        [392, -44, '#8a9a58', '#55642f'],
+        [446, -20, '#b8803e', '#7a4c1e'],
+      ] as const
+    )
+      .map(
+        ([x, len, leaf, dark]) =>
+          `<g class="bundle" style="transform-origin:${x}px -120px">${bundle(x, len, leaf, dark)}</g>`,
+      )
+      .join(''),
+    'preserveAspectRatio="xMidYMax slice"',
+  );
+
 const pot = (x: number, y: number, s: number, body: string, band: string) =>
   `<g transform="translate(${x} ${y}) scale(${s})" stroke-width="1.800">${p('M-13-30C-22-24-22-6-13 0H13C22-6 22-24 13-30Z', body)}${f('M6-29C14-22 14-6 6-1H13C22-6 22-24 13-30Z', '#000', 'opacity="0.140"')}${l('M-18.500-17H18.500M-18.500-12H18.500', band, 1.6)}${p('M-10-35H10V-30H-10Z', body)}${e(0, -37, 3, 2.4, body)}</g>`;
 
-/** The shop's wall with its round window, over the counter. Drawn once; the sky alone changes. */
+/** The shop's wall with its round window, over the counter; only the sky changes. */
 export const room = () =>
   svg(
     '0 0 480 390',
@@ -63,7 +83,6 @@ export const room = () =>
     </g>
     <circle cx="232" cy="168" r="104" fill="none" stroke="#5a2a16" stroke-width="11"/>
     <circle cx="232" cy="168" r="104" fill="none" stroke="#a8622f" stroke-width="5"/>
-    ${bundle(34, -30, '#7f9a50', '#4a6630')}${bundle(88, -52, '#a8a25a', '#6f6a30')}${bundle(392, -44, '#8a9a58', '#55642f')}${bundle(446, -20, '#b8803e', '#7a4c1e')}
     <g>
       ${p('M344 128H620V137H344Z', '#7a4222')}
       ${pot(372, 128, 1, '#3f7fae', '#dcecf2')}${pot(416, 128, 0.82, '#e9e4d2', '#3d68a8')}${pot(458, 128, 1.05, '#b8402a', '#f2c14e')}
@@ -76,27 +95,23 @@ export const room = () =>
     'preserveAspectRatio="xMidYMax slice"',
   );
 
-const tongue = (d: string, inner: string) =>
-  `<g class="tongue">${f(d, '#f0541e')}${f(inner, '#ffb52e')}</g>`;
-
-/** The pot, its stove and the fire between them; `.liquid`, `.fire` and `.paddle` are moved by CSS. */
+/** The stove; the embers and flames are drawn over it by `hearth.ts`. */
 export const stove = () =>
   svg(
     '0 0 176 200',
     `${e(88, 192, 74, 8, '#2a120a', `${NONE} opacity="0.450"`)}
     ${p('M44 134H132L124 190H52Z', '#b8623a')}
     ${f('M108 136H131L123 189H100C106 170 109 152 108 136Z', '#8a4022')}
+    ${p('M50 128 54 108H61L58 128ZM126 128 122 108H115L118 128Z', '#4a4550')}
     ${p('M38 126H138V138H38Z', '#cf7a4a')}
-    ${p('M68 186C67 160 74 152 88 152 102 152 109 160 108 186Z', '#2a120a')}
-    <g class="embers" stroke="none">${e(78, 180, 7, 4.5, '#6a2a18')}${e(90, 182, 8, 4.5, '#7a2f18')}${e(100, 180, 6, 4, '#5f2414')}${e(84, 176, 5, 3.4, '#8a3418')}${e(94, 175, 5, 3, '#6a2a18')}</g>
-    <g class="fire">
-      ${tongue('M30 134C14 116 30 104 22 78 44 92 54 114 50 134Z', 'M34 134C26 120 34 112 32 98 44 108 48 122 45 134Z')}
-      ${tongue('M48 136C36 116 52 106 48 84 70 98 74 118 70 136Z', 'M53 136C48 122 56 116 56 104 66 114 68 126 64 136Z')}
-      ${tongue('M68 138C60 118 78 108 76 90 98 104 100 122 94 138Z', 'M74 138C70 126 80 118 82 106 92 118 92 128 88 138Z')}
-      ${tongue('M92 136C88 116 106 108 104 88 126 102 128 120 118 136Z', 'M97 136C94 124 104 118 108 106 116 116 116 128 112 136Z')}
-      ${tongue('M124 134C120 114 138 104 148 78 158 98 158 120 142 134Z', 'M129 134C126 122 136 114 142 100 148 112 146 124 140 134Z')}
-    </g>
-    <g class="kettle" transform="translate(0 -13)">
+    ${p('M68 186C67 160 74 152 88 152 102 152 109 160 108 186Z', '#2a120a')}`,
+  );
+
+/** The pot; what it holds is drawn over it by `hearth.ts`. */
+export const kettle = () =>
+  svg(
+    '0 0 176 200',
+    `<g transform="translate(0 -13)">
       ${p('M18 66C2 62 2 84 20 88M158 66C174 62 174 84 156 88', 'none', 'stroke-width="9"')}
       ${l('M18 66C2 62 2 84 20 88M158 66C174 62 174 84 156 88', '#6b3a26', 5)}
       ${p('M20 46C8 74 22 122 60 126H116C154 122 168 74 156 46Z', '#7d4630')}
@@ -106,7 +121,6 @@ export const stove = () =>
       ${l('M24 84C34 78 40 92 50 86 60 80 66 95 76 89 84 83 92 95 100 89 110 82 116 93 126 86 136 80 142 90 152 84', '#d9a05a', 2)}
       ${e(88, 44, 70, 17, '#96593c')}
       ${e(88, 45, 61, 12.5, '#2c140c')}
-      <g class="soup" ${NONE}><ellipse class="liquid" cx="88" cy="47" rx="56" ry="9.800"/><path d="M42 45C50 39 70 38 84 38 66 41 52 43 46 48Z" fill="#fff" opacity="0.350"/></g>
     </g>`,
   );
 
@@ -169,7 +183,7 @@ export const face = (mood: Mood) => {
     ${mouth}
     ${p('M32 41C27 38 20 40 17 45 23 47 29 46 32 43 35 46 41 47 47 45 44 40 37 38 32 41Z', '#fff', 'stroke-width="1.500"')}
     ${p('M30 33C28 38 28 40 32 40 36 40 36 38 34 33', '#e3ad80', 'stroke-width="1.500"')}
-    ${eyes}
+    <g class="eyes">${eyes}</g>
     <circle cx="22.500" cy="33" r="6.500" fill="#fff" fill-opacity="0.250" stroke-width="1.500"/><circle cx="41.500" cy="33" r="6.500" fill="#fff" fill-opacity="0.250" stroke-width="1.500"/>${l('M29 32C31 31 33 31 35 32', INK, 1.5)}
     ${l(brows, '#fff', 3.4)}
     ${p('M9 27C7 12 18 4 32 4 46 4 57 12 55 27 44 20 20 20 9 27Z', '#262230')}

@@ -10,7 +10,7 @@ import {
   type UpgradeId,
 } from './content.js';
 import type { Sea, State } from './model.js';
-import { BEYOND, FLEET, FRIEND, PER_LEVEL, SWIRL } from './tuning.js';
+import { BEYOND, FLEET, FRIEND, PER_LEVEL, SWIRL, TRIP } from './tuning.js';
 
 export const hullOf = (state: State): Hull => HULLS[state.hull] ?? (HULLS[0] as Hull);
 
@@ -42,11 +42,13 @@ export function perk(state: State, kind: Perk): number {
   return more;
 }
 
+/** Upgrades that end with the last hull's levels. */
+const BOUNDED: ReadonlySet<UpgradeId> = new Set(['reach', 'speed', 'swirl', 'tank', 'thrift']);
+
 function levels(state: State, id: keyof typeof PER_LEVEL): number {
   const level = state.ups[id];
   let more = 1 + PER_LEVEL[id] * Math.min(level, BEYOND.from);
-  if (id !== 'reach' && id !== 'speed')
-    for (let i = BEYOND.from; i < level; i++) more *= BEYOND.grow;
+  if (!BOUNDED.has(id)) for (let i = BEYOND.from; i < level; i++) more *= BEYOND.grow;
   return more;
 }
 
@@ -70,6 +72,10 @@ export const pullOf = (state: State): number =>
 
 export const holdOf = (state: State): number =>
   Math.round(hullOf(state).hold * levels(state, 'hold') * perk(state, 'hold'));
+
+/** Litres of petrol the tank takes, and litres a second at full speed. */
+export const tankOf = (state: State): number => TRIP.tank * levels(state, 'tank');
+export const burnOf = (state: State): number => hullOf(state).burn / levels(state, 'thrift');
 
 /** What a kilo brings, in thousands of đồng. */
 export const priceOf = (state: State): number => levels(state, 'price') * perk(state, 'price');
@@ -103,8 +109,7 @@ export function income(state: State, away = false): number {
 export function topOf(state: State, id: UpgradeId): number {
   const { max, perHull = 0 } = UPGRADES[id];
   if (max !== undefined) return max;
-  if (state.hull === HULLS.length - 1 && id !== 'reach' && id !== 'speed' && id !== 'swirl')
-    return 999;
+  if (state.hull === HULLS.length - 1 && !BOUNDED.has(id)) return 999;
   return perHull * (state.hull + 1);
 }
 

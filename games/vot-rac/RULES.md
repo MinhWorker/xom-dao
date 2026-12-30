@@ -4,7 +4,7 @@
 
 Lái thuyền **hút sạch rác** cho nước trong lại, chờ cá, rùa và san hô quay về.
 
-Chơi một mình, không có hồi kết. Điểm xếp hạng là **số kg rác** đã vớt.
+Chơi một mình, đi từng **chuyến ngắn**, giữa hai chuyến thì nâng cấp. Điểm xếp hạng là **số kg rác** đã vớt.
 
 ## Lái và hút
 
@@ -13,6 +13,14 @@ Chơi một mình, không có hồi kết. Điểm xếp hạng là **số kg r�
 Thuyền đi theo con trỏ chuột, theo ngón tay kéo, hoặc phím mũi tên.
 
 Rác nằm trong **vòng trắng** tự bay vào miệng hút. Món quá to thì phải đợi **tàu lớn hơn**, đi xuyên qua nó thuyền chậm lại.
+
+## Đồng hồ và xăng
+
+![Xăng còn ít, bình xăng đỏ nổi gần thuyền](hub/rules/xang.webp)
+
+Mỗi chuyến dài nhất **90 giây**, tính từ lúc thuyền chạy. **Hết giờ hoặc hết xăng** là chuyến dừng, rác trên thuyền được bán hết.
+
+Hút trúng **bình xăng đỏ** thì được thêm một phần năm bình. Đứng yên máy ít hao hơn.
 
 ## Về bè bán rác
 
@@ -34,7 +42,7 @@ Trong vài giây, thuyền hút xa và mạnh hơn hẳn, và khoang **chở qu�
 
 ![Trang nâng cấp với con tàu tiếp theo và giá của nó](hub/rules/ben-tau.webp)
 
-Tiền bán rác mua **nâng cấp** và **tàu mới**. Mỗi tàu mới to hơn, hút được món nặng hơn và mở thêm bậc nâng cấp.
+Hết chuyến là tới lúc mua **nâng cấp** và **tàu mới**: bình xăng to hơn, máy bớt hao, hút khỏe hơn... Tàu mới hút được món nặng hơn và mở thêm bậc nâng cấp.
 
 **Đội thúng** tự đi vớt rồi tự mang về bè bán. Nhiều nhất là 8 chiếc.
 
@@ -60,7 +68,7 @@ Loài nào về cũng giúp một việc mãi mãi: thuyền nhanh hơn, hút m�
 
 Dọn sạch **70%** một vịnh là mở vịnh kế tiếp. Có sáu vịnh, sau đó là khơi xa không bao giờ hết.
 
-Vịnh đã dọn có **khách ghé** ngắm biển, trả tiền từng phút. Muốn quay lại vịnh cũ lúc nào cũng được.
+Vịnh đã dọn có **khách ghé** ngắm biển, trả tiền từng phút. Giữa hai chuyến, muốn đổi vịnh nào cũng được.
 
 ## Khi vắng mặt
 

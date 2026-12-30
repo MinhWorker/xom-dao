@@ -50,5 +50,9 @@ describe.each(WINDOWS)('a window of %i × %i', (w, h) => {
     expect(within(at.tabs, at.cabinet)).toBe(true);
     expect(apart(at.tabs, corner)).toBe(true);
     expect(at.tabs.w).toBeGreaterThan(110);
+    expect(within(at.note, at.cabinet)).toBe(true);
+    expect(apart(at.note, corner)).toBe(true);
+    expect(apart(at.note, at.tabs)).toBe(true);
+    expect(at.tile).toBeGreaterThanOrEqual(55);
   });
 });

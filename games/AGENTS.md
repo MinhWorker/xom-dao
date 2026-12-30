@@ -283,9 +283,11 @@ Where to look:
   and only of recipes whose ingredients are at hand). The run ends when all recipes are found. `RECIPES` and `RAWS` are in
   `content.ts`; a run keeps recipes by `id`. Something `che` is used by another recipe and gets a drawer, anything else must not be
   (tested, as is that a new recipe can always be made in the worst order). A new recipe or ingredient needs its picture in `client/art.ts` (SVG text
-  on 64 units, `TINT` for the pot's colour) and a clue a guest would say. The client is HTML and SVG: `scene.ts` has the room, the
-  pot and ông lang, moved by CSS from `data-fire` on the stage and `cooking` on the body, `layout.ts` (tested) places all, `book.ts` is the notebook, `fx.ts` the
-  steam and sparks. The pot cooks on the client's clock and the brew is one input, sent as it is lifted. `?demo&found=<n>&low`
+  on 64 units, `TINT` for the pot's colour) and a clue a guest would say. What a drawer's thing is like and how it likes to be used is in `client/lore.ts` (tested: one for each):
+  it must hint at the recipes that use it. The client is HTML and SVG: `scene.ts` has the room, the
+  pot and ông lang, `hearth.ts` draws the flames, the embers and the soup on two canvases every frame, `fx.ts` the
+  steam and sparks, `layout.ts` (tested) places all, `book.ts` is the notebook. `drag.ts` carries things to the pot (a tap
+  puts them in too; the drawers scroll down in a wide window and sideways in a tall one, so that a pull to the pot is never a scroll), `heat.ts` is the fire's scale. The pot cooks on the client's clock and the brew is one input, sent as it is lifted. `?demo&found=<n>&low`
   plays with no server, `n` recipes in; `window.thuocBac.set(base, fire, items)` fills the pot.
 - **Nối Thú Chợ Nổi** (`games/noi-thu`) is the solo Game of pairs against the clock: a rope with at most two
   bends joins two boats with the same animal (`server/game/path.ts`), and then the rest drift with the
@@ -390,9 +392,10 @@ Where to look:
   stays under 20 KB. Saves hold a carried bit as its place in `KINDS`: append to `FOODS`, never reorder. `npm run
   simulate -w @xomdao/game-dan-kien -- [--runs 1] [--hours 3]` prints when a computer player opens each place and
   has the feast (first house: about an hour); run it after changing a number. The client is one WebGL 2 call of
-  sprites (`gl.ts`) from an atlas painted at the start (`atlas.ts`, `foods.ts`, `ants.ts`) over a painted floor
-  (`floors.ts`); `swarm.ts` gives every ant its place and `book.ts` holds the pages. A tall window turns the floor a
-  quarter (`layout.ts`). `?demo[=seed]&zone=<0-5>&food=<n>&auto&low` plays with no server;
+  sprites (`gl.ts`) from one atlas over the place's floor, all rendered in Blender by `art/render.sh` (what stands on a
+  floor is in `art/floors.py` where `ZONES` has its blocks: change both; `client/art.ts` knows the files, `TALL` and the
+  size of each food); `swarm.ts` gives every ant its place and `book.ts` holds the pages. A tall window turns the floor
+  a quarter (`layout.ts`). `?demo[=seed]&zone=<0-5>&food=<n>&auto&low` plays with no server;
   `window.danKien.skip(seconds)` plays on at once, `state()` is the colony, and `at(x, y)` tells browser tests where
   a spot of the floor is.
 - **Đào Xuyên Đảo** (`games/dao-xuyen-dao`) is the solo incremental Game played in dives of about a minute: steer
@@ -412,18 +415,21 @@ Where to look:
   `?demo[=seed]&auto&layer=<0-7>&tools=<n>&islands=<n>&cash=<n>` plays with no server from further on;
   `window.daoXuyenDao.at(x, y)` and `.state()` serve browser tests.
 - **Vớt Rác Biển** (`games/vot-rac`) is the solo incremental of cleaning the sea: steer a basket boat that sucks in the
-  trash near it, sell at the raft, buy larger boats, and see creatures come back as a bay gets clean; past six bays the
+  trash near it, sell at the raft, and between two trips buy upgrades and larger boats, and see creatures come back as a bay gets clean; past six bays the
   open sea goes on for ever. The score is the kilos taken (`kg`). In `server/game`, `content.ts` lists trash, hulls,
   upgrades, creatures, finds, letters and bays (saves know them by place: add at the end only), `tuning.ts` has the
   numbers and `economy.ts` what things cost and give (shared with the client). `bays.ts` lays a bay from its number alone,
   the same for everyone, so the state keeps one bit for each piece; a change to how it lays them needs a new `saveVersion`.
+  A run is a chain of trips (`phase`): on the `sea` a clock and the petrol run down (`burn` in `sea.ts`; `going` is false until the
+  first push and while something is read, so nothing moves), cans give petrol back, and either end opens the `yard`, the only place to
+  buy or change bays; `out` starts the next. `fromEndless` brings saves from before trips along.
   `sea.ts` is a tick on the water, `rules.ts` the inputs and `goneFor`. Pieces never move in the rules; the client only
   shows them bob and fly. `npm run simulate -w @xomdao/game-vot-rac` plays with the computer of `player.ts` and prints when
-  each bay opens (six in about 50 minutes, a person takes longer); run it after changing a number. The client is WebGL 2 (`gl.ts`): the bed, what is under the water, the
+  each bay opens (six in about 45 minutes and 27 trips, a person takes longer; `--trips 1` prints each trip); run it after changing a number. The client is WebGL 2 (`gl.ts`): the bed, what is under the water, the
   water and what floats are drawn in that order, sprites from one atlas painted at the start (`atlas.ts`, with
   `trash.ts`, `boats.ts`, `life.ts`, `finds.ts`), the sea in `shaders.ts` over `murk.ts`, the picture of how foul each
   place is. `helm.ts` steers, `pages.ts` has the yard, the chart and the book, `layout.ts` (tested) the camera and the arrows.
-  `?demo[=seed]&bay=<n>&hull=<n>&clean=<share>&levels=<n>&fleet=<n>&cash=<k>&auto&low` plays with no server from further on
+  `?demo[=seed]&bay=<n>&hull=<n>&clean=<share>&levels=<n>&fleet=<n>&cash=<k>&fuel=<share>&left=<s>&yard&auto&low` plays with no server from further on
   (`staging.ts`); there `window.votRac.skip(seconds)` plays on at once, `state()` is the run, and `at(x, y)` and `spot('raft')`
   tell browser tests where things are.
 - **Nỏ Thần** (`games/no-than`) is the solo incremental of holding a city wall: by day (no clock) the player shapes the
@@ -606,7 +612,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, Tìm Cún Con's must find its first puppy and walk by a tap, Phá Đám Cưới Chuột's must win its first level by a drag, Nỏ Thần's must buy an upgrade on its drum and shoot three foes, and Lò Rèn Cuối Xóm's must forge its first knife and win with it
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash, run out of petrol, buy a larger hold and go out again, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must drag its ingredients in, brew a tea and ask for a hint, Tìm Cún Con's must find its first puppy and walk by a tap, Phá Đám Cưới Chuột's must win its first level by a drag, Nỏ Thần's must buy an upgrade on its drum and shoot three foes, and Lò Rèn Cuối Xóm's must forge its first knife and win with it
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.

@@ -822,6 +822,36 @@ export function bottle(c: Ctx) {
 }
 
 /** A net with something caught in it: the strings only, drawn over the creature. */
+/** A petrol can, seen from the side. */
+export function can(c: Ctx) {
+  stroke(
+    c,
+    [
+      [-0.38, -0.56],
+      [-0.38, -0.84],
+      [0.2, -0.84],
+      [0.2, -0.56],
+    ],
+    '#7d1c17',
+    0.2,
+  );
+  solid(c, round(0.34, -0.88, 0.34, 0.4, 0.08), '#ffc933', { rim: 0.07 });
+  solid(c, round(-0.72, -0.62, 1.44, 1.52, 0.2), '#e0402f', { rim: 0.09 });
+  for (const [from, to] of [
+    [-1, 1],
+    [1, -1],
+  ] as const)
+    stroke(
+      c,
+      [
+        [0.42 * from, -0.32],
+        [0.42 * to, 0.6],
+      ],
+      '#fbf7e9',
+      0.17,
+    );
+}
+
 export function net(c: Ctx) {
   const edge = curve([
     [-0.9, 0.1],
