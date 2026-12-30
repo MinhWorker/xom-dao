@@ -212,7 +212,7 @@ export class FloorView {
   }
 
   private heap(kind: Kind, x: number, y: number, left: number, id: number, long: number) {
-    const grain = Math.min(1, long / 27) * 1.12;
+    const grain = Math.min(1, long / 27) * 1.24;
     const picture = heapOf(kind, left);
     const turn = Math.sin(id * 7.3) * 0.7;
     this.painter.shape(picture, x + 6 * grain, y + 7 * grain, DARK, 0.42, turn, grain, grain, 2.4);

@@ -62,7 +62,6 @@ class Mat:
         self.t.links.new(self.b.outputs[0], self.out.inputs[0])
         self.set("Base Color", color)
         self.set("Roughness", rough)
-        # Light goes nearly as deep in every colour, or white food turns green.
         self.b.inputs["Subsurface Radius"].default_value = (1.0, 0.72, 0.5)
         for key, value in more.items():
             self.set(key.replace("_", " ").title().replace("Ior", "IOR"), value)
@@ -436,7 +435,6 @@ def sun(strength=3.0, color="#fff1d8", height=48, toward=-48, soft=6):
     data.angle = math.radians(soft)
     o = bpy.data.objects.new("sun", data)
     bpy.context.collection.objects.link(o)
-    # Points along -z; tilted so that it falls towards the lower right.
     away = math.radians(90 - height)
     o.rotation_euler = Euler((0, 0, 0))
     way = Vector((math.cos(math.radians(toward)) * math.sin(away), math.sin(math.radians(toward)) * math.sin(away), -math.cos(away)))

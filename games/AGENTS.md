@@ -390,9 +390,10 @@ Where to look:
   stays under 20 KB. Saves hold a carried bit as its place in `KINDS`: append to `FOODS`, never reorder. `npm run
   simulate -w @xomdao/game-dan-kien -- [--runs 1] [--hours 3]` prints when a computer player opens each place and
   has the feast (first house: about an hour); run it after changing a number. The client is one WebGL 2 call of
-  sprites (`gl.ts`) from an atlas painted at the start (`atlas.ts`, `foods.ts`, `ants.ts`) over a painted floor
-  (`floors.ts`); `swarm.ts` gives every ant its place and `book.ts` holds the pages. A tall window turns the floor a
-  quarter (`layout.ts`). `?demo[=seed]&zone=<0-5>&food=<n>&auto&low` plays with no server;
+  sprites (`gl.ts`) from one atlas over the place's floor, all rendered in Blender by `art/render.sh` (what stands on a
+  floor is in `art/floors.py` where `ZONES` has its blocks: change both; `client/art.ts` knows the files, `TALL` and the
+  size of each food); `swarm.ts` gives every ant its place and `book.ts` holds the pages. A tall window turns the floor
+  a quarter (`layout.ts`). `?demo[=seed]&zone=<0-5>&food=<n>&auto&low` plays with no server;
   `window.danKien.skip(seconds)` plays on at once, `state()` is the colony, and `at(x, y)` tells browser tests where
   a spot of the floor is.
 - **Đào Xuyên Đảo** (`games/dao-xuyen-dao`) is the solo incremental Game played in dives of about a minute: steer

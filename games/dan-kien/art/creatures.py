@@ -1,13 +1,12 @@
 """The colony, its enemies, what comes down on them, and the heap over the nest. Heads point along +x."""
 
-from foods import leg, skin, spider
+from foods import skin, spider
 from kit import *
 
 #: Steps of a gait; one more lies on its back.
 STEPS = 8
 
 HUES = {
-    # Of the abdomen, of the head and chest, of the legs.
     "tho": (("#3a1508", "#8a3d16", "#d07a32"), ("#5e2410", "#b2582a"), "#3d190b"),
     "linh": (("#0f0a0c", "#2d1c1d", "#6a4a44"), ("#8e1608", "#e04a1e"), "#1d1010"),
     "lua": (("#7a0e04", "#d8300e", "#ff7a34"), ("#a81a06", "#f25a20"), "#7c1406"),
@@ -43,7 +42,6 @@ def ant(caste, step=0, still=False):
     rear = shell("rear", back, 0)
     head = shell("head", front)
     limb = Mat("limb", limbs, 0.35, coat_weight=0.3)
-    # Abdomen in overlapping plates.
     n = 5
     length, wide = (0.33, 0.185) if queen else (0.215, 0.15)
     mid = -0.42 if queen else -0.29
@@ -130,7 +128,6 @@ def gecko(step=0, steps=4):
     m = skin("gecko")
     beat = step / steps * TAU
     bend = lambda x: 0.07 * math.sin(x * 4.2 + beat)
-    # Body and tail in one line of rings.
     line, sizes = [], []
     for i in range(60):
         x = 0.52 - i / 59 * 1.62
@@ -168,7 +165,6 @@ def chick(step=0, steps=4):
     def fuzz(name, *tones):
         m = Mat(name, rough=0.8, sheen_weight=0.5, subsurface_weight=0.25, subsurface_scale=0.06)
         m.set("Base Color", m.ramp(m.noise(5, 6, 0.66), (0.3, tones[0]), (0.52, tones[1]), (0.75, tones[2])))
-        # Down lies backwards in short strokes.
         m.bump(m.noise(16, 5, 0.7, at=m.moved(m.where(), (0.45, 1.6, 1.6))), 0.9, 0.035)
         return m
 

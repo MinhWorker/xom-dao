@@ -297,7 +297,17 @@ export class Swarm {
           const { painter } = this;
           const paint = () => {
             if (!low)
-              painter.shape(sprite, nx + size * 0.07, ny + size * 0.09, DARK, 0.5, a, size, size, 1);
+              painter.shape(
+                sprite,
+                nx + size * 0.07,
+                ny + size * 0.09,
+                DARK,
+                0.5,
+                a,
+                size,
+                size,
+                1,
+              );
             painter.sprite(sprite, nx, ny, a, size);
             if (!bit) return;
             const reach = size * 0.62;

@@ -1,6 +1,6 @@
 """The rooms of the nest, cut open and seen from the front, and the signs of the HUD.
 
-Each room has four pictures: bare, and fuller twice more. python rooms.py <out folder> [name ...]
+Each room has four pictures: bare, and fuller three times. python rooms.py <out folder> [name ...]
 """
 
 import pathlib
@@ -8,7 +8,7 @@ import sys
 
 from creatures import ant, crown, mound
 from floors import new_things, wooden
-from foods import bits, green, leaf, rice
+from foods import bits, green, leaf
 from kit import *
 
 FLOOR = -0.62

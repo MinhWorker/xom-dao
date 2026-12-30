@@ -5,12 +5,11 @@
 Blocks stand where ZONES in content.ts has them. Each picture covers FRAME around the map's middle.
 """
 
-import json
 import pathlib
 import sys
 
 from creatures import sandal
-from foods import bits, fried, green, leaf, paint, plane, flat_uv
+from foods import bits, green, leaf, paint, plane, flat_uv
 from kit import *
 
 FRAME = (1664, 1000)
@@ -22,10 +21,6 @@ EYE = 60.0
 
 def at(x, y, z=0.0):
     return (x / 100, -y / 100, z)
-
-
-def hexed(pixels, color):
-    return np.array([int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
 
 
 # ---------------------------------------------------------------- light
@@ -168,7 +163,6 @@ def terrazzo():
     m.set("Base Color", worn(m, base, "#6d6350", 0.6))
     m.set("Roughness", m.ramp(m.noise(1.8, 8, 0.65, at=where), (0.3, 0.14), (0.75, 0.42)))
     ground(m)
-    # Brass strips part it into fields.
     brass = Mat("strip", "#c79a4a", 0.35, metallic=1.0)
     for i in range(-2, 8):
         box(brass, 0.035, 40, 0.008, (i * 3.2 - 0.4, 0, -0.004), round_=0)
@@ -207,7 +201,6 @@ def parquet():
     n = int(long / wide)
     for i in range(-9, 12):
         for j in range(-20, 24):
-            # Herringbone: every pair steps one width along both ways.
             x, y = i * long + j * wide, j * wide - i * long
             for turned in (0, 1):
                 px, py = (x + long / 2, y + wide / 2) if not turned else (x + wide / 2, y + long / 2 + wide)
@@ -227,7 +220,6 @@ def rug(x, y, w, h, turn=0.0):
     layers = [(u * 0 - 1, navy, 0.01)]
     layers.append((edge + 0.035, cream, 0.01))
     layers.append((edge + 0.06, navy, 0.01))
-    # Border flowers.
     near = np.abs(v) > np.abs(u) - side + 1
     s = np.where(near, u, v)
     d = edge + 0.185
@@ -308,7 +300,6 @@ def bricks():
         d.texture = tex
         d.strength = 0.045
     r = random.Random(5)
-    # Basket weave: pairs lie across each other.
     for i in range(-4, 12):
         for j in range(-8, 5):
             for k in (-1, 1):
@@ -350,7 +341,6 @@ def sedge_mat():
 
     for band, tone, wide in ((0.55, red, 0.16), (0.85, green_, 0.05), (1.02, red, 0.05)):
         layers.append((np.abs(edge + band) - wide / 2, tone, 0.02))
-    # Double happiness is too much: diamonds along the border, medallions within.
     s = np.where(np.abs(y) - h / 2 > np.abs(x) - w / 2, x, y)
     q = (s / 0.62) % 1 - 0.5
     layers.append((np.abs(q) * 0.62 + np.abs(edge + 1.4) - 0.2, red, 0.02))
@@ -415,7 +405,6 @@ def fish(m, p, r):
 
 def water(spots, seed=1):
     m = clear_mat("water", "#cdeef8", 0.0, 1.33, shade="#cfeaf4")
-    # A pale rim, so that it reads as water from far above.
     m.set("Emission Color", "#d2f0ff")
     m.set("Emission Strength", m.ramp(m.node("ShaderNodeLayerWeight", "Facing", Blend=0.5), (0.02, 0.02), (0.3, 0.22), (0.9, 1.0)))
     r = random.Random(seed)
@@ -591,7 +580,6 @@ def football(x, y, r):
         near = sorted((d.dot(t) for t in twelve), reverse=True)
         five = math.acos(min(1, near[0]))
         dark = 0.5 + (0.36 - five) * 6
-        # Seams between the white ones run midway between two black ones.
         if five > 0.36 and near[0] - near[1] < 0.02:
             dark = 0.5
         values.append(max(0.0, min(1.0, dark)))
@@ -814,7 +802,6 @@ def grass(n, seed, avoid=()):
     q = random.Random(seed)
     m = green("grass", "#3a6a1c", "#86b53c")
     for x, y in around(n, seed, avoid):
-        # In the joints only.
         x = round((x - 35) / 162) * 162 + 35 + 81 + q.uniform(-3, 3)
         for _ in range(q.randrange(4, 9)):
             a, l = q.random() * TAU, q.uniform(0.12, 0.3)
@@ -836,17 +823,6 @@ def earth():
 
 # ---------------------------------------------------------------- the places
 
-#: Tall things of each place, (x, y, radius, height), to be drawn over what passes behind them.
-TALL = {
-    0: [(520, 175, 62, 1.8), (520, 175, 30, 2.86), (930, 560, 58, 0.95)],
-    1: [(x, y, 43, 3.2) for x in (380, 900) for y in (130, 510)] + [(610, 260, 24, 2.6), (610, 400, 24, 2.6)],
-    2: [(460, 530, 52, 0.8)],
-    3: [(480, 160, 84, 1.42), (480, 160, 70, 2.0)],
-    4: [(640, 180, 86, 0.7), (390, 190, 52, 0.95)],
-    5: [(440, 110, 50, 0.4), (440, 530, 50, 0.4)],
-}
-
-
 def bep():
     lights()
     window(560, 300, 11.5, 7.4, (3, 3), 0.1)
@@ -860,7 +836,6 @@ def bep():
     pepper(330, 30, -0.4)
     pepper(1240, 90, 2.2, 0.7)
     fallen(5, 11, [(600, 320, 420), (84, 320, 160)], (("#2f6a1c", "#7cb63c"),))
-    # A chopping board's corner and an enamel basin at the edges.
     board = wooden("board", ("#8a5426", "#c98d50", "#eec48c"))
     box(board, 5, 3.4, 0.3, at(180, -190), (0, 0, 0.12), 0.12, 4)
     basin(1330, 830, 2.6)
@@ -877,7 +852,6 @@ def basin(x, y, r):
 
 def gam():
     lights(3.4, "#ffdca8", 0.74, "#e6ecea", "#b09a80")
-    # Light comes in under one side of the table.
     window(640, 330, 15.5, 5.4, (4, 1), -0.06, bar=0.7)
     terrazzo()
     for x in (380, 900):

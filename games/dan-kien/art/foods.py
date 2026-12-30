@@ -368,7 +368,6 @@ def nhan():
     m.bump(m.cells(16), 0.35, 0.02)
     flesh = Mat("flesh", "#f4f1e6", 0.08, subsurface_weight=1.0, subsurface_scale=0.12, coat_weight=1.0)
     ball(flesh, (0, 0, 0.22), 0.205)
-    # Half its shell is off: the rim is torn.
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=5, radius=0.222)
     gone = [v for v in bm.verts if v.co.x * 0.75 + v.co.z * 0.55 - v.co.y * 0.4 > 0.075 + 0.05 * noise.noise(v.co * 14)]
@@ -396,7 +395,7 @@ def trungcut():
 def cachua():
     n = 768
     x, y = plane(n)
-    rr, t = np.hypot(x, y), np.arctan2(y, x)
+    rr = np.hypot(x, y)
     layers = [(x * 0 - 1, "#cf1f12", 0.02), (rr - 0.88, "#ef5638", 0.05)]
     k = 5
     for i in range(k):
@@ -546,7 +545,6 @@ def kem():
     ball(ice, (-0.2, 0, 0.26), (0.31, 0.3, 0.27), rough=0.12, freq=2.4, fine=6)
     r = random.Random(3)
     drops(ice, [(-0.02 + 0.06 * math.cos(i * 2.1), math.cos(i / 9 * TAU) * 0.235, 0.24 + math.sin(i / 9 * TAU) * 0.2, 0.12) for i in range(9)])
-    # It has begun to melt.
     drops(ice, [(-0.42, 0.06, 0, 0.26), (-0.3, -0.16, 0, 0.24), (-0.5, -0.12, 0, 0.16), (-0.16, 0.24, 0, 0.16)], size=(1, 1, 0.3))
     tones = [Mat("strew" + c, c, 0.3, coat_weight=0.5) for c in ("#3aa7d8", "#ffd23c", "#ffffff", "#57b947", "#7a3fb0")]
     for i in range(46):
@@ -629,9 +627,9 @@ def banhmi():
         best = 9
         for cx, cy in cuts:
             u, q = px - cx, py - cy
-            along, off = u * 0.93 + q * 0.12, q * 0.34 - u * 0.95
+            off = q * 0.34 - u * 0.95
             if z > 0 and abs(q) < 0.62:
-                best = min(best, abs(off + 0.35 * u * 0 ) + max(0, abs(q) - 0.5))
+                best = min(best, abs(off) + max(0, abs(q) - 0.5))
         dip = max(0, 1 - best / 0.075)
         lip = max(0, 1 - abs(best - 0.1) / 0.05)
         kinds.append(min(1, dip * 1.5))
@@ -733,7 +731,6 @@ def banhchung():
     m.bump(lines, 0.35, 0.008)
     m.bump(m.noise(3, 4), 0.4, 0.04)
     box(m, 1.0, 1.0, 0.34, round_=0.07, steps=5)
-    # Folded leaves on top.
     slab(m, [(-0.47, -0.485), (0.2, -0.485), (0.06, 0.485), (-0.47, 0.485)], 0.012, (0, 0, 0.336), (0, 0, math.pi), 0.004, 1)
     slab(m, [(-0.47, -0.485), (0.16, -0.485), (0.02, 0.485), (-0.47, 0.485)], 0.014, (0, 0, 0.345), (0, 0, 0.0), 0.004, 1)
     string = Mat("string", rough=0.6)
@@ -754,7 +751,6 @@ def ga():
     m.bump(m.noise(6, 4), 0.35, 0.03)
     parts = [(-0.12, 0, 0.2, 0.5), (0.14, 0, 0.22, 0.44), (-0.3, 0, 0.16, 0.36)]
     for s in (-1, 1):
-        # Thighs folded along the body, and wings.
         thigh = lambda v: (v.x, v.y * (1 - 0.35 * max(0, -v.x)), v.z * (1 - 0.35 * max(0, -v.x)))
         ball(m, (-0.27, 0.235 * s, 0.16), (0.235, 0.125, 0.135), (0, 0, -0.35 * s), shape=thigh)
         ball(m, (0.2, 0.27 * s, 0.17), (0.13, 0.065, 0.075), (0, 0, 0.5 * s))
@@ -806,7 +802,6 @@ def mam():
         d = np.hypot(a / (0.6 * w if k == 36 else 1.15 * w), (rr - r0) / w) - 1
         cut(d * w, 0.006, 0.35)
         cut((np.hypot(a / (0.3 * w if k == 36 else 0.6 * w), (rr - r0) / (w * 0.55)) - 1) * w, 0.005, 0.3)
-    # Birds in a ring, as on a bronze drum, told by three strokes each.
     k = 12
     a = ((t / TAU * k + 0.5) % 1 - 0.5) * TAU / k * rr
     v = rr - 0.45

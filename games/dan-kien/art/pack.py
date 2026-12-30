@@ -49,7 +49,6 @@ def atlas(folder, signs):
     for path in sorted(folder.glob("*.png")):
         pic = Image.open(path).convert("RGBA")
         k = 0.74 if "-" in path.stem and not path.stem.endswith("-0") else 0.84 if pic.width > 250 else 1
-        # Smaller with its colours multiplied in, or its edges turn dark.
         pic = pic.convert("RGBa").resize((round(pic.width * k), round(pic.height * k)), Image.LANCZOS).convert("RGBA")
         things.append((path.stem, pic, json.loads(path.with_suffix(".json").read_text())))
     for path in sorted(signs.glob("sign-*.png")):
@@ -62,7 +61,6 @@ def atlas(folder, signs):
         shelf = max(shelf, pic.height)
         spots.append((name, pic, size, x, y))
         x += pic.width + GAP
-    # Many phones take no taller picture.
     assert y + shelf + GAP <= 4096, y + shelf
     tall = math.ceil((y + shelf + GAP) / 64) * 64
     sheet = Image.new("RGBA", (SIDE, tall))

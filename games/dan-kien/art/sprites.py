@@ -34,14 +34,12 @@ def one(name, out):
     else:
         THINGS[name]()
         size, sharp = SIZES.get(base, (1.0, 1.5))
-    # An ant is seen from right above; its own light must not turn with it too much.
     turns = base in ("tho", "linh", "lua", "nhen", "thachsung", "gacon")
     sky("#fdf8f0", 1.0, "#c0a078")
     sun(3.0 if turns else 3.4, "#ffeccc", height=66 if turns else 48, toward=-42, soft=10)
     panel((-3, 3, 6), (3, 3), 150, "#fff8ec")
     glint((-1.7, 1.9, 7), 0.7, 9.0)
     bpy.context.view_layer.update()
-    # Its own measure, without the lights' helpers.
     far = 0.0
     graph = bpy.context.evaluated_depsgraph_get()
     for o in bpy.context.scene.objects:

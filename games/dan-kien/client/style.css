@@ -24,6 +24,11 @@
   --amber: #ffb52b;
   --leaf: #3d9440;
   --chili: #d63d24;
+  --light-paper: var(--enamel);
+  --light-ink: var(--ink);
+  --light-ring: var(--amber);
+  --light-button: var(--leaf);
+  --light-button-ink: #fff;
   --rim: 3px;
   --cast: 0 5px 12px #20100859;
   --left: env(safe-area-inset-left, 0px);
@@ -214,22 +219,6 @@ button:focus-visible {
   box-shadow: var(--cast);
   color: var(--enamel);
 }
-#hand {
-  position: fixed;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-#hand .pic {
-  position: absolute;
-  left: -20px;
-  top: -8px;
-  width: 56px;
-  height: 56px;
-  filter: drop-shadow(0 6px 5px #20100880);
-}
-
 #hud button {
   pointer-events: auto;
 }

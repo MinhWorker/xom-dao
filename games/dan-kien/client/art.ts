@@ -163,8 +163,7 @@ export function draw(name: string, w: number, h = w, known = true): HTMLCanvasEl
 export type SignId = 'moi' | 'to' | 'tho' | 'linh' | 'chua' | 'sua' | 'nha' | 'so';
 
 /** A rendered sign, as large as the text it stands in unless the style says otherwise. */
-export const sign = (id: SignId, size = 48) =>
-  el('i', { class: 'sign' }, draw(`sign-${id}`, size));
+export const sign = (id: SignId, size = 48) => el('i', { class: 'sign' }, draw(`sign-${id}`, size));
 
 const ROOM_ROWS: readonly RoomId[] = [
   ...(['tho', 'ham', 'chan', 'cua'] as const),

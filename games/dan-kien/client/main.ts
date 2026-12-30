@@ -3,6 +3,7 @@
  * floor, `Book` holds the lists; this file turns strokes and taps into trails, writes the few words over
  * the floor, and says and sounds what happens.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { AntGame } from '../server/game/AntGame.js';
 import { FOES, FOODS, NEST, ROOM_IDS, ROOMS, ZONES } from '../server/game/content.js';
@@ -17,7 +18,7 @@ import {
   soldiersOf,
   workersOf,
 } from '../server/game/nest.js';
-import { trailFrom, walkOf } from '../server/game/path.js';
+import { trailFrom } from '../server/game/path.js';
 import { decide } from '../server/game/player.js';
 import { draw, LOOKS, sign } from './art.js';
 import { Book } from './book.js';
@@ -30,7 +31,6 @@ const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getEl
 const canvas = byId<HTMLCanvasElement>('view');
 const tagsEl = byId('tags');
 const hudEl = byId('hud');
-const handEl = byId('hand');
 const shoutEl = byId('shout');
 const sheetEl = byId('sheet');
 const sweetEl = byId('sweet');
@@ -298,7 +298,6 @@ function place(state: State, dt: number) {
     gained = 0;
     sinceGain = 0;
   }
-  guide(state);
 }
 
 /** A number that rises from a spot of the floor. */
@@ -310,28 +309,6 @@ function rise(text: string, x: number, y: number, kind = '') {
   node.style.top = `${at.y}px`;
   tagsEl.append(node);
   node.addEventListener('animationend', () => node.remove());
-}
-
-/** Until the first food is home a hand shows the way from the nest to it, over and over. */
-function guide(state: State) {
-  const target = state.morsels.find(({ left }) => left > 0);
-  const on = state.run === 0 && state.house === 1 && !finger && !state.trails.length && target;
-  handEl.hidden = !on;
-  if (!on) {
-    if (view.sketch && !finger) view.sketch = null;
-    return;
-  }
-  const pts = trailFrom(state.zone, [NEST.x, NEST.y, target.x, target.y], []);
-  if (!pts) return;
-  const walk = walkOf(pts);
-  const beat = (performance.now() / 1000) % 2.6;
-  const k = Math.max(0, Math.min(1, (beat - 0.3) / 1.5));
-  const s = (1 - (1 - k) ** 2) * walk.length;
-  const { x, y } = walk.at(s);
-  const at = view.screenOf(x, y);
-  handEl.style.transform = `translate(${at.x}px, ${at.y}px)`;
-  handEl.style.opacity = String(Math.min(1, beat * 4, (2.6 - beat) * 3));
-  view.sketch = s > 30 && beat < 2.4 ? [NEST.x, NEST.y, x, y] : null;
 }
 
 let shoutTimer = 0;
@@ -569,7 +546,6 @@ function skip(seconds: number, auto: boolean) {
     game.step(state, auto && i % 12 === 0 ? decide(state, true) : [], () => {});
 }
 
-handEl.append(pic('tay'));
 const resize = () => view.resize(innerWidth, innerHeight);
 window.addEventListener('resize', resize);
 resize();
@@ -595,3 +571,56 @@ window.danKien = {
   skip: (seconds, auto = true) => skip(seconds, auto),
   state: () => app.runner.state,
 };
+
+/** What a new player is shown of the floor: the nest, and the heap that the first trail goes to. */
+const heapBox = () => {
+  const heap = app.runner.state?.morsels.find(({ left }) => left > 0);
+  return heap ? boxAround(view.screenOf(heap.x, heap.y), 84 * view.layout.scale + 24) : null;
+};
+const nestBox = () => boxAround(view.screenOf(NEST.x, NEST.y), 170 * view.layout.scale + 16);
+const onFloor = () => !!app.runner.state && !book.page && sheetEl.hidden;
+
+createGuide({
+  id: 'dan-kien',
+  known: () => (app.runner.state?.open ?? 0) > 1 || (app.runner.state?.house ?? 0) > 1,
+  hold: app.wait,
+  steps: [
+    {
+      text: 'Kéo từ tổ tới đống mồi để vạch đường cho kiến.',
+      at: () => {
+        const heap = heapBox();
+        return heap && [nestBox(), heap];
+      },
+      hand: 'drag',
+      when: onFloor,
+      done: () => app.runner.state?.trails.some(({ gone }) => !gone),
+    },
+    {
+      text: 'Đủ mồi rồi, vào tổ thôi.',
+      at: '.big.nest',
+      when: () => onFloor() && !nestBadge.hidden,
+      done: () => book.page === 'to',
+    },
+    {
+      text: 'Đào phòng này để đàn kiến đông hơn.',
+      at: '.room .price:not(.poor)',
+      when: () => book.page === 'to',
+      change: () => Object.values(app.runner.state?.rooms ?? {}).join(),
+    },
+    {
+      text: 'Mồi lớn phải đủ chừng này kiến mới khiêng nổi.',
+      at: () => {
+        const whole = document.querySelector('.tag:not(.trophy, .heavy)');
+        if (!whole) return null;
+        const { x, y, width, height } = whole.getBoundingClientRect();
+        return { x: x - 14, y: y - 44, w: width + 28, h: height + 54 };
+      },
+      when: onFloor,
+    },
+    {
+      text: 'Đàn đủ sức khiêng món này về tổ là mở được khu mới.',
+      at: '.here',
+      when: onFloor,
+    },
+  ],
+});
