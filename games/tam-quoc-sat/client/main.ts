@@ -10,6 +10,7 @@ import {
   type BridgeSeat,
   type BridgeSettings,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { faceOf, infoOf, type Kind } from '../server/game/cards.js';
 import { type GeneralId, generalOf, skillOf } from '../server/game/generals.js';
@@ -975,3 +976,46 @@ if (query.has('splash')) {
   scenes,
   general: (id: GeneralId) => generalOf(id).name,
 };
+
+const myPlay = () => question()?.kind === 'turn';
+createGuide({
+  id: 'tam-quoc-sat',
+  steps: [
+    {
+      text: 'Chọn một võ tướng.',
+      at: '#pick .offer',
+      when: () => shown?.phase === 'pick',
+      done: () => !!shown?.fighters[mySeat]?.general,
+    },
+    {
+      text: 'Đây là mục tiêu của bạn trong ván này.',
+      at: '#mission',
+      when: myPlay,
+    },
+    {
+      text: 'Tới lượt bạn. Chạm một lá đang sáng để dùng.',
+      at: '#hand .card.can',
+      when: () => myPlay() && !choice.cards.length && about < 0,
+      change: () => choice.cards.length || sending,
+    },
+    {
+      text: 'Chạm người muốn đánh.',
+      at: '.seat.target',
+      when: myPlay,
+      done: () => sending || !choice.cards.length,
+    },
+    {
+      text: 'Hết bài muốn đánh thì bấm Hết lượt.',
+      at: '#actions .end',
+      when: myPlay,
+      next: 'Đã hiểu',
+      change: () => sending,
+    },
+    {
+      text: 'Có người đánh bạn. Ra lá đỡ đòn, không thì mất máu.',
+      at: ['#actions', '#hand'],
+      when: () => question()?.kind === 'need',
+      change: () => sending,
+    },
+  ],
+});

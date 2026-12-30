@@ -9,7 +9,9 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxAround,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { type Dir, QUAN_WORTH, ROW, type State } from '../server/game/model.js';
 import { afterMove } from '../server/game/OAnQuanGame.js';
@@ -597,3 +599,35 @@ else {
   myTurn,
   state: () => shown,
 };
+
+/** Where a square is in the window. */
+const squareBox = (square: number) => {
+  const { x, y, cw, ch } = yard.whereIs(square);
+  return boxAround({ x, y }, cw, ch);
+};
+createGuide({
+  id: 'o-an-quan',
+  steps: [
+    {
+      text: 'Chạm một ô của bạn để bốc sỏi.',
+      at: () => open().map(squareBox),
+      when: myTurn,
+      done: () => picked !== null || ahead,
+    },
+    {
+      text: 'Chọn chiều rải, mỗi ô một viên.',
+      at: ['#left', '#right'],
+      when: () => myTurn() && picked !== null && !press,
+      done: () => ahead,
+    },
+    {
+      text: 'Rải hết mà gặp một ô trống thì ăn cả ô ngay sau nó.',
+      when: () => status === 'playing' && shown?.phase === 'play' && !busy && !ahead,
+    },
+    {
+      text: 'Ô quan đáng 10 điểm. Nhiều điểm hơn là thắng.',
+      at: () => [5, 11].map(squareBox),
+      when: () => status === 'playing' && shown?.phase === 'play' && !busy && !ahead,
+    },
+  ],
+});

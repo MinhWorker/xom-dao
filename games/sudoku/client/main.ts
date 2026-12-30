@@ -2,8 +2,11 @@
  * Sudoku's client: a page of a morning paper on a café table. `createSoloApp` runs the rules and talks to the
  * Hub, `Grid` keeps the cells, and this file the buttons, the clock, the pile of papers and the end of a level.
  */
+
+import { createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { boxOf, columnOf, rowOf } from '../server/game/board.js';
+import { reason } from '../server/game/logic.js';
 import { ALL, type Event, GRADES, type State } from '../server/game/model.js';
 import { gridOf, isFree, levelAt, nextOf, starsFor } from '../server/game/rules.js';
 import { SudokuGame } from '../server/game/SudokuGame.js';
@@ -402,3 +405,53 @@ window.sudoku = {
   state: () => app.runner.state,
   answer: () => levelAt(app.runner.state?.level ?? 0).answer,
 };
+
+const filling = () => {
+  const { state } = app.runner;
+  return !!state && !state.done && pileEl.hidden && !app.runner.paused;
+};
+/** The cell and digit a beginner can be sure of now. */
+let sure: { on: string; found: ReturnType<typeof reason> } | null = null;
+const sureOf = () => {
+  const now = gridOf(app.runner.state as State);
+  if (sure?.on !== now.join()) sure = { on: now.join(), found: reason(now) };
+  return sure.found;
+};
+const written = () => !!app.runner.state?.marks.some(Boolean);
+createGuide({
+  id: 'sudoku',
+  known: () => written() || !!app.runner.state?.stars.some(Boolean),
+  hold: app.wait,
+  steps: [
+    {
+      text: 'Mỗi hàng, mỗi cột, mỗi khối 3 × 3 phải đủ các số từ 1 đến 9.',
+      at: '#board',
+      when: filling,
+    },
+    {
+      text: 'Chạm ô này.',
+      at: () => {
+        const box = document
+          .querySelector(`[data-cell="${sureOf()?.cell}"]`)
+          ?.getBoundingClientRect();
+        return box ? { x: box.x, y: box.y, w: box.width, h: box.height } : null;
+      },
+      when: filling,
+      done: () => written() || (filling() && grid.selected === sureOf()?.cell),
+    },
+    {
+      text: () => `Ở đây chỉ còn số ${sureOf()?.digit} là hợp. Chạm số ${sureOf()?.digit}.`,
+      at: () => {
+        const box = keys[(sureOf()?.digit ?? 1) - 1]?.getBoundingClientRect();
+        return box ? { x: box.x, y: box.y, w: box.width, h: box.height } : null;
+      },
+      when: filling,
+      done: written,
+    },
+    {
+      text: 'Chưa chắc thì ghi Nháp. Bí quá thì bấm Gợi ý, mất 1 sao.',
+      at: ['#tools .tool:nth-child(3)', '#tools .tool:nth-child(5)'],
+      when: filling,
+    },
+  ],
+});

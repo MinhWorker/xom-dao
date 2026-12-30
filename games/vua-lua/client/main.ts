@@ -2,6 +2,7 @@
  * Vựa Lúa's client. `createSoloApp` runs the rules and talks to the Hub; this file turns taps on the
  * scene into work, keeps the pages in step with the state, and says and sounds what happens.
  */
+import { boxAround, createGuide, gapOf } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import {
   CROP_IDS,
@@ -752,3 +753,51 @@ window.vuaLua = {
   },
   state: () => app.runner.state,
 };
+
+const farming = () => !!app.runner.state && !page && !card && sheetEl.hidden;
+/** Where a plot is in the window. */
+const plotBox = (plot: number) => {
+  const size = gapOf([0, 1, 2].map((i) => view.screenOf({ plot: i })));
+  return boxAround(view.screenOf({ plot }), size * 0.95, size * 0.6);
+};
+/** The first plot that needs `job`. */
+const plotFor = (job: ReturnType<typeof jobOf>) => {
+  const at = app.runner.state?.plots.findIndex((plot) => jobOf(plot) === job) ?? -1;
+  return at < 0 ? null : plotBox(at);
+};
+const counted = (what: string) => app.runner.state?.counts[what] ?? 0;
+createGuide({
+  id: 'vua-lua',
+  known: () => (app.runner.state?.goal ?? 0) > 3,
+  steps: [
+    {
+      text: 'Chạm thửa ruộng để cày.',
+      at: () => plotFor('cay'),
+      when: farming,
+      done: () => counted('cay') > 0,
+    },
+    {
+      text: 'Chạm lần nữa để gieo lúa.',
+      at: () => plotFor('gieo'),
+      when: farming,
+      done: () => counted('gieo') > 0,
+    },
+    {
+      text: 'Việc nên làm tiếp ghi ở đây. Xong thì chạm để nhận thưởng.',
+      at: '#goal',
+      when: farming,
+    },
+    {
+      text: 'Ruộng khô rồi, chạm để tưới.',
+      at: () => plotFor('tuoi'),
+      when: farming,
+      done: () => counted('tuoi') > 0,
+    },
+    {
+      text: 'Lúa chín rồi, chạm để gặt.',
+      at: () => plotFor('gat'),
+      when: farming,
+      done: () => counted('gat') > 0,
+    },
+  ],
+});

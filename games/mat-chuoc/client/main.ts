@@ -10,7 +10,9 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxOver,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { type Claim, claimSeconds, type HandResult, type View } from '../server/game/model.js';
 import { FACES, kindName, kindOf, sortTiles, type Tile, WINDS } from '../server/game/tiles.js';
@@ -824,3 +826,39 @@ else {
   hint: () => hint,
   view: () => shown,
 };
+
+/** The player's standing tiles in the window. */
+const handBox = () => {
+  const spots = (shown?.rack ?? []).flatMap((tile) => table.handSpot(tile) ?? []);
+  if (!spots.length) return null;
+  const { w } = spots[0] as { w: number };
+  const {
+    x,
+    y,
+    w: wide,
+    h,
+  } = boxOver(
+    spots.map(({ px, py }) => ({ x: px, y: py })),
+    w / 2,
+  );
+  const more = (w * (TILE_H - 1)) / 2;
+  return { x, y: y - more, w: wide, h: h + 2 * more };
+};
+createGuide({
+  id: 'mat-chuoc',
+  steps: [
+    { text: 'Gom đủ 4 bộ ba quân và 1 đôi trước là ù.', at: handBox, when: myTurn },
+    {
+      text: 'Tới lượt thì đánh đi một quân: chạm để nhấc, chạm lần nữa để đánh.',
+      at: handBox,
+      when: () => myTurn() && !press,
+      done: () => sending || (latest?.discards[mySeat]?.length ?? 0) > 0,
+    },
+    {
+      text: 'Bạn lấy được quân vừa đánh. Chọn một nút, hoặc Bỏ qua.',
+      at: '#actions',
+      when: () => !!claiming(),
+      change: () => sending,
+    },
+  ],
+});

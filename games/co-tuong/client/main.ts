@@ -5,7 +5,10 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxAround,
+  boxOver,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import type { Ending, State } from '../server/game/model.js';
 import { findMove, fromOf, Position, toOf } from '../server/game/xiangqi.js';
@@ -714,3 +717,40 @@ if (staged || query.has('demo')) {
     updateHud();
   } else seats = demo(Number(query.get('demo')) || 1, take);
 } else bridge.ready();
+
+/** Where a point and the piece on it are in the window. */
+const pointBox = (point: number) => boxAround(view.onPage(point, scene.flipped), view.step);
+let guideFrom = 0;
+createGuide({
+  id: 'co-tuong',
+  steps: [
+    {
+      text: 'Chạm một quân của bạn để chọn.',
+      at: () => {
+        const from = positionOf(scene.state as State)
+          .legal()
+          .map((m) => view.onPage(fromOf(m), scene.flipped));
+        return boxOver(from, view.step / 2);
+      },
+      when: () => {
+        guideFrom = scene.state?.ply ?? 0;
+        return myTurn();
+      },
+      done: () => scene.picked !== null,
+    },
+    {
+      text: 'Chạm chỗ sáng để đi tới đó.',
+      at: () => [...scene.targets].map(pointBox),
+      when: () => myTurn() && scene.picked !== null && !scene.drag,
+      done: () => (scene.state?.ply ?? 0) > guideFrom,
+    },
+    {
+      text: 'Chiếu hết tướng đối phương là thắng.',
+      at: () => {
+        const general = isMine(scene.state as State, 'K') ? 'k' : 'K';
+        return pointBox((scene.state as State).board.indexOf(general));
+      },
+      when: () => status === 'playing' && scene.state?.phase === 'play',
+    },
+  ],
+});

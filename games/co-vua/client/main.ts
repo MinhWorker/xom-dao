@@ -5,7 +5,10 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxAround,
+  boxOver,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { findMove, fromOf, Position, sq64, toOf } from '../server/game/chess.js';
 import type { Ending, State } from '../server/game/model.js';
@@ -804,3 +807,53 @@ if (staged || query.has('demo')) {
     updateHud();
   } else seats = demo(Number(query.get('demo')) || 1, take);
 } else bridge.ready();
+
+/** Where a square and the piece on it are in the window. */
+const squareBox = (square: number) => {
+  const { x, y } = view.onPage(square, scene.flipped);
+  return boxAround({ x, y: y - view.square * 0.2 }, view.square, view.square * 1.4);
+};
+const movable = () => [
+  ...new Set(
+    positionOf(scene.state as State)
+      .legal()
+      .map((m) => sq64(fromOf(m))),
+  ),
+];
+let guideFrom = 0;
+createGuide({
+  id: 'co-vua',
+  steps: [
+    {
+      text: 'Chạm một quân của bạn để chọn.',
+      at: () => {
+        const boxes = movable().map(squareBox);
+        return boxOver(
+          boxes.flatMap(({ x, y, w, h }) => [
+            { x, y },
+            { x: x + w, y: y + h },
+          ]),
+        );
+      },
+      when: () => {
+        guideFrom = scene.state?.sans.length ?? 0;
+        return myTurn();
+      },
+      done: () => scene.picked !== null,
+    },
+    {
+      text: 'Chạm ô sáng để đi tới đó.',
+      at: () => [...scene.targets].map(squareBox),
+      when: () => myTurn() && scene.picked !== null && !scene.drag,
+      done: () => (scene.state?.sans.length ?? 0) > guideFrom,
+    },
+    {
+      text: 'Chiếu hết vua đối phương là thắng.',
+      at: () => {
+        const king = isMine(scene.state as State, 'K') ? 'k' : 'K';
+        return squareBox((scene.state as State).board.indexOf(king));
+      },
+      when: () => status === 'playing' && scene.state?.phase === 'play',
+    },
+  ],
+});

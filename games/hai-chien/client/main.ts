@@ -9,7 +9,9 @@ import {
   BRIDGE_UNAVAILABLE,
   BridgeError,
   type BridgeSeat,
+  boxOver,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { cellName, cellsOf, index, randomFleet, shipAt } from '../server/game/fleet.js';
 import {
@@ -874,4 +876,48 @@ async function stage() {
 /** Where cells are in the window, and what a frame costs, for browser tests. */
 Object.assign(window, {
   haiChien: { at: (side: Side, x: number, y: number) => view.screen(side, { x, y }), view },
+});
+
+/** Where a whole sea is in the window. */
+const seaBox = (side: Side) => {
+  const [a, b, c, d] = [
+    [-0.5, -0.5],
+    [9.5, -0.5],
+    [-0.5, 9.5],
+    [9.5, 9.5],
+  ].map(([x, y]) => view.screen(side, { x: x as number, y: y as number }));
+  return boxOver([a, b, c, d] as { x: number; y: number }[]);
+};
+/** How many shots the player has fired. */
+const shots = () => (shown ? (shown.seas[enemyId(shown)]?.marks.filter(Boolean).length ?? 0) : 0);
+createGuide({
+  id: 'hai-chien',
+  steps: [
+    {
+      text: 'Kéo tàu để dời, chạm vào tàu để xoay.',
+      at: () => seaBox('home'),
+      when: () => placing(shown) && !busy && !drag,
+      next: 'Tiếp',
+      change: () => JSON.stringify(layout),
+    },
+    {
+      text: 'Xếp xong thì bấm Sẵn sàng.',
+      at: '#go',
+      when: () => placing(shown) && !busy && !drag && !goBtn.disabled,
+      done: () => !!shown && !placing(shown),
+    },
+    {
+      text: 'Chạm một ô trên biển đối phương để bắn.',
+      at: () => seaBox('enemy'),
+      when: () => myTurn(shown) && view.focused === 'enemy',
+      done: () => !!shell || shots() > 0,
+    },
+    {
+      text: 'Ra-đa cho biết vùng 3×3 có mấy ô có tàu. Mỗi ván dùng một lần.',
+      at: '#radar',
+      when: () => myTurn(shown) && !radarBtn.hidden && !radarBtn.disabled,
+      next: 'Đã hiểu',
+      change: () => radarMode,
+    },
+  ],
 });

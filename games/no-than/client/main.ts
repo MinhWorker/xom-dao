@@ -3,6 +3,7 @@
  * holds the day's tools and `Pages` the drum and the turtle; this file keeps what lies over the field, takes the
  * pointer, tells what has happened, and sounds it.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { CitadelGame } from '../server/game/CitadelGame.js';
 import {
@@ -956,3 +957,49 @@ window.noThan = {
   state: () => app.runner.state,
   view,
 };
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+const guarding = () => !!app.runner.state && veilEl.hidden;
+createGuide({
+  id: 'no-than',
+  known: () => (app.runner.state?.best ?? 0) > 1,
+  hold: app.wait,
+  steps: [
+    {
+      text: 'Bấm để vào đêm đầu tiên.',
+      at: '#go',
+      when: () => guarding() && now().phase === 'day' && !pages.door,
+      done: () => app.runner.state?.phase === 'night',
+    },
+    {
+      text: byTouch
+        ? 'Chạm vào quái để ngắm. Nỏ tự bắn liên tục.'
+        : 'Đưa chuột vào quái để ngắm. Nỏ tự bắn liên tục.',
+      at: () => {
+        const foe = now().foes[0];
+        return foe ? boxAround(view.at(foe.x, foe.y), 70) : null;
+      },
+      open: true,
+      when: () => guarding() && now().phase === 'night',
+      done: () => !!app.runner.state && now().slain > 3,
+    },
+    {
+      text: 'Nhặt được đồng thì vào đây nâng cấp.',
+      at: '.door.to-drum',
+      when: () => guarding() && now().phase === 'day' && affordable(now()),
+      done: () => pages.door === 'drum',
+    },
+    {
+      text: 'Bấm Đúc để nâng cấp món đang chọn.',
+      at: '.drums .buy:not([aria-disabled="true"])',
+      when: () => guarding() && pages.door === 'drum',
+      change: () => (app.runner.state ? Object.values(now().ups).join() : ''),
+    },
+    {
+      text: 'Ban ngày, chọn một món rồi kéo trên bãi để đắp. Chừa một lối để dồn quái.',
+      at: '#works',
+      when: () =>
+        guarding() && now().phase === 'day' && !pages.door && !!byId('works').childElementCount,
+    },
+  ],
+});

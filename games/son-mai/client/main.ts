@@ -2,7 +2,7 @@
  * 2048 Sơn Mài's client. `createSoloApp` runs the rules and talks to the Hub; `BoardView` shows what they did;
  * this file takes the swipes and keeps the sums, the undo button and the panel in step.
  */
-import { hubCorner } from '@xomdao/bridge';
+import { createGuide, hubCorner } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { LacquerGame } from '../server/game/LacquerGame.js';
 import { CELLS, type Dir, type Event, GOAL, type State } from '../server/game/model.js';
@@ -320,3 +320,37 @@ window.sonMai = {
     return { x: layout.tray.x + x + half, y: layout.tray.y + y + half };
   },
 };
+
+createGuide({
+  id: 'son-mai',
+  known: () => (app.runner.state?.score ?? 0) > 100,
+  steps: [
+    {
+      text: matchMedia('(pointer: coarse)').matches
+        ? 'Vuốt khay để mọi ô trượt hết cỡ về một phía.'
+        : 'Bấm phím mũi tên, hoặc kéo khay, để mọi ô trượt hết cỡ về một phía.',
+      at: () => {
+        if (!layout) return null;
+        const { x, y, w, h } = layout.tray;
+        return [
+          { x, y, w: w / 2, h },
+          { x: x + w / 2, y, w: w / 2, h },
+        ];
+      },
+      hand: 'drag',
+      when: () => !!app.runner.state && panel.hidden,
+      done: () => (app.runner.state?.moves ?? 0) > 0,
+    },
+    {
+      text: 'Hai ô cùng số chạm nhau thì nhập thành một. Dồn cho tới ô 2048.',
+      at: () => layout?.tray ?? null,
+      hand: false,
+      when: () => !!app.runner.state && panel.hidden,
+    },
+    {
+      text: 'Vuốt nhầm thì lùi lại, mỗi ván có 3 lượt.',
+      at: '#undo',
+      when: () => !!app.runner.state && panel.hidden,
+    },
+  ],
+});

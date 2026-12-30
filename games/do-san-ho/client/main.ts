@@ -2,6 +2,7 @@
  * Dò San Hô's client. `createSoloApp` runs the rules and talks to the Hub; `ReefView` draws the reef; this
  * file turns taps into moves and keeps the notes, the chart and the end of a level in step with the state.
  */
+import { boxAround, createGuide, gapOf } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { ALL, CLOSED, type Event, MARKED, SHOWN, type State, ZONES } from '../server/game/model.js';
 import { ReefGame } from '../server/game/ReefGame.js';
@@ -387,3 +388,34 @@ window.sanHo = {
   state: () => app.runner.state,
   cost: () => view.cost,
 };
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+/** Where a cell of the first reef is in the window. */
+const cellBox = (cell: number) => {
+  const all = levelAt(0).cells.map((_, i) => view.screenOf(i));
+  return boxAround(view.screenOf(cell), gapOf(all) * 0.95);
+};
+const cellOf = (cell: number) => app.runner.state?.cells[cell];
+const diving = () => app.runner.state?.level === 0 && !app.runner.state.done && chartEl.hidden;
+createGuide({
+  id: 'do-san-ho',
+  known: () => !!app.runner.state?.pearls.some(Boolean),
+  steps: [
+    {
+      text: 'Chạm ô này để mở.',
+      at: () => cellBox(0),
+      when: diving,
+      done: () => cellOf(0) === SHOWN,
+    },
+    { text: 'Số cho biết có mấy con nhím ở các ô sát bên.', at: () => cellBox(0), when: diving },
+    {
+      text: byTouch
+        ? 'Ô này có nhím. Giữ tay vào đó để thả phao.'
+        : 'Ô này có nhím. Bấm chuột phải để thả phao.',
+      at: () => cellBox(3),
+      when: diving,
+      done: () => cellOf(3) === MARKED,
+    },
+    { text: 'Mở hết các ô không có nhím là xong.', when: diving },
+  ],
+});

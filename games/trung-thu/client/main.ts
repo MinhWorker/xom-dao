@@ -3,7 +3,13 @@
  * A tap on the water casts there; when a fish bites, a tap anywhere (or the button, or Space)
  * strikes.
  */
-import { type BridgeSeat, type BridgeSettings, createGameBridge } from '@xomdao/bridge';
+import {
+  type BridgeSeat,
+  type BridgeSettings,
+  boxAround,
+  createGameBridge,
+  createGuide,
+} from '@xomdao/bridge';
 import {
   COUNTDOWN_TICKS,
   FISH_KINDS,
@@ -593,3 +599,35 @@ async function showSplash() {
   screen: (x: number, z: number) => view.screen(x, 0, z),
   line: () => shows[me]?.shown,
 };
+
+const myPhase = () => (playing() && !outro ? shows[me]?.shown.phase : undefined);
+/** Where the player's float is in the window. */
+const floatBox = () => {
+  const at = shows[me]?.shown;
+  return at ? boxAround(view.screen(at.x, 0, at.z), 90) : null;
+};
+createGuide({
+  id: 'trung-thu',
+  steps: [
+    {
+      text: 'Chạm mặt nước, gần chỗ cá bơi, để thả câu.',
+      open: true,
+      when: () => myPhase() === 'idle' && open(),
+      done: () => casts > 0,
+    },
+    {
+      text: 'Chờ cá cắn. Kéo sớm là cá chạy mất.',
+      at: floatBox,
+      open: true,
+      when: () => myPhase() === 'wait',
+      done: () => myPhase() === 'bite',
+    },
+    {
+      text: 'Cá cắn rồi, bấm Giật!',
+      at: '#pull',
+      open: true,
+      when: () => myPhase() === 'bite',
+      done: () => casts > 0 && myPhase() === 'reel',
+    },
+  ],
+});

@@ -5,7 +5,9 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxOver,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { at, isDraw, markOf } from '../server/game/board.js';
 import type { Mark, Point, State } from '../server/game/model.js';
@@ -596,3 +598,31 @@ if (query.has('splash')) {
   me = played.me;
   seats = played.seats;
 } else bridge.ready();
+
+/** How many marks the player has on the sheet, the one under way included. */
+const written = () =>
+  (scene.state?.board.cells.filter((cell) => cell === scene.mine).length ?? 0) + (pending ? 1 : 0);
+/** The whole sheet in the window. */
+const sheetBox = () => {
+  const { left, top, cols, rows } = (scene.state as State).board;
+  const [a, b] = [
+    view.spot({ x: left, y: top }),
+    view.spot({ x: left + cols - 1, y: top + rows - 1 }),
+  ];
+  return boxOver([a, b], a.cell / 2);
+};
+createGuide({
+  id: 'caro',
+  steps: [
+    {
+      text: 'Chạm một ô trống để đánh dấu của bạn.',
+      at: sheetBox,
+      when: myTurn,
+      done: () => written() > 0,
+    },
+    {
+      text: 'Đủ 5 dấu liền nhau, ngang, dọc hay chéo, là thắng.',
+      when: () => status === 'playing' && !ending,
+    },
+  ],
+});

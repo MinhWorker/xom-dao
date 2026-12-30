@@ -3,6 +3,7 @@
  * writes the notes. A mouse aims by moving and fires on a click; a finger aims while it is down and
  * fires when it lifts, or calls the shot off over the gun, where a tap swaps the two eggs.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { EggGame } from '../server/game/EggGame.js';
 import {
@@ -14,6 +15,7 @@ import {
   ROW_H,
   type State,
   TICK_RATE,
+  WIDTH,
 } from '../server/game/model.js';
 import { choose } from '../server/game/player.js';
 import { canFire, comboOf, goalOf, xOf, yOf } from '../server/game/rules.js';
@@ -268,7 +270,7 @@ function frame(state: State | null, dt: number, alpha: number) {
   const line = guide ? 99 : SHORT_GUIDE;
   view.draw({ state, alpha, dt: app.runner.paused ? 0 : dt, aim, guide: live ? line : 0 });
   drawNotes(state);
-  hintEl.hidden = fired || !live;
+  hintEl.hidden = fired || !live || lesson.step >= 0;
   const now = performance.now();
   const lowest = yOf(state, state.top - state.rows.length + 1);
   if (live && LINE_Y - lowest < 1.7 * ROW_H && now - beatAt > BEAT_MS) {
@@ -388,3 +390,42 @@ void open();
   at: (x: number, y: number) => toScreen(view.layout, x, y),
   state: () => app.runner.state,
 };
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+/** A part of the egg box in the window, in eggs. */
+const eggsBox = (x: number, y: number, w: number, h: number) => ({
+  ...toScreen(view.layout, x, y),
+  w: w * view.layout.unit,
+  h: h * view.layout.unit,
+});
+const shooting = () => !!app.runner.state && !app.ended && !app.runner.paused;
+const lesson = createGuide({
+  id: 'ban-trung',
+  known: () => app.best > 0,
+  hold: app.wait,
+  steps: [
+    {
+      text: byTouch ? 'Kéo để ngắm, thả tay để bắn.' : 'Di chuột để ngắm, bấm để bắn.',
+      at: () => eggsBox(0, 0, WIDTH, LINE_Y),
+      when: shooting,
+      done: () => !!app.runner.state?.shot,
+    },
+    {
+      text: 'Ba quả giống nhau chụm lại là vỡ.',
+      at: () => eggsBox(0, 0, WIDTH, LINE_Y),
+      when: () => shooting() && !app.runner.state?.shot,
+    },
+    {
+      text: 'Chạm quả đang chờ để đổi.',
+      at: () => boxAround(toScreen(view.layout, CUP.x, CUP.y), view.layout.unit * 1.6),
+      when: () => shooting() && !app.runner.state?.shot,
+      next: 'Đã hiểu',
+      change: () => app.runner.state?.loaded,
+    },
+    {
+      text: 'Đừng để quả nào chạm vạch đỏ.',
+      at: () => eggsBox(0, LINE_Y - 0.4, WIDTH, 0.8),
+      when: () => shooting() && !app.runner.state?.shot,
+    },
+  ],
+});

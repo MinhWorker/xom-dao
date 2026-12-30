@@ -2,6 +2,7 @@
  * Lò Pháo Hoa's client. `createSoloApp` runs the rules and talks to the Hub; `Show` draws the sky; this
  * file aims, keeps the words over the sky in step with the night, and opens the workshop after it.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { MIXES } from '../server/game/content.js';
 import { FireworkGame } from '../server/game/FireworkGame.js';
@@ -477,3 +478,41 @@ window.phaoHoa = {
   },
   state: () => app.runner.state,
 };
+
+let thickSpot: { on: string; at: { x: number; y: number } } | null = null;
+createGuide({
+  id: 'phao-hoa',
+  known: () => (app.runner.state?.night ?? 0) > 1,
+  steps: [
+    {
+      text: 'Chạm vào chỗ đông pháo nhất để bắn. Mỗi đêm chỉ một phát.',
+      at: () => {
+        const on = `${app.runner.state?.night} ${innerWidth} ${innerHeight}`;
+        const at = thickSpot?.on === on ? thickSpot.at : window.phaoHoa.best();
+        if (!at) return null;
+        thickSpot = { on, at };
+        return boxAround(at, 240 * show.layout.scale);
+      },
+      when: () => app.runner.state?.phase === 'ready' && !workshop.open,
+      done: () => app.runner.state?.phase === 'fire',
+    },
+    {
+      text: 'Lửa lan càng dài thì càng nhiều tiền. Dùng tiền nâng cấp để đêm sau nổ to hơn.',
+      at: '#workshop .label.can',
+      when: () => app.runner.state?.phase === 'shop' && workshop.open,
+      done: () => !!document.querySelector('#workshop .label.chosen'),
+    },
+    {
+      text: 'Chạm lần nữa để mua.',
+      at: '#workshop .label.chosen.can',
+      when: () => app.runner.state?.phase === 'shop' && workshop.open,
+      change: () => app.runner.state?.cash,
+    },
+    {
+      text: 'Xong thì bắn đêm tiếp theo.',
+      at: '#workshop .go',
+      when: () => app.runner.state?.phase === 'shop' && workshop.open,
+      done: () => app.runner.state?.phase === 'ready',
+    },
+  ],
+});

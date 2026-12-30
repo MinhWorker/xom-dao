@@ -10,7 +10,9 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxAround,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import type { Last, State } from '../server/game/model.js';
 import { FAULTS } from '../server/game/RaoLangGame.js';
@@ -594,3 +596,28 @@ if (query.has('splash')) {
   steps: mySteps,
   myTurn,
 };
+
+/** Where a plot is in the window. */
+const plotBox = (cell: number) => {
+  const [a, b] = [yard.cellAt(cell), yard.cellAt(cell % 9 < 8 ? cell + 1 : cell - 1)];
+  return boxAround(a, Math.hypot(a.x - b.x, a.y - b.y));
+};
+createGuide({
+  id: 'rao-lang',
+  steps: [
+    {
+      text: 'Chạm ô sáng để đi một bước.',
+      at: () => mySteps().map(plotBox),
+      when: myTurn,
+      done: () => !!ahead,
+    },
+    {
+      text: 'Sang hết sân bên kia trước là thắng.',
+      when: myTurn,
+    },
+    {
+      text: 'Muốn chặn đường người khác, chạm khe giữa hai ô để dựng rào.',
+      when: () => canBuild() && !ghost,
+    },
+  ],
+});

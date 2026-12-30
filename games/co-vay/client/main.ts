@@ -5,7 +5,10 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxAround,
+  boxOver,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { count } from '../server/game/board.js';
 import { BLACK, EMPTY, SIZE, type State, type Stone } from '../server/game/model.js';
@@ -693,3 +696,35 @@ if (query.has('demo')) {
   seats = demo(query, take);
   updateHud();
 } else bridge.ready();
+
+const guideSize = () => scene.state?.size ?? SIZE;
+/** The player has a stone on the board. */
+const stonePut = () => !!scene.state?.board.some((stone) => stone === scene.mine);
+createGuide({
+  id: 'co-vay',
+  steps: [
+    {
+      text: 'Chạm một giao điểm để đặt quân.',
+      at: () => boxOver([view.onPage(0), view.onPage(guideSize() ** 2 - 1)], view.step / 2),
+      when: myTurn,
+      done: () => scene.ghost?.chosen || stonePut(),
+    },
+    {
+      text: 'Chạm lại chỗ đó hoặc bấm Đặt quân.',
+      at: () => {
+        const { left: x, top: y, width: w, height: h } = putBtn.getBoundingClientRect();
+        const ghost = boxAround(
+          view.onPage(scene.ghost?.point ?? 0),
+          Math.max(view.step * 1.6, 30),
+        );
+        return w ? [ghost, { x, y, w, h }] : ghost;
+      },
+      when: () => myTurn() && !press && !!scene.ghost?.chosen,
+      done: stonePut,
+    },
+    {
+      text: 'Vây kín quân đối phương để bắt. Cuối ván, ai chiếm nhiều đất hơn thì thắng.',
+      when: () => scene.state?.phase === 'play' && !press,
+    },
+  ],
+});

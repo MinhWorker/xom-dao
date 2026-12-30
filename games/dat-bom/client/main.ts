@@ -1,5 +1,10 @@
 /** Đặt Bom's client: draws the server's snapshots in Three.js and sends the player's inputs. */
-import { type BridgeSeat, type BridgeSettings, createGameBridge } from '@xomdao/bridge';
+import {
+  type BridgeSeat,
+  type BridgeSettings,
+  createGameBridge,
+  createGuide,
+} from '@xomdao/bridge';
 import { SPAWNS } from '../server/game/arena.js';
 import {
   BOMB_DAMAGE,
@@ -423,3 +428,48 @@ async function showSplash() {
   view.stage(splashState());
   document.body.setAttribute('data-ready', '');
 }
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+const myself = () => timeline.latest?.state.players[me];
+const fighting = () =>
+  status === 'playing' &&
+  !outro &&
+  (timeline.latest?.tick ?? 0) >= COUNTDOWN_TICKS &&
+  myself()?.out === null;
+const myBombs = () => timeline.latest?.state.bombs.filter((b) => b.owner === me).length ?? 0;
+let bombed = false;
+createGuide({
+  id: 'dat-bom',
+  steps: [
+    {
+      text: byTouch ? 'Giữ các nút này để đi.' : 'Đi bằng phím WASD hoặc mũi tên.',
+      ...(byTouch && { at: '#pad' }),
+      open: true,
+      when: fighting,
+      change: () => `${myself()?.x} ${myself()?.y}`,
+    },
+    {
+      text: byTouch
+        ? 'Tới cạnh thùng gỗ rồi bấm nút này để đặt bom.'
+        : 'Tới cạnh thùng gỗ rồi bấm phím cách để đặt bom.',
+      ...(byTouch && { at: '#bomb' }),
+      open: true,
+      when: fighting,
+      done: () => myBombs() > 0,
+    },
+    {
+      text: 'Bom nổ theo hình chữ thập. Tránh ra khỏi ô đỏ!',
+      open: true,
+      when: () => {
+        bombed ||= myBombs() > 0;
+        return fighting() && myBombs() > 0;
+      },
+      done: () => bombed && !myBombs(),
+    },
+    {
+      text: 'Người cuối cùng còn đứng là thắng.',
+      open: true,
+      when: fighting,
+    },
+  ],
+});

@@ -1,5 +1,10 @@
 /** Bom Nguyên Tố's client: the pick, then the server's snapshots drawn in Three.js. */
-import { type BridgeSeat, type BridgeSettings, createGameBridge } from '@xomdao/bridge';
+import {
+  type BridgeSeat,
+  type BridgeSettings,
+  createGameBridge,
+  createGuide,
+} from '@xomdao/bridge';
 import {
   blastCells,
   bombFor,
@@ -730,3 +735,56 @@ async function showSplash() {
   view.stage(splashState());
   document.body.setAttribute('data-ready', '');
 }
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+const nowState = () => timeline.latest?.state;
+const myself = () => nowState()?.players[me];
+const fighting = () =>
+  status === 'playing' &&
+  !outro &&
+  nowState()?.phase === 'fight' &&
+  performance.now() > goUntil &&
+  myself()?.out === null;
+const myBombs = () => nowState()?.bombs.filter((b) => b.owner === me).length ?? 0;
+createGuide({
+  id: 'bom-nguyen-to',
+  steps: [
+    {
+      text: 'Chọn một bạn nhỏ. Mỗi bạn có kỹ năng riêng.',
+      at: '#cards',
+      when: () => nowState()?.phase === 'pick' && !readySent,
+      next: 'Tiếp',
+      change: () => wanted,
+    },
+    {
+      text: 'Bấm Sẵn sàng để vào trận.',
+      at: '#ready',
+      when: () => nowState()?.phase === 'pick',
+      done: () => readySent || nowState()?.phase === 'fight',
+    },
+    {
+      text: byTouch ? 'Giữ các nút này để đi.' : 'Đi bằng phím WASD hoặc mũi tên.',
+      ...(byTouch && { at: '#pad' }),
+      open: true,
+      when: fighting,
+      change: () => `${myself()?.x} ${myself()?.y}`,
+    },
+    {
+      text: byTouch
+        ? 'Đặt bom cạnh thùng gỗ rồi tránh ra xa.'
+        : 'Bấm phím cách để đặt bom, rồi tránh ra xa.',
+      at: '#bomb',
+      open: true,
+      when: fighting,
+      done: () => myBombs() > 0,
+    },
+    {
+      text: byTouch ? 'Bấm để dùng kỹ năng của bạn.' : 'Bấm phím E để dùng kỹ năng của bạn.',
+      at: '#skill',
+      open: true,
+      when: () => fighting() && !myBombs(),
+      next: 'Đã hiểu',
+      done: () => (myself()?.skillCd ?? 0) > 0,
+    },
+  ],
+});

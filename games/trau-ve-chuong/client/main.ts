@@ -2,6 +2,7 @@
  * Trâu Về Chuồng's client. `createSoloApp` runs the rules and talks to the Hub; `FieldView` shows what they did;
  * this file takes the swipes and keeps the buttons, the herd's remarks and the end of a level in step.
  */
+import { boxAround, boxOver, createGuide, gapOf } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { HerdGame } from '../server/game/HerdGame.js';
 import { type Dir, solve } from '../server/game/herd.js';
@@ -404,3 +405,36 @@ window.trauVeChuong = {
   cost: () => view.cost,
 };
 if (import.meta.env.DEV) Object.assign(window, { herdView: view });
+
+const herding = () => {
+  const { state } = app.runner;
+  return !!state && state.level === 0 && !state.done && villageEl.hidden;
+};
+const STEPS: Record<Dir, [number, number]> = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+/** The first field in the window, and the way to swipe over it: from its middle to its edge. */
+const swipeBoxes = () => {
+  const cells = levelAt(0).ground.map((_, i) => view.cellAt(i));
+  const size = gapOf(cells);
+  const field = boxOver(cells, size / 2);
+  const [dx, dy] = STEPS[across(levelAt(0).way[0] ?? 'U', view.over)];
+  const middle = { x: field.x + field.w / 2, y: field.y + field.h / 2 };
+  const end = { x: middle.x + (dx * field.w) / 3, y: middle.y + (dy * field.h) / 3 };
+  return [boxAround(middle, size), field, boxAround(end, size)];
+};
+createGuide({
+  id: 'trau-ve-chuong',
+  known: () => !!app.runner.state?.bells.some(Boolean),
+  steps: [
+    {
+      text: 'Vuốt một hướng, cả đàn trâu trượt theo tới khi bị chặn.',
+      at: swipeBoxes,
+      hand: 'drag',
+      when: herding,
+      done: () => !!app.runner.state?.moves,
+    },
+    {
+      text: 'Mỗi con phải đứng trong chuồng cùng màu khăn của nó.',
+      when: herding,
+    },
+  ],
+});

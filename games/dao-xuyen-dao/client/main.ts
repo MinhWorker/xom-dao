@@ -4,6 +4,7 @@
  * pointing, or keys alone if the player prefers (`control` in the manifest); the digger
  * keeps going the way it was last sent.
  */
+import { createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { haulOf } from '../server/game/bag.js';
 import {
@@ -616,3 +617,28 @@ void open();
     return dive ? (dig(now(), dive).find((i) => i.act === 'go') ?? null) : null;
   },
 };
+
+createGuide({
+  id: 'dao-xuyen-dao',
+  known: () => !!app.runner.state && now().dives > 1,
+  hold: app.wait,
+  steps: [
+    {
+      text: 'Bấm để xuống đào.',
+      at: '#go',
+      when: () => now().phase === 'camp',
+      done: () => !!now().dive,
+    },
+    {
+      text: 'Đèn cạn là phải lên. Nhặt bình dầu để thêm giờ.',
+      at: '#lamp',
+      when: () => !!now().dive && !view.riding && steered,
+    },
+    {
+      text: 'Đồ đào được đã bán. Nâng cấp cái xẻng rồi xuống tiếp.',
+      at: '.up-tool:not([aria-disabled="true"])',
+      when: () => now().phase === 'camp' && now().dives > 0 && !view.riding,
+      change: () => now().ups.tool,
+    },
+  ],
+});
