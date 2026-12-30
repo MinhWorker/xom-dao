@@ -6,6 +6,35 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'lo-ren',
+    kind: 'Game mới',
+    title: 'Lò Rèn Cuối Xóm',
+    date: '2026-12-30',
+    gameId: 'lo-ren',
+    pictures: [
+      { files: ['lo-ren-bua'], alt: 'Búa nện lên lưỡi kiếm đỏ rực trên đe' },
+      { files: ['lo-ren-tran'], alt: 'Khách cầm con dao vừa rèn đánh ong bắp cày' },
+      { files: ['lo-ren-ke'], alt: 'Kệ kim loại và các chỉ số của món vũ khí' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Khách tới đặt vũ khí đi đánh quái. Chọn vật liệu, tự tay nấu, rèn, tôi, mài, rồi xem khách ra trận với món bạn vừa làm.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Hợp kim', text: '13 công thức, tự mò ra bằng cách trộn 12 kim loại.' },
+          {
+            head: 'Quái mỗi con một tật',
+            text: 'con giáp dày, con nhanh, con là ma, chọn sai là khách thua.',
+          },
+          { head: 'Ba mươi ải', text: 'từ bìa rừng tới Cửa Quỷ, rồi xuống tầng sâu không đáy.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'pha-dam',
     kind: 'Game mới',
     title: 'Phá Đám Cưới Chuột',
@@ -30,6 +59,41 @@ export const ENTRIES: readonly NewsEntry[] = [
           },
           { head: 'Tre, gốm, đá', text: 'mỗi thứ gãy đổ một kiểu, đè trúng chuột là xong.' },
           { head: 'Năm vùng', text: 'từ đồng lúa tới rạp cưới, bốn mươi màn.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'no-than',
+    kind: 'Game mới',
+    title: 'Nỏ Thần',
+    date: '2026-12-29',
+    gameId: 'no-than',
+    pictures: [
+      {
+        files: ['no-than-dem'],
+        alt: 'Đêm trước Loa Thành, đàn quái vấp phải hào, luỹ và voi trận',
+      },
+      { files: ['no-than-ngay'], alt: 'Ban ngày đắp luỹ, đào hào và dựng chòi cung' },
+      { files: ['no-than-trong-dong'], alt: 'Cây nâng cấp trên mặt trống đồng' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Ngày đắp luỹ đào hào, đêm tự tay giương nỏ thần giữ Loa Thành trước Hồ Tinh, Ngư Tinh, Mộc Tinh và lũ quái ngày một đông.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Nặn lại chiến trường',
+            text: 'luỹ, hào, bãi chông, rãnh dầu, mỗi loại có hạn, gỡ ra trả đủ tiền.',
+          },
+          {
+            head: 'Bốn vũ khí chính',
+            text: 'nỏ, máy bắn đá, hoả hổ, trống sấm, thêm năm vũ khí phụ.',
+          },
+          { head: 'Trống đồng', text: '36 nâng cấp, và 13 mảnh mai rùa vàng giữ mãi mãi.' },
         ],
       },
     ],
