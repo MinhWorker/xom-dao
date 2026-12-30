@@ -1,8 +1,9 @@
 /** A tick on the water: the boat, what it sucks in, the raft, the small boats and what comes back. */
-import { cos, sin } from '@xomdao/solo';
+import { cos, random, sin } from '@xomdao/solo';
 import { around, type Layout, layoutOf, richness } from './bays.js';
 import { BAYS, DIRT, HULLS, RETURNS, SPAN, TRASH } from './content.js';
 import {
+  burnOf,
   cleanOf,
   crewHold,
   crewSize,
@@ -16,10 +17,11 @@ import {
   seaOf,
   speedOf,
   swirlSeconds,
+  tankOf,
   weigh,
 } from './economy.js';
-import { type Emit, FULL, type Sea, type State, TICK_RATE } from './model.js';
-import { DRAG, FLEET, FRIEND, OPENS, PAY, RAFT, SWIRL, TIDE, WORK } from './tuning.js';
+import { type Emit, type Ending, FULL, type Sea, type State, TICK_RATE } from './model.js';
+import { CAN, DRAG, FLEET, FRIEND, OPENS, PAY, RAFT, SWIRL, TIDE, TRIP, WORK } from './tuning.js';
 
 const DT = 1 / TICK_RATE;
 /** Where nets begin in `State.work`. */
@@ -53,13 +55,19 @@ export function take(state: State, i: number, by = -1, emit: Emit = () => {}): n
   sea.dirt += DIRT[sizeOf(layout, i)] ?? 1;
   const kg = weigh(state.bay, i);
   state.kg += kg;
+  state.trip.kg += kg;
   emit({ kind: 'take', i, by });
   return kg;
 }
 
+function earn(state: State, cash: number) {
+  state.cash += cash;
+  state.trip.cash += cash;
+}
+
 function sell(state: State, kg: number, by: number, emit: Emit) {
   const cash = kg * priceOf(state);
-  state.cash += cash;
+  earn(state, cash);
   emit({ kind: 'sell', kg, cash, by });
 }
 
@@ -226,7 +234,7 @@ function work(state: State, layout: Layout, emit: Emit) {
   const spot = net ? layout.nets[at - NET] : layout.finds[at];
   if (!spot) return;
   const cash = worth(state) * priceOf(state) * (net ? PAY.net : PAY.find);
-  state.cash += cash;
+  earn(state, cash);
   if (net) {
     sea.nets |= 1 << (at - NET);
     state.friend = FRIEND.seconds * TICK_RATE;
@@ -336,8 +344,9 @@ function look(state: State, layout: Layout, emit: Emit) {
       let kg = 0;
       for (const i of rest) kg += weigh(state.bay, i);
       state.kg += kg;
+      state.trip.kg += kg;
       const cash = (kg + worth(state) * PAY.clear) * priceOf(state);
-      state.cash += cash;
+      earn(state, cash);
       Object.assign(sea, { gone: [], left: 0, dirt: layout.dirt, done: true });
       emit({ kind: 'clear', bay: state.bay, cash, rest });
     }
@@ -354,6 +363,75 @@ function look(state: State, layout: Layout, emit: Emit) {
   }
 }
 
+/** A can turns up somewhere on open water, in sight or a little past it. */
+function float(state: State, layout: Layout) {
+  const { sight, r } = hullOf(state);
+  const { boat, cans } = state;
+  if (cans.length >= CAN.most) {
+    const lost = cans.findIndex(({ x, y }) => apart(x, y, boat.x, boat.y) > sight * 2);
+    if (lost < 0) return;
+    cans.splice(lost, 1);
+  }
+  for (let tries = 0; tries < 20; tries++) {
+    const a = random(state) * 6.283185307179586;
+    const far = sight * (CAN.near + random(state) * (CAN.far - CAN.near));
+    const [x, y] = [boat.x + cos(a) * far, boat.y + sin(a) * far];
+    const room = r + 1.5;
+    if (
+      Math.sqrt(x * x + y * y) < layout.r - room &&
+      apart(x, y, layout.raft.x, layout.raft.y) > RAFT.r + room &&
+      layout.rocks.every((rock) => apart(x, y, rock.x, rock.y) > rock.r + room) &&
+      cans.every((can) => apart(x, y, can.x, can.y) > sight * 0.4)
+    ) {
+      cans.push({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 });
+      return;
+    }
+  }
+}
+
+/** The clock and the tank, and the cans that fill it. */
+function burn(state: State, layout: Layout, emit: Emit) {
+  const { boat } = state;
+  const tank = tankOf(state);
+  const push = Math.min(1, Math.sqrt(boat.px ** 2 + boat.py ** 2) / FULL);
+  state.left--;
+  state.fuel -= burnOf(state) * (TRIP.idle + (1 - TRIP.idle) * push) * DT;
+  const near = reachOf(state) + CAN.room;
+  state.cans = state.cans.filter(({ x, y }) => {
+    if (apart(x, y, boat.x, boat.y) > near) return true;
+    state.fuel = Math.min(tank, state.fuel + tank * CAN.share);
+    state.trip.cans++;
+    emit({ kind: 'can', x, y });
+    return false;
+  });
+  if (--state.nextCan <= 0) {
+    state.nextCan = CAN.every * TICK_RATE;
+    float(state, layout);
+  }
+  if (state.fuel <= 0) goHome(state, 'fuel', emit);
+  else if (state.left <= 0) goHome(state, 'time', emit);
+}
+
+/** Ends the trip where the boat is: what is on board is sold, and the yard opens. */
+export function goHome(state: State, why: Ending, emit: Emit) {
+  sellAll(state, emit);
+  Object.assign(state.boat, { vx: 0, vy: 0, px: 0, py: 0 });
+  Object.assign(state, { work: -1, worked: 0, swirl: 0, bank: 0, cans: [] });
+  Object.assign(state, { phase: 'yard', going: false, fuel: Math.max(0, state.fuel) });
+  state.trip.end = why;
+  emit({ kind: 'home', why });
+}
+
+/** A new trip from the raft of this bay, with a full tank. The clock waits for the first push. */
+export function goOut(state: State) {
+  moor(state);
+  Object.assign(state, { phase: 'sea', going: false, cans: [] });
+  Object.assign(state, { left: TRIP.seconds * TICK_RATE, fuel: tankOf(state) });
+  state.nextCan = CAN.every * TICK_RATE;
+  state.trip = { no: state.trip.no + 1, kg: 0, cash: 0, cans: 0, end: null };
+  for (let i = 0; i < CAN.first; i++) float(state, layoutOf(state.bay));
+}
+
 export function seaStep(state: State, emit: Emit) {
   const layout = layoutOf(state.bay);
   drive(state, layout, emit);
@@ -364,6 +442,7 @@ export function seaStep(state: State, emit: Emit) {
   work(state, layout, emit);
   sail(state, layout, emit);
   look(state, layout, emit);
+  burn(state, layout, emit);
 }
 
 export function startSwirl(state: State, emit: Emit) {

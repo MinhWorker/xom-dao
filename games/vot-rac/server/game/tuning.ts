@@ -2,6 +2,8 @@
 
 /** The share of its hull's own number that each level of an upgrade adds. */
 export const PER_LEVEL = {
+  tank: 0.08,
+  thrift: 0.05,
   reach: 0.06,
   pull: 0.18,
   hold: 0.2,
@@ -11,6 +13,14 @@ export const PER_LEVEL = {
 } as const;
 /** Past the last hull's levels, what one more is worth: the open sea has no end. */
 export const BEYOND = { from: 30, grow: 1.16 };
+
+/** A trip: its seconds, the litres in the first tank, and what an engine at rest burns of its full thirst. */
+export const TRIP = { seconds: 90, tank: 30, idle: 0.4 };
+/**
+ * Petrol cans afloat: how much of the tank one fills, how many there are at first and at most, the seconds until
+ * the next, and how far from the boat they turn up, as shares of what is in sight.
+ */
+export const CAN = { share: 0.2, first: 1, most: 2, every: 17, near: 0.45, far: 1.05, room: 1.2 };
 
 /** Seconds for the boat to take up a new way. */
 export const DRAG = 0.42;

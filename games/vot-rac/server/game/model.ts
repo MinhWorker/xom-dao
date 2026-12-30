@@ -29,6 +29,18 @@ export interface Helper {
   wait: number;
 }
 
+/** Why a trip ended: the clock, an empty tank, or a clean bay that the player left. */
+export type Ending = 'time' | 'fuel' | 'back';
+
+/** What a trip brought in so far. */
+export interface Trip {
+  no: number;
+  kg: number;
+  cash: number;
+  cans: number;
+  end: Ending | null;
+}
+
 export interface State {
   rng: number;
   tick: number;
@@ -57,6 +69,17 @@ export interface State {
   fleet: Helper[];
   /** Has been back to the raft after the last letter. */
   met: boolean;
+  /** On the water, or between two trips, when all is bought. */
+  phase: 'sea' | 'yard';
+  /** The clock and the engine run: from the first push of a trip, until the player rests. */
+  going: boolean;
+  /** Ticks left of the trip, and litres in the tank. */
+  left: number;
+  fuel: number;
+  /** Petrol cans afloat, and the ticks until the next. */
+  cans: { x: number; y: number }[];
+  nextCan: number;
+  trip: Trip;
   away: { seconds: number; cash: number } | null;
 }
 
@@ -67,6 +90,12 @@ export const Input = z.discriminatedUnion('act', [
     y: z.int().min(-FULL).max(FULL),
   }),
   z.object({ act: z.literal('swirl') }),
+  /** Stops the clock until the next push: something is being read. */
+  z.object({ act: z.literal('rest') }),
+  /** Leaves a clean bay before the trip is over. */
+  z.object({ act: z.literal('home') }),
+  /** Starts the next trip. */
+  z.object({ act: z.literal('out') }),
   z.object({ act: z.literal('buy'), id: z.enum(UPGRADE_IDS) }),
   z.object({ act: z.literal('hull') }),
   z.object({ act: z.literal('sail'), bay: z.int().min(0).max(999) }),
@@ -81,6 +110,10 @@ export type Event =
   | { kind: 'full' }
   | { kind: 'sell'; kg: number; cash: number; by: number }
   | { kind: 'swirl' }
+  | { kind: 'can'; x: number; y: number }
+  /** The trip is over, and all on board is sold. */
+  | { kind: 'home'; why: Ending }
+  | { kind: 'out' }
   | { kind: 'ready' }
   | { kind: 'return'; creature: number }
   | { kind: 'find'; find: number; x: number; y: number; cash: number }

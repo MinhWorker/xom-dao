@@ -43,6 +43,12 @@ export const percent = (share: number): string => `${Math.floor(share * 100 + 1e
 export const decimal = (x: number, places = 1): string =>
   x.toFixed(places).replace('.', ',').replace(/,0+$/, '');
 
+/** Seconds of a clock that runs down: 75 → "1:15". */
+export function clock(seconds: number): string {
+  const left = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
 export function span(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return `${minutes} phút`;
