@@ -3,6 +3,7 @@
  * `Helm` steers, `Pages` holds the yard, the chart and the book between two trips; this file keeps the few
  * things over the sea, ends and starts the trips, tells what has happened, and sounds it.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { bayOf, layoutOf } from '../server/game/bays.js';
 import {
@@ -719,3 +720,73 @@ window.votRac = {
   },
   state: () => app.runner.state,
 };
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+const sailing = () => !!app.runner.state && now().phase === 'sea' && veilEl.hidden;
+const docked = () => !!app.runner.state && !ashoreEl.hidden && veilEl.hidden;
+/** The first trip is over: what is taught on the water has had its time. */
+const landed = () => !!app.runner.state && (now().phase === 'yard' || now().trip.no > 1);
+/** The box around the boat, this many times its size. */
+const boatBox = (times: number) => {
+  const { boat } = now();
+  return boxAround(view.at(boat.x, boat.y), hullOf(now()).r * view.camera.scale * times);
+};
+const boxOf = (node: Element | null | undefined) => {
+  if (!node) return [];
+  const { left: x, top: y, width: w, height: h } = node.getBoundingClientRect();
+  return [{ x, y, w, h }];
+};
+/** The cans that can be seen, clear of what lies over the edges of the sea. */
+const cansInSight = () =>
+  now()
+    .cans.map(({ x, y }) => view.at(x, y))
+    .filter(({ x, y }) => x > 40 && x < innerWidth - 40 && y > 190 && y < innerHeight - 36)
+    .map((at) => boxAround(at, view.camera.scale * 2.4));
+
+createGuide({
+  id: 'vot-rac',
+  known: () => !!app.runner.state && (landed() || now().kg > 40),
+  hold: app.wait,
+  steps: [
+    {
+      text: byTouch ? 'Kéo ngón tay để lái thuyền.' : 'Đưa chuột tới đâu, thuyền chạy tới đó.',
+      at: () => boatBox(3),
+      open: true,
+      when: sailing,
+      done: () => !!app.runner.state && (now().hold > 0 || landed()),
+    },
+    {
+      text: 'Rác lọt vào vòng trắng quanh thuyền thì tự bay vào khoang.',
+      at: () => boatBox(5),
+      hand: false,
+      when: sailing,
+    },
+    {
+      text: 'Hết giờ hoặc hết xăng là hết chuyến. Hút bình xăng đỏ để chạy thêm.',
+      at: () => [...boxOf(byId('clock')), ...boxOf(byId('fuel')), ...cansInSight()],
+      hand: false,
+      when: () => sailing() && now().fuel < tankOf(now()) * 0.85,
+    },
+    {
+      text: 'Khoang gần đầy, chạy về sát bè để bán.',
+      at: '#hold',
+      open: true,
+      hand: false,
+      when: () => sailing() && now().hold >= holdOf(now()) * 0.85,
+      done: () => !!app.runner.state && (now().trip.cash > holdOf(now()) * 0.7 || landed()),
+    },
+    {
+      text: 'Hết chuyến thì nâng cấp. Chạm giá để mua.',
+      at: () => boxOf(document.querySelector('#page .gear .price:not([aria-disabled="true"])')),
+      when: docked,
+      change: () => Object.values(now().ups).join(),
+    },
+    {
+      text: 'Mua xong thì ra khơi tiếp.',
+      at: '.ways .out',
+      open: true,
+      when: docked,
+      done: () => !!app.runner.state && now().phase === 'sea',
+    },
+  ],
+});
