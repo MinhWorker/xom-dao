@@ -430,7 +430,7 @@ Where to look:
   `trash.ts`, `boats.ts`, `life.ts`, `finds.ts`), the sea in `shaders.ts` over `murk.ts`, the picture of how foul each
   place is. `helm.ts` steers, `pages.ts` has the yard, the chart and the book, `layout.ts` (tested) the camera and the arrows.
   `?demo[=seed]&bay=<n>&hull=<n>&clean=<share>&levels=<n>&fleet=<n>&cash=<k>&fuel=<share>&left=<s>&yard&auto&low` plays with no server from further on
-  (`staging.ts`); there `window.votRac.skip(seconds)` plays on at once, `state()` is the run, and `at(x, y)` and `spot('raft')`
+  (`staging.ts`), `&guide=<n>` with the guide of a new player from step n; there `window.votRac.skip(seconds)` plays on at once, `state()` is the run, and `at(x, y)` and `spot('raft')`
   tell browser tests where things are.
 - **Nỏ Thần** (`games/no-than`) is the solo incremental of holding a city wall: by day (no clock) the player shapes the
   field and buys, by night aims the main weapon while the lesser ones shoot by themselves. The score is 100 for each night
