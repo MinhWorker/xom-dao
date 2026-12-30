@@ -81,7 +81,6 @@ header,
 .squad,
 .seal,
 .building > span,
-.tools strong,
 .hire strong,
 .hire small,
 .battle > strong,
@@ -102,7 +101,6 @@ header,
 .end,
 .site,
 .building,
-.tools,
 .hire,
 .seal {
   position: absolute;
@@ -118,7 +116,7 @@ header,
   padding: 0.4em 0.75em;
 }
 header {
-  top: 2.7vh;
+  top: 2.7%;
   color: var(--gold);
   font-size: 1.1em;
 }
@@ -127,7 +125,7 @@ em {
   color: white;
 }
 .clock {
-  top: 2.7vh;
+  top: 2.7%;
   left: min(53%, calc(100% - var(--hub-w, 156px) - 7em));
   transform: translateX(-50%);
   padding: 0.6em 1em;
@@ -135,12 +133,12 @@ em {
 }
 .purse,
 .squad {
-  top: 12.3vh;
+  top: 12.3%;
   font-size: 0.9em;
   gap: 0.55em;
 }
 .scouts {
-  bottom: 2.7vh;
+  bottom: 2.7%;
 }
 .scouts svg,
 .squad svg {
@@ -153,10 +151,10 @@ em {
   color: #fff7cb;
   font-size: 1.08em;
 }
-#start,
+#grow,
 #fire {
   right: 2vw;
-  bottom: 2.6vh;
+  bottom: 2.6%;
 }
 .seal:disabled {
   filter: saturate(0.35) brightness(0.78);
@@ -193,16 +191,30 @@ em {
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   background: var(--gold);
 }
-.building i {
+[data-phase="plan"] .site .building > span:before {
+  animation: beckon 0.7s ease-in-out infinite;
+}
+.gain {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 0.2em;
-  background: var(--tone);
+  top: 32%;
+  z-index: 1;
+  white-space: nowrap;
+  font-style: normal;
+  color: var(--tone);
+  animation: rise 1.7s ease-out forwards;
+}
+.gain svg {
+  width: 1.9em;
+  height: 1.9em;
+}
+#grow {
+  padding: 0.6em 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
 }
 .ready > span,
-.building[aria-expanded="true"] > span,
-.site:has(.tools:not([hidden])) .building > span {
+.building[aria-expanded="true"] > span {
   box-shadow:
     0 0 0 2px #fff1a3,
     0 0 0 4px #ca671f,
@@ -212,23 +224,6 @@ em {
   content: " +";
   color: #ffdf75;
 }
-.tools {
-  bottom: 70%;
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  z-index: 1;
-}
-.tools strong {
-  position: absolute;
-  bottom: 125%;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 0.32em 0.5em;
-  font-size: 0.93em;
-}
-.round,
 .hire i,
 .target i {
   display: grid;
@@ -241,12 +236,6 @@ em {
     0 0 0 4px #321929,
     0 5px 0 1px #451826;
 }
-.round {
-  font-size: 1.65em;
-  width: 1.8em;
-  height: 1.8em;
-}
-.round:disabled,
 .hire:disabled i,
 .target:disabled {
   filter: saturate(0.25) brightness(0.76);
@@ -363,6 +352,28 @@ dialog::backdrop {
 .splash canvas {
   mask-image: linear-gradient(90deg, transparent 43%, black 65%);
 }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -20%) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -7.5em);
+  }
+}
+@keyframes beckon {
+  50% {
+    translate: 0 -0.5em;
+  }
+}
 @keyframes open {
   from {
     opacity: 0;
@@ -370,8 +381,20 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hire {
+  .hire,
+  [data-phase="plan"] .site .building > span:before {
     animation: none;
+  }
+  .gain {
+    animation-name: fade;
+  }
+}
+@keyframes fade {
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 @media (max-aspect-ratio: 1 / 1) {

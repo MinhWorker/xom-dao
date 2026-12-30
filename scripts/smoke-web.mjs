@@ -789,23 +789,19 @@ const SCENARIOS = {
     return 'herded the first buffaloes home, went on to the second field and opened the village';
   },
   'giu-ai': async ({ page, state }) => {
+    const crew = async () => (await state()).players[0]?.view?.state.crew.map((w) => w.at).join();
     for (let i = 0; i < 3; i++) await page.click('#mine0');
-    await page.click('#minus0');
-    await until(
-      'two cutters',
-      async () => (await state()).players[0]?.view?.state.mines[0].workers === 2,
-    );
-    await page.click('#plus0');
-    await page.evaluate(() => {
-      document.querySelector('#start').click();
-      document.querySelector('#camp').click();
-    });
+    await until('three cutters', async () => (await crew()) === '0,0,0');
+    await page.waitForSelector('.gain');
+    await page.click('#mine1');
+    await until('the last one at the iron', async () => (await crew()) === '0,0,1');
+    await page.click('#camp');
     await page.click('#hire0', { timeout: 15000 });
     await until(
       'the first archer',
       async () => (await state()).players[0]?.view?.state.army[0] === 1,
     );
-    return 'mined bamboo and hired an archer';
+    return 'mined bamboo, moved a worker to the iron and hired an archer';
   },
   'no-than': async ({ page, state }) => {
     const city = async () => (await state()).players[0]?.view?.state;
@@ -835,15 +831,20 @@ const SCENARIOS = {
   'lo-ren': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the smithy on the server', run);
+    // Seconds a step may take: under 10 frames a second, as on CI, the game's clock falls behind.
+    const FORGING = 60;
     await page.click('[data-go="bench"]');
     for (const id of ['sat', 'sat', 'than']) await page.click(`[data-ware="${id}"] .put`);
     await page.click('[data-go="forge"]');
     const job = (step) =>
-      until(`the ${step}`, () =>
-        page.evaluate((s) => {
-          const it = window.loRen.state().job;
-          return it?.step === s && it.rest === 0 && it;
-        }, step),
+      until(
+        `the ${step}`,
+        () =>
+          page.evaluate((s) => {
+            const it = window.loRen.state().job;
+            return it?.step === s && it.rest === 0 && it;
+          }, step),
+        FORGING,
       );
     // The bellows by hand, then the rest of the pot with a steady one.
     await job('melt');
@@ -872,7 +873,7 @@ const SCENARIOS = {
     await page.mouse.move(to.x, to.y, { steps: 30 });
     await page.mouse.up();
     await page.evaluate(() => window.loRen.work());
-    await until('the knife', async () => (await run()).weapon);
+    await until('the knife', async () => (await run()).weapon, FORGING);
     await page.click('[data-go="fight"]', { timeout: 10_000 });
     await until('the fight', async () => (await run()).fight);
     await page.click('#skip');
