@@ -1,9 +1,18 @@
-/** The notebook: every recipe with what is known of it, and the latest brews. */
-import { RECIPES, type Recipe } from '../server/game/content.js';
+/** The notebook: every recipe with what is known of it, the latest brews, and what is on the shelf. */
+import { RAWS, RECIPES, type Recipe } from '../server/game/content.js';
 import { HINT_COST, LEAST, POINTS, type State } from '../server/game/model.js';
-import { hintsOf, isNear, nameOf, pointsOf, recipeOf, total } from '../server/game/rules.js';
+import {
+  hasItem,
+  hintsOf,
+  isNear,
+  nameOf,
+  pointsOf,
+  recipeOf,
+  total,
+} from '../server/game/rules.js';
 import { icon } from './art.js';
 import { el, pic } from './dom.js';
+import { LORE } from './lore.js';
 import { flame, glyph, jug } from './scene.js';
 import { BASE_NAMES, FIRE_NAMES, short, timeName } from './words.js';
 
@@ -42,7 +51,7 @@ function method(recipe: Recipe, shown: number) {
 }
 
 export class Book {
-  private page: 'recipes' | 'tried' = 'recipes';
+  private page: 'recipes' | 'tried' | 'shelf' = 'recipes';
   private picked = '';
 
   constructor(
@@ -71,7 +80,7 @@ export class Book {
   draw(state: State) {
     if (!this.open) return;
     const scroll = this.root.querySelector('.entries')?.scrollTop ?? 0;
-    const tab = (page: 'recipes' | 'tried', name: string) => {
+    const tab = (page: 'recipes' | 'tried' | 'shelf', name: string) => {
       const button = el(
         'button',
         {
@@ -99,9 +108,14 @@ export class Book {
         }),
         tab('recipes', 'Sổ thuốc'),
         tab('tried', 'Đã thử'),
+        tab('shelf', 'Vị thuốc'),
         el('p', { class: 'sum' }, el('b', {}, `${total(state)}`), ' điểm'),
       ),
-      this.page === 'recipes' ? this.recipes(state) : this.tried(state),
+      this.page === 'recipes'
+        ? this.recipes(state)
+        : this.page === 'tried'
+          ? this.tried(state)
+          : this.shelf(state),
     );
     const entries = this.root.querySelector('.entries');
     if (entries) entries.scrollTop = scroll;
@@ -166,6 +180,29 @@ export class Book {
           ),
       el('p', { class: 'worth' }, `Tìm ra được ${worth}/${POINTS} điểm`),
     );
+  }
+
+  private shelf(state: State) {
+    const list = el('ul', { class: 'lore' });
+    for (const { id, name } of [...RAWS, ...RECIPES]) {
+      const lore = LORE[id];
+      if (!lore || !hasItem(state, id)) continue;
+      list.append(
+        el(
+          'li',
+          {},
+          pic(icon(id)),
+          el(
+            'p',
+            {},
+            el('b', {}, name),
+            el('i', { class: 'taste' }, lore.taste),
+            el('span', {}, lore.text),
+          ),
+        ),
+      );
+    }
+    return el('div', { class: 'pages' }, list);
   }
 
   private tried(state: State) {

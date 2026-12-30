@@ -7,14 +7,12 @@ import { BACK, DOWN, FIGHT, HAUL, type Squad, type State } from '../server/game/
 import { headcount, soldiersOf, speed, workersOf } from '../server/game/nest.js';
 import { type Walk, walkOf } from '../server/game/path.js';
 import { COLONY } from '../server/game/tuning.js';
-import { STEPS } from './ants.js';
-import type { Atlas } from './atlas.js';
-import { LOOKS } from './foods.js';
+import { ATLAS, LOOKS, STEPS } from './art.js';
 import type { Painter, Sprite } from './gl.js';
 
 /** The most ants drawn of one squad. */
 const FEW = 22;
-const DARK = [0.16, 0.07, 0.03] as const;
+const DARK = [0.13, 0.07, 0.05] as const;
 
 /** One caste's ants, `FEW` places for each squad. */
 class Troop {
@@ -54,7 +52,7 @@ const odd = (i: number) => {
  */
 function ringSpot(k: number, n: number, rx: number, ry: number, ant: number, turn: number) {
   const seats = Math.max(6, Math.floor((Math.PI * (rx + ry + ant)) / (ant * 0.52)));
-  const climb = Math.floor(seats * 0.4);
+  const climb = Math.min(5, Math.floor(seats * 0.25));
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   const top = k >= seats * 2 && k < seats * 2 + climb;
@@ -100,10 +98,7 @@ export class Swarm {
   private time = 0;
   readonly loads = new Map<number, Load>();
 
-  constructor(
-    private readonly painter: Painter,
-    private readonly atlas: Atlas,
-  ) {}
+  constructor(private readonly painter: Painter) {}
 
   reset() {
     for (const troop of Object.values(this.troops)) {
@@ -135,7 +130,7 @@ export class Swarm {
       live.add(m.id);
       let load = this.loads.get(m.id);
       if (!load) {
-        const turn = m.trophy >= 0 ? 0 : odd(m.id) * Math.PI * 2;
+        const turn = m.trophy >= 0 ? 0 : (odd(m.id) - 0.5) * 1.8;
         load = { x: m.x, y: m.y, turn, up: 0, crew: 0 };
         this.loads.set(m.id, load);
       }
@@ -194,7 +189,7 @@ export class Swarm {
 
     for (const [caste, squads, ants, size] of castes) {
       const troop = this.troops[caste];
-      const sprites = this.atlas.ants[caste];
+      const sprites = ATLAS.ants[caste];
       for (const [i, squad] of squads.entries()) {
         const walk = trails.get(squad.t);
         const n = shown(ants, squads.length, i);
@@ -299,18 +294,29 @@ export class Swarm {
                 : 0;
           const sprite = sprites[gait] as Sprite;
           const bit = squad.c >= 0 && !down ? KINDS[squad.c] : undefined;
-          const { painter, atlas } = this;
+          const { painter } = this;
           const paint = () => {
-            if (!low) painter.shape(sprite, nx + size * 0.05, ny + size * 0.09, DARK, 0.3, a, size);
+            if (!low)
+              painter.shape(
+                sprite,
+                nx + size * 0.07,
+                ny + size * 0.09,
+                DARK,
+                0.5,
+                a,
+                size,
+                size,
+                1,
+              );
             painter.sprite(sprite, nx, ny, a, size);
             if (!bit) return;
             const reach = size * 0.62;
             const grain = Math.min(1, (long / 26) * 0.95);
             painter.sprite(
-              atlas.foods[bit],
+              ATLAS.foods[bit],
               nx + Math.cos(a) * reach,
               ny + Math.sin(a) * reach,
-              a + 1.2 + luck,
+              a + 1.2 + luck * 0.6,
               grain,
             );
           };
