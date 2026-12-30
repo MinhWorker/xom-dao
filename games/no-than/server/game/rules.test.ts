@@ -20,13 +20,22 @@ import { hurt } from './harm.js';
 import { type Event, H, type Input, PLOT, type State, TICK_RATE, W, WALL } from './model.js';
 import { nightOf } from './nights.js';
 import { aimAt, plan } from './player.js';
-import { buildCost, cityHp, clawsFor, grown, nodeCost, placeOf, stormSeconds } from './power.js';
+import {
+  buildCost,
+  cityHp,
+  clawsFor,
+  grown,
+  mostOf,
+  nodeCost,
+  placeOf,
+  stormSeconds,
+} from './power.js';
 import { goneFor, newRun, scoreOf, step } from './rules.js';
 
 /** A run with everything open and money for all of it. */
 function rich(night = 1): State {
   const state = newRun(5);
-  for (const id of NODE_IDS) state.ups[id] = 1;
+  for (const id of NODE_IDS) state.ups[id] = NODES[id].room ? NODES[id].max : 1;
   Object.assign(state, { cash: 1e9, night, held: night - 1, best: night - 1 });
   return state;
 }
@@ -106,11 +115,8 @@ describe('ways', () => {
 
   it('makes swimmers look for water that others avoid', () => {
     const state = rich();
-    lay(
-      state,
-      'hao',
-      [6, 7, 8].flatMap((x) => column(x, [2])),
-    );
+    for (const [x, y] of [6, 7, 8].flatMap((it) => column(it, [2])))
+      state.lands.push({ at: cellOf(x, y), kind: 'hao', hp: 0 });
     const wet = (way: number[]) => way.filter((at) => groundOf(state).water[at]).length;
     expect(wet(wayFrom(state, 'walk', 14, 3))).toBe(0);
     expect(wet(wayFrom(state, 'swim', 14, 3))).toBeGreaterThan(2);
@@ -147,9 +153,7 @@ describe('fighting', () => {
       const state = rich();
       if (wet)
         for (let x = 8; x < 20; x++)
-          run(state, 1, [
-            { act: 'build', id: 'hao', at: [cellOf(x, 4), cellOf(x, 5), cellOf(x, 6)] },
-          ]);
+          for (const y of [4, 5, 6]) state.lands.push({ at: cellOf(x, y), kind: 'hao', hp: 0 });
       still(state);
       state.towers = [];
       const foe = put(state, id, 18.5, 5.5);
@@ -264,6 +268,30 @@ describe('building', () => {
     ]);
     expect(state.towers).toHaveLength(1);
     expect(state.lands).toHaveLength(1);
+  });
+
+  it('lets only so many of a kind stand, more with each rank', () => {
+    const state = rich();
+    state.ups.choi = 1;
+    const most = mostOf(state, 'choi');
+    const spots = Array.from({ length: most + 1 }, (_, i) => cellOf(6, i + 1));
+    const last = spots[most] as number;
+    expect(run(state, 1, [{ act: 'build', id: 'choi', at: spots }])).toContainEqual({ kind: 'no' });
+    expect(state.towers).toHaveLength(most);
+    const { cash } = state;
+    run(state, 1, [{ act: 'build', id: 'choi', at: [last] }]);
+    expect(state.cash).toBe(cash);
+    run(state, 1, [
+      { act: 'raze', at: spots[0] as number },
+      { act: 'build', id: 'choi', at: [last] },
+    ]);
+    expect(state.towers.map((tower) => tower.at)).toContain(last);
+    run(state, 1, [
+      { act: 'buy', id: 'choi' },
+      { act: 'build', id: 'choi', at: [spots[0] as number] },
+    ]);
+    expect(state.towers).toHaveLength(mostOf(state, 'choi'));
+    expect(mostOf(state, 'choi')).toBeGreaterThan(most);
   });
 
   it('asks for the money, the skill and the day', () => {

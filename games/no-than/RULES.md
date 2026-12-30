@@ -29,7 +29,7 @@ Thua vẫn **giữ hết đồng** đã nhặt, đắp thêm rồi thủ lại �
 
 ![Luỹ đất chặn hai bên, chừa lối giữa đầy hào và chông](hub/rules/dia-hinh.webp)
 
-Kéo chuột để đắp cả dãy. Quái tìm **đường dễ nhất**: chừa một lối là dồn được chúng vào đó.
+Kéo chuột để đắp cả dãy. Quái tìm **đường dễ nhất**: chừa một lối để dồn chúng. Mỗi loại chỉ đặt được **số lượng có hạn**.
 
 - **Luỹ** chặn, **hào** làm chậm.
 - **Chông** đâm, **rãnh dầu** gặp lửa là cháy.
@@ -41,7 +41,7 @@ Kéo chuột để đắp cả dãy. Quái tìm **đường dễ nhất**: chừ
 
 **Chòi cung, cối đá, bễ lửa, chiêng đồng, chuồng voi** tự đánh. Bấm vào để lên cấp, tối đa cấp 8.
 
-Gỡ thứ gì cũng được **trả lại đủ tiền**, cứ thử thế trận mới.
+Gỡ thứ gì cũng được **trả đủ tiền và lượt đặt**. Mở thêm lượt ở Trống đồng.
 
 ## Trống đồng
 

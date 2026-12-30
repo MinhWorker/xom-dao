@@ -96,13 +96,17 @@ export class Pages {
     const price = nodeCost(state, id);
     return {
       ...{ icon: nodeFace(id), name: node.name, says: node.says },
-      now: node.by ? rankWords(id, rank) : '',
-      next: node.by && !top ? rankWords(id, rank + 1) : '',
+      now: node.by || node.room ? rankWords(id, rank) : '',
+      next: (node.by || node.room) && !top ? rankWords(id, rank + 1) : '',
       needs: nodeOpen(state, id)
         ? ''
         : `Cần ${missing.map((need) => NODES[need].name).join(' và ')}`,
       price: top ? '' : amount(price),
-      ...{ coin: 'dong' as const, payable: state.cash >= price, verb: node.by ? 'Đúc' : 'Mở' },
+      ...{
+        coin: 'dong' as const,
+        payable: state.cash >= price,
+        verb: node.by || rank ? 'Đúc' : 'Mở',
+      },
     };
   }
 

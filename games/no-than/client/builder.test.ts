@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellOf } from '../server/game/field.js';
 import type { State } from '../server/game/model.js';
-import { buildCost } from '../server/game/power.js';
+import { buildCost, mostOf } from '../server/game/power.js';
 import { newRun, step } from '../server/game/rules.js';
 import { Builder, between } from './builder.js';
 
@@ -42,6 +42,21 @@ describe('building by hand', () => {
     expect(builder.bill(state).paid).toBe(1);
     expect(builder.plan(state).refused.size).toBe(4);
     expect(builder.release(state, false)).toHaveLength(1);
+  });
+
+  it('stops where no more may stand', () => {
+    const state = day(5000);
+    const builder = new Builder();
+    builder.take('luy');
+    builder.press(state, cellOf(6, 1));
+    builder.over(cellOf(6, 11));
+    const most = mostOf(state, 'luy');
+    expect(builder.bill(state).paid).toBe(most);
+    expect(builder.plan(state).refused.size).toBe(11 - most);
+    const at = builder.release(state, false);
+    step(state, [{ act: 'build', id: 'luy', at }], () => {});
+    expect(state.lands).toHaveLength(most);
+    expect(state.cash).toBeLessThan(5000);
   });
 
   it('puts a tower on a mound, and picks what already stands', () => {

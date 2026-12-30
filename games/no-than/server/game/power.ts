@@ -144,6 +144,16 @@ export function razeWorth(state: State, id: BuildId, lv = 1): number {
   if (!isLand(id)) for (let i = 1; i < lv; i++) sum += raiseCost(state, id, i);
   return sum;
 }
+/** How many of a kind may stand at a rank of the upgrade that teaches it. */
+export function roomAt(id: NodeId, rank: number): number {
+  const { room } = NODES[id];
+  return room && rank ? room.first + room.more * (rank - 1) : 0;
+}
+/** How many of a kind may stand, and how many more there is room for. */
+export const mostOf = (state: State, id: BuildId): number =>
+  roomAt(BUILDS[id].needs, state.ups[BUILDS[id].needs]);
+export const leftOf = (state: State, id: BuildId): number =>
+  Math.max(0, mostOf(state, id) - countOf(state, id));
 export const canBuild = (state: State, id: BuildId): boolean => state.ups[BUILDS[id].needs] > 0;
 
 export const nodeCost = (state: State, id: NodeId): number =>

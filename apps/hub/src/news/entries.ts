@@ -29,7 +29,7 @@ export const ENTRIES: readonly NewsEntry[] = [
         items: [
           {
             head: 'Nặn lại chiến trường',
-            text: 'luỹ, hào, bãi chông, rãnh dầu, gỡ ra được trả đủ tiền.',
+            text: 'luỹ, hào, bãi chông, rãnh dầu, mỗi loại có hạn, gỡ ra trả đủ tiền.',
           },
           {
             head: 'Bốn vũ khí chính',

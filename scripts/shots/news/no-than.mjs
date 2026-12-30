@@ -13,7 +13,7 @@ export default [
     ...field,
     name: 'ngay',
     query: 'demo=5&night=15&spend=26000&cash=1800&still',
-    play: play(() => window.noThan.take('choi')),
+    play: play(() => window.noThan.take('luy')),
   },
   {
     ...field,

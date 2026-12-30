@@ -18,6 +18,7 @@ import {
   firstCash,
   firstNight,
   isLand,
+  leftOf,
   nodeCost,
   nodeOpen,
   perkCost,
@@ -78,6 +79,10 @@ function build(state: State, { id, at }: Extract<Input, { act: 'build' }>, emit:
     const land = state.lands.find((it) => it.at === cell);
     // A tower may stand on a mound, and a mound be raised only on bare ground.
     if (land && (isLand(id) || land.kind !== 'go')) continue;
+    if (!leftOf(state, id)) {
+      emit({ kind: 'no' });
+      return;
+    }
     if (!pay(state, buildCost(state, id), emit)) return;
     if (isLand(id))
       state.lands.push({ at: cell, kind: id, hp: id === 'luy' ? buildHp(state, id) : 0 });
@@ -152,7 +157,7 @@ export const shareOf = (state: State): number =>
 
 /** What stays of a life: unlocked things, if the turtle remembers them. */
 const kept = (state: State, id: NodeId): number =>
-  state.perks.nho && NODES[id].max === 1 ? state.ups[id] : 0;
+  state.perks.nho && !NODES[id].by ? Math.min(1, state.ups[id]) : 0;
 
 function rebirth(state: State, emit: Emit) {
   const claws = clawsFor(state.held);

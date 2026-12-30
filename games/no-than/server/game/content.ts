@@ -63,7 +63,7 @@ export interface Build {
   cost: number;
   /** Each one more of its kind costs this many times the last. */
   grow: number;
-  /** The upgrade that teaches it. */
+  /** The upgrade that teaches it, and says how many may stand. */
   needs: NodeId;
   /** What it stands before it breaks; 0 for what cannot be broken. */
   hp: number;
@@ -407,8 +407,10 @@ export interface Node {
   grow: number;
   max: number;
   needs: readonly NodeId[];
-  /** What a rank adds up to, as it is written; without it the node only opens something. */
+  /** What a rank adds up to, as it is written; without it the node opens something. */
   by?: { each: number; as: 'times' | 'plus' | 'percent' | 'seconds' };
+  /** How many of its build may stand: at the first rank, and with each one after. */
+  room?: { first: number; more: number };
 }
 
 const FOREVER = 999;
@@ -466,24 +468,29 @@ export const NODES: Record<NodeId, Node> = {
     ...{ cost: 1200, grow: 2.6, max: 6, needs: ['than'], by: { each: 0.6, as: 'seconds' } },
   },
   choi: {
-    ...{ name: 'Chòi cung', says: 'Cho phép dựng chòi cung', quarter: 'phu' },
-    ...{ cost: 25, grow: 1, max: 1, needs: [] },
+    ...{ name: 'Chòi cung', says: 'Số chòi cung được dựng', quarter: 'phu' },
+    ...{ cost: 25, grow: 4.2, max: 4, needs: [] },
+    room: { first: 3, more: 1 },
   },
   coi: {
-    ...{ name: 'Cối đá', says: 'Cho phép dựng cối đá', quarter: 'phu' },
-    ...{ cost: 170, grow: 1, max: 1, needs: ['choi'] },
+    ...{ name: 'Cối đá', says: 'Số cối đá được dựng', quarter: 'phu' },
+    ...{ cost: 170, grow: 3.6, max: 4, needs: ['choi'] },
+    room: { first: 2, more: 1 },
   },
   be: {
-    ...{ name: 'Bễ lửa', says: 'Cho phép dựng bễ lửa', quarter: 'phu' },
-    ...{ cost: 700, grow: 1, max: 1, needs: ['coi'] },
+    ...{ name: 'Bễ lửa', says: 'Số bễ lửa được dựng', quarter: 'phu' },
+    ...{ cost: 700, grow: 3.2, max: 4, needs: ['coi'] },
+    room: { first: 1, more: 1 },
   },
   chieng: {
-    ...{ name: 'Chiêng đồng', says: 'Cho phép dựng chiêng đồng', quarter: 'phu' },
-    ...{ cost: 1600, grow: 1, max: 1, needs: ['coi'] },
+    ...{ name: 'Chiêng đồng', says: 'Số chiêng đồng được dựng', quarter: 'phu' },
+    ...{ cost: 1600, grow: 3, max: 4, needs: ['coi'] },
+    room: { first: 1, more: 1 },
   },
   voi: {
-    ...{ name: 'Chuồng voi', says: 'Cho phép dựng chuồng voi', quarter: 'phu' },
-    ...{ cost: 7000, grow: 1, max: 1, needs: ['be', 'chieng'] },
+    ...{ name: 'Chuồng voi', says: 'Số chuồng voi được dựng', quarter: 'phu' },
+    ...{ cost: 7000, grow: 5, max: 3, needs: ['be', 'chieng'] },
+    room: { first: 1, more: 1 },
   },
   tho: {
     ...{ name: 'Thợ lành nghề', says: 'Sát thương vũ khí phụ', quarter: 'phu' },
@@ -498,36 +505,41 @@ export const NODES: Record<NodeId, Node> = {
     ...{ cost: 200, grow: 2.2, max: 5, needs: ['tho'], by: { each: 0.08, as: 'percent' } },
   },
   luy: {
-    ...{ name: 'Luỹ đất', says: 'Cho phép đắp luỹ đất', quarter: 'dat' },
-    ...{ cost: 20, grow: 1, max: 1, needs: [] },
+    ...{ name: 'Luỹ đất', says: 'Số ô luỹ đất được đắp', quarter: 'dat' },
+    ...{ cost: 20, grow: 3.6, max: 4, needs: [] },
+    room: { first: 8, more: 4 },
   },
   nen: {
     ...{ name: 'Nện chặt', says: 'Luỹ và vũ khí phụ bền hơn', quarter: 'dat' },
     ...{ cost: 60, grow: 1.45, max: FOREVER, needs: ['luy'], by: { each: 1.22, as: 'times' } },
   },
   hao: {
-    ...{ name: 'Hào nước', says: 'Cho phép đào hào nước', quarter: 'dat' },
-    ...{ cost: 80, grow: 1, max: 1, needs: ['luy'] },
+    ...{ name: 'Hào nước', says: 'Số ô hào nước được đào', quarter: 'dat' },
+    ...{ cost: 80, grow: 3, max: 5, needs: ['luy'] },
+    room: { first: 4, more: 2 },
   },
   sau: {
     ...{ name: 'Đào sâu', says: 'Hào làm quái chậm thêm', quarter: 'dat' },
     ...{ cost: 200, grow: 2.4, max: 5, needs: ['hao'], by: { each: 0.05, as: 'percent' } },
   },
   chong: {
-    ...{ name: 'Bãi chông', says: 'Cho phép cắm bãi chông', quarter: 'dat' },
-    ...{ cost: 130, grow: 1, max: 1, needs: ['luy'] },
+    ...{ name: 'Bãi chông', says: 'Số ô chông được cắm', quarter: 'dat' },
+    ...{ cost: 130, grow: 3, max: 5, needs: ['luy'] },
+    room: { first: 4, more: 2 },
   },
   sat: {
     ...{ name: 'Chông sắt', says: 'Sát thương bãi chông', quarter: 'dat' },
     ...{ cost: 150, grow: 1.36, max: FOREVER, needs: ['chong'], by: { each: 1.2, as: 'times' } },
   },
   dau: {
-    ...{ name: 'Rãnh dầu', says: 'Cho phép đào rãnh dầu', quarter: 'dat' },
-    ...{ cost: 900, grow: 1, max: 1, needs: ['hao', 'chong'] },
+    ...{ name: 'Rãnh dầu', says: 'Số ô rãnh dầu được đào', quarter: 'dat' },
+    ...{ cost: 900, grow: 2.6, max: 5, needs: ['hao', 'chong'] },
+    room: { first: 4, more: 2 },
   },
   go: {
-    ...{ name: 'Gò cao', says: 'Cho phép đắp gò cao', quarter: 'dat' },
-    ...{ cost: 500, grow: 1, max: 1, needs: ['nen'] },
+    ...{ name: 'Gò cao', says: 'Số gò cao được đắp', quarter: 'dat' },
+    ...{ cost: 500, grow: 2.8, max: 5, needs: ['nen'] },
+    room: { first: 2, more: 1 },
   },
   re: {
     ...{ name: 'Dân công', says: 'Xây dựng rẻ hơn', quarter: 'dat' },

@@ -6,6 +6,7 @@ import {
   canBuild,
   countOf,
   isLand,
+  leftOf,
   onMound,
   placeOf,
   priceAt,
@@ -69,7 +70,8 @@ export class Builder {
     let sum = 0;
     let paid = 0;
     const owned = countOf(state, tool);
-    for (; paid < cells.length; paid++) {
+    const room = leftOf(state, tool);
+    for (; paid < Math.min(room, cells.length); paid++) {
       const price = priceAt(state, tool, owned + paid);
       if (sum + price > state.cash) break;
       sum += price;

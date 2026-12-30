@@ -34,6 +34,8 @@ import {
   countOf,
   foeHp,
   isLand,
+  leftOf,
+  mostOf,
   nodeCost,
   nodeOpen,
   perkCost,
@@ -260,9 +262,12 @@ function tellBill(e: PointerEvent) {
   const { cells, paid, sum } = builder.bill(state);
   billEl.hidden = !cells.length;
   if (!cells.length) return;
+  const none = tool !== 'raze' && !leftOf(state, tool);
   billEl.classList.toggle('short', paid < cells.length);
   billEl.classList.toggle('raze', tool === 'raze');
-  billEl.textContent = `${cells.length > 1 ? `${paid}× ` : ''}${tool === 'raze' ? '+' : ''}${amount(sum)}`;
+  billEl.textContent = none
+    ? 'Hết lượt đặt'
+    : `${cells.length > 1 ? `${paid}× ` : ''}${tool === 'raze' ? '+' : ''}${amount(sum)}`;
   const lift = e.pointerType === 'touch' ? 74 : 26;
   billEl.style.transform = `translate(${Math.min(innerWidth - 90, e.clientX + 14)}px, ${Math.max(8, e.clientY - lift)}px)`;
 }
@@ -456,7 +461,7 @@ function works() {
         const node = el(
           'button',
           {
-            class: `work ${tool}`,
+            class: `work to-${tool}`,
             label: name,
             onclick: () => {
               builder.take(tool);
@@ -470,10 +475,10 @@ function works() {
         inner.flag(node, 'on', () => builder.tool === tool);
         if (tool === 'raze') return node;
         const price = el('b', {});
-        inner.text(price, () => amount(buildCost(now(), tool)));
-        inner.flag(node, 'off', () => now().cash < buildCost(now(), tool));
+        inner.text(price, () => (leftOf(now(), tool) ? amount(buildCost(now(), tool)) : 'Hết'));
+        inner.flag(node, 'off', () => !leftOf(now(), tool) || now().cash < buildCost(now(), tool));
         const count = el('em', {});
-        inner.text(count, () => String(countOf(now(), tool) || ''));
+        inner.text(count, () => `${countOf(now(), tool)}/${mostOf(now(), tool)}`);
         node.append(price, count);
         return node;
       };
@@ -805,9 +810,8 @@ function happen(event: Event) {
       break;
     }
     case 'bought': {
-      const { max, by } = NODES[event.id];
       sounds.play('buy', { rate: 1 + Math.min(0.5, event.level * 0.02) });
-      if (max === 1 && !by) unlocked(event.id);
+      if (event.level === 1 && !NODES[event.id].by) unlocked(event.id);
       break;
     }
     case 'built':

@@ -57,7 +57,10 @@ export default [
   scene('dia-hinh', 'demo=5&night=9&spend=2600&cash=640', () => window.noThan.take('hao'), {
     play: async ({ page, until, sleep }) => {
       await until('the field', () => page.evaluate(() => Boolean(window.noThan?.state())));
-      await page.evaluate(() => window.noThan.take('luy'));
+      await page.evaluate(() => {
+        window.noThan.state().ups.luy = 2;
+        window.noThan.take('luy');
+      });
       const [a, b] = await page.evaluate(() => [
         window.noThan.at(17.5, 1.5),
         window.noThan.at(17.5, 4.5),

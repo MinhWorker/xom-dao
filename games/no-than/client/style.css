@@ -485,10 +485,14 @@ g:focus-visible {
 }
 .work em {
   position: absolute;
-  top: 2px;
-  right: 6px;
-  font: 400 14px / 1 var(--big);
-  color: var(--sand);
+  top: -8px;
+  right: -3px;
+  padding: 3px 6px 1px;
+  font: 400 15px / 1 var(--big);
+  color: #fff3d6;
+  background: #2a170c;
+  border: 1.5px solid #8b5c2a;
+  border-radius: 8px;
 }
 .work.off b {
   color: #ff8a6b;
@@ -1256,6 +1260,15 @@ g:focus-visible {
 }
 
 /* Tall windows: the field stands up, the tools lie in two rows at its foot. */
+/* All the tools of late nights leave no room for names on a small window. */
+.works:has(.work:nth-child(8)) .work span {
+  font-size: 13px;
+}
+@media (max-width: 1240px) and (min-aspect-ratio: 105 / 110) {
+  .works:has(.work:nth-child(8)) .work span {
+    display: none;
+  }
+}
 @media (max-aspect-ratio: 105 / 110) {
   .when {
     top: calc(var(--top) + 56px);

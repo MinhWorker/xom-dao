@@ -2,10 +2,12 @@
 import {
   ARM_IDS,
   BUILD_IDS,
+  BUILDS,
   type BuildId,
   foeOf,
   NODE_IDS,
   NODES,
+  type NodeId,
   PERK_IDS,
   PERKS,
 } from './content.js';
@@ -19,9 +21,10 @@ import {
   boltsOf,
   buildCost,
   canArm,
-  canBuild,
   clawsFor,
   jumpsOf,
+  leftOf,
+  mostOf,
   nodeCost,
   nodeOpen,
   perkCost,
@@ -131,6 +134,12 @@ const LIKES: Partial<Record<(typeof NODE_IDS)[number], number>> = {
   ...{ re: 2, nen: 1.8, gai: 2, xa: 1.5, vet: 1.3, kho: 1.2, da: 1, set: 0.8, than: 0.7 },
 };
 
+/** Whether a node would only make room for more than this player ever builds. */
+const spare = (state: State, id: NodeId): boolean =>
+  BUILD_IDS.some(
+    (it) => BUILDS[it].needs === id && mostOf(state, it) >= SPOTS[it].length && state.ups[id] > 0,
+  );
+
 /** One thing to do by day; `night` once nothing is worth its price. */
 export function plan(state: State): Input {
   if (state.claws) {
@@ -143,11 +152,11 @@ export function plan(state: State): Input {
   const wish = (cost: number, like: number, input: Input) =>
     wishes.push({ cost, price: cost * like, input });
   for (const id of NODE_IDS)
-    if (state.ups[id] < NODES[id].max && nodeOpen(state, id))
+    if (state.ups[id] < NODES[id].max && nodeOpen(state, id) && !spare(state, id))
       wish(nodeCost(state, id), LIKES[id] ?? 1, { act: 'buy', id });
   const place = placeOf(state.night);
   for (const id of BUILD_IDS) {
-    if (!canBuild(state, id)) continue;
+    if (!leftOf(state, id)) continue;
     const spot = SPOTS[id].find(([x, y]) => {
       const at = cellOf(x, y);
       return (

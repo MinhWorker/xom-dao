@@ -406,11 +406,11 @@ Where to look:
 - **Nỏ Thần** (`games/no-than`) is the solo incremental of holding a city wall: by day (no clock) the player shapes the
   field and buys, by night aims the main weapon while the lesser ones shoot by themselves. The score is 100 for each night
   held and the share of the next. In `server/game`, `content.ts` lists weapons, what can be built, foes, places, the tree
-  (`NODES`) and the turtle's perks (saves know foes, places and buildings by place or id: add at the end only), `tuning.ts` has the numbers, `power.ts` what
+  (`NODES`; `room` is how many of a build may stand) and the turtle's perks (saves know foes, places and buildings by place or id: add at the end only), `tuning.ts` has the numbers, `power.ts` what
   things do and cost (shared with the client), `nights.ts` who comes in a night (the same for everyone), `field.ts` the ways to
   the wall over what was built (`waysTo`, one map for each `gait`), `foes.ts`, `arms.ts` and `harm.ts` a tick of a night, `rules.ts` the inputs and
   `goneFor`. `npm run simulate -w @xomdao/game-no-than -- [--runs 1] [--hours 3] [--every 0.6]` plays with the computer of
-  `player.ts` and prints when each night is held (night 35 in about 45 minutes, 50 in the third life); run it after changing a number. The Three.js client looks from above: `ground.ts`
+  `player.ts` and prints when each night is held (night 35 in about an hour, 50 in the fourth life); run it after changing a number. The Three.js client looks from above: `ground.ts`
   is one sheet of clay that ramparts and ditches are pressed into, `beasts.ts` and `works.ts` sculpt the models, `crowd.ts` draws
   each kind as instances whose joints turn in the vertex shader, `fx.ts` all that flashes in one call, and `scene.ts` puts the rules' state on screen.
   `builder.ts` (tested) has the day's tools, `drum.ts` and `shell.ts` draw the two pages as SVG (`SPOTS` says where a node hangs), and `pictures.ts` takes
