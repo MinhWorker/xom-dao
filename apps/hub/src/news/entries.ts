@@ -6,6 +6,35 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'lo-ren',
+    kind: 'Game mới',
+    title: 'Lò Rèn Cuối Xóm',
+    date: '2026-12-30',
+    gameId: 'lo-ren',
+    pictures: [
+      { files: ['lo-ren-bua'], alt: 'Búa nện lên lưỡi kiếm đỏ rực trên đe' },
+      { files: ['lo-ren-tran'], alt: 'Khách cầm con dao vừa rèn đánh ong bắp cày' },
+      { files: ['lo-ren-ke'], alt: 'Kệ kim loại và các chỉ số của món vũ khí' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Khách tới đặt vũ khí đi đánh quái. Chọn vật liệu, tự tay nấu, rèn, tôi, mài, rồi xem khách ra trận với món bạn vừa làm.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Hợp kim', text: '13 công thức, tự mò ra bằng cách trộn 12 kim loại.' },
+          {
+            head: 'Quái mỗi con một tật',
+            text: 'con giáp dày, con nhanh, con là ma, chọn sai là khách thua.',
+          },
+          { head: 'Ba mươi ải', text: 'từ bìa rừng tới Cửa Quỷ, rồi xuống tầng sâu không đáy.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'pha-dam',
     kind: 'Game mới',
     title: 'Phá Đám Cưới Chuột',
