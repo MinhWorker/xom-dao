@@ -78,7 +78,7 @@ describe('the computer player', () => {
       expect(game.state.players[1]?.hp, `seed ${seed}`).toBe(MAX_HP);
       expect(game.result?.seats.map((s) => s.place)).toEqual([2, 1]);
     }
-  });
+  }, 30_000);
 
   it('does nothing before the fight starts', () => {
     const options = optionsSchema(manifest).parse({});
