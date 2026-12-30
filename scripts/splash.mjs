@@ -370,6 +370,7 @@ const jobs = {
   'giu-ai': async () => ['games/giu-ai/hub/key-art.png', await clientSplash('giu-ai')],
   'tim-cun': async () => ['games/tim-cun/hub/key-art.png', await clientSplash('tim-cun')],
   'pha-dam': async () => ['games/pha-dam/hub/key-art.png', await clientSplash('pha-dam')],
+  'no-than': async () => ['games/no-than/hub/key-art.png', await clientSplash('no-than')],
   'vot-rac': async () => ['games/vot-rac/hub/key-art.png', await clientSplash('vot-rac')],
   'dao-xuyen-dao': async () => [
     'games/dao-xuyen-dao/hub/key-art.png',

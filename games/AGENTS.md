@@ -416,6 +416,20 @@ Where to look:
   `?demo[=seed]&bay=<n>&hull=<n>&clean=<share>&levels=<n>&fleet=<n>&cash=<k>&auto&low` plays with no server from further on
   (`staging.ts`); there `window.votRac.skip(seconds)` plays on at once, `state()` is the run, and `at(x, y)` and `spot('raft')`
   tell browser tests where things are.
+- **Nỏ Thần** (`games/no-than`) is the solo incremental of holding a city wall: by day (no clock) the player shapes the
+  field and buys, by night aims the main weapon while the lesser ones shoot by themselves. The score is 100 for each night
+  held and the share of the next. In `server/game`, `content.ts` lists weapons, what can be built, foes, places, the tree
+  (`NODES`; `room` is how many of a build may stand) and the turtle's perks (saves know foes, places and buildings by place or id: add at the end only), `tuning.ts` has the numbers, `power.ts` what
+  things do and cost (shared with the client), `nights.ts` who comes in a night (the same for everyone), `field.ts` the ways to
+  the wall over what was built (`waysTo`, one map for each `gait`), `foes.ts`, `arms.ts` and `harm.ts` a tick of a night, `rules.ts` the inputs and
+  `goneFor`. `npm run simulate -w @xomdao/game-no-than -- [--runs 1] [--hours 3] [--every 0.6]` plays with the computer of
+  `player.ts` and prints when each night is held (night 35 in about an hour, 50 in the fourth life); run it after changing a number. The Three.js client looks from above: `ground.ts`
+  is one sheet of clay that ramparts and ditches are pressed into, `beasts.ts` and `works.ts` sculpt the models, `crowd.ts` draws
+  each kind as instances whose joints turn in the vertex shader, `fx.ts` all that flashes in one call, and `scene.ts` puts the rules' state on screen.
+  `builder.ts` (tested) has the day's tools, `drum.ts` and `shell.ts` draw the two pages as SVG (`SPOTS` says where a node hangs), and `pictures.ts` takes
+  portraits from the models. A tall window looks along the field instead of across (tested `layout.ts`).
+  `?demo[=seed]&night=<n>&spend=<bronze to build with>&cash=<n>&claws=<n>&arm=<no|da|lua|set>&play=<seconds>&auto&low` plays with no
+  server from further on (`staging.ts`); there `window.noThan.skip(seconds)` plays on at once, and `at(x, y)` tells browser tests where a spot is.
 - **Múa Rối Bóng** (`games/mua-roi-bong`) is the solo puzzle of shadows: things from the house are dragged and
   turned before an oil lamp until their shadows fill a chalk picture. One run is the way through all levels, as in
   Cúp Điện, and lanterns are saved by a level's place in `data.ts`: add levels at the end only. `things.ts` makes
@@ -569,7 +583,7 @@ Tile on a tap, Cá Ngựa's must roll with its button and move a horse, Hải Ch
 Bắn Trứng's must fire, stand still under the Hub's menu, pause and end its run, Xe Bánh Mì's must sell and taste a sandwich, Vựa Lúa's must reap rice, open its screen up part by part and buy a branch of its tree, Cúp Điện's
 must solve its first level and open the next, Gạch Bông's must lay its first floor and go on to the next,
 Nối Thú Chợ Nổi's must pair its first river empty, Dò San Hô's must open its first reef and the dive chart, Lò Pháo Hoa's must set off its first night, buy from a card beside its label (checked on every label and window shape) and open the next,
-Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, Tìm Cún Con's must find its first puppy and walk by a tap, and Phá Đám Cưới Chuột's must win its first level by a drag
+Trâu Về Chuồng's must bring its first herd home and open the village, Đàn Kiến Tha Mồi's must fetch rice by a drawn trail and dig a room, Đào Xuyên Đảo's must dig, turn, sell its haul and obey keys alone, Bãi Giữ Xe's must empty its first lot by taps, Múa Rối Bóng's must make its first picture and open the next, Vớt Rác Biển's must sell trash and buy a larger hold, Tam Quốc Sát's must pick a general and play a card, Rào Làng's must step and build a fence, Xúc Xắc Nói Dối's must claim, see a claim called and lose a die, Thương Hội Ngọc's must put a jewel aside, take gems and buy, 2048 Sơn Mài's must swipe by keys and finger and undo, Sudoku's must solve its first level with one hint, Tiệm Thuốc Bắc's must brew a tea and ask for a hint, Tìm Cún Con's must find its first puppy and walk by a tap, Phá Đám Cưới Chuột's must win its first level by a drag, and Nỏ Thần's must buy an upgrade on its drum and shoot three foes
 (`npm run smoke:web -- co-ty-phu` runs one). It saves `smoke-web/<game>.png`, and
 CI runs it and uploads those screenshots. Each Game is a scenario in `scripts/smoke-web.mjs`. Look at a client yourself the same way: `playwright-core` on the Harness'
 `/game/?harness=ws://<harness>/bridge?player=0`, with `--use-angle=swiftshader` for WebGL.
