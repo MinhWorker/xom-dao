@@ -845,15 +845,20 @@ const SCENARIOS = {
   'lo-ren': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the smithy on the server', run);
+    // Seconds a step may take: under 10 frames a second, as on CI, the game's clock falls behind.
+    const FORGING = 60;
     await page.click('[data-go="bench"]');
     for (const id of ['sat', 'sat', 'than']) await page.click(`[data-ware="${id}"] .put`);
     await page.click('[data-go="forge"]');
     const job = (step) =>
-      until(`the ${step}`, () =>
-        page.evaluate((s) => {
-          const it = window.loRen.state().job;
-          return it?.step === s && it.rest === 0 && it;
-        }, step),
+      until(
+        `the ${step}`,
+        () =>
+          page.evaluate((s) => {
+            const it = window.loRen.state().job;
+            return it?.step === s && it.rest === 0 && it;
+          }, step),
+        FORGING,
       );
     // The bellows by hand, then the rest of the pot with a steady one.
     await job('melt');
@@ -882,7 +887,7 @@ const SCENARIOS = {
     await page.mouse.move(to.x, to.y, { steps: 30 });
     await page.mouse.up();
     await page.evaluate(() => window.loRen.work());
-    await until('the knife', async () => (await run()).weapon);
+    await until('the knife', async () => (await run()).weapon, FORGING);
     await page.click('[data-go="fight"]', { timeout: 10_000 });
     await until('the fight', async () => (await run()).fight);
     await page.click('#skip');
