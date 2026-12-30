@@ -380,7 +380,8 @@ Where to look:
   @xomdao/game-lo-ren -- [--hand 0.8] [--tune]` plays the levels with a hand of that skill; run it after changing a number,
   and `rules.test.ts` proves that each level can be won with its wish met. The client is a 2D canvas (`smithy.ts` the shop
   and bench, `arena.ts` the fight, `steel.ts` the metal's outline and glow; `beasts.ts`, `folk.ts` and `wares.ts` are SVG)
-  under HTML pages (`pages.ts`). Only a step of work pauses; the rest is against no clock. `?demo&level=<0->&coins=&scales=&stock=<id>:<n>,...&tools=<id>:<n>,...&alloys=<id>,...&low`
+  under HTML pages (`pages.ts`). `lesson.ts` (tested) is the first order's tutorial, shown with the Bridge's spotlight; the
+  shop's **?** plays it again on level 1. Only a step of work pauses; the rest is against no clock. `?demo&level=<0->&coins=&scales=&stock=<id>:<n>,...&tools=<id>:<n>,...&alloys=<id>,...&low`
   sets a run up; `window.loRen` has `state()`, `work(ticks?)`, `mix(...)` and `spot(x)` for browser tests.
 - **Đàn Kiến Tha Mồi** (`games/dan-kien`) is the solo incremental of an ant colony: the player draws scent trails
   on the floor of six places of a house, ants fetch what lies near them, and moving house starts over stronger. The
@@ -543,6 +544,14 @@ the player's HUD scale and margin. Nothing that is read or tapped goes there, on
 a header's sum, a tab, a close button or a player's plate. `settings.corner` says what they cover now and
 `createGameBridge` keeps it: CSS reads `var(--hub-w, 156px)` and `var(--hub-h, 52px)`, a layout in code calls
 `hubCorner()` and is made again on the window's `resize` event, which a change also sends. Never write the size as a number.
+
+### The tutorial's spotlight
+
+`createSpotlight()` (`@xomdao/bridge`, `packages/bridge/src/spotlight.ts`) darkens the screen but for the spot to touch and puts
+a short note beside it, clear of the Hub's corner. The Game says which step it is (`show`, every frame if it likes); `at` is
+a selector or, on a canvas, a box. The look comes from `--light-*` variables on `:root`. A tutorial is shown once
+(`localStorage`, `xomdao:guide:<game id>`), can be skipped and played again, and is off with `?demo` or `?harness` unless
+the address has `guide`, so that browser tests and pictures don't meet it.
 
 ## The Harness: running a Game without the Hub
 

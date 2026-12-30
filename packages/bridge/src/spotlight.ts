@@ -299,8 +299,9 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
     if (!spots) return;
     if (step.next === undefined) {
       const { clientX: x, clientY: y, detail } = e as MouseEvent;
-      // A click made by a key or by code has no place of its own.
-      const box = detail === 0 ? (e.target as Element).getBoundingClientRect?.() : null;
+      // A click made by a key or by code has no place of its own; `detail` is 0 on every pointerdown.
+      const box =
+        e.type === 'click' && detail === 0 ? (e.target as Element).getBoundingClientRect?.() : null;
       const [px, py] = box ? [box.x + box.width / 2, box.y + box.height / 2] : [x, y];
       const inside = (s: LightBox) =>
         px >= s.x - PAD && px <= s.x + s.w + PAD && py >= s.y - PAD && py <= s.y + s.h + PAD;

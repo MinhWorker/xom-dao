@@ -56,6 +56,14 @@ describe('the spotlight', () => {
     expect(pressed).not.toHaveBeenCalled();
     press(button, 120, 120);
     expect(pressed).toHaveBeenCalledTimes(1);
+    // A canvas may fill the window: what counts is the finger, not the middle of what it is on.
+    const down = vi.fn();
+    button.addEventListener('pointerdown', down);
+    for (const x of [10, 120])
+      button.dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, clientY: x }),
+      );
+    expect(down).toHaveBeenCalledTimes(1);
     light.show({ id: 'gone', text: 'Chưa có', at: '#nowhere' });
     press(button, 10, 10);
     expect(pressed).toHaveBeenCalledTimes(2);

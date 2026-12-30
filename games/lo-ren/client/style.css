@@ -66,6 +66,10 @@
   --weight: #c9a6e8;
   --power: #ff9a5a;
   --k: 1;
+  --light-paper: #f7e7c4;
+  --light-button: linear-gradient(#ffd25e, #ff8a26);
+  --light-button-font: "Rowdies", sans-serif;
+  --light-scale: var(--k);
   font:
     500 15px / 1.25 "Signika",
     sans-serif;
@@ -244,6 +248,12 @@ img {
 .nav img {
   width: calc(32px * var(--k));
   height: calc(32px * var(--k));
+}
+.ask {
+  justify-content: center;
+  width: calc(44px * var(--k));
+  padding: 0;
+  font-size: calc(21px * var(--k));
 }
 .dot::after {
   content: "";
@@ -1227,6 +1237,20 @@ body:has(#page:not([hidden])) .purse {
   flex: 1;
   justify-content: center;
   padding: 0 4px 0 0;
+}
+.tall .nav:not(.ask) {
+  min-width: 0;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: calc(13px * var(--k));
+}
+.tall .nav img {
+  width: calc(24px * var(--k));
+  height: calc(24px * var(--k));
+}
+.tall .ask {
+  flex: none;
+  padding: 0;
 }
 .tall .page {
   grid-template-columns: 1fr;
