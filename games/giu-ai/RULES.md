@@ -2,7 +2,7 @@
 
 ![Chia thợ ở Đồi Trúc](hub/rules/plan.webp)
 
-Giữ **6 cửa ải**. Xem đội hình địch rồi dùng **+** và **−** để chia thợ. Bấm **Khai thác** mới bắt đầu tính giờ.
+Giữ **6 cửa ải**. Xem đội hình địch. Bấm mỏ để cử thêm một thợ, bấm **−** để rút thợ. Bấm **Khai thác** mới bắt đầu tính giờ.
 
 Mỗi mỏ cần đủ số thợ tối thiểu. Mỏ ghi 1/2s/thợ cho 1 đơn vị mỗi 2 giây với một thợ. Thêm người để tăng tốc.
 
@@ -10,7 +10,7 @@ Mỗi mỏ cần đủ số thợ tối thiểu. Mỏ ghi 1/2s/thợ cho 1 đơn
 
 ![Tuyển quân ở Đèo Mây](hub/rules/mine.webp)
 
-Mỏ cạn tự trả thợ. Đổi thợ bất cứ lúc nào và bấm vào binh chủng để tuyển trước khi địch đến.
+Mỏ cạn tự trả thợ. Bấm **Doanh trại** rồi chọn binh chủng quanh trại. Bấm nhiều lần để tuyển thêm trước khi địch đến.
 
 - **6 tre** cho cung thủ diệt Dơi.
 - **5 sắt** cho nỏ thủ xuyên Giáp.

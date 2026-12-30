@@ -10,7 +10,8 @@ import {
   stage,
   units,
 } from '../server/game/PassGame.js';
-import { colors, paint } from './art.js';
+import { camp, colors, paint, site } from './art.js';
+import { icon, portrait, resource } from './icons.js';
 
 const sounds = new Sounds({
   hire: new URL('../assets/clank.wav', import.meta.url).href,
@@ -21,17 +22,14 @@ const sounds = new Sounds({
   win: new URL('../assets/win.wav', import.meta.url).href,
 });
 const params = new URLSearchParams(location.search);
-const footer = document.querySelector('footer')!;
+const hud = document.querySelector('footer')!;
 const dialog = document.querySelector('dialog')!;
-const header = document.querySelector('header')!;
-const aside = document.querySelector('aside')!;
 const inputs = new Map<string, Input>();
-function button(id: string, input: Input, text: string) {
+const span = (id: string) => `<b id="${id}"></b>`;
+function button(id: string, input: Input, text: string, cls = 'seal') {
   inputs.set(id, input);
-  return `<button id="${id}">${text}</button>`;
-}
-function span(id: string) {
-  return `<b id="${id}"></b>`;
+  const label = cls === 'round' ? `aria-label="${id.startsWith('plus') ? 'Thêm' : 'Rút'} thợ"` : '';
+  return `<button id="${id}" ${label} class="${cls}">${text}</button>`;
 }
 function write(id: string, text: string | number) {
   const node = document.getElementById(id)!;
@@ -41,63 +39,83 @@ function disable(id: string, off: boolean) {
   const node = document.getElementById(id) as HTMLButtonElement;
   if (node.disabled !== off) node.disabled = off;
 }
-function available(s: State, k: Kind) {
-  return s.mines.some((m) => m.kind === k);
+function available(s: State) {
+  return kinds.filter((k) => s.mines.some((m) => m.kind === k));
+}
+function village(s: State) {
+  const types = available(s);
+  return `<div class="purse">${icon('pick')}Thợ ${span('free')}${types.map((k) => `<span>${resource(k)} ${units[k].material} ${span('bag' + k)}</span>`).join('')}</div>
+ <button id="camp" class="building" style="left:${camp / 4.8}%" aria-expanded="false"><span>Doanh trại ${span('troops')}</span></button>
+ <div id="recruit" hidden>${types
+   .map((k, n) => {
+     const u = units[k];
+     return button(
+       'hire' + k,
+       { act: 'hire', index: k },
+       `<i>${portrait(k)}</i><strong>${u.name} ×${span('n' + k)}</strong><small>${resource(k)}${u.cost} · Khắc ${u.prey}</small>`,
+       'hire slot' + (types.length === 2 ? n * 2 : n),
+     );
+   })
+   .join('')}</div>
+ ${s.mines
+   .map((m, i) => {
+     const index = i as Kind;
+     return `<div class="site" style="left:${site(s.mines.length, i) / 4.8}%;--tone:${colors[m.kind]}">
+ ${button('mine' + i, { act: 'add', index }, `<span>${units[m.kind].material} ${span('stock' + i)}　${icon('pick')}${span('crew' + i)}<i id="p${i}"></i></span>`, 'building')}
+ <div class="tools" hidden><strong>1/${m.seconds}s/thợ · Tối thiểu ${m.min}</strong>
+ ${button('minus' + i, { act: 'remove', index }, '−', 'round')}
+ ${button('plus' + i, { act: 'add', index }, '+', 'round')}</div></div>`;
+   })
+   .join('')}
+ <div class="scouts">${kinds
+   .map((k) => {
+     const n = levels[s.level]!.wave.filter((a) => a === k).length;
+     return n ? `<span>${portrait(k, true)} ${units[k].prey} ×${n}</span>` : '';
+   })
+   .join('')}</div>
+ ${s.phase === 'plan' ? button('start', 'start', '') : ''}`;
 }
 function layout(s: State) {
   inputs.clear();
-  aside.hidden = s.phase !== 'plan' && s.phase !== 'mine';
   const l = levels[s.level]!;
-  header.innerHTML = `<strong>Ải ${s.level + 1}/${levels.length}　${l.name}</strong> ${span('clock')} <em>♥ ${span('wall')}</em>`;
-  aside.innerHTML = kinds
-    .map((k) => {
-      const n = l.wave.filter((a) => a === k).length;
-      return n ? `<span>${units[k].prey} ×${n}</span>` : '';
-    })
-    .join('');
-  if (s.phase === 'won' || s.phase === 'lost' || s.phase === 'done') {
-    const win = s.phase !== 'lost';
-    const last = s.level === levels.length - 1;
-    footer.innerHTML = `<div class="end"><strong>${win ? (last ? 'Đại thắng!' : 'Giữ vững cửa ải!') : s.wall ? 'Hết giờ truy quét' : 'Thành đã thất thủ'}</strong>
- <div>${s.sent - s.foes.length}/${l.wave.length} địch bị hạ　·　${s.points} điểm</div>
- ${button('go', win ? 'next' : 'retry', win ? (last ? 'Kết thúc' : 'Qua ải tiếp') : 'Thử lại')}</div>`;
+  const bar = `<header>Ải ${s.level + 1}/${levels.length} · ${l.name} <em>${icon('heart', '#ff6455')}${span('wall')}</em></header><div class="clock">${span('clock')}</div>`;
+  if (s.phase === 'mine' || s.phase === 'plan') {
+    hud.innerHTML = bar + village(s);
     return;
   }
   if (s.phase === 'fight') {
-    footer.innerHTML = `<div class="line"><strong>Ưu tiên bắn</strong>${span('remain')}${button('fire', 'fire', span('blast'))}</div>
- <div class="row">${kinds.map((index) => button('focus' + index, { act: 'focus', index }, `${units[index].prey} ${span('count' + index)}`)).join('')}</div>
- <div class="row">${kinds
+    hud.innerHTML =
+      bar +
+      `<div class="battle"><strong>Ưu tiên bắn · ${span('remain')}</strong><div>${kinds.map((index) => button('focus' + index, { act: 'focus', index }, `<i>${portrait(index, true)}</i>${units[index].prey} ${span('count' + index)}`, 'target')).join('')}</div></div>
+ ${button('fire', 'fire', icon('fire') + span('blast'))}
+ <div class="squad">${kinds
    .filter((k) => s.army[k])
-   .map((k) => `<div style="color:${colors[k]}">${units[k].name} ×${s.army[k]}</div>`)
+   .map((k) => `<span>${portrait(k)}×${s.army[k]}</span>`)
    .join('')}</div>`;
     return;
   }
-  footer.innerHTML = `<div class="line"><strong>Thợ rảnh　${span('free')}</strong><span>${span('status')}</span>${s.phase === 'plan' ? button('start', 'start', 'Khai thác') : ''}</div>
- <div class="row">${s.mines
-   .map((m, i) => {
-     const index = i as Kind;
-     return `<article style="--tone:${colors[m.kind]}">
- <div class="line"><strong>${units[m.kind].material} · ${span('stock' + i)}</strong><small>1/${m.seconds}s/thợ</small></div>
- <div class="track"><i id="p${i}"></i></div>
- <div class="line">${button('minus' + i, { act: 'remove', index }, '−')}<div>${span('crew' + i)}<small> Tối thiểu ${m.min}</small></div>${button('plus' + i, { act: 'add', index }, '+')}</div></article>`;
-   })
-   .join('')}</div>
- <div class="row">${kinds
-   .filter((k) => available(s, k))
-   .map((index) => {
-     const u = units[index];
-     return button(
-       'hire' + index,
-       { act: 'hire', index },
-       `<strong style="color:${colors[index]}">${u.name} ×${span('n' + index)}</strong><small>Khắc ${u.prey}</small><div>${span('bag' + index)}/${u.cost} ${u.material}　＋</div>`,
-     );
-   })
-   .join('')}</div>`;
+  const win = s.phase !== 'lost';
+  const last = s.level === levels.length - 1;
+  hud.innerHTML =
+    bar +
+    `<div class="end"><strong>${win ? (last ? 'Đại thắng!' : 'Giữ vững cửa ải!') : s.wall ? 'Hết giờ truy quét' : 'Thành đã thất thủ'}</strong>
+ <div>${s.sent - s.foes.length}/${l.wave.length} địch bị hạ　·　${s.points} điểm</div>
+ ${button('go', win ? 'next' : 'retry', win ? (last ? 'Kết thúc' : 'Qua ải tiếp') : 'Thử lại')}</div>`;
+}
+function select(id = '') {
+  const tent = document.getElementById('camp');
+  if (!tent) return;
+  const recruit = document.getElementById('recruit')!;
+  recruit.hidden = id !== 'camp' || !recruit.hidden;
+  tent.setAttribute('aria-expanded', String(!recruit.hidden));
+  for (const box of hud.querySelectorAll<HTMLElement>('.tools')) {
+    box.hidden = box.previousElementSibling?.id !== id;
+  }
 }
 let key = '';
 let previous = '';
 function render(s: State) {
-  const id = s.phase + s.level;
+  const id = (s.phase === 'mine' ? 'plan' : s.phase) + s.level;
   if (id !== key) {
     layout(s);
     key = id;
@@ -107,8 +125,8 @@ function render(s: State) {
     ',',
   );
   if (hash === previous) return;
+  paint(s, false, !previous);
   previous = hash;
-  paint(s);
   const seconds = Math.ceil(s.left / HZ);
   write('wall', s.wall);
   write(
@@ -136,30 +154,28 @@ function render(s: State) {
     write('free', s.free + '/' + levels[s.level]!.workers);
     const ready = s.mines.some((m) => m.workers >= m.min);
     write(
-      'status',
-      s.phase === 'plan'
-        ? ready
-          ? s.left / HZ + 's'
-          : 'Chưa phân đủ thợ'
-        : s.left <= 100
-          ? 'Sắp đóng trại!'
-          : 'Tuyển quân',
+      'troops',
+      s.army.reduce((a, b) => a + b, 0),
     );
-    if (s.phase === 'plan') disable('start', !ready);
+    const canHire = available(s).some((k) => s.bag[k] >= units[k].cost);
+    document.getElementById('camp')!.classList.toggle('ready', canHire);
+    if (s.phase === 'plan') {
+      disable('start', !ready);
+      write('start', ready ? 'Khai thác · ' + seconds + 's' : 'Chờ phân thợ');
+    } else document.getElementById('start')?.remove();
     s.mines.forEach((m, i) => {
       write('stock' + i, m.stock);
-      write('crew' + i, m.stock ? m.workers + ' thợ' : 'Cạn');
+      write('crew' + i, m.stock ? m.workers : 'Cạn');
       disable('minus' + i, !m.workers);
       disable('plus' + i, !s.free || !m.stock);
       document.getElementById('p' + i)!.style.width = (m.progress * 100) / (m.seconds * HZ) + '%';
       document.getElementById('crew' + i)!.style.color = m.workers < m.min ? '#ff9471' : '';
     });
-    for (const k of kinds)
-      if (available(s, k)) {
-        write('n' + k, s.army[k]);
-        write('bag' + k, s.bag[k]);
-        disable('hire' + k, s.bag[k] < units[k].cost);
-      }
+    for (const k of available(s)) {
+      write('n' + k, s.army[k]);
+      write('bag' + k, s.bag[k]);
+      disable('hire' + k, s.bag[k] < units[k].cost);
+    }
   }
 }
 class Demo extends PassGame {
@@ -205,12 +221,18 @@ const app = createSoloApp({
 });
 dialog.oncancel = (e) => e.preventDefault();
 dialog.querySelector('button')!.onclick = () => app.pause(false);
-footer.onclick = (e) => {
-  const input = inputs.get((e.target as HTMLElement).closest('button')?.id ?? '');
+document.querySelector('main')!.onclick = (e) => {
+  const id = (e.target as HTMLElement).closest('button')?.id ?? '';
+  if (!id || id === 'camp' || id.startsWith('mine')) select(id);
+  const input = inputs.get(id);
   if (input) app.act(input);
 };
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') select();
+});
 if (params.has('splash')) {
   document.body.className = 'splash';
+  document.querySelector('canvas')!.height = 160;
   paint(stage(), true);
   document.body.dataset.ready = '1';
 } else app.start();

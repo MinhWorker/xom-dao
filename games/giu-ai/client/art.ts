@@ -133,9 +133,165 @@ function monster(x: number, y: number, k: Kind, t: number) {
     box(x - 1, y - 11, 3, 10, gold);
   }
 }
+export const camp = 98;
+export function site(count: number, i: number) {
+  return count === 2 ? 248 + i * 135 : 210 + i * 103;
+}
+function oval(x: number, y: number, w: number, h: number, color: string) {
+  for (let j = -h; j <= h; j++) {
+    const d = Math.round(w * Math.sqrt(1 - (j * j) / (h * h)));
+    box(x - d, y + j, 2 * d + 1, 1, color);
+  }
+}
+function pine(x: number, y: number, h: number) {
+  box(x - 2, y - h, 4, h, ink);
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < 12; i++) {
+      const w = Math.floor(i * 0.7) + j;
+      box(x - w, y - h - 8 + j * 7 + i, w * 2 + 1, 1, '#122e39');
+      box(x - w, y - h - 8 + j * 7 + i, w, 1, i < 9 ? '#286052' : '#1e4647');
+    }
+}
+function tent(x: number) {
+  oval(x, 204, 45, 8, '#233941');
+  box(x - 29, 181, 59, 24, ink);
+  for (let i = -26; i < 28; i += 7) box(x + i, 183, 6, 19, i < 0 ? '#bb4933' : '#8d3031');
+  for (let j = 0; j < 26; j++) {
+    const w = 4 + Math.floor(j * 1.28);
+    box(x - w - 2, 157 + j, w * 2 + 5, 1, ink);
+    box(x - w, 157 + j, w * 2 + 1, 1, '#dc5633');
+    box(x - w, 157 + j, Math.floor(w * 0.35) + 1, 1, '#ffb557');
+    box(x + Math.floor(w * 0.45), 157 + j, Math.ceil(w * 0.55), 1, '#a43333');
+    box(x - 4, 157 + j, 9, 1, '#f79741');
+  }
+  box(x - 34, 182, 69, 2, gold);
+  for (let i = 0; i < 20; i++) {
+    const w = 2 + Math.floor(i * 0.55);
+    box(x - w, 185 + i, w * 2, 1, ink);
+    box(x - w, 185 + i, 2, 1, '#ffb755');
+  }
+  for (const side of [-1, 1]) {
+    const a = x + side * 32;
+    box(a - 1, 165, 3, 40, ink);
+    box(a - 1, 161, 3, 5, gold);
+    box(a - 4, 169, 9, 10, ink);
+    box(a - 3, 170, 7, 7, '#ff7832');
+    box(a - 2, 170, 5, 6, '#fff19e');
+    box(a - 4, 201, 9, 4, '#784432');
+  }
+  box(x - 1, 141, 2, 17, ink);
+  box(x + 1, 141, 18, 9, '#b82c35');
+  box(x + 5, 143, 5, 5, gold);
+  disk(x, 176, 8, ink);
+  disk(x, 176, 6, gold);
+  disk(x, 176, 5, '#8c342e');
+  for (let j = -3; j <= 3; j++) {
+    box(x + j, 176 + j, 2, 1, '#fff3ce');
+    box(x + j, 176 - j, 2, 1, '#fff3ce');
+  }
+}
+function deposit(x: number, k: Kind) {
+  oval(x, 204, 38, 7, '#293e3c');
+  if (!k) {
+    for (let j = 0; j < 8; j++) {
+      const a = x + j * 7 - 26,
+        h = 27 + ((j * 17) % 25);
+      box(a - 1, 203 - h, 6, h, ink);
+      for (let i = 0; i < h; i++) {
+        box(a, 203 - i, 4, 1, i % 9 ? '#5caa49' : '#214538');
+        box(a, 203 - i, 1, 1, '#bfdf62');
+      }
+      for (let i = 0; i < 10; i++) {
+        box(a + i, 203 - h + Math.floor(i / 2), 4, 3, '#205743');
+        box(a - i, 209 - h - Math.floor(i / 2), 3, 3, '#94c944');
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = 198 + i * 4;
+      box(x - 22, y, 29, 4, ink);
+      box(x - 21, y, 27, 2, '#96c14c');
+      box(x + 4, y, 3, 3, gold);
+    }
+    return;
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = x + i * 9 - 23,
+      y = 193 - Math.round(Math.sin(i * 0.62) * 16);
+    disk(a, y, 13, ink);
+    disk(a, y - 1, 11, '#524859');
+    disk(a - 3, y - 6, 6, '#77677a');
+  }
+  disk(x, 193, 13, ink);
+  box(x - 13, 193, 27, 11, ink);
+  for (const a of [x - 14, x + 12]) {
+    box(a - 1, 181, 6, 24, ink);
+    box(a, 181, 4, 22, '#aa6241');
+    box(a, 181, 1, 22, '#efa451');
+  }
+  box(x - 21, 178, 45, 8, ink);
+  box(x - 20, 179, 43, 5, '#b36a40');
+  box(x - 20, 179, 43, 1, gold);
+  for (let i = 0; i < 6; i++) {
+    const a = x + (i % 2 ? 1 : -1) * (21 + i * 2),
+      y = 199 - (i % 3) * 3;
+    disk(a, y, 6, ink);
+    disk(a, y, 5, k === 1 ? '#4580a2' : '#bf5230');
+    box(a - 4, y - 3, 6, 5, colors[k]!);
+    box(a - 2, y - 4, 4, 2, '#fff2c5');
+  }
+  for (let i = 0; i < 8; i++)
+    for (const d of [-1, 1]) box(x + d * (5 + i), 199 + i, 2, 1, '#ad8b78');
+}
+function valley(s: State) {
+  box(0, 146, 480, 124, '#315947');
+  for (let j = 0; j < 850; j++) {
+    const x = (j * 179) % 480,
+      y = 148 + ((j * 37) % 117);
+    box(x, y, 2 + (j % 7), 1, j % 3 ? '#477548' : '#1f4942');
+    if (j % 17 === 0) box(x, y, 2, 2, '#e8ae54');
+  }
+  for (let i = 0; i < 29; i++) pine(i * 17, 161 + (i % 7), 9 + (i % 4));
+  for (let i = 0; i < 480; i++) {
+    const y = 208 + Math.round(6 * Math.sin(i / 38));
+    box(i, y, 1, 19, '#704435');
+    box(i, y, 1, 15, '#b27948');
+    box(i, y + (i % 11), 1, 2, '#e4a756');
+  }
+  for (let i = 0; i < 52; i++) pine(i * 10, 274 + (i % 7), 19 + ((i * 7) % 21));
+  for (let i = 0; i < 4; i++) {
+    pine(i * 12, 200 + i * 6, 38);
+    pine(480 - i * 9, 199 + i * 8, 42);
+  }
+  for (let i = 0; i < 75; i++) {
+    const x = trail(i / 74);
+    box(x - 8, 144 + i, 17, 1, '#84533c');
+    box(x - 6, 144 + i, 13, 1, '#bc8254');
+    box(x - 5 + (i % 9), 144 + i, 3, 1, '#de9e64');
+  }
+  tent(camp);
+  s.mines.forEach((m, i) => {
+    deposit(site(s.mines.length, i), m.kind);
+  });
+}
+function miner(x: number, y: number, t: number) {
+  oval(x, y, 7, 2, ink);
+  box(x - 4, y - 10, 9, 11, ink);
+  box(x - 3, y - 9, 7, 4, '#fcc177');
+  box(x - 3, y - 5, 6, 4, '#e87938');
+  for (let i = 0; i < 5; i++) box(x - i - 2, y - 14 + i, 5 + i * 2, 1, i === 4 ? '#c9803d' : gold);
+  const swing = t % 12 < 6;
+  for (let i = 0; i < 9; i++) box(x + 3 + i, y - 7 + (swing ? i - 3 : -i), 2, 2, '#6b3828');
+  box(x + 9, y - (swing ? 5 : 16), 5, 4, '#c9e8ec');
+}
+
+function trail(t: number) {
+  return 120 + Math.round(18 * Math.sin(t * Math.PI));
+}
+const arrivals: number[][] = [[], [], []];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let background: ImageData | undefined;
 let last = -1;
-export function paint(s: State, splash = false) {
+export function paint(s: State, splash = false, fresh = false) {
   if (splash) {
     c.save();
     c.scale(1.35, 1.35);
@@ -150,13 +306,32 @@ export function paint(s: State, splash = false) {
   }
   if (!background || last !== s.level) {
     scene(s.level);
+    valley(s);
     last = s.level;
-    background = c.getImageData(0, 0, 480, 160);
+    background = c.getImageData(0, 0, 480, 270);
   } else c.putImageData(background, 0, 0);
+  for (const k of kinds) {
+    const group = arrivals[k]!;
+    if (s.phase !== 'mine') group.length = 0;
+    else while (group.length < s.army[k]) group.push(fresh ? 0 : s.left);
+  }
   let num = 0;
   for (const k of kinds)
     for (let i = 0; i < s.army[k]; i++) {
-      soldier(101 + (num % 6) * 12, 124 + Math.floor(num / 6) * 10, k);
+      const group = arrivals[k]!;
+      const t = 1 - ((group[i] ?? s.left) - s.left) / 18;
+      const x = 101 + (num % 6) * 12,
+        y = 124 + Math.floor(num / 6) * 10;
+      if (t >= 1 || reduced.matches) soldier(x, y, k);
+      else {
+        const a = Math.max(0, (t - 0.75) * 4);
+        const b = Math.max(0, 1 - t / 0.75);
+        const pathX = t < 0.15 ? camp + (22 * t) / 0.15 : trail(b);
+        const px = pathX + (x - pathX) * a,
+          py = 144 + 63 * b + (y - 144) * a;
+        oval(px, py, 6, 2, '#442333');
+        soldier(px, py - Math.abs(Math.round(Math.sin(t * 18) * 3)), k);
+      }
       num++;
     }
   for (const f of s.foes) {
@@ -183,14 +358,10 @@ export function paint(s: State, splash = false) {
         box(175 + i * 9, 145 - s.flash * ((i % 6) + 4), 6, 60, i % 2 ? gold : '#ff622a');
   } else if (s.phase === 'mine' || s.phase === 'plan') {
     s.mines.forEach((m, i) => {
-      const x = 232 + i * 90;
-      for (let j = 0; j < 8; j++)
-        disk(x + ((j * 13) % 31), 132 - (j % 3) * 5, 6, j % 2 ? ink : colors[m.kind]!);
-      for (let j = 0; j < m.workers; j++) {
-        const y = 136 + Math.round(Math.sin(s.left / 3 + j) * 2);
-        soldier(x - 11 - j * 10, y, m.kind);
-        box(x - 9 - j * 10, y - 14, 8, 3, gold);
-      }
+      const x = site(s.mines.length, i);
+      for (let j = 0; j < m.workers; j++)
+        miner(x - 29 + j * 11, 211 + (j % 2) * 3, m.workers >= m.min ? s.left + j * 3 : 0);
     });
+    for (let i = 0; i < s.free; i++) miner(45 + 13 * (i % 3), 202 + Math.floor(i / 3) * 11, 0);
   }
 }
