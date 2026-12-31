@@ -2,6 +2,7 @@
  * Bãi Giữ Xe's client. `createSoloApp` runs the rules and talks to the Hub; `LotView` shows what they did; this file
  * takes the taps and keeps the buttons, what people say and the end of a level in step.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { type Dir, drive, drives, type Move, waysOf } from '../server/game/lot.js';
 import { ALL, type Event, GOALS, PLACES, type State } from '../server/game/model.js';
@@ -526,3 +527,33 @@ window.baiGiuXe = {
   caught: () => view.caught,
   cost: () => view.cost,
 };
+
+const parking = () => {
+  const { state } = app.runner;
+  return !!state && state.level === 0 && !state.done && bookEl.hidden;
+};
+createGuide({
+  id: 'bai-giu-xe',
+  known: () => !!app.runner.state?.helmets.some(Boolean),
+  steps: [
+    {
+      text: 'Chạm vào xe để nó chạy ra.',
+      at: () => boxAround(view.spotOf(levelAt(0).way[0]?.vehicle ?? 0), 116, 76),
+      when: parking,
+      done: () => !!app.runner.state?.moves,
+    },
+    {
+      text: 'Trả xe đúng màu cho khách đứng đầu hàng.',
+      at: () => {
+        const { x, y } = view.overHead(0);
+        return boxAround({ x, y: y + 26 }, 56, 72);
+      },
+      when: parking,
+    },
+    {
+      text: 'Xe chưa tới lượt thì vào chỗ chờ. Đầy chỗ chờ là kẹt, bấm Lùi lại để gỡ.',
+      at: '#undo',
+      when: parking,
+    },
+  ],
+});

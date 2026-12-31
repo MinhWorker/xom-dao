@@ -2,6 +2,7 @@
  * Xe Bánh Mì's client. `createSoloApp` runs the rules and talks to the Hub; this file turns taps into
  * inputs, keeps the pages in step with the state, and says and sounds what happens.
  */
+import { createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import {
   COMBOS,
@@ -23,7 +24,7 @@ import { money, number, span, times } from './format.js';
 import { buildBench, buildHud, buildRush, toast, type Verdict } from './hud.js';
 import { el, img, Live, pic } from './live.js';
 import { PAGES } from './panels.js';
-import { StreetView } from './scene.js';
+import { GUEST_X, StreetView } from './scene.js';
 import { sounds } from './sound.js';
 import { stage } from './splash.js';
 import { BARKS, CREW_NAMES, LINE_NAMES } from './words.js';
@@ -600,3 +601,50 @@ window.banhMi = {
     if (app.runner.state && params.has('demo')) Object.assign(app.runner.state, change);
   },
 };
+
+const selling = () => !!app.runner.state && sheet.hidden && !serving;
+/** The stall in the window. */
+const stallBox = () => {
+  const state = app.runner.state as State;
+  const [a, b] = [view.screenOf('stall', state), view.screenOf('guest', state)];
+  // The stall reaches 210 to each side of its middle, 40 over the guest's.
+  const far = (Math.abs(b.x - a.x) * 210) / Math.abs(GUEST_X);
+  return { x: a.x - far, y: a.y - far * 1.05, w: far * 2, h: far * 1.65 };
+};
+createGuide({
+  id: 'banh-mi',
+  known: () => (app.runner.state?.tried.length ?? 0) > 1,
+  steps: [
+    {
+      text: 'Chạm xe để làm bánh. Giữ tay thì làm liên tục.',
+      at: stallBox,
+      when: () => selling() && tab === 'quay',
+      done: () => (app.runner.state?.run ?? 0) >= 4,
+    },
+    {
+      text: 'Mua thêm quầy để mỗi lượt bán được nhiều ổ hơn.',
+      at: '#body .price.wide:not([aria-disabled="true"])',
+      when: () => selling() && tab === 'quay',
+      change: () => app.runner.state?.shops[0]?.level,
+    },
+    {
+      text: 'Vào đây để kẹp món mới.',
+      at: '#tabs button:nth-child(2)',
+      when: selling,
+      done: () => tab === 'kep',
+    },
+    {
+      text: 'Chạm nhân để kẹp vào hay bỏ ra. Nhân hợp nhau thành món bí mật, bán rất đắt.',
+      at: '#body .fills > :not(.new):not(.far)',
+      when: () => selling() && tab === 'kep',
+      change: () => draft.join(),
+    },
+    {
+      text: 'Nếm thử, vừa ý thì bán món này.',
+      at: '#bench',
+      when: () => selling() && tab === 'kep' && draft.length > 0,
+      next: 'Đã hiểu',
+      change: () => app.runner.state?.tried.length,
+    },
+  ],
+});

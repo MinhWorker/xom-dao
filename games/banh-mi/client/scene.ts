@@ -48,7 +48,7 @@ interface Bit {
 }
 
 const QUEUE = -206;
-const GUEST_X = 226;
+export const GUEST_X = 226;
 /** What of the street has to be seen: across and down from the stall's feet. */
 const FRAME = { left: -300, right: 296, top: -350, bottom: 96 };
 /** The table the bread lies on. */

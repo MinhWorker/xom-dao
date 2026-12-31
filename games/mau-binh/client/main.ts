@@ -12,6 +12,7 @@ import {
   type BridgeSeat,
   type BridgeSettings,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { bestRows } from '../server/game/arrange.js';
 import { type Card, foulOf, handName, type Rows } from '../server/game/cards.js';
@@ -1015,3 +1016,34 @@ else {
     };
   },
 };
+
+/** The player's three rows in the window. */
+const handBox = () => {
+  const { left, right, top, bottom } = rowBox(table.layout.eye, table.layout.hand);
+  return { x: left, y: top, w: right - left, h: bottom - top };
+};
+createGuide({
+  id: 'mau-binh',
+  steps: [
+    {
+      text: 'Xếp 13 lá thành ba chi. Chi dưới phải mạnh hơn chi trên.',
+      at: handBox,
+      when: arranging,
+    },
+    {
+      text: 'Chạm lần lượt hai lá, hoặc kéo lá này lên lá kia, để đổi chỗ.',
+      at: handBox,
+      when: () => arranging() && !press,
+      next: 'Tiếp',
+      change: () => JSON.stringify(rows),
+    },
+    {
+      text: 'Tự xếp sẽ xếp giúp bạn.',
+      at: '#auto',
+      when: arranging,
+      next: 'Tiếp',
+      change: () => JSON.stringify(rows),
+    },
+    { text: 'Xong thì nộp bài.', at: '#done', when: arranging, done: () => laid },
+  ],
+});

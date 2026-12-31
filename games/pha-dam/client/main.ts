@@ -2,8 +2,9 @@
  * Phá Đám Cưới Chuột's client. `createSoloApp` runs the rules and talks to the Hub, `View` draws their state; this
  * file takes drags, taps and keys, and keeps the seals, the fruit basket and the end of a level in step.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
-import { ALL, type Event, PLACES, PULL, SEALS, type State } from '../server/game/model.js';
+import { ALL, type Event, PLACES, PULL, SEALS, SLING, type State } from '../server/game/model.js';
 import { FRUITS, type Fruit, pieceOf } from '../server/game/pieces.js';
 import {
   begin,
@@ -497,3 +498,40 @@ window.phaDam = {
   at: (x, y) => view.at(x, y),
   length: () => drawLength(innerWidth, innerHeight, view.metre),
 };
+
+const aiming = () => {
+  const { state } = app.runner;
+  return state?.phase === 'aim' && roadEl.hidden && view.home;
+};
+createGuide({
+  id: 'pha-dam',
+  known: () => !!app.runner.state?.seals.some(Boolean),
+  steps: [
+    {
+      text: 'Kéo ngược hướng muốn bắn rồi thả tay.',
+      at: () => {
+        const [x, y] = ALL[0]?.way[0] ?? [-PULL.most, 0];
+        const px = drawLength(innerWidth, innerHeight, view.metre) / PULL.most;
+        const sling = view.at(SLING.x, SLING.y);
+        // The drag may start anywhere: on a narrow screen further in, so that it ends in the window.
+        const from = { ...sling, x: Math.max(sling.x, 40 - x * px) };
+        return [boxAround(from, 64), boxAround({ x: from.x + x * px, y: from.y - y * px }, 56)];
+      },
+      hand: 'drag',
+      when: () => aiming() && app.runner.state?.level === 0 && !app.runner.state.shot,
+      done: () => (app.runner.state?.shot ?? 0) > 0,
+    },
+    {
+      text: 'Đuổi hết chuột là thắng màn. Bắn ít trái và làm vỡ hũ vàng thì được thêm dấu.',
+      at: '#goals',
+      when: aiming,
+    },
+    {
+      text: 'Có trái ra được chiêu: đang bay thì chạm một cái.',
+      at: '#tap',
+      open: true,
+      hand: false,
+      done: () => !!app.runner.state?.live?.spent,
+    },
+  ],
+});

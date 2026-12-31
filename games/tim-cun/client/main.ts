@@ -2,6 +2,7 @@
  * Tìm Cún Con's client. `createSoloApp` runs the rules and talks to the Hub; `YardView` shows what they did; this
  * file takes keys, taps and drags, and keeps the buttons, the words and the end of a level in step.
  */
+import { boxAround, createGuide, gapOf } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { ALL, type Event, PLACES, type State } from '../server/game/model.js';
 import { PuppyGame } from '../server/game/PuppyGame.js';
@@ -479,3 +480,52 @@ window.timCun = {
   cost: () => view.cost,
 };
 if (import.meta.env.DEV) Object.assign(window, { yardView: view });
+
+/** Where a cell is in the window, with the box on it. */
+const cellBox = (cell: number) => {
+  const all = levelAt(app.runner.state?.level ?? 0).ground.map((_, i) => view.cellAt(i));
+  const size = gapOf(all);
+  const { x, y } = view.cellAt(cell);
+  return boxAround({ x, y: y - size * 0.15 }, size, size * 1.3);
+};
+/** The push the first yard begins with: from which cell to which. */
+const firstPush = (state: State) => {
+  let { yard } = state;
+  for (const dir of solve(levelAt(state.level), yard) ?? []) {
+    const made = move(levelAt(state.level), yard, dir);
+    if (made.push) return made.push;
+    yard = made.yard;
+  }
+  return null;
+};
+let guidePush: { on: string; push: ReturnType<typeof firstPush> } | null = null;
+const seeking = () => {
+  const { state } = app.runner;
+  return !!state && state.level === 0 && !state.done && townEl.hidden;
+};
+createGuide({
+  id: 'tim-cun',
+  known: () => !!app.runner.state?.bones.some(Boolean),
+  steps: [
+    {
+      text: 'Chạm thùng sát bên để đẩy nó đi.',
+      at: () => {
+        const state = app.runner.state as State;
+        if (guidePush?.on !== state.moves) guidePush = { on: state.moves, push: firstPush(state) };
+        return guidePush.push && cellBox(guidePush.push.from);
+      },
+      when: seeking,
+      done: () => /[A-Z]/.test(app.runner.state?.moves ?? ''),
+    },
+    {
+      text: 'Mở lối tới chỗ cún là xong.',
+      at: () => levelAt(0).pups.map(cellBox),
+      when: seeking,
+    },
+    {
+      text: 'Thùng không kéo lại được. Đẩy nhầm thì bấm Lùi lại.',
+      at: '#undo',
+      when: seeking,
+    },
+  ],
+});

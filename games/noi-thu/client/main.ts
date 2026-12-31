@@ -2,6 +2,7 @@
  * Nối Thú Chợ Nổi's client. `createSoloApp` runs the rules and talks to the Hub; `RiverView` draws the river
  * and takes taps; this file keeps the HUD, the page of markets and the ends of a level in step with the state.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { LEVELS, levelAt, MARKETS } from '../server/game/levels.js';
 import { type Event, HINTS, MIXES, STAR_AT, type State, TICK_RATE } from '../server/game/model.js';
@@ -379,3 +380,35 @@ window.noiThu = {
   pair: () => (app.runner.state && pairsOf(app.runner.state, 1)[0]) ?? null,
   state: () => app.runner.state,
 };
+
+const fishing = () => {
+  const { state } = app.runner;
+  return state?.phase === 'play' && !state.lead && marketsEl.hidden && !app.runner.paused;
+};
+let guidePair: { on: string; pair: [number, number] | undefined } | null = null;
+createGuide({
+  id: 'noi-thu',
+  known: () => !!app.runner.state?.stars.some(Boolean),
+  hold: app.wait,
+  steps: [
+    {
+      text: 'Chạm hai con giống nhau để nối dây.',
+      at: () => {
+        const state = app.runner.state as State;
+        const on = state.cells.join();
+        if (guidePair?.on !== on) guidePair = { on, pair: pairsOf(state, 1)[0] };
+        const size = view.layout.cell;
+        return guidePair.pair?.map((cell) => boxAround(view.cellAt(cell), size)) ?? null;
+      },
+      when: fishing,
+      done: () => (app.runner.state?.purse ?? 0) > 0,
+    },
+    { text: 'Dây chỉ đi trên mặt nước trống và rẽ nhiều nhất hai lần.', when: fishing },
+    { text: 'Nối hết trước khi mặt trời lặn.', at: '#clock', when: fishing },
+    {
+      text: 'Tìm không ra thì có Gợi ý và Đổi chỗ.',
+      at: ['#hint', '#mix'],
+      when: fishing,
+    },
+  ],
+});

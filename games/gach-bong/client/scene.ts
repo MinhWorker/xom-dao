@@ -206,6 +206,14 @@ export class FloorView {
     return { x: pose.x + (x + 0.5 - w / 2) * pose.cell, y: pose.y + (y + 0.5 - h / 2) * pose.cell };
   }
 
+  /** The box around a piece in the window. */
+  pieceBox(piece: number) {
+    const { x, y, cell, turn } = this.poses[piece] as Pose;
+    const { shape } = this.level.pieces[piece] as Level['pieces'][number];
+    const [w, h] = boxOf(shape, Math.round(turn)).map((n) => n * cell) as [number, number];
+    return { x: x - w / 2, y: y - h / 2, w, h };
+  }
+
   private fit() {
     this.layout = layoutOf(this.w, this.h, this.level);
     this.px = Math.min(this.low ? 1.25 : 2, window.devicePixelRatio || 1);

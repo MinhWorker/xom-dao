@@ -11,6 +11,7 @@ import {
   type BridgeSeat,
   type BridgeSettings,
   createGameBridge,
+  createGuide,
   hubCorner,
 } from '@xomdao/bridge';
 import {
@@ -947,3 +948,34 @@ if (query.has('splash')) {
   me = seats[0]?.id ?? '';
   mySeat = query.has('watch') ? -1 : 0;
 } else bridge.ready();
+
+const choosing = () => myTurn() && !busy && looking < 0 && holding < 0;
+createGuide({
+  id: 'thuong-hoi-ngoc',
+  steps: [
+    {
+      text: 'Chạm 3 viên ngọc khác màu trong kho.',
+      at: '#bank',
+      when: choosing,
+      done: () => sum(picked) >= 3,
+    },
+    {
+      text: 'Bấm để lấy ngọc về.',
+      at: '#buttons .main',
+      when: () => choosing() && sum(picked) > 0,
+      change: () => sent,
+    },
+    {
+      text: 'Đủ ngọc thì mua trang sức. Món viền sáng là mua được ngay.',
+      at: '#market',
+      when: choosing,
+      next: 'Tiếp',
+      change: () => looking,
+    },
+    {
+      text: 'Mỗi món đã mua làm các món sau rẻ hơn. Đủ điểm trước là thắng.',
+      at: '#mine',
+      when: choosing,
+    },
+  ],
+});

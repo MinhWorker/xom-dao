@@ -2,7 +2,7 @@
  * Múa Rối Bóng's client. `createSoloApp` runs the rules and talks to the Hub; this file turns drags and dials
  * into poses, lets a thing slip into its place under the finger, and plays the scene when the picture is whole.
  */
-import { hubCorner } from '@xomdao/bridge';
+import { boxAround, createGuide, hubCorner } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { CHAPTERS, LEVELS } from '../server/game/levels.js';
 import {
@@ -659,3 +659,49 @@ void begin();
   },
   cost: () => view.cost,
 };
+
+const lighting = () => {
+  const state = run();
+  return !!state && state.level === 0 && !state.solved && bookEl.hidden;
+};
+/** A thing of the first level still out of its place, and where that is. */
+const loose = () => nextHint(run() as State) ?? { item: 0, goal: 0 };
+createGuide({
+  id: 'mua-roi-bong',
+  known: () => !!run()?.lit.some(Boolean),
+  steps: [
+    {
+      text: 'Kéo cái bóng vào nét phấn trên vách.',
+      at: () => {
+        const { item, goal } = loose();
+        const { x, y } = levelAt(0).goals[goal]?.pose ?? { x: 0, y: 0 };
+        const spot = view.spotOf(item);
+        const size = view.layout.unit * 3.6;
+        return spot && [boxAround(spot.shadow, size), boxAround(view.wallAt(x, y), size)];
+      },
+      hand: 'drag',
+      when: lighting,
+      done: () => {
+        const { item, goal } = run() ? loose() : { item: 0, goal: 0 };
+        const { x, y } = levelAt(0).goals[goal]?.pose ?? { x: 0, y: 0 };
+        const pose = poses[item];
+        return lighting() && !drag && !!pose && Math.hypot(pose.x - x, pose.y - y) < 1.5;
+      },
+    },
+    {
+      text: 'Vuốt vòng Xoay cho đúng chiều. Khớp rồi thì nét phấn hoá vàng.',
+      at: () => {
+        const dial = byId('dials').querySelector('.roll')?.getBoundingClientRect();
+        const { left: x, top: y, width: w, height: h } = view.layout.wall;
+        return dial
+          ? [
+              { x: dial.x, y: dial.y, w: dial.width, h: dial.height },
+              { x, y, w, h },
+            ]
+          : null;
+      },
+      when: () => lighting() && !drag,
+      done: () => !!run()?.slots.some((slot) => slot >= 0),
+    },
+  ],
+});

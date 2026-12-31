@@ -2,9 +2,10 @@
  * Gạch Bông's client. `createSoloApp` runs the rules and talks to the Hub; `FloorView` draws the floor and
  * takes the hand; this file keeps the buttons, the street and the end of a level in step with the state.
  */
+import { boxOver, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { ALL, type Event, HOUSES, type State } from '../server/game/model.js';
-import { nextOf, starsFor } from '../server/game/rules.js';
+import { levelAt, nextOf, starsFor } from '../server/game/rules.js';
 import { TileGame } from '../server/game/TileGame.js';
 import { el, flower, flowers, icon } from './dom.js';
 import { FloorView } from './scene.js';
@@ -233,3 +234,39 @@ window.gachBong = {
   cell: (x, y) => view.cellAt(x, y),
   state: () => app.runner.state,
 };
+
+const laying = () => {
+  const { state } = app.runner;
+  return state && !state.done && streetEl.hidden && endEl.hidden ? state : null;
+};
+createGuide({
+  id: 'gach-bong',
+  known: () => (app.runner.state?.level ?? 0) > 1,
+  steps: [
+    {
+      text: 'Số ở mép cho biết hàng hay cột đó có mấy viên gạch.',
+      at: () => {
+        const { width: w, height: h } = levelAt(laying()?.level ?? 0);
+        return boxOver([view.cellAt(-1, -1), view.cellAt(w - 1, h - 1)], view.layout.cell / 2);
+      },
+      when: () => laying()?.level === 0,
+    },
+    {
+      text: 'Kéo mảnh gạch vào đúng chỗ.',
+      at: () => [
+        view.pieceBox(0),
+        boxOver([view.cellAt(0, 2), view.cellAt(2, 2)], view.layout.cell / 2),
+      ],
+      // The floor shows the way by itself on its first level.
+      hand: false,
+      when: () => laying()?.level === 0,
+      done: () => !!laying()?.spots[0],
+    },
+    {
+      text: 'Chạm mảnh gạch để xoay.',
+      at: () => view.pieceBox(0),
+      when: () => laying()?.level === 1,
+      next: 'Đã hiểu',
+    },
+  ],
+});

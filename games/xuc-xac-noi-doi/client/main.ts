@@ -11,6 +11,7 @@ import {
   type BridgeSeat,
   type BridgeSettings,
   createGameBridge,
+  createGuide,
   hubCorner,
 } from '@xomdao/bridge';
 import { type Claim, PACE, TURN_MS, type View } from '../server/game/model.js';
@@ -704,3 +705,32 @@ else {
     table.setGraphics(query.has('low'));
   } else bridge.ready();
 }
+
+const bidding = () => !!shown && canAct(shown) && !panelEl.hidden;
+createGuide({
+  id: 'xuc-xac-noi-doi',
+  steps: [
+    {
+      text: 'Đây là xúc xắc của bạn. Người khác không thấy.',
+      at: () => {
+        const { x, y, die } = spotOf(mySeat) as { x: number; y: number; die: number };
+        return { x: x - die * 3.2, y: y - die * 0.9, w: die * 6.4, h: die * 1.8 };
+      },
+      when: bidding,
+    },
+    {
+      text: 'Đoán xem cả bàn có mấy viên cùng mặt nào. Chọn một mặt.',
+      at: '#faces',
+      when: bidding,
+    },
+    { text: 'Chọn số viên.', at: ['#less', '#count', '#more'], when: bidding },
+    { text: 'Bấm Đoán. Bạn được quyền nói dối.', at: '#bid', when: bidding, change: () => acted },
+    {
+      text: 'Không tin lời đoán vừa rồi thì bấm Nói dối! Ai sai mất một viên.',
+      at: '#call',
+      when: () => bidding() && !callBtn.hidden,
+      next: 'Đã hiểu',
+      change: () => acted,
+    },
+  ],
+});

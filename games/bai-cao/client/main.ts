@@ -11,6 +11,7 @@ import {
   type BridgeSeat,
   type BridgeSettings,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import {
   type Card,
@@ -778,3 +779,26 @@ else {
 (window as unknown as { baiCao: object }).baiCao = {
   handScreen: (seat: number) => table.handScreen(seat),
 };
+
+/** The player's cards in the window. */
+const handBox = () => {
+  const { left, right, top, bottom } = table.handBox(Math.max(0, mySeat));
+  return { x: left, y: top, w: right - left, h: bottom - top };
+};
+createGuide({
+  id: 'bai-cao',
+  steps: [
+    { text: 'Chạm một đồng để cược.', at: '#bets', change: () => betsEl.hidden },
+    {
+      text: 'Kéo góc lá bài để nặn, hoặc chạm để mở luôn.',
+      at: handBox,
+      when: () => !revealBtn.hidden && !drag,
+      done: () => peeked.every(Boolean),
+    },
+    {
+      text: 'Bấm Lật bài để so với nhà cái. Nhiều nút hơn thì ăn điểm.',
+      at: '#reveal',
+      change: () => revealBtn.hidden,
+    },
+  ],
+});

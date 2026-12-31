@@ -13,6 +13,7 @@ import {
   type BridgeSeat,
   type BridgeSettings,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { BOARD } from '../server/game/board.js';
 import { type CardId, cardOf } from '../server/game/cards.js';
@@ -1098,3 +1099,27 @@ new ResizeObserver(() => board.resize(window.innerWidth, window.innerHeight)).ob
 );
 board.resize(window.innerWidth, window.innerHeight);
 void board.warm.then(() => bridge.ready());
+
+const settled = () => !!shown && !playing && !sending && !held && !isOver(shown);
+const buying = () => settled() && !!panel?.buttons.some((b) => b.event === 'buy');
+createGuide({
+  id: 'co-ty-phu',
+  steps: [
+    {
+      text: 'Chạm xúc xắc để gieo và đi.',
+      at: '#roll',
+      when: () => settled() && !rollButton.hidden,
+      done: () => sending || (playing && !!shown && shown.rolls > 0 && shown.turn === me),
+    },
+    {
+      text: 'Mua đất để thu tiền khi người khác dừng ở đó.',
+      at: '#panel-buttons',
+      when: buying,
+      change: () => sending,
+    },
+    {
+      text: 'Chạm một ô trên bàn để xem giá và tiền thuê. Người cuối cùng còn tiền là thắng.',
+      when: () => settled(),
+    },
+  ],
+});

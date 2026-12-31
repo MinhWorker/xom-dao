@@ -10,7 +10,9 @@ import {
   BridgeError,
   type BridgeSeat,
   type BridgeSettings,
+  boxAround,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import { sideOf, turnSide } from '../server/game/CoDamGame.js';
 import type { Ending, Move, State } from '../server/game/model.js';
@@ -745,3 +747,37 @@ else {
   screenOf: (sq: number) => board.screenOf(sq),
   myTurn,
 };
+
+/** Where a square is in the window. */
+const squareBox = (square: number) => {
+  const [a, b] = [board.screenOf(square), board.screenOf(square % 8 < 7 ? square + 1 : square - 1)];
+  return boxAround(a, Math.hypot(a.x - b.x, a.y - b.y));
+};
+let guideFrom = 0;
+createGuide({
+  id: 'co-dam',
+  steps: [
+    {
+      text: 'Chạm một quân đang sáng để chọn.',
+      at: () => [...new Set(myMoves().map((m) => m.path[0] as number))].map(squareBox),
+      when: () => {
+        guideFrom = shown?.plies ?? 0;
+        return myTurn();
+      },
+      done: () => prefix !== null,
+    },
+    {
+      text: 'Chạm ô sáng để đi chéo tới đó.',
+      at: () => {
+        const { finals, hops } = choicesOf(myMoves(), prefix ?? []);
+        return [...finals.keys(), ...hops].map(squareBox);
+      },
+      when: () => myTurn() && prefix !== null && !drag?.dragged,
+      done: () => !!ahead || (shown?.plies ?? 0) > guideFrom,
+    },
+    {
+      text: 'Nhảy qua quân đối phương để ăn. Ăn hết là thắng.',
+      when: () => status === 'playing' && shown?.phase === 'play' && !busy,
+    },
+  ],
+});

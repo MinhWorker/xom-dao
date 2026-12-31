@@ -9,7 +9,9 @@ import {
   BRIDGE_UNAVAILABLE,
   BridgeError,
   type BridgeSeat,
+  boxAround,
   createGameBridge,
+  createGuide,
 } from '@xomdao/bridge';
 import {
   finishedCount,
@@ -532,4 +534,32 @@ if (board.splash) {
 /** For browser tests: where a horse of a seat is on the screen. */
 Object.assign(window, {
   caNgua: { horseScreen: (s: number, h: number) => board.horseScreen(s, h) },
+});
+
+createGuide({
+  id: 'ca-ngua',
+  steps: [
+    { text: 'Chạm để gieo xúc xắc.', at: '#roll', change: () => rollBtn.hidden },
+    {
+      text: 'Ra 1 hoặc 6 mới được đưa ngựa ra khỏi chuồng.',
+      when: () => !!shown && shown.phase !== 'over' && idle(),
+    },
+    {
+      text: 'Chạm con ngựa có vòng sáng để đi.',
+      at: () => {
+        const v = shown as View;
+        const size = Math.max(44, Math.min(innerWidth, innerHeight) * 0.11);
+        return myMoves(v).flatMap(({ horse }) => {
+          const at = board.horseScreen(mySeat(v), horse);
+          return at ? [boxAround(at, size)] : [];
+        });
+      },
+      when: () => !!shown && myMoves(shown).length > 0 && !sending,
+      done: () => !!ahead,
+    },
+    {
+      text: 'Dừng đúng ô có ngựa đối phương thì đá nó về chuồng.',
+      when: () => !!shown && shown.phase !== 'over' && idle(),
+    },
+  ],
 });

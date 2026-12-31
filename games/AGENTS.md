@@ -542,6 +542,19 @@ client, declared as `preferences` in its manifest (same shapes as Room options; 
 `packages/sdk/src/manifest.ts`). The Hub shows them under "Tuỳ chọn của bạn" in the waiting room
 and in a tab of its settings during the Match.
 
+### The guide of a new player
+
+Every Game teaches its first moves on the screen itself: all goes dark but for the thing to touch, with one short line
+beside it. A client lists its steps at the end of `main.ts` with `createGuide` (`packages/bridge/src/guide.ts`, whose
+header has the rules of a step). Two to six steps, each a sentence of what to do or what wins; a step ends when the player
+has done it, so read that from the Game's own state. A solo Game passes `hold: app.wait`, which stops the run's time while
+a step is read; a Match does not wait, so a step on a clock is `open` (nothing dark, nothing blocked).
+
+It shows once per device (`localStorage`, `xomdao:guide:<id>`), and never with `?demo` or `?harness` unless `?guide=<n>`
+asks for it, from step n: look at every step that way, on a phone both ways up. A browser script that goes through the Hub
+marks the guides as seen first (`scripts/lib/guides.mjs`). Tiến Lên has its own in Godot (`godot/guide.gd`), under the
+same key. `createSpotlight` is the layer below, for a Game with a lesson of its own.
+
 ### The Hub's corner
 
 The Hub's buttons (fullscreen or emotes, sound, menu) lie over the Game's top right: 156×52 px at the usual size, more with

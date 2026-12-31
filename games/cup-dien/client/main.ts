@@ -3,6 +3,7 @@
  * turns, tells the board where the current goes, and keeps the notes, the end of a level and the
  * list of levels.
  */
+import { boxAround, createGuide, gapOf } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { type Flow, flow } from '../server/game/circuit.js';
 import { LEVELS } from '../server/game/levels.js';
@@ -342,3 +343,30 @@ void open();
     return now && nextHint(now);
   },
 };
+
+/** Where a cell is in the window. */
+const cellBox = (cell: number) => {
+  const { cells } = levelAt(state()?.level ?? 0);
+  return boxAround(view.screenOf(cell), gapOf(cells.map((_, i) => view.screenOf(i))) * 0.9);
+};
+const turning = () => !!state() && !state()?.solved && streetsEl.hidden;
+createGuide({
+  id: 'cup-dien',
+  known: () => !!state()?.bulbs.some(Boolean),
+  steps: [
+    {
+      text: 'Chạm hộp nối để xoay một nấc.',
+      at: () => cellBox(nextHint(state() as State)?.cell ?? 0),
+      when: turning,
+      done: () => (state()?.moves ?? 0) > 0,
+    },
+    {
+      text: 'Dây chạm nhau thì điện chạy qua. Dẫn điện từ trạm về mọi nhà là xong.',
+      at: () =>
+        levelAt((state() as State).level).cells.flatMap(({ kind }, i) =>
+          kind === 'source' || kind === 'house' ? [cellBox(i)] : [],
+        ),
+      when: turning,
+    },
+  ],
+});
