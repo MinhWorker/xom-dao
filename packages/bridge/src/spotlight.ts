@@ -38,7 +38,7 @@ export interface LightStep {
   /** A step to read: this button, or a touch anywhere, goes on. Without it only the lit spot can be touched. */
   next?: string;
   onNext?: () => void;
-  /** Nothing goes dark and nothing is blocked: a line to read while playing. */
+  /** Nothing goes dark and nothing is blocked: a line to read while playing. The spot has a ring still, but for `hand: false`. */
   open?: boolean;
   /** Where the note goes if there is room. */
   side?: LightSide;
@@ -142,7 +142,8 @@ export function placeNote(
 }
 
 const STYLE = `
-:host { position: fixed; inset: 0; z-index: 1000; pointer-events: none; font-family: var(--light-font, inherit); }
+:host { position: fixed; inset: 0; z-index: 1000; pointer-events: none; font-family: var(--light-font, inherit);
+  letter-spacing: normal; text-align: left; text-transform: none; user-select: none; -webkit-user-select: none; }
 * { box-sizing: border-box; margin: 0; }
 .dark { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring { position: absolute; left: 0; top: 0; border-radius: 12px;
@@ -166,7 +167,7 @@ button { font: inherit; font-family: var(--light-button-font, inherit); font-wei
 .skip { margin-right: auto; white-space: nowrap; padding: 8px 8px 8px 0; color: inherit; opacity: 0.62; background: none;
   font-size: calc(14px * var(--light-scale, 1)); }
 .open .skip { padding: 4px 0 4px 4px; }
-.next { min-height: 38px; padding: 0 18px; color: var(--light-button-ink, #34130a); background: var(--light-button, #ffb13d); }
+.next { white-space: nowrap; min-height: 38px; padding: 0 18px; color: var(--light-button-ink, #34130a); background: var(--light-button, #ffb13d); }
 button:focus-visible { outline: 3px solid var(--light-ring, #ffd25e); outline-offset: 2px; }
 .hand { position: absolute; left: 0; top: 0; width: 44px; height: 54px; }
 .drag svg { animation: none !important; }
@@ -222,8 +223,9 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
   };
 
   /** Draws the holes again when they have moved. */
-  function light(lit: readonly LightBox[], open: boolean) {
-    const now = open ? 'open' : lit.map(({ x, y, w, h }) => [x, y, w, h].map(Math.round)).join(';');
+  function light(lit: readonly LightBox[], open: boolean, ringed: boolean) {
+    const boxes = lit.map(({ x, y, w, h }) => [x, y, w, h].map(Math.round)).join(';');
+    const now = `${open} ${ringed} ${boxes}`;
     if (now === drawn) return;
     drawn = now;
     dark.style.display = open ? 'none' : '';
@@ -231,7 +233,7 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
       .map(({ x, y, w, h }) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`)
       .join('');
     rings.replaceChildren(
-      ...(open ? [] : lit).map(({ x, y, w, h }) => {
+      ...(ringed ? lit : []).map(({ x, y, w, h }) => {
         const ring = document.createElement('div');
         ring.className = 'ring';
         ring.style.cssText = `transform:translate(${x}px,${y}px);width:${w}px;height:${h}px`;
@@ -254,7 +256,7 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
         h: h + PAD * 2,
       })),
     );
-    light(lit, open);
+    light(lit, open, !open || step.hand !== false);
     const first = spots[0];
     const last = spots.at(-1);
     const drag = step.hand === 'drag';
@@ -298,10 +300,10 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
     const spots = spotsOf();
     if (!spots) return;
     if (step.next === undefined) {
-      const { clientX: x, clientY: y, detail } = e as MouseEvent;
-      // A click made by a key or by code has no place of its own; `detail` is 0 on every pointerdown.
+      const { clientX: x, clientY: y, detail, type } = e as MouseEvent;
+      // A click made by a key or by code has no place of its own.
       const box =
-        e.type === 'click' && detail === 0 ? (e.target as Element).getBoundingClientRect?.() : null;
+        type === 'click' && detail === 0 ? (e.target as Element).getBoundingClientRect?.() : null;
       const [px, py] = box ? [box.x + box.width / 2, box.y + box.height / 2] : [x, y];
       const inside = (s: LightBox) =>
         px >= s.x - PAD && px <= s.x + s.w + PAD && py >= s.y - PAD && py <= s.y + s.h + PAD;

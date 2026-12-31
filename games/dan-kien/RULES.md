@@ -53,7 +53,7 @@ Dùng mồi để đào phòng:
 
 ![Sáu khu trong nhà, khu cuối còn khóa](hub/rules/trong-nha.webp)
 
-Mỗi khu có một món đặc biệt, số viền vàng. Khiêng được món đó về là **mở khu kế tiếp**, mồi bổ hơn nhưng nặng hơn.
+Mỗi khu có một món đặc biệt, hiện trên **biển tên khu**. Khiêng được món đó về là **mở khu kế tiếp**, mồi bổ hơn nhưng nặng hơn.
 
 Khu cuối là mâm cỗ: khiêng hết các đĩa rồi khiêng luôn cái mâm.
 

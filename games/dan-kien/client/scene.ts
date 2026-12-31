@@ -1,24 +1,25 @@
 /** The floor in the window: everything that is drawn, and where things are on the screen. */
-import { FOES, type Kind, NEST, ROOM_IDS, ZONES } from '../server/game/content.js';
+import { FOES, type Kind, MAP, NEST, ROOM_IDS, ZONES } from '../server/game/content.js';
 import type { Event, Foe, State } from '../server/game/model.js';
 import { level } from '../server/game/nest.js';
 import { walkOf } from '../server/game/path.js';
 import { STOMP } from '../server/game/tuning.js';
-import { type Atlas, makeAtlas } from './atlas.js';
-import { paintFloor, TALL } from './floors.js';
-import { LOOKS } from './foods.js';
+import { ATLAS, atlasImage, floorImage, heapOf, LOOKS, STEPS, TALL } from './art.js';
 import { Painter, type Sprite } from './gl.js';
 import { type Layout, layoutOf, toMap, toScreen } from './layout.js';
 import { Swarm } from './swarm.js';
 
 type Rgb = readonly [number, number, number];
-const DARK: Rgb = [0.16, 0.07, 0.03];
-const SCENT: Rgb = [0.79, 0.2, 0.6];
-const PALE: Rgb = [0.55, 0.42, 0.66];
+const DARK: Rgb = [0.13, 0.07, 0.05];
+const SCENT: Rgb = [0.9, 0.2, 0.62];
+const PALE: Rgb = [0.52, 0.4, 0.78];
+const BLUSH: Rgb = [1, 0.78, 0.93];
 const GOLD: Rgb = [1, 0.75, 0.16];
 const WHITE: Rgb = [1, 1, 1];
+const MOTE: Rgb = [1, 0.95, 0.8];
 const GREEN: Rgb = [0.42, 0.68, 0.24];
 const RED: Rgb = [0.85, 0.22, 0.14];
+const INK: Rgb = [0.09, 0.2, 0.42];
 const DUST: Rgb = [0.86, 0.74, 0.58];
 
 interface Speck {
@@ -36,8 +37,22 @@ interface Speck {
 /** How long a sandal or glass stands before it is lifted (s). */
 const STANDS = 0.62;
 
+/** How high over the floor the eye was when the floors were rendered, in hundreds of the map's units. */
+const EYE = 60;
+
+/** Dust in the light: where it starts, how it drifts, its size and its beat. */
+const MOTES = Array.from({ length: 26 }, (_, i) => {
+  const odd = (k: number) => (Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1;
+  return {
+    ...{ x: 600 + odd(1) * 760, y: 320 + odd(2) * 420 },
+    ...{ vx: 5 + Math.abs(odd(3)) * 9, vy: odd(4) * 5 },
+    ...{ size: 5 + Math.abs(odd(5)) * 8, beat: odd(6) * 6 },
+  };
+});
+
 export class FloorView {
-  readonly atlas: Atlas;
+  /** The pictures are there; until then nothing is drawn. */
+  readonly ready: Promise<unknown>;
   layout: Layout = layoutOf(1200, 640);
   /** The trail under the finger, as it would be laid. */
   sketch: number[] | null = null;
@@ -59,13 +74,12 @@ export class FloorView {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.painter = new Painter(canvas, 16_000);
-    this.atlas = makeAtlas();
-    this.painter.setAtlas(this.atlas.canvas);
-    this.swarm = new Swarm(this.painter, this.atlas);
+    this.ready = atlasImage.then((image) => this.painter.setAtlas(image));
+    this.swarm = new Swarm(this.painter);
     canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => {
       this.painter.build();
-      this.painter.setAtlas(this.atlas.canvas);
+      void atlasImage.then((image) => this.painter.setAtlas(image));
       this.zone = -1;
     });
   }
@@ -81,7 +95,6 @@ export class FloorView {
     this.layout = layoutOf(w, h);
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
-    this.zone = -1;
   }
 
   /** Another run or place: nothing on the screen goes on. */
@@ -177,72 +190,61 @@ export class FloorView {
     }
   }
 
-  private trail(
-    pts: readonly number[],
-    color: Rgb,
-    alpha: number,
-    size: number,
-    gap: number,
-    drift: number,
-  ) {
+  /** A ribbon of scent, with a stream of brighter motes in it that runs from the nest. */
+  private trail(pts: readonly number[], color: Rgb, alpha: number, size: number, drift: number) {
     const walk = walkOf(pts);
-    const { painter, atlas } = this;
-    for (let s = ((this.time * drift) % gap) + 34; s < walk.length; s += gap) {
+    const { painter } = this;
+    const { dot } = ATLAS;
+    const gap = this.low ? 9 : 6;
+    for (let s = 40; s < walk.length; s += gap) {
       const { x, y, dx, dy } = walk.at(s);
-      const sway = Math.sin(s * 0.23) * 3.4;
-      const fade = Math.min(1, (walk.length - s) / 30 + 0.35);
-      painter.shape(atlas.dot, x - dy * sway, y + dx * sway, color, alpha * fade, 0, size);
+      const sway = Math.sin(s * 0.05 + this.time * 0.8) * 2.6;
+      const fade = Math.min(1, (walk.length - s) / 26, (s - 30) / 40);
+      const wide = size * (1 + 0.16 * Math.sin(s * 0.09 - this.time * 1.4));
+      painter.shape(dot, x - dy * sway, y + dx * sway, color, alpha * 0.44 * fade, 0, wide * 1.9);
+    }
+    for (let s = ((this.time * drift) % 21) + 44; s < walk.length; s += 21) {
+      const { x, y, dx, dy } = walk.at(s);
+      const sway = Math.sin(s * 0.31) * size * 0.32;
+      const fade = Math.min(1, (walk.length - s) / 26);
+      painter.shape(dot, x - dy * sway, y + dx * sway, BLUSH, alpha * fade, 0, size * 0.62);
     }
   }
 
   private heap(kind: Kind, x: number, y: number, left: number, id: number, long: number) {
-    const { painter, atlas } = this;
-    const sprite = atlas.foods[kind];
-    const grain = Math.min(1, long / 27) * 1.08;
-    const n = Math.min(this.low ? 22 : 44, left);
-    const { rx } = LOOKS[kind];
-    if (!this.low)
-      for (let i = 0; i < n; i++) {
-        const a = i * 2.39996 + id;
-        const d = Math.sqrt(i) * rx * 0.94 * grain;
-        painter.shape(
-          sprite,
-          x + Math.cos(a) * d + 2.6,
-          y + Math.sin(a) * d + 3.6,
-          DARK,
-          0.3,
-          a * 3.7,
-          grain,
-        );
-      }
-    for (let i = n - 1; i >= 0; i--) {
-      const a = i * 2.39996 + id;
-      const d = Math.sqrt(i) * rx * 0.94 * grain;
-      painter.sprite(sprite, x + Math.cos(a) * d, y + Math.sin(a) * d, a * 3.7, grain);
-    }
+    const grain = Math.min(1, long / 27) * 1.24;
+    const picture = heapOf(kind, left);
+    const turn = Math.sin(id * 7.3) * 0.7;
+    this.painter.shape(picture, x + 6 * grain, y + 7 * grain, DARK, 0.42, turn, grain, grain, 2.4);
+    this.painter.shape(picture, x + 1.5, y + 2, DARK, 0.4, turn, grain * 1.02, grain * 1.02, 0.8);
+    this.painter.sprite(picture, x, y, turn, grain);
   }
 
   private load(state: State, id: number, kind: Kind) {
     const load = this.swarm.loads.get(id);
     if (!load) return;
-    const { painter, atlas } = this;
+    const { painter } = this;
     const age = this.time - (this.born.get(id) ?? this.time);
     // New food drops in from above.
     const drop = Math.max(0, 1 - age / 0.32);
     const rock = load.up * Math.sin(this.time * 9 + id) * 0.02;
     const size = 1 + load.up * 0.05 + drop * drop * 0.7;
     const off = 3 + load.up * 7 + drop * 60;
-    const shade = atlas.shades[kind] ?? atlas.foods[kind];
+    const picture = ATLAS.foods[kind];
+    // The larger, the taller, the longer its shadow.
+    const tall = 0.6 + Math.min(2.2, LOOKS[kind].rx / 34);
+    const turn = load.turn + rock;
+    const fade = 1 - drop * 0.6;
+    if (load.up < 0.98)
+      painter.shape(
+        ...([picture, load.x + 2, load.y + 2.5, DARK, 0.5 * (1 - load.up) * fade] as const),
+        ...([turn, size * 1.02, size * 1.02, 1] as const),
+      );
     painter.shape(
-      shade,
-      load.x + off * 0.8,
-      load.y + off,
-      DARK,
-      0.42 - drop * 0.25,
-      load.turn + rock,
-      size,
+      ...([picture, load.x + off * tall, load.y + off * tall, DARK, 0.45 * fade] as const),
+      ...([turn, size, size, 2.6] as const),
     );
-    painter.sprite(atlas.foods[kind], load.x, load.y, load.turn + rock, size, 1 - drop * 0.5);
+    painter.sprite(picture, load.x, load.y, turn, size, 1 - drop * 0.5);
     const m = state.morsels.find((o) => o.id === id);
     if (m?.t && !this.low && Math.random() < 0.25)
       this.burst(
@@ -256,7 +258,7 @@ export class FloorView {
   }
 
   private foe(state: State, foe: Foe, dt: number) {
-    const { painter, atlas } = this;
+    const { painter } = this;
     let show = this.foes.get(foe.id);
     if (!show) {
       show = { x: foe.x, y: foe.y, a: Math.PI, bite: 0, walk: 0 };
@@ -284,7 +286,7 @@ export class FloorView {
     turn -= Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
     show.a += turn * Math.min(1, dt * 5);
     show.walk += away * 0.9 + dt * 2;
-    const step = Math.floor(show.walk / (going ? 5 : 1.2)) % 2;
+    const step = Math.floor(show.walk / (going ? 9 : 1.2)) % 4;
     const lunge = Math.sin((show.bite / 0.28) * Math.PI) * 26;
     const x = show.x + Math.cos(show.a) * lunge;
     const y = show.y + Math.sin(show.a) * lunge;
@@ -296,12 +298,12 @@ export class FloorView {
         const px = show.x + Math.cos(a) * d;
         const py = show.y + Math.sin(a) * d * 0.8;
         const turned = going ? show.a + Math.sin(this.time * 3 + i) * 0.4 : a + Math.PI * 0.5;
-        const sprite = atlas.ants.lua[Math.floor(this.time * 14 + i) % 6] as Sprite;
-        painter.shape(sprite, px + 2, py + 3, DARK, 0.3, turned, long);
+        const sprite = ATLAS.ants.lua[Math.floor(this.time * 18 + i) % STEPS] as Sprite;
+        painter.shape(sprite, px + 2.5, py + 3, DARK, 0.5, turned, long, long, 1);
         painter.sprite(sprite, px, py, turned, long);
         if (foe.loot > i)
           painter.sprite(
-            atlas.foods.ngo,
+            ATLAS.foods.ngo,
             px + Math.cos(turned) * long * 0.6,
             py + Math.sin(turned) * long * 0.6,
             i,
@@ -309,48 +311,55 @@ export class FloorView {
           );
       }
     } else {
-      if (foe.kind === 'nhen') painter.sprite(atlas.web, foe.x, foe.y, foe.id, 1, 0.9);
+      if (foe.kind === 'nhen') painter.sprite(ATLAS.web, foe.x, foe.y, foe.id, 1, 0.9);
       const sheet = {
-        nhen: atlas.spider,
-        thachsung: atlas.gecko,
-        gacon: atlas.chick,
+        nhen: ATLAS.spider,
+        thachsung: ATLAS.gecko,
+        gacon: ATLAS.chick,
       }[foe.kind];
-      const peck = foe.kind === 'gacon' ? (show.bite > 0 ? 1 : 0) : step;
+      const peck = foe.kind === 'gacon' && show.bite > 0 ? 4 : step;
       const sprite = sheet[peck] as Sprite;
-      const size = foe.kind === 'gacon' ? 1.5 : foe.kind === 'thachsung' ? 1.2 : 1;
-      painter.shape(sprite, x + 7, y + 10, DARK, 0.33, show.a, size);
-      painter.sprite(sprite, x, y, show.a, size);
+      const high = foe.kind === 'gacon' ? 22 : 6;
+      painter.shape(sprite, x + 3, y + 4, DARK, 0.4, show.a, 1, 1, 1.2);
+      painter.shape(sprite, x + high, y + high * 1.1, DARK, 0.42, show.a, 1, 1, 2.8);
+      painter.sprite(sprite, x, y, show.a);
     }
     if (foe.hp < foe.max * 0.995) {
-      const w = 84;
-      const top = show.y - 62;
+      const w = 88;
+      const top = show.y - 66;
       const share = Math.max(0, foe.hp / foe.max);
-      painter.shape(atlas.pixel, show.x, top, DARK, 0.8, 0, w + 6, 13);
-      painter.shape(
-        atlas.pixel,
-        show.x - (w * (1 - share)) / 2,
-        top,
-        share > 0.35 ? GOLD : RED,
-        1,
-        0,
-        w * share,
-        7,
-      );
+      this.bar(show.x, top + 2, w + 9, 17, DARK, 0.35);
+      this.bar(show.x, top, w + 8, 15, WHITE, 1);
+      this.bar(show.x, top, w + 3, 10, INK, 1);
+      const long = Math.max(10, w * share);
+      this.bar(show.x - (w - long) / 2, top, long, 7, share > 0.35 ? GOLD : RED, 1);
     }
   }
 
+  /** A strip with round ends. */
+  private bar(x: number, y: number, w: number, h: number, color: Rgb, alpha: number) {
+    const { painter } = this;
+    painter.shape(ATLAS.pixel, x, y, color, alpha, 0, Math.max(0, w - h), h);
+    // The disc fills 124 of its picture's 128 dots.
+    for (const s of [-1, 1])
+      painter.shape(ATLAS.ball, x + (s * (w - h)) / 2, y, color, alpha, 0, h * 1.03);
+  }
+
   private falling(state: State, dt: number) {
-    const { painter, atlas } = this;
-    const sprites: Record<string, Sprite> = { dep: atlas.sandal, coc: atlas.glass };
+    const { painter } = this;
+    const sprites: Record<string, Sprite> = { dep: ATLAS.sandal, coc: ATLAS.glass };
     const { stomp } = state;
     if (stomp) {
       const near = 1 - stomp.t / STOMP.warn;
-      const sprite = sprites[ZONES[state.zone]?.stomp ?? 'dep'] ?? atlas.sandal;
+      const sprite = sprites[ZONES[state.zone]?.stomp ?? 'dep'] ?? ATLAS.sandal;
       const size = 1.75 - near * 0.7;
-      painter.shape(sprite, stomp.x, stomp.y, DARK, 0.12 + near * 0.42, 0.5, size);
+      painter.shape(
+        ...([sprite, stomp.x, stomp.y, DARK, 0.14 + near * 0.44, 0.5] as const),
+        ...([size, size, 3.6 - near * 2] as const),
+      );
       const beat = 1 + Math.sin(this.time * (8 + near * 14)) * 0.04;
       painter.shape(
-        atlas.ring,
+        ATLAS.ring,
         stomp.x,
         stomp.y,
         stomp.alarm ? GREEN : RED,
@@ -362,7 +371,7 @@ export class FloorView {
     this.fallen = this.fallen.filter((f) => {
       const first = f.age === 0;
       f.age += dt;
-      const sprite = sprites[f.kind] ?? atlas.sandal;
+      const sprite = sprites[f.kind] ?? ATLAS.sandal;
       if (first) {
         this.shake = 0.34;
         this.burst(f.x, f.y, 46, DUST, 330, 15);
@@ -372,7 +381,10 @@ export class FloorView {
       const slam = Math.max(0, 1 - f.age / 0.07);
       const size = 1 + slam * 0.3 + lift * 0.55;
       const off = 8 + lift * 90;
-      painter.shape(sprite, f.x + off * 0.7, f.y + off, DARK, 0.4 * (1 - lift), 0.5, size);
+      painter.shape(
+        ...([sprite, f.x + off * 1.6, f.y + off * 1.8, DARK, 0.5 * (1 - lift), 0.5] as const),
+        ...([size, size, 2.6 + lift] as const),
+      );
       painter.sprite(sprite, f.x, f.y - lift * 40, 0.5, size, 1 - lift * lift);
       return lift < 1;
     });
@@ -380,30 +392,33 @@ export class FloorView {
 
   draw(state: State, tick: number, alpha: number, dt: number) {
     if (this.zone !== state.zone) {
-      this.zone = state.zone;
-      this.painter.setGround(paintFloor(state.zone, this.layout, this.dpr));
+      const { zone } = state;
+      this.zone = zone;
+      void floorImage(zone).then((image) => {
+        if (this.zone === zone) this.painter.setGround(image);
+      });
     }
     this.time += dt;
-    const { painter, atlas, time } = this;
+    const { painter, time } = this;
     const long = ZONES[state.zone]?.ant ?? 20;
     painter.begin();
 
     for (const { pts, focus, scout, gone, idle } of state.trails) {
       const strong = gone ? 0.16 : Math.max(0.25, 1 - idle / 6);
       const color = scout ? PALE : SCENT;
-      if (focus && !gone) this.trail(pts, GOLD, 0.5, 30, 13, 70);
-      this.trail(pts, color, (scout ? 0.42 : 0.62) * strong, focus ? 19 : 15, 11, 26);
+      if (focus && !gone) this.trail(pts, GOLD, 0.75, 30, 90);
+      this.trail(pts, color, (scout ? 0.6 : 0.85) * strong, focus ? 17 : 14, focus ? 64 : 34);
     }
     const { sketch } = this;
     if (sketch) {
-      this.trail(sketch, WHITE, 0.55, 26, 10, 60);
-      this.trail(sketch, SCENT, 0.95, 16, 10, 60);
+      this.trail(sketch, WHITE, 0.8, 30, 80);
+      this.trail(sketch, SCENT, 1, 17, 80);
     }
 
     const dug = ROOM_IDS.reduce((sum, id) => sum + level(state, id), 0);
     const hill = 0.82 + Math.min(0.5, dug * 0.006);
-    painter.shape(atlas.dot, NEST.x + 6, NEST.y + 8, DARK, 0.5, 0, 172 * hill);
-    painter.sprite(atlas.mound, NEST.x, NEST.y, 0, hill);
+    painter.shape(ATLAS.dot, NEST.x + 10, NEST.y + 12, DARK, 0.62, 0, 230 * hill);
+    painter.sprite(ATLAS.mound, NEST.x, NEST.y, 0, hill);
 
     for (const m of state.morsels) {
       if (!this.born.has(m.id)) this.born.set(m.id, state.clock < 1 ? -9 : time);
@@ -413,8 +428,8 @@ export class FloorView {
     if (honey) {
       const beat = 1 + Math.sin(time * 5) * 0.06;
       const last = honey.t < 5 ? 0.55 + 0.45 * Math.sin(time * 16) : 1;
-      painter.shape(atlas.dot, honey.x, honey.y, GOLD, 0.65 * last, 0, 210 * beat);
-      painter.sprite(atlas.honey, honey.x, honey.y, 0.2, 1.05 * beat, last);
+      painter.shape(ATLAS.dot, honey.x, honey.y, GOLD, 0.65 * last, 0, 210 * beat);
+      painter.sprite(ATLAS.honey, honey.x, honey.y, 0.2, 1.05 * beat, last);
       if (Math.random() < dt * 5)
         this.burst(
           honey.x + (Math.random() - 0.5) * 60,
@@ -434,8 +449,12 @@ export class FloorView {
     const crews = this.swarm.draw(state, tick, alpha, dt, this.low);
     for (const m of wholes) if (m.t) this.load(state, m.id, m.kind);
     crews();
-    for (const b of ZONES[state.zone]?.blocks ?? [])
-      if (TALL.has(b.art)) painter.patch(b.x, b.y, b.r * (b.art === 'chan' ? 0.85 : 1));
+    for (const [x, y, r, high] of TALL[state.zone] ?? []) {
+      // Seen from over the map's middle, the top of a tall thing leans outwards.
+      const lean = high / (EYE - high);
+      for (const k of [0, 0.5, 1])
+        painter.patch(x + (x - MAP.w / 2) * lean * k, y + (y - MAP.h / 2) * lean * k, r);
+    }
 
     for (const foe of state.foes) this.foe(state, foe, dt);
     for (const id of this.foes.keys())
@@ -450,15 +469,22 @@ export class FloorView {
       p.vx *= slow;
       p.vy *= slow;
       const k = 1 - p.age / p.life;
-      painter.shape(p.round ? atlas.ball : atlas.pixel, p.x, p.y, p.color, k, p.age, p.size * k);
+      painter.shape(p.round ? ATLAS.ball : ATLAS.pixel, p.x, p.y, p.color, k, p.age, p.size * k);
       return true;
     });
+    if (!this.low)
+      for (const { x, y, vx, vy, size, beat } of MOTES) {
+        const px = ((((x + vx * time + 300) % 1800) + 1800) % 1800) - 300;
+        const py = y + vy * 8 * Math.sin(time * 0.21 + beat) + 14 * Math.sin(time * 0.5 + beat);
+        const glow = 0.26 + 0.2 * Math.sin(time * 0.9 + beat);
+        painter.shape(ATLAS.dot, px, py, MOTE, glow, 0, size);
+      }
     this.rings = this.rings.filter((r) => {
       r.age += dt;
       if (r.age >= r.life) return false;
       const k = r.age / r.life;
       const size = r.r * 2 * (1 - (1 - k) ** 3);
-      painter.shape(atlas.ring, r.x, r.y, r.color, (1 - k) * 0.85, 0, size);
+      painter.shape(ATLAS.ring, r.x, r.y, r.color, (1 - k) * 0.85, 0, size);
       return true;
     });
     this.falling(state, dt);
@@ -475,6 +501,7 @@ export class FloorView {
       [this.canvas.width, this.canvas.height],
       [sx, sy, (2 * (cx + jx)) / w - 1 - sx * mx, 1 - (2 * (cy + jy)) / h - sy * my],
       tall,
+      [time, this.low ? 0 : 1],
     );
   }
 

@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { layoutOf } from './bays.js';
 import { BAYS, CREATURES, FINDS, HULLS, LETTERS, TRASH, UPGRADE_IDS } from './content.js';
-import { cleanOf, costOf, holdOf, hullOf, income, seaOf, topOf } from './economy.js';
+import {
+  burnOf,
+  cleanOf,
+  costOf,
+  holdOf,
+  hullOf,
+  income,
+  seaOf,
+  tankOf,
+  topOf,
+} from './economy.js';
 import type { Event, Input, State } from './model.js';
 import { shop, steer } from './player.js';
-import { goneFor, newRun, step } from './rules.js';
+import { fromEndless, goneFor, newRun, step } from './rules.js';
 import { SweepGame } from './SweepGame.js';
-import { isGone, newSea, sizeOf, take } from './sea.js';
+import { goHome, isGone, newSea, sizeOf, take } from './sea.js';
+import { CAN, TRIP } from './tuning.js';
 
 const act = (state: State, ...inputs: Input[]) => {
   const events: Event[] = [];
@@ -33,10 +44,16 @@ function sweep(state: State, share: number) {
   for (let i = n - 1; i >= 0 && cleanOf(state, state.bay) < share; i--)
     if (!isGone(seaOf(state), i)) take(state, i);
 }
+/** A run whose clock runs, with nothing to push it. */
+const going = (seed = 1) => Object.assign(newRun(seed), { going: true });
+/** Off to a bay: the clock runs there. */
 const far = (state: State, bay: number) => {
   while (state.seas.length <= bay) state.seas.push(newSea(state.seas.length));
   state.reached = bay;
-  return act(state, { act: 'sail', bay });
+  state.phase = 'yard';
+  const events = act(state, { act: 'sail', bay }, { act: 'out' });
+  state.going = true;
+  return events;
 };
 
 describe('content', () => {
@@ -94,7 +111,7 @@ describe('the boat', () => {
   });
 
   it('sells at the raft what it holds', () => {
-    const state = newRun(1);
+    const state = going();
     state.hold = 100;
     const events = play(state, 3);
     expect(state.hold).toBe(0);
@@ -117,9 +134,104 @@ describe('the boat', () => {
   });
 });
 
+describe('a trip', () => {
+  it('waits for the first push, and stands still while something is read', () => {
+    const state = newRun(1);
+    const { left, fuel } = state;
+    play(state, 5);
+    expect([state.left, state.fuel]).toEqual([left, fuel]);
+    act(state, { act: 'go', x: 8, y: 0 });
+    play(state, 1);
+    expect(state.left).toBeLessThan(left);
+    act(state, { act: 'rest' });
+    const { x } = state.boat;
+    const { left: then } = state;
+    play(state, 5);
+    expect([state.left, state.boat.x]).toEqual([then, x]);
+  });
+
+  it('ends with the last petrol, sooner at full speed, and sells what is on board', () => {
+    const [fast, slow] = [newRun(1), going()];
+    for (const state of [fast, slow]) Object.assign(state, { cans: [], nextCan: 1e9 });
+    fast.hold = 50;
+    act(fast, { act: 'go', x: 0, y: 8 });
+    const events = play(fast, 200, { done: () => fast.phase === 'yard' });
+    expect(events.at(-1)).toEqual({ kind: 'home', why: 'fuel' });
+    expect(TRIP.seconds - fast.left / 30).toBeCloseTo(tankOf(fast) / burnOf(fast), 0);
+    expect(fast.hold).toBe(0);
+    expect(fast.cash).toBeGreaterThanOrEqual(50);
+    expect(fast.trip.cash).toBeCloseTo(fast.cash);
+    play(slow, tankOf(slow) / burnOf(slow) + 5);
+    expect(slow.phase).toBe('sea');
+  });
+
+  it('ends with the clock when there is petrol left', () => {
+    const state = going();
+    state.fuel = 1e6;
+    const events = play(state, TRIP.seconds + 1);
+    expect(events).toContainEqual({ kind: 'home', why: 'time' });
+    expect(state.left).toBe(0);
+  });
+
+  it('gets part of a tank back from a can, never more than it takes', () => {
+    const state = going();
+    const tank = tankOf(state);
+    const [can] = state.cans;
+    if (!can) throw new Error('no can afloat');
+    state.fuel = tank * 0.3;
+    state.hold = holdOf(state);
+    place(state, can.x, can.y);
+    expect(kinds(play(state, 0.05))).toContain('can');
+    expect(state.fuel / tank).toBeCloseTo(0.3 + CAN.share, 1);
+    expect(state.trip.cans).toBe(1);
+    state.fuel = tank;
+    state.cans = [{ x: can.x, y: can.y }];
+    play(state, 0.05);
+    expect(state.fuel).toBeLessThanOrEqual(tank);
+  });
+
+  it('puts cans on open water, in every bay', () => {
+    for (let bay = 0; bay < 7; bay++) {
+      const state = newRun(bay);
+      far(state, bay);
+      const { r, rocks } = layoutOf(bay);
+      state.fuel = 1e6;
+      play(state, 40);
+      expect(state.cans.length).toBeGreaterThan(0);
+      for (const { x, y } of state.cans) {
+        expect(Math.hypot(x, y)).toBeLessThan(r);
+        for (const rock of rocks)
+          expect(Math.hypot(x - rock.x, y - rock.y)).toBeGreaterThan(rock.r);
+      }
+    }
+  });
+
+  it('goes farther with a larger tank and a thriftier engine, and starts full', () => {
+    const state = newRun(1);
+    goHome(state, 'time', () => {});
+    state.cash = 1e6;
+    const [tank, burn] = [tankOf(state), burnOf(state)];
+    act(state, { act: 'buy', id: 'tank' }, { act: 'buy', id: 'thrift' });
+    expect(tankOf(state)).toBeGreaterThan(tank);
+    expect(burnOf(state)).toBeLessThan(burn);
+    act(state, { act: 'out' });
+    expect(state).toMatchObject({ phase: 'sea', going: false, fuel: tankOf(state) });
+    expect(state.trip).toMatchObject({ no: 2, kg: 0, cash: 0, end: null });
+  });
+
+  it('can be left early only once the bay is clean', () => {
+    const state = going();
+    act(state, { act: 'home' });
+    expect(state.phase).toBe('sea');
+    sweep(state, 2);
+    play(state, 0.1);
+    expect(act(state, { act: 'home' })).toContainEqual({ kind: 'home', why: 'back' });
+  });
+});
+
 describe('the whirl', () => {
   it('waits for its charge, then takes far more than the hold has room for', () => {
-    const state = newRun(1);
+    const state = going();
     expect(kinds(act(state, { act: 'swirl' }))).not.toContain('swirl');
     state.charge = 1;
     const layout = layoutOf(0);
@@ -138,6 +250,11 @@ describe('the whirl', () => {
 describe('the yard', () => {
   it('sells upgrades and hulls for what they cost, and nothing on credit', () => {
     const state = newRun(1);
+    state.cash = 1e6;
+    act(state, { act: 'buy', id: 'pull' }, { act: 'hull' });
+    expect([state.ups.pull, state.hull]).toEqual([0, 0]);
+    goHome(state, 'time', () => {});
+    state.cash = 0;
     expect(kinds(act(state, { act: 'buy', id: 'pull' }))).toContain('no');
     state.cash = 1e6;
     for (const id of UPGRADE_IDS) {
@@ -160,20 +277,20 @@ describe('the yard', () => {
 
 describe('a bay', () => {
   it('brings its creatures back and opens the next as it gets clean', () => {
-    const state = newRun(1);
+    const state = going();
     sweep(state, 0.46);
     expect(play(state, 0.2).filter(({ kind }) => kind === 'return')).toHaveLength(2);
     expect(state.reached).toBe(0);
     sweep(state, 0.71);
     expect(kinds(play(state, 0.2))).toContain('open');
     expect(state.reached).toBe(1);
+    expect(act(state, { act: 'sail', bay: 1 })).toEqual([]);
+    goHome(state, 'time', () => {});
     expect(act(state, { act: 'sail', bay: 1 }).at(-1)).toMatchObject({ kind: 'sailed', bay: 1 });
   });
 
   it('is finished by the tide when next to nothing is left', () => {
-    const state = newRun(1);
-    sweep(state, 2);
-    const last = newRun(1);
+    const last = going();
     const { n } = layoutOf(0);
     for (let i = 0; i < n - 20; i++) take(last, i);
     const events = play(last, 0.2);
@@ -186,7 +303,7 @@ describe('a bay', () => {
   });
 
   it('gives up its finds, nets and letter to a boat that stops there', () => {
-    const state = newRun(1);
+    const state = going();
     sweep(state, 2);
     play(state, 0.1);
     const { finds, nets } = layoutOf(0);
@@ -201,6 +318,7 @@ describe('a bay', () => {
 
   it('does not open farther ones by asking', () => {
     const state = newRun(1);
+    goHome(state, 'time', () => {});
     act(state, { act: 'sail', bay: 4 });
     expect(state.bay).toBe(0);
   });
@@ -235,6 +353,22 @@ describe('a run', () => {
     expect(c).toEqual(a);
   });
 
+  it('goes on from a save made before there were trips', () => {
+    const { phase, going, left, fuel, cans, nextCan, trip, ...old } = newRun(3);
+    const { tank, thrift, ...ups } = old.ups;
+    const before = {
+      ...old,
+      cash: 777,
+      hull: 2,
+      ups: { ...ups, reach: 9, pull: 11, hold: 12, speed: 8 },
+    };
+    const state = fromEndless(JSON.parse(JSON.stringify(before)));
+    expect(state).toMatchObject({ cash: 777, hull: 2, phase: 'yard', trip: { no: 0 } });
+    expect(state.ups).toMatchObject({ reach: 9, tank: 10, thrift: 10, fleet: 0 });
+    expect(kinds(act(state, { act: 'out' }))).toContain('out');
+    expect(new SweepGame().upgrade(before, 1)).not.toBeNull();
+  });
+
   it('keeps a save small, even far out', () => {
     const state = newRun(1);
     far(state, 12);
@@ -242,8 +376,10 @@ describe('a run', () => {
   });
 
   it('earns while away only from what is clean, and up to a limit', () => {
-    const state = newRun(1);
+    const state = going();
     goneFor(state, 3600);
+    expect(state.going).toBe(false);
+    state.going = true;
     expect(state.away).toBeNull();
     sweep(state, 2);
     play(state, 0.1);

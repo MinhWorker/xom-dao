@@ -1,8 +1,9 @@
 /**
  * Vớt Rác Biển's client. `createSoloApp` runs the rules and talks to the Hub, `SeaView` draws the sea,
- * `Helm` steers, `Pages` holds the yard, the chart and the book; this file keeps the few things over the
- * sea, tells what has happened, and sounds it.
+ * `Helm` steers, `Pages` holds the yard, the chart and the book between two trips; this file keeps the few
+ * things over the sea, ends and starts the trips, tells what has happened, and sounds it.
  */
+import { boxAround, createGuide } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { bayOf, layoutOf } from '../server/game/bays.js';
 import {
@@ -13,23 +14,29 @@ import {
   MEETING,
   PERK_SAYS,
   RETURNS,
-  UPGRADE_IDS,
 } from '../server/game/content.js';
-import { cleanOf, costOf, holdOf, hullOf, seaOf, topOf } from '../server/game/economy.js';
-import type { Event, Input, State } from '../server/game/model.js';
+import { cleanOf, holdOf, hullOf, seaOf, tankOf } from '../server/game/economy.js';
+import {
+  type Ending,
+  type Event,
+  type Input,
+  type State,
+  TICK_RATE,
+} from '../server/game/model.js';
 import { shop, steer } from '../server/game/player.js';
 import { SweepGame } from '../server/game/SweepGame.js';
-import { sizeOf } from '../server/game/sea.js';
-import { OPENS } from '../server/game/tuning.js';
-import { money, span, weight } from './format.js';
+import { goHome, sizeOf } from '../server/game/sea.js';
+import { CAN, OPENS } from '../server/game/tuning.js';
+import { clock, decimal, money, span, weight } from './format.js';
 import { Helm } from './helm.js';
 import {
   bottlePicture,
+  canPicture,
   creaturePicture,
-  doorPicture,
   findPicture,
   hullPicture,
   raftPicture,
+  trashPicture,
   upgradePicture,
 } from './icons.js';
 import { el, Live, pic } from './live.js';
@@ -44,10 +51,23 @@ const canvas = byId<HTMLCanvasElement>('view');
 const labelsEl = byId('labels');
 const bannerEl = byId('banner');
 const veilEl = byId('veil');
+const stampEl = byId('stamp');
+const ashoreEl = byId('ashore');
 const params = new URLSearchParams(location.search);
 
 /** The words over the sea are written this often (s). */
 const HUD_S = 0.1;
+/** How long the end of a trip is seen on the water before the yard opens (s). */
+const LANDING_S = 1.5;
+/** The share of the tank, and the seconds of the clock, that call for attention. */
+const LOW_FUEL = 0.25;
+const LAST_S = 10;
+
+const ENDINGS: Record<Ending, string> = {
+  time: 'Hết giờ!',
+  fuel: 'Hết xăng!',
+  back: 'Về bến',
+};
 
 const view = new SeaView(canvas);
 const live = new Live();
@@ -57,6 +77,10 @@ let sinceAuto = 0;
 let known = { book: 0, chart: 0 };
 /** Money shown, which runs after what is there. */
 let shown = 0;
+/** Seconds until the yard opens, after a trip. */
+let landing = 0;
+/** The last second that was sounded, and whether the tank was low. */
+let warned = { second: 0, low: false };
 
 const app = createSoloApp({
   game: new SweepGame(),
@@ -65,7 +89,10 @@ const app = createSoloApp({
     if (params.has('demo')) prepare(state, params);
     view.reset(state);
     helm.reset();
-    pages.open(null);
+    landing = 0;
+    stampEl.classList.remove('on');
+    if (state.phase === 'yard' && !params.has('auto')) dock(state);
+    else cast();
     news.clear();
     known = { book: bookOf(state), chart: state.reached };
     shown = state.cash;
@@ -81,10 +108,14 @@ const app = createSoloApp({
       helm.steer(
         view.at(state.boat.x, state.boat.y),
         hullOf(state).r * view.camera.scale,
-        !veilEl.hidden,
+        !veilEl.hidden || state.phase === 'yard',
       );
     view.draw(state, dt, alpha);
     news.tick(dt);
+    if (landing > 0) {
+      landing -= dt;
+      if (landing <= 0) dock(state);
+    }
     shown += (state.cash - shown) * (1 - Math.exp(-dt * 9));
     if (Math.abs(state.cash - shown) < 1) shown = state.cash;
     sinceHud += dt;
@@ -92,6 +123,7 @@ const app = createSoloApp({
     sinceHud = 0;
     live.run();
     pages.update();
+    warn(state);
   },
   onOver() {
     app.finish();
@@ -103,8 +135,7 @@ const app = createSoloApp({
   },
   onHidden(hidden) {
     sounds.setHidden(hidden);
-    if (hidden && app.runner.state) app.act({ act: 'go', x: 0, y: 0 });
-    helm.reset();
+    if (hidden) rest();
   },
   background: true,
 });
@@ -116,20 +147,84 @@ const act = (input: Input) => {
 const now = () => app.runner.state as State;
 
 const stick = byId('stick');
-const helm = new Helm(
-  canvas,
-  stick,
-  (x, y) => act({ act: 'go', x, y }),
-  () => pages.door && innerWidth < 900 && turn(null),
-);
-const pages = new Pages(byId('page'), now, act, letter, () => turn(null));
+const helm = new Helm(canvas, stick, (x, y) => act({ act: 'go', x, y }));
+const pages = new Pages(byId('page'), now, act, letter, turn, marks);
 
-function turn(door: Door | null) {
-  const same = door === pages.door ? null : door;
+function turn(door: Door) {
+  if (door === pages.door) return;
   if (door === 'book') known.book = bookOf(now());
   if (door === 'chart') known.chart = now().reached;
-  pages.open(same);
-  sounds.play('page', { rate: same ? 1 : 0.85, gain: 0.6 });
+  pages.open(door);
+  sounds.play('page', { gain: 0.6 });
+}
+
+function marks(door: Door) {
+  const s = now();
+  if (door === 'chart') return { shown: s.reached > 0, fresh: s.reached > known.chart };
+  if (door === 'book') return { shown: bookOf(s) > 0, fresh: bookOf(s) > known.book };
+  return { shown: true, fresh: false };
+}
+
+/** Lets go of the wheel and stops the clock until the next push. */
+function rest() {
+  if (app.runner.state) act({ act: 'rest' });
+  helm.let();
+  helm.reset();
+}
+
+/** The yard: what the trip brought in, the pages, and the way out again. */
+function dock(state: State) {
+  const { end, no, kg, cash, cans } = state.trip;
+  stampEl.classList.remove('on');
+  const sum = (picture: string, text: string) => el('li', {}, pic(picture), text);
+  const next = bayOf(state.reached).name;
+  ashoreEl.replaceChildren(
+    end
+      ? el(
+          'div',
+          { class: 'catch' },
+          el('span', {}, `Chuyến ${no}`),
+          el('h2', {}, ENDINGS[end]),
+          el('b', {}, `+${money(cash)}`),
+          el(
+            'ul',
+            {},
+            sum(trashPicture(0), weight(kg)),
+            cans > 0 && sum(canPicture(), `${cans} bình`),
+          ),
+        )
+      : '',
+    el(
+      'div',
+      { class: 'ways' },
+      el('button', { class: 'out', onclick: () => act({ act: 'out' }) }, 'Ra khơi'),
+      state.reached > state.bay &&
+        el('button', { class: 'far', onclick: () => sailOut(state.reached) }, `Tới ${next}`),
+    ),
+  );
+  ashoreEl.hidden = false;
+  pages.open(pages.door ?? 'shop');
+}
+
+const sailOut = (bay: number) => {
+  act({ act: 'sail', bay });
+  act({ act: 'out' });
+};
+
+/** Off the yard, on the water. */
+function cast() {
+  ashoreEl.hidden = true;
+  pages.open(null);
+}
+
+/** Sounds the last seconds and a tank that runs low. */
+function warn(state: State) {
+  if (state.phase !== 'sea' || !state.going) return;
+  const second = Math.ceil(state.left / TICK_RATE);
+  if (second <= LAST_S && second !== warned.second) sounds.play('pop', { rate: 1.7, gain: 0.7 });
+  const low = state.fuel < tankOf(state) * LOW_FUEL;
+  if (low && !warned.low) sounds.play('no', { rate: 0.8, gain: 0.7 });
+  warned = { second, low };
 }
 
 /** How much there is to read in the book. */
@@ -139,11 +234,6 @@ const bookOf = (state: State) =>
     for (let bits = finds; bits; bits >>= 1) some += bits & 1;
     return sum + some;
   }, 0);
-
-const affordable = (state: State): boolean =>
-  UPGRADE_IDS.some((id) => state.ups[id] < topOf(state, id) && state.cash >= costOf(state, id));
-const nextHull = (state: State): boolean =>
-  state.cash >= (HULLS[state.hull + 1]?.cost ?? Number.POSITIVE_INFINITY);
 
 /** The few things over the sea. */
 function dress() {
@@ -172,6 +262,26 @@ function dress() {
     byId('hold'),
     'full',
     on((s) => s.hold >= holdOf(s) && s.swirl <= 0, false),
+  );
+  const share = (s: State) => s.fuel / tankOf(s);
+  live.fill(byId('petrol'), on(share, 0));
+  live.text(
+    byId('litres'),
+    on((s) => `Xăng ${Math.ceil(s.fuel)} lít`, ''),
+  );
+  live.flag(
+    byId('fuel'),
+    'low',
+    on((s) => share(s) < LOW_FUEL, false),
+  );
+  live.text(
+    byId('clock'),
+    on((s) => clock(s.left / TICK_RATE), ''),
+  );
+  live.flag(
+    byId('clock'),
+    'last',
+    on((s) => s.left <= LAST_S * TICK_RATE, false),
   );
   live.text(
     byId('bay-name'),
@@ -209,49 +319,6 @@ function dress() {
     },
   );
 
-  const door = (
-    id: Door,
-    name: string,
-    when: (s: State) => boolean,
-    fresh: (s: State) => string,
-  ) => {
-    const node = el(
-      'button',
-      { class: `door ${id}`, label: name, onclick: () => turn(id) },
-      pic(doorPicture(id)),
-      el('span', {}, name),
-    );
-    live.flag(
-      node,
-      'away',
-      on((s) => !when(s), true),
-    );
-    live.watch(on(fresh, ''), (mark) => {
-      node.dataset.fresh = mark;
-    });
-    return node;
-  };
-  byId('doors').append(
-    door(
-      'shop',
-      'Nâng cấp',
-      (s) => s.cash >= 25 || s.hull > 0 || UPGRADE_IDS.some((id) => s.ups[id] > 0),
-      (s) => (nextHull(s) ? 'hull' : affordable(s) ? 'yes' : ''),
-    ),
-    door(
-      'chart',
-      'Hải đồ',
-      (s) => s.reached > 0,
-      (s) => (s.reached > known.chart ? 'yes' : ''),
-    ),
-    door(
-      'book',
-      'Sổ biển',
-      (s) => bookOf(s) > 0,
-      (s) => (bookOf(s) > known.book ? 'yes' : ''),
-    ),
-  );
-
   const whirl = byId<HTMLButtonElement>('whirl');
   whirl.append(pic(upgradePicture('swirl')));
   whirl.addEventListener('pointerdown', () => act({ act: 'swirl' }));
@@ -275,16 +342,12 @@ function dress() {
     on((s) => s.kg < 40, true),
   );
 
-  const onward = byId<HTMLButtonElement>('onward');
-  onward.addEventListener('click', () => act({ act: 'sail', bay: now().bay + 1 }));
-  live.text(
-    onward,
-    on((s) => `Ra ${bayOf(s.bay + 1).name}`, ''),
-  );
+  const home = byId<HTMLButtonElement>('home');
+  home.addEventListener('click', () => act({ act: 'home' }));
   live.flag(
-    onward,
+    home,
     'away',
-    on((s) => !(s.reached > s.bay && seaOf(s).done), true),
+    on((s) => s.phase !== 'sea' || !seaOf(s).done, true),
   );
   live.watch(
     () => helm.used || params.has('auto'),
@@ -300,7 +363,6 @@ interface News {
   look: string;
   seconds: number;
   sound?: () => void;
-  go?: () => void;
 }
 
 /** One banner at a time; the rest wait for their turn. */
@@ -329,7 +391,6 @@ const news = {
     const item = this.queue.shift();
     if (!item) return;
     this.left = item.seconds;
-    const { go } = item;
     bannerEl.replaceChildren(
       ...[
         item.pic ? pic(item.pic) : '',
@@ -340,18 +401,6 @@ const news = {
           item.text && el('p', {}, item.text),
           item.more && el('em', {}, item.more),
         ),
-        go
-          ? el(
-              'button',
-              {
-                onclick: () => {
-                  this.left = 0.01;
-                  go();
-                },
-              },
-              'Ra đó',
-            )
-          : '',
       ].filter(Boolean),
     );
     bannerEl.className = `banner ${item.look} on`;
@@ -414,13 +463,38 @@ function happen(event: Event) {
       sale.last = state.tick;
       if (state.hold > 0) break;
       const { raft } = layoutOf(state.bay);
-      const at = view.at(raft.x, raft.y);
+      const done = state.phase === 'yard' ? state.boat : raft;
+      const at = view.at(done.x, done.y);
       rise(`+${money(sale.cash)}`, at.x, at.y - 30, 'cash');
       byId('cash').classList.remove('up');
       void byId('cash').offsetWidth;
       byId('cash').classList.add('up');
       break;
     }
+    case 'can': {
+      sounds.play('gulp', { rate: 1.2, gain: 0.7 });
+      sounds.play('ready', { rate: 1.25, gain: 0.5 });
+      const at = view.at(event.x, event.y);
+      rise(`+${decimal(tankOf(state) * CAN.share)} lít`, at.x, at.y - 20, 'petrol');
+      break;
+    }
+    case 'home':
+      sounds.play(event.why === 'fuel' ? 'no' : 'horn', { rate: 0.8 });
+      helm.let();
+      helm.reset();
+      if (params.has('auto')) break;
+      stampEl.textContent = ENDINGS[event.why];
+      stampEl.classList.add('on');
+      landing = LANDING_S;
+      break;
+    case 'out':
+      view.reset(state);
+      cast();
+      helm.let();
+      helm.reset();
+      sounds.play('horn', { rate: 1.25, gain: 0.5 });
+      arrive();
+      break;
     case 'swirl':
       sounds.play('swirl');
       break;
@@ -474,7 +548,6 @@ function happen(event: Event) {
       news.tell({
         ...{ title: `Mở ${bayOf(event.bay).name}`, text: bayOf(event.bay).says },
         ...{ look: 'open', seconds: 7, sound: () => sounds.play('open') },
-        go: () => act({ act: 'sail', bay: event.bay }),
       });
       break;
     case 'clear':
@@ -505,22 +578,25 @@ function happen(event: Event) {
           ...{ pic: hullPicture(event.hull), title: `${hull.name} hạ thủy!`, text: hull.says },
           ...{ look: 'hull', seconds: 5 },
         });
-      if (innerWidth < 900 && !params.has('auto')) pages.open(null);
       break;
     }
     case 'sailed':
       view.reset(state);
       known.chart = Math.max(known.chart, state.reached);
-      if (!params.has('auto')) pages.open(null);
-      sounds.play('horn', { rate: 1.25, gain: 0.5 });
-      document.body.classList.remove('arrive');
-      void document.body.offsetWidth;
-      document.body.classList.add('arrive');
+      if (!ashoreEl.hidden) dock(state);
+      arrive();
       break;
     case 'no':
       sounds.play('no', { gain: 0.6 });
       break;
   }
+}
+
+/** The water flashes in as the boat gets to another place. */
+function arrive() {
+  document.body.classList.remove('arrive');
+  void document.body.offsetWidth;
+  document.body.classList.add('arrive');
 }
 
 function card(look: string, button: string, done: () => void, ...content: HTMLElement[]) {
@@ -532,6 +608,7 @@ function card(look: string, button: string, done: () => void, ...content: HTMLEl
     el('div', { class: `card ${look}` }, ...content, el('button', { onclick: shut }, button)),
   );
   veilEl.hidden = false;
+  rest();
 }
 
 function letter(i: number) {
@@ -562,12 +639,9 @@ function welcome({ away }: State) {
 
 window.addEventListener('keydown', (e) => {
   if (!app.runner.state || e.repeat) return;
-  if (e.key === 'Escape') pages.open(null);
-  else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) act({ act: 'swirl' });
-  else if (e.key === 'e' || e.key === 'Tab') {
-    e.preventDefault();
-    turn('shop');
-  }
+  if (e.target instanceof HTMLButtonElement) return;
+  if (e.key === ' ') act({ act: 'swirl' });
+  else if (e.key === 'Enter' && !ashoreEl.hidden) act({ act: 'out' });
 });
 
 /** `?demo&auto`: the computer steers and buys. */
@@ -612,7 +686,8 @@ declare global {
       at(x: number, y: number): { x: number; y: number };
       skip(seconds: number, auto?: boolean): void;
       act(input: Input): void;
-      open(door: Door | null): void;
+      /** Ends the trip at once, in `?demo`, and opens this page of the yard. */
+      open(door: Door): void;
       letter(i: number): void;
       /** Where something of this bay lies. */
       spot(what: 'raft' | 'net' | 'find' | 'letter'): { x: number; y: number };
@@ -626,7 +701,13 @@ window.votRac = {
   at: (x, y) => view.at(x, y),
   skip: (seconds, auto = true) => skip(seconds, auto),
   act,
-  open: (door) => pages.open(door),
+  open(door) {
+    if (!params.has('demo')) return;
+    const state = now();
+    if (state.phase === 'sea') goHome(state, 'time', () => {});
+    dock(state);
+    pages.open(door);
+  },
   letter,
   spot(what) {
     const { raft, nets, finds, letter: bottle } = layoutOf(now().bay);
@@ -639,3 +720,73 @@ window.votRac = {
   },
   state: () => app.runner.state,
 };
+
+const byTouch = matchMedia('(pointer: coarse)').matches;
+const sailing = () => !!app.runner.state && now().phase === 'sea' && veilEl.hidden;
+const docked = () => !!app.runner.state && !ashoreEl.hidden && veilEl.hidden;
+/** The first trip is over: what is taught on the water has had its time. */
+const landed = () => !!app.runner.state && (now().phase === 'yard' || now().trip.no > 1);
+/** The box around the boat, this many times its size. */
+const boatBox = (times: number) => {
+  const { boat } = now();
+  return boxAround(view.at(boat.x, boat.y), hullOf(now()).r * view.camera.scale * times);
+};
+const boxOf = (node: Element | null | undefined) => {
+  if (!node) return [];
+  const { left: x, top: y, width: w, height: h } = node.getBoundingClientRect();
+  return [{ x, y, w, h }];
+};
+/** The cans that can be seen, clear of what lies over the edges of the sea. */
+const cansInSight = () =>
+  now()
+    .cans.map(({ x, y }) => view.at(x, y))
+    .filter(({ x, y }) => x > 40 && x < innerWidth - 40 && y > 190 && y < innerHeight - 36)
+    .map((at) => boxAround(at, view.camera.scale * 2.4));
+
+createGuide({
+  id: 'vot-rac',
+  known: () => !!app.runner.state && (landed() || now().kg > 40),
+  hold: app.wait,
+  steps: [
+    {
+      text: byTouch ? 'Kéo ngón tay để lái thuyền.' : 'Đưa chuột tới đâu, thuyền chạy tới đó.',
+      at: () => boatBox(3),
+      open: true,
+      when: sailing,
+      done: () => !!app.runner.state && (now().hold > 0 || landed()),
+    },
+    {
+      text: 'Rác lọt vào vòng trắng quanh thuyền thì tự bay vào khoang.',
+      at: () => boatBox(5),
+      hand: false,
+      when: sailing,
+    },
+    {
+      text: 'Hết giờ hoặc hết xăng là hết chuyến. Hút bình xăng đỏ để chạy thêm.',
+      at: () => [...boxOf(byId('clock')), ...boxOf(byId('fuel')), ...cansInSight()],
+      hand: false,
+      when: () => sailing() && now().fuel < tankOf(now()) * 0.85,
+    },
+    {
+      text: 'Khoang gần đầy, chạy về sát bè để bán.',
+      at: '#hold',
+      open: true,
+      hand: false,
+      when: () => sailing() && now().hold >= holdOf(now()) * 0.85,
+      done: () => !!app.runner.state && (now().trip.cash > holdOf(now()) * 0.7 || landed()),
+    },
+    {
+      text: 'Hết chuyến thì nâng cấp. Chạm giá để mua.',
+      at: () => boxOf(document.querySelector('#page .gear .price:not([aria-disabled="true"])')),
+      when: docked,
+      change: () => Object.values(now().ups).join(),
+    },
+    {
+      text: 'Mua xong thì ra khơi tiếp.',
+      at: '.ways .out',
+      open: true,
+      when: docked,
+      done: () => !!app.runner.state && now().phase === 'sea',
+    },
+  ],
+});

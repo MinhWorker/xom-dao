@@ -6,6 +6,59 @@ import type { NewsEntry } from './news.js';
  */
 export const ENTRIES: readonly NewsEntry[] = [
   {
+    id: 'dan-kien-dien-mao-moi',
+    kind: 'Cập nhật',
+    title: 'Đàn Kiến Tha Mồi: diện mạo mới',
+    date: '2026-12-30',
+    gameId: 'dan-kien',
+    pictures: [
+      { files: ['dan-kien-san'], alt: 'Đàn kiến tha mồi trên sân gạch đầy nắng, cạnh chậu hoa' },
+      { files: ['dan-kien-khach'], alt: 'Kiến tha bim bim qua phòng khách, cạnh xe đồ chơi' },
+      { files: ['dan-kien-phong'], alt: 'Các phòng trong tổ kiến được dựng lại' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Cả ngôi nhà, đàn kiến và mọi món mồi đều được dựng lại bằng hình 3D, có nắng qua cửa sổ và bóng đổ thật.',
+      },
+      {
+        kind: 'points',
+        items: [
+          {
+            head: 'Biển tên khu',
+            text: 'cho thấy món đặc biệt của khu và đàn kiến còn thiếu bao nhiêu sức để khiêng nó.',
+          },
+          { head: 'Số trên nút tổ kiến', text: 'báo có bao nhiêu phòng đủ mồi để đào.' },
+          { head: 'Hướng dẫn', text: 'chỉ từng bước cho người mới vào chơi.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'thuoc-bac-keo-tha',
+    kind: 'Cập nhật',
+    title: 'Tiệm Thuốc Bắc: bếp cháy thật',
+    date: '2026-12-30',
+    gameId: 'thuoc-bac',
+    pictures: [
+      { files: ['thuoc-bac-keo'], alt: 'Củ sâm đang được thả vào nồi sôi trên bếp lửa to' },
+    ],
+    body: [
+      {
+        kind: 'text',
+        text: 'Lửa liếm quanh nồi, nước sôi sùng sục, còn vị thuốc thì cầm lên thả vào nồi.',
+      },
+      {
+        kind: 'points',
+        items: [
+          { head: 'Thanh lửa', text: 'kéo lên cho lửa lớn, kéo xuống cho riu riu.' },
+          { head: 'Nhãn vị thuốc', text: 'mỗi vị kể nó hợp gì, ưa nấu kiểu nào, để đoán bài.' },
+          { head: 'Có người chỉ', text: 'lần đầu vào tiệm sẽ được dẫn nấu chén trà gừng.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'lo-ren',
     kind: 'Game mới',
     title: 'Lò Rèn Cuối Xóm',

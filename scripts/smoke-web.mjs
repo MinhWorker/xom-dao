@@ -322,13 +322,21 @@ const SCENARIOS = {
   'thuoc-bac': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
     await until('the shop on the server', run);
+    const drag = async (from, to) => {
+      const [a, b] = [await page.locator(from).boundingBox(), await page.locator(to).boundingBox()];
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+      await page.mouse.up();
+    };
     const brew = async (fire) => {
-      await page.click(`[data-fire="${fire}"]`);
+      await drag('#fires .knob', `[data-fire="${fire}"]`);
       await page.click('#cook');
       await sleep(500);
       await page.click('#cook');
     };
-    for (const id of ['gung', 'duong']) await page.click(`[data-item="${id}"]`);
+    await drag('[data-item="gung"]', '#pot');
+    await page.click('[data-item="duong"]');
     // The right ingredients on too big a fire, then on the right one.
     await brew(3);
     await until('a brew that failed', async () => (await run()).tried[0]?.verdict.kind === 'fire');
@@ -339,7 +347,7 @@ const SCENARIOS = {
     await page.click('[data-recipe="mut-gung"]');
     await page.click('.ask-hint');
     await until('the hint', async () => (await run()).hints['mut-gung'] === 1);
-    return 'burnt a tea, brewed it right and asked for a hint';
+    return 'dragged ginger in, burnt a tea, brewed it right and asked for a hint';
   },
   sudoku: async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;
@@ -540,7 +548,7 @@ const SCENARIOS = {
     const { hold } = await until(
       'some trash on board',
       async () => {
-        await page.mouse.move(300, 330);
+        await page.mouse.move(300, 330, { steps: 3 });
         const now = await sea();
         return now.hold >= 60 && now;
       },
@@ -561,11 +569,13 @@ const SCENARIOS = {
       },
       40,
     );
-    await page.click('.door.shop');
-    await page.click('.gear li:nth-child(3) .price');
+    await until('the trip to end', async () => (await sea()).phase === 'yard', 120);
+    const { trip } = await sea();
+    await page.click('.gear li:nth-child(5) .price');
     await until('the larger hold', async () => (await sea()).ups.hold === 1);
-    await page.click('#page .close');
-    return `took ${Math.round(hold)} kg out of the sea, sold it and bought a larger hold`;
+    await page.click('.ways .out');
+    await until('the next trip', async () => (await sea()).trip.no === trip.no + 1);
+    return `took ${Math.round(hold)} kg out of the sea, sold it, ended the trip by ${trip.end} and bought a larger hold`;
   },
   'mua-roi-bong': async ({ page, state }) => {
     const run = async () => (await state()).players[0]?.view?.state;

@@ -1,16 +1,17 @@
-/** `?demo` with a scene set up: `&bay=2&hull=3&clean=0.6&cash=500&levels=4`. */
+/** `?demo` with a scene set up: `&bay=2&hull=3&clean=0.6&cash=500&levels=4&fuel=0.5&left=30&yard`. */
 import { layoutOf } from '../server/game/bays.js';
 import { UPGRADE_IDS } from '../server/game/content.js';
-import { cleanOf, seaOf, topOf } from '../server/game/economy.js';
-import type { State } from '../server/game/model.js';
+import { cleanOf, seaOf, tankOf, topOf } from '../server/game/economy.js';
+import { type State, TICK_RATE } from '../server/game/model.js';
 import { step } from '../server/game/rules.js';
-import { isGone, newSea, take } from '../server/game/sea.js';
+import { goHome, goOut, isGone, newSea, seaStep, take } from '../server/game/sea.js';
 
 export function prepare(state: State, params: URLSearchParams) {
   const number = (name: string) => Number(params.get(name) ?? 0);
   const still = () => {};
   const bay = number('bay');
   state.hull = number('hull');
+  state.phase = 'yard';
   for (const id of UPGRADE_IDS)
     if (id !== 'fleet') state.ups[id] = Math.min(topOf(state, id), number('levels'));
   if (bay > 0) {
@@ -42,8 +43,13 @@ export function prepare(state: State, params: URLSearchParams) {
       if (cleanOf(state, state.bay) >= clean) break;
       if (!isGone(seaOf(state), i)) take(state, i);
     }
-    step(state, [], still);
+    seaStep(state, still);
   }
+  state.trip.no = 0;
+  goOut(state);
+  if (params.has('fuel')) state.fuel = tankOf(state) * number('fuel');
+  if (params.has('left')) state.left = number('left') * TICK_RATE;
+  if (params.has('yard')) goHome(state, 'time', still);
   state.cash = number('cash');
   state.hold = 0;
 }

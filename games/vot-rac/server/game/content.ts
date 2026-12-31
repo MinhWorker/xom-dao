@@ -52,37 +52,41 @@ export interface Hull {
   reach: number;
   hold: number;
   pull: number;
+  /** Litres of petrol a second at full speed. */
+  burn: number;
 }
 
 /** Costs and prices are in thousands of đồng. */
 export const HULLS: readonly Hull[] = [
   {
     ...{ name: 'Thúng chèo', says: 'Hút rác nhỏ: túi, chai, lon, dép' },
-    ...{ cost: 0, r: 1, sight: 21, speed: 6.6, reach: 2.7, hold: 130, pull: 9 },
+    ...{ cost: 0, r: 1, sight: 21, speed: 6.6, reach: 2.7, hold: 130, pull: 9, burn: 1 },
   },
   {
     ...{ name: 'Thúng máy', says: 'Hút được lốp xe, can nhựa, thùng xốp' },
-    ...{ cost: 900, r: 1.35, sight: 26, speed: 7.6, reach: 3.1, hold: 330, pull: 18 },
+    ...{ cost: 900, r: 1.35, sight: 26, speed: 7.6, reach: 3.1, hold: 330, pull: 18, burn: 1.25 },
   },
   {
     ...{ name: 'Ghe bầu', says: 'Hút được lưới rách, thùng phuy, tivi' },
-    ...{ cost: 12000, r: 1.9, sight: 34, speed: 9.4, reach: 3.9, hold: 900, pull: 44 },
+    ...{ cost: 12000, r: 1.9, sight: 34, speed: 9.4, reach: 3.9, hold: 900, pull: 44, burn: 1.6 },
   },
   {
     ...{ name: 'Tàu cá', says: 'Hút được tủ lạnh, xe máy, bè tre' },
-    ...{ cost: 110000, r: 2.8, sight: 46, speed: 12, reach: 5.2, hold: 2500, pull: 110 },
+    ...{ cost: 110000, r: 2.8, sight: 46, speed: 12, reach: 5.2, hold: 2500, pull: 110, burn: 2 },
   },
   {
     ...{ name: 'Tàu hút', says: 'Hút được xe hơi, ca nô, container' },
-    ...{ cost: 900000, r: 4.2, sight: 64, speed: 15.5, reach: 7, hold: 7000, pull: 290 },
+    ...{ cost: 900000, r: 4.2, sight: 64, speed: 15.5, reach: 7, hold: 7000, pull: 290, burn: 2.4 },
   },
   {
     ...{ name: 'Tàu mẹ', says: 'Hút được cả xác tàu' },
-    ...{ cost: 6e6, r: 6.2, sight: 90, speed: 21, reach: 9.8, hold: 19000, pull: 780 },
+    ...{ cost: 6e6, r: 6.2, sight: 90, speed: 21, reach: 9.8, hold: 19000, pull: 780, burn: 2.9 },
   },
 ];
 
 export const UPGRADE_IDS = [
+  'tank',
+  'thrift',
   'reach',
   'pull',
   'hold',
@@ -107,6 +111,8 @@ export interface Upgrade {
 }
 
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
+  tank: { name: 'Bình xăng', says: 'Chở nhiều xăng hơn', cost: 26, grow: 1.5, perHull: 5 },
+  thrift: { name: 'Máy bớt hao', says: 'Tốn ít xăng hơn', cost: 38, grow: 1.52, perHull: 5 },
   reach: { name: 'Miệng hút', says: 'Hút xa hơn', cost: 40, grow: 1.52, perHull: 5 },
   pull: { name: 'Máy bơm', says: 'Hút nhanh hơn', cost: 32, grow: 1.5, perHull: 5 },
   hold: { name: 'Khoang chứa', says: 'Chở nhiều hơn', cost: 28, grow: 1.5, perHull: 5 },

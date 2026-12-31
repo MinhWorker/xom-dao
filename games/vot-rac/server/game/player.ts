@@ -1,7 +1,17 @@
 /** A computer player, for the simulator, demos and pictures. */
 import { around, layoutOf } from './bays.js';
 import { HULLS, SPAN, TRASH, UPGRADE_IDS } from './content.js';
-import { cleanOf, costOf, holdOf, hullOf, reachOf, seaOf, speedOf, topOf } from './economy.js';
+import {
+  cleanOf,
+  costOf,
+  holdOf,
+  hullOf,
+  reachOf,
+  seaOf,
+  speedOf,
+  tankOf,
+  topOf,
+} from './economy.js';
 import { FULL, type Input, type State } from './model.js';
 import { clearAt, isGone, sizeOf } from './sea.js';
 import { OPENS, RAFT } from './tuning.js';
@@ -72,9 +82,17 @@ export function steer(state: State): Input[] {
   const sea = seaOf(state);
   const { boat } = state;
   const inputs: Input[] = [];
+  if (state.phase === 'yard') return [];
   if (state.work >= 0) return [{ act: 'go', x: 0, y: 0 }];
   const near = reachOf(state) * 3;
   if (state.charge >= 1 && !sea.done) inputs.push({ act: 'swirl' });
+  // Short of petrol, a can comes first; a close one is always worth the way.
+  const share = state.fuel / tankOf(state);
+  const can = state.cans
+    .map((at) => ({ at, way: Math.sqrt((at.x - boat.x) ** 2 + (at.y - boat.y) ** 2) }))
+    .sort((a, b) => a.way - b.way)[0];
+  if (can && share < 0.8 && (share < 0.45 || can.way < near))
+    return [...inputs, toward(state, can.at.x, can.at.y)];
   const wanted = [
     ...layout.nets.filter((_, i) => !((sea.nets >> i) & 1)),
     ...layout.finds.filter((f, i) => !((sea.finds >> i) & 1) && clearAt(state, f.x, f.y)),
@@ -92,8 +110,16 @@ export function steer(state: State): Input[] {
   return [...inputs, toward(state, goal.x, goal.y)];
 }
 
-/** One thing to buy or a bay to go to, or nothing yet. */
+/** Between two trips: one thing to buy, a bay to go to, or off again. During one, nothing but the way home. */
 export function shop(state: State): Input | null {
+  if (state.phase === 'yard') return purchase(state) ?? { act: 'out' };
+  const sea = seaOf(state);
+  const { finds, nets } = layoutOf(state.bay);
+  const all = sea.finds === 2 ** finds.length - 1 && sea.nets === 2 ** nets.length - 1;
+  return sea.done && all ? { act: 'home' } : null;
+}
+
+function purchase(state: State): Input | null {
   const next = HULLS[state.hull + 1];
   if (next && state.cash >= next.cost) return { act: 'hull' };
   const farther = state.reached > state.bay;

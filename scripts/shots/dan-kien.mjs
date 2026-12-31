@@ -40,7 +40,7 @@ export default [
       await page.mouse.move((nest.x + food.x) / 2, nest.y + 14, { steps: 6 });
       await page.mouse.move(food.x, food.y, { steps: 6 });
       await page.mouse.up();
-      await sleep(6200);
+      await sleep(3600);
     },
     { crop: { x: 0, y: 84, w: 520 } },
   ),
@@ -79,22 +79,22 @@ export default [
       s.stomp = null;
       s.stompIn = 0;
     });
-    await sleep(1900);
+    await sleep(2500);
   }),
   scene(
     'ke-thu',
     'demo=9&zone=2&food=40000&auto',
-    async ({ page, until, sleep }) => {
+    async ({ page, sleep }) => {
       await page.evaluate(() => {
-        window.danKien.skip(20);
-        const s = window.danKien.state();
+        const { skip, state } = window.danKien;
+        skip(20);
+        const s = state();
         s.foeIn = s.foeIn.map((_, i) => (i ? 999 : 0));
         s.stompIn = 999;
+        const fight = () => state().foes.some(({ hp, max }) => hp < max * 0.75);
+        for (let i = 0; i < 600 && !fight(); i++) skip(0.2);
       });
-      await until('a fight', () =>
-        page.evaluate(() => window.danKien.state().foes.some(({ hp, max }) => hp < max * 0.75)),
-      );
-      await sleep(200);
+      await sleep(900);
     },
     { crop: { x: 150, y: 90, w: 520 } },
   ),

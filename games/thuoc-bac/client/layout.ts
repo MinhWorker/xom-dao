@@ -13,8 +13,13 @@ export interface Layout {
   cabinet: Box;
   /** The cabinet's tabs, clear of the Hub's corner. */
   tabs: Box;
-  /** Drawers in a row, and how wide each is: as large as lets all of them show, if they can. */
-  cols: number;
+  /** What is said of the thing last touched, over the drawers. */
+  note: Box;
+  /**
+   * How wide a drawer is, and how many stand beside each other: in a row where the cabinet scrolls up
+   * and down, on top of each other where it scrolls sideways, as it does under a `tall` window's stage.
+   */
+  lanes: number;
   tile: number;
   book: Box;
   talk: Box;
@@ -31,6 +36,8 @@ const DRAWERS = 26;
 const AROUND = 32;
 const GAP = 6;
 const NARROWEST = 60;
+/** The least of a `tall` cabinet's drawers. */
+const LOWEST = 56;
 export const DRAWER_SHAPE = 1.12;
 
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
@@ -39,7 +46,7 @@ const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(
 export function layout(w: number, h: number, hub: { width: number; height: number }): Layout {
   const tall = h > w;
   const cw = tall ? w : clamp(w * 0.44, 290, 720);
-  const ch = tall ? Math.round(h * 0.42) : h;
+  const ch = tall ? Math.round(clamp(h - (w / 380) * 386 - 14, h * 0.42, h * 0.48)) : h;
   const stage: Box = tall ? { x: 0, y: 0, w, h: h - ch } : { x: 0, y: 0, w: w - cw, h };
   const cabinet: Box = { x: w - cw, y: h - ch, w: cw, h: ch };
   const u = Math.min(stage.w / 380, (stage.h - (tall ? 14 : 0)) / 386, 2.1);
@@ -56,14 +63,23 @@ export function layout(w: number, h: number, hub: { width: number; height: numbe
   const top = Math.max(tall ? hub.height : 0, 48 * u) + 6 * u;
   const tabTop = tall ? 0 : 6;
   const tabsH = tall ? 44 : Math.max(44, hub.height - 6);
+  const noteH = Math.round(cw < 350 ? 84 : clamp(cw * 0.178, 66, 100));
   const wide = (cols: number) => (cw - AROUND - GAP * (cols - 1)) / cols;
-  const room = ch - tabTop - tabsH - AROUND;
-  let cols = 3;
-  while (
-    wide(cols + 1) >= NARROWEST &&
-    Math.ceil(DRAWERS / cols) * (wide(cols) * DRAWER_SHAPE + GAP) > room
-  )
-    cols++;
+  const room = ch - tabTop - tabsH - noteH - AROUND;
+  let lanes: number;
+  let tile: number;
+  if (tall) {
+    lanes = Math.max(1, Math.floor((room + GAP) / (LOWEST * DRAWER_SHAPE + GAP)));
+    tile = Math.min(112, ((room + GAP) / lanes - GAP) / DRAWER_SHAPE);
+  } else {
+    lanes = 3;
+    while (
+      wide(lanes + 1) >= NARROWEST &&
+      Math.ceil(DRAWERS / lanes) * (wide(lanes) * DRAWER_SHAPE + GAP) > room
+    )
+      lanes++;
+    tile = wide(lanes);
+  }
   return {
     tall,
     u,
@@ -75,15 +91,21 @@ export function layout(w: number, h: number, hub: { width: number; height: numbe
       w: cabinet.w - 20 - (tall ? 0 : hub.width),
       h: tabsH,
     },
-    cols,
-    tile: wide(cols),
+    note: {
+      x: cabinet.x + 8,
+      y: cabinet.y + tabTop + tabsH + (tall ? 0 : 6),
+      w: cabinet.w - 16,
+      h: noteH,
+    },
+    lanes,
+    tile,
     book: box(8 * u, 6 * u, 132, 42),
     talk: { x: 6 * u, y: top, w: stage.w - 14 * u, h: 64 * u },
-    bases: box(8 * u, floor - 220 * u, 52, 220),
+    bases: box(6 * u, floor - 254 * u, 56, 254),
     pot: box(cx - 88 * u, floor - 200 * u, 176, 200),
     slots: box(cx - 107 * u, floor - 254 * u, 214, 50),
     fan: box(cx + 50 * u, floor - 62 * u, 54, 62),
-    fires: box(right - 94 * u, floor - 182 * u, 94, 116),
+    fires: box(right - 92 * u, floor - 254 * u, 94, 188),
     cook: box(right - 94 * u, floor - 58 * u, 94, 58),
   };
 }
