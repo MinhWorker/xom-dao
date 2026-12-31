@@ -25,7 +25,12 @@ export class Scale {
     private readonly root: HTMLElement,
     private readonly actions: ScaleActions,
   ) {
-    this.knob = el('div', { class: 'knob', label: 'Lửa' });
+    // All its pictures stay in: Safari sends no more of a touch once what it began on is gone.
+    this.knob = el(
+      'div',
+      { class: 'knob', label: 'Lửa' },
+      ...Array.from({ length: FIRES }, (_, fire) => pic(flame(fire))),
+    );
     this.knob.setAttribute('role', 'slider');
     this.knob.setAttribute('aria-orientation', 'vertical');
     this.knob.setAttribute('aria-valuemin', '0');
@@ -54,15 +59,16 @@ export class Scale {
       ),
     );
     root.addEventListener('pointerdown', (e) => {
-      if (e.button || this.pointer >= 0 || !actions.free()) return;
+      if (e.button || !e.isPrimary || !actions.free()) return;
       this.pointer = e.pointerId;
+      if (e.isTrusted) root.setPointerCapture(e.pointerId);
       root.classList.add('held');
       this.follow(e);
     });
     window.addEventListener('pointermove', (e) => {
       if (e.pointerId === this.pointer) this.follow(e);
     });
-    for (const type of ['pointerup', 'pointercancel'] as const)
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
       window.addEventListener(type, (e) => {
         if (e.pointerId === this.pointer) this.release();
       });
@@ -118,7 +124,8 @@ export class Scale {
     }
     if (this.fire === fire) return;
     this.fire = fire;
-    this.knob.replaceChildren(pic(flame(fire)));
+    for (const [i, picture] of [...this.knob.children].entries())
+      picture.toggleAttribute('hidden', i !== fire);
     this.knob.setAttribute('aria-valuenow', String(fire));
     this.knob.setAttribute('aria-valuetext', FIRE_NAMES[fire] ?? '');
     for (const mark of this.root.querySelectorAll<HTMLElement>('[data-fire]'))

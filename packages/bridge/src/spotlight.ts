@@ -100,6 +100,12 @@ export function joinSpots(spots: readonly LightBox[]): LightBox[] {
   return joined;
 }
 
+/** What is light on the dark screen around `spots`. */
+const litOf = (spots: readonly LightBox[]) =>
+  joinSpots(
+    spots.map(({ x, y, w, h }) => ({ x: x - PAD, y: y - PAD, w: w + PAD * 2, h: h + PAD * 2 })),
+  );
+
 /** Where a note of `size` goes: beside the spots, in the window and clear of the Hub's corner. */
 export function placeNote(
   spots: readonly LightBox[],
@@ -248,14 +254,7 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
     all.hidden = spots === null;
     if (!spots) return;
     const open = step.open === true;
-    const lit = joinSpots(
-      spots.map(({ x, y, w, h }) => ({
-        x: x - PAD,
-        y: y - PAD,
-        w: w + PAD * 2,
-        h: h + PAD * 2,
-      })),
-    );
+    const lit = litOf(spots);
     light(lit, open, !open || step.hand !== false);
     const first = spots[0];
     const last = spots.at(-1);
@@ -294,7 +293,7 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
     if (performance.now() - since >= LEAST) step?.onNext?.();
   };
 
-  /** Lets a touch through only to the lit spot and the note. */
+  /** Lets a touch through only to what is lit and to the note. */
   function guard(e: Event) {
     if (!step || step.open || e.composedPath().includes(host)) return;
     const spots = spotsOf();
@@ -305,9 +304,8 @@ export function createSpotlight(options: SpotlightOptions = {}): Spotlight {
       const box =
         type === 'click' && detail === 0 ? (e.target as Element).getBoundingClientRect?.() : null;
       const [px, py] = box ? [box.x + box.width / 2, box.y + box.height / 2] : [x, y];
-      const inside = (s: LightBox) =>
-        px >= s.x - PAD && px <= s.x + s.w + PAD && py >= s.y - PAD && py <= s.y + s.h + PAD;
-      if (spots.some(inside)) return;
+      const inside = (s: LightBox) => px >= s.x && px <= s.x + s.w && py >= s.y && py <= s.y + s.h;
+      if (litOf(spots).some(inside)) return;
     } else if (e.type === 'click') go();
     e.preventDefault();
     e.stopImmediatePropagation();

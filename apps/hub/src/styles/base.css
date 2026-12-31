@@ -11,6 +11,11 @@ body,
   height: 100%;
 }
 
+/* A double tap doesn't zoom; two fingers still do. */
+html {
+  touch-action: manipulation;
+}
+
 body {
   zoom: var(--hud-scale);
   background: var(--bg);

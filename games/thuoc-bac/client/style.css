@@ -59,6 +59,9 @@
   padding: 0;
   -webkit-tap-highlight-color: transparent;
 }
+html {
+  touch-action: manipulation;
+}
 html,
 body {
   height: 100%;
@@ -113,6 +116,7 @@ h3 {
 .stage {
   position: fixed;
   overflow: hidden;
+  touch-action: none;
 }
 fieldset {
   border: 0;
@@ -395,6 +399,9 @@ fieldset {
   transition:
     bottom 0.18s ease-out,
     scale 0.12s;
+}
+.knob .pic {
+  pointer-events: none;
 }
 .held .knob {
   scale: 1.14;

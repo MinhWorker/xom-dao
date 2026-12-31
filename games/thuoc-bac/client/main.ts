@@ -859,13 +859,18 @@ const guide = createGuide({
       done: () => mix.items.includes('duong'),
     },
     {
-      text: 'Kéo lửa lên mức vừa.',
+      text: 'Kéo lửa về mức vừa.',
       at: ['#fires .knob', '[data-fire="2"]'],
       hand: 'drag',
       when: () => brewing() && (mix.fire !== 2 || scale.held),
       done: () => mix.fire === 2 && !scale.held,
     },
-    { text: 'Bấm Nấu.', at: '#cook', when: brewing, done: () => !!cooking || lifted },
+    {
+      text: 'Bấm Nấu.',
+      at: '#cook',
+      when: () => brewing() && mix.items.length > 0,
+      done: () => !!cooking || lifted,
+    },
     {
       text: 'Nhang còn ở đoạn Nhanh thì nhấc nồi. Mỗi bài nấu lâu mau khác nhau.',
       at: ['#cook', '#incense'],

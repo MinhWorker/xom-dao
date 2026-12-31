@@ -331,12 +331,20 @@ const SCENARIOS = {
     };
     const brew = async (fire) => {
       await drag('#fires .knob', `[data-fire="${fire}"]`);
+      if (!(await page.evaluate(() => window.pressed.isConnected)))
+        throw new Error("The fire's knob dropped what the finger held");
       await page.click('#cook');
       await sleep(500);
       await page.click('#cook');
     };
     await drag('[data-item="gung"]', '#pot');
     await page.click('[data-item="duong"]');
+    // What a finger began on must stay in the page: Safari ends the touch without a word otherwise.
+    await page.evaluate(() => {
+      window.addEventListener('pointerdown', (e) => {
+        window.pressed = e.target;
+      });
+    });
     // The right ingredients on too big a fire, then on the right one.
     await brew(3);
     await until('a brew that failed', async () => (await run()).tried[0]?.verdict.kind === 'fire');
