@@ -12,7 +12,7 @@ Chơi một mình. Khách tới đặt vũ khí để đi đánh quái. Chọn v
 - **Khách dặn**: làm đúng ý được thêm 30% tiền công.
 - **Tiền công**: xu, vảy quái và vật liệu.
 
-Khách nào dùng loại vũ khí nấy.
+Khách nào dùng loại vũ khí nấy. Quên cách rèn thì bấm **?** ở lò để ông thợ già chỉ lại.
 
 ## Chọn vật liệu
 

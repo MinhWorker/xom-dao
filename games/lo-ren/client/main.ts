@@ -2,7 +2,7 @@
  * Lò Rèn Cuối Xóm's client. `createSoloApp` runs the rules; the canvas shows the smithy and the
  * fights, the page around it the order, the shelf and the cards. This file turns presses into inputs.
  */
-import { hubCorner } from '@xomdao/bridge';
+import { createSpotlight, hubCorner, type LightBox, type Spotlight } from '@xomdao/bridge';
 import { createSoloApp } from '@xomdao/solo/client';
 import { quenchAt } from '../server/game/craft.js';
 import { ForgeGame } from '../server/game/ForgeGame.js';
@@ -19,11 +19,13 @@ import {
 import { work } from '../server/game/player.js';
 import { Arena } from './arena.js';
 import { el } from './dom.js';
+import { portrait } from './folk.js';
 import { Fx } from './fx.js';
 import { hand } from './hand.js';
 import { along, type Bench, type Box, bench } from './layout.js';
+import { GAUGE, isDone, METAL, type Scene, SEEN, tipOf } from './lesson.js';
 import { madeCard, type Page, Pages, resultCard } from './pages.js';
-import { Pictures } from './pictures.js';
+import { dataUrl, Pictures } from './pictures.js';
 import { Smithy } from './smithy.js';
 import { sounds } from './sound.js';
 import { glow } from './steel.js';
@@ -68,7 +70,18 @@ let press: { id: number; since: number; x: number; y: number } | null = null;
 let held = false;
 let touched = { x: -1, at: 0 };
 let puffs = 0;
+/** The lesson that is on, and what has been read. */
+let lesson: { read: Set<string>; light: Spotlight } | null = null;
+/** The level to go back to once in the shop again, after a lesson; 0 for none. */
+let back = 0;
+/** The lesson holds the clock, and is just about to change that. */
+let stopped = false;
+let turning = false;
+/** Hundredths of the arm behind the last blow of this shaping; -1 before the first. */
+let blow = -1;
 let shown = '';
+/** The order on screen. */
+let level = -1;
 
 const app = createSoloApp({
   game: new ForgeGame(),
@@ -81,15 +94,22 @@ const app = createSoloApp({
     pages.open = mixing;
     pages.settle(state);
     enter(state);
+    if (!lesson && state.made === 0 && TEACHES && !seen()) teach(0);
   },
   onEvent: happen,
   onFrame(state, dt) {
     if (!state) return;
     enter(state);
     draw(state, app.runner.paused ? 0 : dt);
+    if (lesson) guide(state);
+    else if (back > 0 && phase === 'home') {
+      app.act({ act: 'level', n: back });
+      back = 0;
+    }
   },
   onOver() {},
   onPause(paused) {
+    if (turning) return;
     letGo();
     // Only the work is against the clock.
     if (paused && !app.runner.state?.job) window.setTimeout(() => app.pause(false));
@@ -125,6 +145,12 @@ const pages = new Pages(byId('home'), byId('page'), byId('purse'), {
     sounds.play('page');
     pages.draw(state);
   },
+  teach() {
+    const state = app.runner.state;
+    if (!state || lesson) return;
+    teach(state.level);
+    app.act({ act: 'level', n: 0 });
+  },
 });
 
 const arena = new Arena(pictures, fx, tell);
@@ -146,6 +172,74 @@ function prepare(state: State) {
       if (id) into[id] = Number(count ?? 1);
     }
   state.alloys = params.get('alloys')?.split(',') ?? state.alloys;
+}
+
+// ---------------------------------------------------------------- the lesson
+
+/** Not for tests and pictures, unless they ask for it. */
+const TEACHES = params.has('guide') || !(params.has('demo') || params.has('harness'));
+
+function seen(): boolean {
+  try {
+    return localStorage.getItem(SEEN) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function teach(from: number) {
+  back = from;
+  const light = createSpotlight({ onSkip: endLesson, face: dataUrl(portrait('tho')) });
+  lesson = { read: new Set(), light };
+  mixing = null;
+  pages.bare = true;
+  pages.clear();
+}
+
+function endLesson() {
+  if (!lesson) return;
+  lesson.light.remove();
+  lesson = null;
+  stop(false);
+  pages.bare = false;
+  try {
+    localStorage.setItem(SEEN, '1');
+  } catch {}
+}
+
+/** Holds the run's clock for the lesson, or lets it go on. */
+function stop(on: boolean) {
+  if (stopped === on) return;
+  stopped = on;
+  turning = true;
+  app.pause(on);
+  turning = false;
+}
+
+/** The clock stands until the metal is dipped or lifted by the player's own hand. */
+const waits = () => stopped && ['quench-dip', 'quench-lift'].includes(lesson?.light.id ?? '');
+
+function boxOf(name: string): LightBox | string {
+  if (name === GAUGE) return at.gauge;
+  if (name === METAL) return { x: at.x, y: at.y - 58 * at.u, w: at.long, h: 116 * at.u };
+  return name;
+}
+
+function guide(state: State) {
+  if (!lesson || !phase) return;
+  const { read, light } = lesson;
+  if (app.runner.paused && !stopped) return light.show(null);
+  const scene: Scene = { phase, page: pages.open, state, mix: pages.mix, held, read, blow };
+  if (isDone(scene)) return endLesson();
+  const tip = tipOf(scene);
+  stop(tip?.still === true);
+  if (!tip) return light.show(null);
+  const { at: spot, ...step } = tip;
+  light.show({
+    ...step,
+    ...(spot && { at: () => [spot].flat().map(boxOf) }),
+    onNext: () => read.add(tip.id),
+  });
 }
 
 // ---------------------------------------------------------------- where the run is
@@ -196,6 +290,8 @@ function enter(state: State) {
       }
     }
   }
+  if (now === 'home' && state.level !== level) pages.draw(state);
+  level = state.level;
   if (state.job) drawWork(state, state.job);
 }
 
@@ -262,7 +358,7 @@ function draw(state: State, dt: number) {
     }
     smithy.bench(ctx, job, state.tools, w, h, at, dt);
     idle = press || held || job.rest > 0 ? 0 : idle + dt;
-    if (state.made === 0 && idle > 1.2) show(job, idle - 1.2);
+    if (lesson && !stopped && idle > 0.8) show(job, idle - 0.8);
   } else if (state.fight) arena.draw(ctx, dt);
   else smithy.shop(ctx, state, w, h, stage, dt);
   fx.draw(ctx, dt);
@@ -320,6 +416,7 @@ function touch(x: number) {
 function hold(on: boolean) {
   if (held === on) return;
   held = on;
+  if (waits()) stop(false);
   const step = app.runner.state?.job?.step;
   if (step && step !== 'edge') app.act({ act: 'hold', on });
 }
@@ -397,7 +494,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') e.preventDefault();
     return;
   }
-  if (e.code === 'Space' && phase === 'work' && !app.runner.paused) {
+  if (e.code === 'Space' && phase === 'work' && (!app.runner.paused || waits())) {
     e.preventDefault();
     hold(true);
   }
@@ -406,7 +503,7 @@ window.addEventListener('keydown', (e) => {
       pages.open = null;
       mixing = null;
       if (app.runner.state) pages.draw(app.runner.state);
-    } else if (phase === 'work') app.pause(!app.runner.paused);
+    } else if (phase === 'work' && !stopped) app.pause(!app.runner.paused);
     else if (phase === 'fight') arena.skip();
   }
 });
@@ -439,6 +536,7 @@ function happen(event: Event) {
       sounds.play('buy', { gain: 0.8 });
       return pages.draw(state);
     case 'tool':
+      lesson?.read.add('tool');
       sounds.play('tool');
       return pages.draw(state);
     case 'no':
@@ -446,6 +544,7 @@ function happen(event: Event) {
     case 'begin':
       return;
     case 'hit': {
+      blow = event.p;
       const x = at.x + (event.x / 1000) * at.long;
       const power = event.p / 100;
       smithy.hit(x, at.y, power, event.soft);
@@ -481,6 +580,7 @@ function happen(event: Event) {
         fx.puff(at.x + Math.random() * at.long, at.y, 1, 26 * u, [90, 70, 72], 0.5, 90 * u);
       return;
     case 'mark':
+      blow = -1;
       held = false;
       press = null;
       smithy.hand = null;
@@ -498,6 +598,7 @@ function happen(event: Event) {
       fightOver = false;
       return sounds.play('growl', { delay: 250 });
     case 'home':
+      lesson?.read.add('onward');
       pages.open = mixing;
       if (mixing) pages.settle(state);
       return;

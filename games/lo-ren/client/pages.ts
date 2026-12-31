@@ -137,6 +137,8 @@ export interface Say {
   act(input: Input): void;
   sound(name: 'tap' | 'put' | 'back' | 'page' | 'no'): void;
   open(page: Page | null): void;
+  /** Starts the lesson over. */
+  teach(): void;
 }
 
 export class Pages {
@@ -145,6 +147,8 @@ export class Pages {
   readonly mix: Mix = { metals: [], grip: 'tre', charm: null, bath: 'nuoc' };
   private shelf: Shelf = 'metal';
   private looked: string | null = null;
+  /** The bench starts empty, not from the last mix. */
+  bare = false;
 
   constructor(
     private readonly home: HTMLElement,
@@ -207,7 +211,11 @@ export class Pages {
     const nav = (page: Page, art: string, name: string, dot = false) =>
       el(
         'button',
-        { class: dot ? 'iron nav dot' : 'iron nav', onclick: () => this.say.open(page) },
+        {
+          class: dot ? 'iron nav dot' : 'iron nav',
+          data: { page },
+          onclick: () => this.say.open(page),
+        },
         icon(art),
         el('span', {}, name),
       );
@@ -227,6 +235,11 @@ export class Pages {
         nav('road', 'hieu', 'Đường ải'),
         nav('tools', 'de', 'Nâng lò', canBuy),
         nav('book', 'bua-vang', 'Sổ hợp kim'),
+        el(
+          'button',
+          { class: 'iron nav ask', label: 'Học lại cách rèn', onclick: this.say.teach },
+          '?',
+        ),
       ),
       el(
         'article',
@@ -288,11 +301,18 @@ export class Pages {
 
   // -------------------------------------------------------------- the bench
 
+  /** Empties the bench for the lesson, which has the player fill it. */
+  clear() {
+    Object.assign(this.mix, { metals: [], grip: 'tre', charm: null, bath: 'nuoc' });
+    this.shelf = 'metal';
+    this.looked = null;
+  }
+
   /** Brings the mix back to what the stock and the pot allow. */
   settle(state: State) {
     const { mix } = this;
     const before = state.before;
-    if (!mix.metals.length && before) Object.assign(mix, structuredClone(before));
+    if (!mix.metals.length && before && !this.bare) Object.assign(mix, structuredClone(before));
     mix.metals = mix.metals.slice(0, slotsOf(state));
     const have = (id: string) => mix.metals.filter((m) => m === id).length <= stockOf(state, id);
     for (let i = mix.metals.length - 1; i >= 0; i--)
