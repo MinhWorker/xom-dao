@@ -44,6 +44,14 @@ export interface GameBridge {
   close(): void;
 }
 
+/** Two quick taps in a Game don't zoom the page; the Game's own `touch-action` on `html` wins. */
+function keepZoomStill() {
+  if (typeof document === 'undefined') return;
+  const style = document.createElement('style');
+  style.textContent = ':where(html) { touch-action: manipulation; }';
+  document.head.prepend(style);
+}
+
 /**
  * The Game's side of the Bridge. By default it talks to the Hub that embeds it, or to the
  * Harness when the page has a `harness` parameter (`defaultGamePort`).
@@ -54,6 +62,7 @@ export function createGameBridge(
 ): GameBridge {
   const pending = new Map<number, { resolve(): void; reject(error: BridgeError): void }>();
   let nextId = 1;
+  keepZoomStill();
   const post = (message: Untagged<GameToHub>) => port.post({ bridge: BRIDGE_TAG, ...message });
 
   const stop = port.listen((raw) => {

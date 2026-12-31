@@ -65,12 +65,20 @@ describe('the spotlight', () => {
     expect(pressed).toHaveBeenCalledTimes(2);
     press(button, 320, 120);
     expect(pressed).toHaveBeenCalledTimes(3);
+    // Spots that meet are lit as one, corners and all.
+    const joined = [
+      { x: 100, y: 100, w: 50, h: 50 },
+      { x: 140, y: 140, w: 50, h: 50 },
+    ];
+    light.show({ id: 'joined', text: 'Kéo lên', at: joined, hand: 'drag' });
+    press(button, 180, 110);
+    expect(pressed).toHaveBeenCalledTimes(4);
     light.show({ id: 'b', text: 'Cứ chơi', open: true });
     press(button, 10, 10);
-    expect(pressed).toHaveBeenCalledTimes(4);
+    expect(pressed).toHaveBeenCalledTimes(5);
     light.remove();
     press(button, 10, 10);
-    expect(pressed).toHaveBeenCalledTimes(5);
+    expect(pressed).toHaveBeenCalledTimes(6);
   });
 
   it('goes on from a step to read by a touch anywhere, but not at once', () => {

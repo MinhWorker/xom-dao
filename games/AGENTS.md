@@ -521,7 +521,8 @@ in its manifest is a solo Game to the whole platform (`isSolo` in `@xomdao/sdk`)
 - **Games that never pause**: `background: true` for `createSoloApp` plays on in a hidden tab.
 - **The Hub's menu**: while the corner menu, settings, rules or "Rời ván?" is open, `createSoloApp` stops the ticks, `onFrame`
   and CSS animations (`runner.held`), `background` or not, and goes on when it closes. A Game does nothing for it, but time its
-  play by ticks and `dt`, and let go of held keys on the window's `blur`.
+  play by ticks and `dt`, and let go of held keys on the window's `blur`. What a finger went down on stays in the page until it is lifted:
+  Safari sends no more of a touch once its element is gone. A double tap doesn't zoom (the Bridge sets `touch-action` on `html`).
 - **Platform**: quitting settles the run; leaving saves it. The backend keeps each account's best,
   saved runs included (`best` in `player_stats`) and `ranking:get` ranks a solo Game by it. The Hub shows that board in
   the waiting room and Results, and passes the best to the Game as `init.best`.

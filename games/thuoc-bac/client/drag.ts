@@ -89,7 +89,8 @@ export function dragFrom(root: HTMLElement, actions: DragActions) {
   }
 
   root.addEventListener('pointerdown', (e) => {
-    if (e.button || press || !(e.target instanceof Element)) return;
+    if (e.button || !e.isPrimary || !(e.target instanceof Element)) return;
+    finish(null);
     const from = e.target.closest<HTMLElement>('button');
     const held = from && root.contains(from) && actions.what(from);
     if (!held) return;
